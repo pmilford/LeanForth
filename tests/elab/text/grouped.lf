@@ -52,3 +52,35 @@ theorem behind_a_name  Nat explicit: n  n 1 + 0 >
   n 1 + m = equation: h by-generalize
   by-omega
 end behind_a_name
+
+\ Each sort of sign alone in a command, with no other sign that would notice. The guess is
+\ taken from C, which is not open, for the signs in force have names of their own.
+namespace C
+scoped prefix :20 " ♭ " := ' not end prefix
+scoped postfix :20 " ♮ " := ' not end postfix
+scoped notation :20 a:20 " ⟦⟦ " b " ⟧⟧ " := ' or a $ b $ end notation
+scoped infixl :50 " ⊙ " := ' or end infixl
+theorem one  1 1 =  :=  rfl  end one
+end C
+prefix :max (name := tight_prefix) " ♭ " := ' Nat.succ end prefix
+postfix :max (name := tight_postfix) " ♮ " := ' Nat.pred end postfix
+notation :max (name := tight_mixed) a:max " ⟦⟦ " b " ⟧⟧ " := a b * end notation
+infix :50 (name := strict) " ⊙ " := ' Nat.mul end infix
+def prefix_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ ♭_  end prefix_alone
+theorem prefix_alone_is  ' Nat.succ 1 prefix_alone 3 =  :=  rfl  end prefix_alone_is
+def postfix_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ ♮  end postfix_alone
+theorem postfix_alone_is  ' Nat.succ 0 postfix_alone 0 =  :=  rfl  end postfix_alone_is
+def mixed_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ 3 _⟦⟦_⟧⟧  end mixed_alone
+theorem mixed_alone_is  ' Nat.succ 1 mixed_alone 6 =  :=  rfl  end mixed_alone_is
+\ Without parentheses Lean cannot read this at all: ⊙ takes no other ⊙ beside it.
+def read_again  Nat  :=  2 3 ⊙ 4 ⊙  end read_again
+theorem read_again_is  read_again 24 =  :=  rfl  end read_again_is
+
+\ Two values side by side: the pair of  f x  and 1, not of f and  x 1.
+notation :max " ⟐ " a:51 b:max := ' Prod.mk a $ b $ end notation
+namespace D
+scoped notation :max " ⟐ " a:max b:51 := ' Prod.mk a $ b $ end notation
+theorem one  1 1 =  :=  rfl  end one
+end D
+open-scoped[ D ] in
+theorem side_by_side_values  Nat Nat → explicit: f Nat explicit: x  f x $ 1 ⟐__ .snd 1 =  :=  rfl  end side_by_side_values

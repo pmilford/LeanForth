@@ -170,6 +170,11 @@ T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit
   s" def f ( x : Nat ) := " nip /string 2over 2over str= dup 0= if >r 2dup type cr r> then >r 2drop 2drop r> ;
 T{ s" Nat explicit: y y x = ->" s" ( ( y : Nat ) -> ( y = x ) )" closed-as  s" x x + ‖_‖" s" ( ‖ ( x + x )‖ )" closed-as
    s" x x + -_ double" s" double ( ( - ( ( ( x + x ) ) ) ) )" closed-as  s" x double x =" s" ( ( double x ) = x )" closed-as -> true true true true }T
+\ Every sign knows the value that it makes: infix, prefix, postfix, two signs, a binder's.
+: owned ( c-addr u -- n )   \ how many tokens of the value do
+  body-of 0 command-read drop  command-text 2drop  0 [: place-owner @ 0<> - ;] places-each ;
+T{ s" x x +" owned  s" x -_" owned  s" x ⁻¹" owned  s" x ‖_‖" owned  s" x x _on_" owned  s" Nat explicit: y x ->" owned
+   s" x double" owned -> 1 1 1 2 1 1 0 }T
 T{ s" def f := << 1 + >> end f" s" a value is missing: '+' takes 2" refuses -> 14 true }T
 \ In a statement: those that no word has closed are the declaration's.
 T{ s" def f Nat explicit: a var: b a b = ∀ := x f end f" s" def f ( a : Nat ) : ∀ b , a = b := f x" gives -> true }T
@@ -208,6 +213,11 @@ T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := va
    s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
    s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T
 lf-text-private order+
+\ A sign that binds a variable knows it from its values, with a condition behind it too.
+: has-variable? ( c-addr u -- flag )
+  body-of 0 command-read drop  command-text 2drop
+  false [: place-owner @ dup if [: piece piece-variable @ ;] part-that then 0<> or ;] places-each ;
+T{ s" 3 ∈: i i ⨆" has-variable?  s" 3 ∈: i i 2 = with i ⨆" has-variable?  s" x x +" has-variable? -> true true false }T
 \ No sign: nothing stands glued to it, and it ends in no operand.
 T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
 levels-none T{ binds? -> false }T

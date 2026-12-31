@@ -28,8 +28,8 @@ reason = "a wrong guess of a strength refuses the command: no parentheses are tr
 [[fault]]
 id = "sign-owner-anything"
 file = "src/text/piece.fs"
-old = '''to p ends?  from p begins? and ;'''
-new = '''to p ends?  from p begins? or ;'''
+old = '''to p ends?  from p begins? and  p values-fit? and ;'''
+new = '''to p ends?  from p begins? or  p values-fit? and ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a node that only begins or ends where the sign's value does is taken for it"
 
@@ -44,18 +44,17 @@ reason = "of several readings of one text the last alone counts, though Lean's e
 [[fault]]
 id = "sign-owner-no-list"
 file = "src/text/tree.fs"
-old = '''  dup nameless? over one-token? or if signs-told else drop then ;'''
-new = '''  dup one-token? if signs-told else drop then ;'''
+old = '''  dup nameless? if signs-told exit then
+  dup one-token?'''
+new = '''  dup one-token?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign inside a list without a kind is not found in the node that has it: refused though right"
 
 [[fault]]
 id = "sign-owner-no-length"
 file = "src/text/tree.fs"
-old = '''  leaf-place over <= if drop exit then
-  {: from to xt at :}'''
-new = '''  leaf-place 0= if drop exit then
-  {: from to xt at :}'''
+old = '''  >r leaf-place over <= if'''
+new = '''  >r leaf-place 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a leaf without length before a sign is taken for the sign: suffices ¬p is refused"
 
@@ -78,31 +77,130 @@ reason = "of two open signs of one look the last one's left strength is taken, n
 [[fault]]
 id = "sign-owner-of-its-own"
 file = "src/text/tree.fs"
-old = '''  dup nameless? over one-token? or if signs-told else drop then ;'''
-new = '''  dup nameless? if signs-told else drop then ;'''
+old = '''  dup one-token? if sole-leaf ['] lone-sign-told leaf-sign else drop then ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that is a node of its own (the → of tfae_have 1 → 2) is refused though right"
 
 [[fault]]
 id = "sign-owner-alone"
 file = "src/text/piece.fs"
-old = '''  p from to within-token? 0= and if'''
-new = '''  p if'''
+old = '''  {: from to place xt :}  from to within-token? if exit then'''
+new = '''  {: from to place xt :}'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "the node of the sign alone is taken for a reading that gives it no values"
 
 [[fault]]
 id = "sign-owner-generalize"
 file = "src/text/tree.fs"
-old = '''  s" generalizeArg" last-part? if ['] sign-behind-name else ['] sign-owned then ;'''
-new = '''  drop ['] sign-owned ;'''
+old = '''named-so? if ['] spans-end? else ['] spans? then ;'''
+new = '''2drop drop ['] spans? ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "generalize h : a = b is refused though right"
 
 [[fault]]
 id = "sign-owner-row"
 file = "src/text/tree.fs"
-old = '''last-part? if drop ['] sign-in-row exit then'''
-new = '''last-part? if drop ['] sign-owned exit then'''
+old = '''named-so? if drop ['] spans-rest? exit then'''
+new = '''named-so? if drop ['] spans? exit then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a row of ▸ is refused though right"
+
+[[fault]]
+id = "sign-owner-pattern"
+file = "src/text/notation.fs"
+old = '''here-place kept-token made-by  over'''
+new = '''here-place kept-token  over'''
+test = "$GFORTH tests/text/read.fs"
+reason = "prefix, postfix and mixed signs are not compared"
+
+[[fault]]
+id = "sign-owner-infix"
+file = "src/text/read.fs"
+old = '''a left level placed part+ here-token made-by part+'''
+new = '''a left level placed part+ here-token part+'''
+test = "$GFORTH tests/text/read.fs"
+reason = "infix signs are not compared"
+
+[[fault]]
+id = "sign-owner-of-binder"
+file = "src/text/read.fs"
+old = '''v part+ here-token made-by part+'''
+new = '''v part+ here-token part+'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the arrow behind (a : A) is not compared"
+
+[[fault]]
+id = "sign-owner-ends-only"
+file = "src/text/piece.fs"
+old = ''': values-fit? ( p -- flag ) dup ['] astray? part-with 0= ;'''
+new = ''': values-fit? ( p -- flag ) drop true ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "of the values side by side only the outer ends are compared: the pair of f and x 1 for that of f x and 1"
+
+[[fault]]
+id = "sign-owner-row-ends"
+file = "src/text/piece.fs"
+old = '''  p p ['] off-row? part-with 0= and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "in a row of ▸ the values are not compared"
+
+[[fault]]
+id = "sign-owner-older-part"
+file = "src/text/piece.fs"
+old = '''swap unit-from? and ;'''
+new = '''swap drop ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a part of a node within the node counts as one of its own"
+
+[[fault]]
+id = "sign-owner-argument"
+file = "src/text/tree.fs"
+old = '''if drop ['] argument? exit then'''
+new = '''if drop ['] spans? exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "f + 1, where + is an argument of f, passes for the sum of f and 1"
+
+[[fault]]
+id = "sign-owner-no-values"
+file = "src/text/piece.fs"
+old = '''  else from to within-token? place fits! then ;'''
+new = '''  else true place fits! then ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a sign that the words use without values can be one with values in Lean's tree"
+
+[[fault]]
+id = "sign-owner-last-part"
+file = "src/text/tree.fs"
+old = '''last-part? if name-is? else 2drop drop false then ;'''
+new = '''last-part? >r 2drop drop r> ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a notation that a file calls A.app or A.generalizeArg is compared as Lean's"
+
+[[fault]]
+id = "sign-owner-error-once"
+file = "src/cli/text.fs"
+old = '''  else drop false then ;
+: read-as-grouped'''
+new = '''  else drop true then ;
+: read-as-grouped'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a wrong guess that Lean cannot read is not read again with parentheses"
+
+[[fault]]
+id = "sign-owner-condition"
+file = "src/text/open.fs"
+old = '''if inside then
+  variable-marked ;'''
+new = '''if inside then ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "∑ x ∈ s with p, f x is refused though right: the condition is a part of its own in Lean's node"
+
+[[fault]]
+id = "sign-owner-variable-loose"
+file = "src/text/piece.fs"
+old = '''    k1 unit-from? 0= if false exit then  k1 place-nth'''
+new = '''    k1 place-nth'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a variable can begin or go on in the middle of a part of the node"

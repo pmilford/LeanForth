@@ -398,7 +398,18 @@ signed-sum T{ 0 1 ident 2 3 atom s" null" listed-in 4 5 ident 3 node wrong-in ->
   2>r pieces-clear s" h a b +" pieces-text!  0 closed whole s" h" 0 1 token part+
   0 closed whole s" a" 2 3 token part+ s" +" 6 7 token made-by part+ s" b" 4 5 token part+  part+ made-text 2drop
   0 1 ident 2 3 ident 4 5 atom 6 7 ident 4 node 2r> kind-set ;
-T{ s" generalizeArg" behind-token wrong-in  s" other" behind-token wrong-in -> false true }T
+T{ s" Lean.Parser.Tactic.generalizeArg" behind-token wrong-in  s" A.generalizeArg" behind-token wrong-in
+   s" other" behind-token wrong-in -> false true true }T
+\ In an application a sign is an argument, whatever its values would be.
+: applied-sum ( kind-addr kind-u -- stx )
+  2>r signed-sum  0 1 ident 2 3 atom s" term_+" listed-in 4 5 ident 2 node s" null" kind-set 2 node 2r> kind-set ;
+T{ s" Lean.Parser.Term.app" applied-sum wrong-in  s" A.app" applied-sum wrong-in -> true false }T
+\ One value of it, a b, is no part of the node that has a, b and the sign.
+: sum-of-two ( -- )   \ a b + c
+  pieces-clear s" a b c +" pieces-text!  0 closed whole  0 closed whole s" a" 0 1 token part+ s" b" 2 3 token part+ part+
+  s" +" 6 7 token made-by part+ s" c" 4 5 token part+  made-text 2drop ;
+T{ sum-of-two 0 1 ident 2 3 ident 2 node 4 5 atom 6 7 ident 3 node wrong-in
+   sum-of-two 0 1 ident 2 3 ident 4 5 atom 6 7 ident 4 node wrong-in -> false true }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" kind-set 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" group" kind-set 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom s" group" listed-in 4 5 ident 3 node wrong-in -> false }T
@@ -407,6 +418,7 @@ signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in s" more" listed-in 4 5 iden
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" listed-in s" other" listed-in 2 node wrong-in -> true }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" null" listed-in 1 node 0 node 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 2 ident 1 node 2 3 atom 4 5 ident 4 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 0 box 2 3 atom 4 5 ident 4 node wrong-in -> false }T   \ a part that is missing
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
 \ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
@@ -496,7 +508,7 @@ T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
 \ ends the command before it, SWALLOWED is no token, a word with A_ before it is an
 \ attribute, with E_ one taken off, and with N_ one that has another one inside; the words
 \ behind := are one node when → or ▸ is among them, and those in parentheses one of their own: it knows no signs;
-\ BARE is an error where a parenthesis is, and NEVER leaves all in one node; EXIT makes a command that ends Lean's
+\ BARE is an error where a parenthesis is, SPLIT where none is, and NEVER leaves all in one node; EXIT makes a command that ends Lean's
 \ reading; at the end of a text it says `eoi`.
 0 box meanings' !   \ no name is known
 variable plain   \ how often it was given a text that is not made here
@@ -539,7 +551,7 @@ defer in-noted ( stx -- stx' )
   dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
 : leaf-is? ( stx k c-addr u -- flag ) 2>r child-of leaf-text 2r> str= ;
 : sign-kind ( stx -- stx' )   \ Lean's node of a row of these
-  dup children# 0 ?do dup i s" ▸" leaf-is? if dup 1 ctor-release dup 1 s" subst" name ctor-set leave then loop ;
+  dup children# 0 ?do dup i s" ▸" leaf-is? if dup 1 ctor-release dup 1 s" Lean.Parser.Term.subst" name ctor-set leave then loop ;
 : value-of ( stx k -- .. node k' )   \ to the ) or the end
   {: stx k :}  0 begin
     k stx children# < dup if drop stx k s" )" leaf-is? 0= then while
@@ -564,6 +576,7 @@ defer in-noted ( stx -- stx' )
   1 plain +!  at u = if eoi u log r-new exit then
   a u s" BAD" found-at if log ictx rot said-bad to log then
   a u s" BARE" found-at if drop a u s" (" found-at if log ictx rot said-bad to log then then
+  a u s" SPLIT" found-at if a u s" (" found-at if 2drop else log ictx rot said-bad to log then then
   a u s" HALF" found-at 0= if u then {: end :}  a end tree-of  end log r-new ;
 : parser' ( ictx context mps log -- r )   \ and what it was given is let go
   {: i c m l :} i c m l parser  i dec c dec m dec ;
@@ -665,9 +678,12 @@ T{ s" def f := h k c ▸ ▸ end f" said-of  s" def f := h ▸ k ▸ c" made-is?
 T{ s" def f := h k → c ▸ d ▸ end f" said-of -> 0 }T
 : refused-at ( c-addr u -- column )
   s" d.lf" 2swap 0 command dup r-errors 1 <> throw  dup 0 r-says
-  s" Lean can give this sign other values than the words do, with parentheses too" str= 0= throw
+  s" this sign has a second meaning here, in which it takes other values than your words" string-prefix? 0= throw
   dup r-first swap dec ;
-T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A b BARE → → end f" refused-at -> 23 18 }T
+T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A b BARE → → end f" refused-at -> 23 22 }T
+\ And so is a text that Lean cannot read without them: SPLIT is an error where no parenthesis is.
+T{ s" def f := A b SPLIT → → end f" said-of  s" def f := ( A → ( b → SPLIT ) )" made-is? -> 0 true }T
+T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made-is? -> 1 true }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T
