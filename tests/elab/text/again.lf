@@ -1,0 +1,7 @@
+\ Lean text that has no words, with a form of the file in it: before a field, and as an
+\ attribute. Written again from Lean's tree it stands as it stood, and what is in it is told of.
+lean[ notation:70 a:70 " foo " b:71 => Nat.add a b ]lean
+lean[ macro "mine " term : attr => `(attr| simp) ]lean
+theorem opened  lean[ (open Nat in 3 foo 4) ]lean .succ  8 =  := rfl end opened
+theorem unindexed  lean[ (no_index (3 foo 4)) ]lean .succ  8 =  := rfl end unindexed
+@[ lean[ mine (fun | 0 => 1 | n + 1 => n foo 2) ]lean ] theorem marked  2 2 =  := rfl end marked

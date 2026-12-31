@@ -43,7 +43,7 @@ defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
 defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
-variable printer-fails   \ Lean's printer gives an error
+variable printer-fails   \ Lean's printer gives an error, and below 0 this THROW
 variable printed-text    \ what it gives else, a String
 variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
 variable printing-options'   \ its options
@@ -139,6 +139,7 @@ get-current lean-code set-current
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
   drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @
+  printer-fails @ true < if printer-fails @ throw then
   if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
@@ -1626,12 +1627,16 @@ T{ ' proves-t s\" \n  states: a " lf-says ' proves-t s" proved: " lf-says -> 0 t
 printer-fails on
 T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
    ' proves-t s" proved: " lf-says -> 5 true 5 false }T
-\ convert asks for them too, and prints none.
-' ?all-shown is statements-made
-T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
-   -> 5 true }T
+\ convert asks for them too, and prints none; without -o a Lean file has none made.
+: lean-told ( out-addr out-u c-addr u -- n flag )   \ of a.lean, written to that text
+  2>r ['] proves-t file' ! 1 header ! ['] lf-file fresh s" a.lean" el el-file 2! el el-out 2!
+  ['] ran >string-execute 0 header ! 0 0 el el-out 2! 2r> holds ;
+T{ s" a.lf" s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lean-told
+   0 0 s" Lean's printer" lean-told -> 5 true 0 false }T
+\ Nor one too deep for it; but any other THROW is a fault of ours and is told as one.
+: thrown-by-printer ( code -- n flag ) printer-fails !  ['] proves-t s" Lean's printer" lf-says ;
+T{ -5 thrown-by-printer  -9 thrown-by-printer nip -> 5 true false }T
 printer-fails off
-' all-said is statements-made
 
 \ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's
 \ own declarations are checked as in the first check, and no word, count or status is a full

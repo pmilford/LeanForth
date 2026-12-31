@@ -4,6 +4,7 @@
 \ bounded writers compare a length unsigned, so a length with the top bit
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange cell-take
+\ cells-exchanged
 \ max! min! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
@@ -72,6 +73,8 @@ macro: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;macro
 macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;macro
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
 macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;macro
+: cells-exchanged ( a-addr1 a-addr2 u -- )   \ two records of u bytes, whole cells
+  1 cells / 0 ?do 2dup cell-exchange  cell+ swap cell+ swap loop 2drop ;
 \ The cell at addr, 0 left in its place (a closure taken from its record to be run once).
 : cell-take ( addr -- x ) dup @ swap 0 swap ! ;
 \ The cell at addr raised to n when it is below n, or lowered to n when it is above it.

@@ -574,6 +574,21 @@ T{ context ' foo-signs asking -> true true true false false }T
   s" intro" s" S.Tactic.intro" sign-in?  s" exact" s" S.Tactic.intro" sign-in?
   s" ->" s" S.arrow" sign-in?  s" +" s" S.arrow" sign-in?  s" exact" s" S.notOne" sign-in? ;
 T{ context ' by-names asking -> true false true false false }T
+\ All such forms of Lean, tests/text/undescribed.txt: CATEGORY FORM SIGN .. ; - for one that is
+\ not written by its sign: it stands between no two terms, or the form is no step.
+variable signs-seen   variable signs-wrong
+: form-signs ( "category form signs" -- )
+  parse-name 2drop parse-name begin parse-name dup while   ( form-addr form-u sign-addr sign-u )
+    2dup s" -" str= if 2drop else
+      1 signs-seen +!  2over sign-in? 0= if 1 signs-wrong +! then  s" %" 2over sign-in? if 1 signs-wrong +! then then
+  repeat 2drop 2drop ;
+: all-form-signs ( -- seen wrong )
+  0 signs-seen !  0 signs-wrong !
+  s" tests/text/undescribed.txt" slurp-file [: ['] form-signs execute-parsing ;] lines-each
+  signs-seen @ signs-wrong @ ;
+T{ context ' all-form-signs asking -> 7 0 }T
+: substituted ( -- flag flag ) s" ▸" s" S.subst" sign-in?  s" subst" s" S.subst" sign-in? ;
+T{ context ' substituted asking -> true false }T
 \ So a sign between two terms, and a step, have no words when the form has another sign.
 : worded-as? ( stx xt -- flag )   \ written without `no-words`
   s" _ _ _" wording-ready  text-new  over >r catch dup 0= swap if nip then  r> dec ;
@@ -846,6 +861,7 @@ T{ no-info s" run_tac" mk-string 2 ctor-2 own-place -> false }T
 : other-reading ( stx -- place | -1 )
   drop  command-text s" (" found-at dup if nip then
   command-text s" NEVER" found-at dup if nip then if drop 2 exit then
+  command-text s" UNNAMED" found-at dup if nip then if drop 0 exit then
   if -1 exit then  command-text s" CROSSED" found-at if drop 2 else -1 then ;
 ' other-reading is held-against
 : said-of ( c-addr u -- n )   \ how many errors; made-text is what was read last
@@ -865,6 +881,9 @@ T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made
 \ Both forms are in the message, a long one up to a whole character of its 400 bytes.
 : refusal-of ( c-addr u -- c-addr' u' ) s" d.lf" 2swap 0 command 0 r-says ;
 T{ s"  \ note" 2drop s" def f := A b NEVER → → end f" refusal-of s\" \ndef f := A b NEVER → → end f\n  Lean's reading, in words:" search nip nip -> true }T
+\ At place 0 no word need be wrong: a form of the file that none names is said to be there.
+: unnamed-said? ( c-addr u -- flag ) refusal-of s" that no word names" search nip nip ;
+T{ s" def f := A b UNNAMED → → end f" unnamed-said?  s" def f := A b NEVER → → end f" unnamed-said? -> true false }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T

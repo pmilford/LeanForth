@@ -123,7 +123,7 @@ begin-structure /piece
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw            \ true: Lean text. This and the next three are the token's
                               \ marks, which its place gets (place+)
-  field: piece-sign           \ true: a sign or keyword of Lean's; or one of the two above
+  field: piece-sign           \ true: a sign or keyword of Lean's; or of-notation
   field: piece-local          \ true: the name of a variable that is in scope
   field: piece-unsaid         \ true: a ( that the reader put in
   field: piece-called         \ true: a name behind all the values that it takes

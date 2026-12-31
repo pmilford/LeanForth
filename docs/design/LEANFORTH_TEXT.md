@@ -455,7 +455,7 @@ for**. That is asked where a file can break it, by one word for all tables, `own
 must be Lean's or a library's. A library is known by the folder that Lean reads it from (Mathlib's has `Mathlib/Init.olean`), so a module `Mathlib.Mine` of your own is none of Mathlib's. As a second fence every node of any other form is counted
 (`src/text/strange.fs`): each word that writes one says so, and if Lean's tree has one that no word told of, the text is refused.
 The sign belongs to the form too: a parser made by hand can give the node of Lean's `-` to the sign `+`. So a sign between two terms, and the name of a step, must be one that the form's own descriptor has (`form-sign?` in
-`src/text/ask.fs`); a form of Lean's own source without a descriptor has its name as its sign (`intro`), or is the arrow.
+`src/text/ask.fs`); a form of Lean's own source without a descriptor has its name as its sign (`intro`), or is `→` or `▸`.
 
 Asked besides, of Lean's tree itself: parentheses that make a function of a `·` must have been written by a word of the text (`parens`, `:`), never put in by the reader; and a sign may not stand where the text has the name of a variable in scope.
 
@@ -489,7 +489,7 @@ What had to be settled:
 - **Several readings.** Where Lean keeps two readings of a text until it has the types, one of them is written, and each of the others must have its tokens in its groups; beside a form of Lean's own no form of
   the file is let through (`?readings-alike`).
 - **A left-out argument.** With `k` in `f (x) (k := 5)`, `1 f 2 $` gave 2 to k, and tokens and groups of both texts were the same. Now a name behind its values is whole: the reader writes `(f 1) 2`, and `convert` writes `' f 1 $ 2 $` for `f 1 2`.
-- **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). Measured figures follow when the runs of 2026-12-31 are done.
+- **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). Measured by the Forth review of 2026-12-31 on one machine, `elab` in user seconds without and with it: 1,200 short theorems 6.6 and 8.9, 2,400 of them 11.9 and 16.0, so 1.7 to 1.9 ms for each.
 
 ## 6. Each step explained in English
 
@@ -564,7 +564,8 @@ lines of the other slices as up to twice as many.
 | `src/text/words.fs` | `command-words ( stx c-addr u -- flag )`: a command's tree as words, whole or with its smallest wordless terms in Lean | - | 359 (M), before `by` blocks |
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of`, `levels-of` | 91 (M) | 131 (M) |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed`; the leaves of a tree | 132 (M) | 153 (M) |
-| `src/text/own-kinds.fs` | `own-kind? ( kind -- flag )`: whether Lean or a library made a kind of node, so that the writer's rows are about it | - | 40 (M) |
+| `src/text/own-kinds.fs` | `own-form? ( kind -- flag )`: whether a kind of node is a form that the writer knows, by its whole name; `library-kind? ( kind -- flag )`: whether a library made it. The names are asked of pinned Lean by `tests/text/kinds_known.py --lean` | - | 209 (M) |
+| `src/text/strange.fs` | `strange-each`, `node-said`, `all-said`: the nodes of other forms in a tree, and how many of them the words told of | - | 52 (M) |
 | `src/text/shape.fs` | `shape-of ( shape -- )`, `first-apart ( shape1 shape2 -- place \| -1 )`: which tokens a command has, in which groups | - | 70 (M) |
 | `src/text/round.fs` | `comes-round ( stx -- place \| -1 )`: Lean's reading of a command back in words, and held against the text | - | 50 (M) |
 | `src/text/met.fs` | the tree against what the reader read: `strange-attribute`, `all-read?`, `programs-noted` | - | 34 (M) |

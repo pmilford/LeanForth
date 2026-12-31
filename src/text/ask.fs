@@ -136,41 +136,6 @@ lf-text-private set-current
 : trailing? ( descr -- flag ) descr-trailing tagged? ;
 : notation-noted ( name -- )
   descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;
-\ The signs that Lean's own form of a kind has: a parser made by hand can give its node to
-\ another sign, 5 + 3 to term_-_.
-6 constant descr-soft
-10 constant descr-separated  11 constant descr-separated1   12 constant descr-unicode
-: descr-parts ( tag -- from to )   \ the fields of a descriptor that are descriptors
-  case descr-unary of 1 2 endof  descr-binary of 1 3 endof  descr-trailing of 3 4 endof
-    descr-node of 2 3 endof  descr-named of 2 3 endof
-    descr-separated of 0 1 endof  descr-separated1 of 0 1 endof  0 0 rot endcase ;
-: descr-signs# ( descr -- n )   \ how many texts it is itself
-  obj-tag dup descr-unicode = if drop 2 exit then
-  dup descr-symbol = swap descr-soft = or 1 and ;
-: itself-sign? ( c-addr u descr -- flag )
-  {: a u d :}  d descr-signs# 0 ?do
-    d i ctor-get string-text lfa-trim a u compare 0= if true unloop exit then loop false ;
-: says-sign? ( c-addr u descr -- flag ) recursive
-  dup scalar? if drop 2drop false exit then
-  3dup itself-sign? if drop 2drop true exit then
-  {: a u d :}  d obj-tag descr-parts swap ?do
-    a u d i ctor-get says-sign? if true unloop exit then loop false ;
-\ Lean evaluates any constant: only one of that type is a descriptor.
-: descriptor? ( name -- flag )
-  counted asked-env counted swap 0 constant-found option-take  dup 0= if exit then
-  dup cinfo-val val-type dup expr-kind k-const = if
-    const-name dup s" ParserDescr" last-part? swap s" TrailingParserDescr" last-part? or
-  else drop false then  swap dec ;
-\ (A form without a descriptor is of Lean's own source: `intro` has its sign as its name.)
-: named-as-sign? ( c-addr u kind -- flag )
-  {: a u kind :}  kind s" arrow" last-part? 0= if kind a u last-part? exit then
-  a u s" →" compare 0=  a u s" ->" compare 0= or ;
-lf-text set-current
-: form-sign? ( c-addr u kind -- flag )   \ is it a sign of that form (in `asking`)
-  dup descriptor? 0= if named-as-sign? exit then
-  descr-value dup 0= if nip nip exit then
-  {: descr :}  descr says-sign?  descr dec ;
-lf-text-private set-current
 \ term_SIGN_, or with _1 and so on when that name was taken.
 : counted-up? ( c-addr u -- flag )
   dup 0= if 2drop true exit then
@@ -216,6 +181,48 @@ defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
   notations-asked  ak ak-level @ dup max-n = if drop false exit then
   ak ak-left @ ak ak-right @ true ; is sign-of
+
+\ The signs that Lean's own form of a kind has: a parser made by hand can give its node to
+\ another sign, 5 + 3 to term_-_.
+6 constant descr-soft         12 constant descr-unicode
+10 constant descr-separated   11 constant descr-separated1
+: descr-parts ( tag -- from to )   \ the fields of a descriptor that are descriptors
+  case descr-unary of 1 2 endof  descr-binary of 1 3 endof  descr-trailing of 3 4 endof
+    descr-node of 2 3 endof  descr-named of 2 3 endof
+    descr-separated of 0 1 endof  descr-separated1 of 0 1 endof  0 0 rot endcase ;
+: descr-signs# ( descr -- n )   \ how many texts it is itself
+  obj-tag dup descr-unicode = if drop 2 exit then
+  dup descr-symbol = swap descr-soft = or 1 and ;
+: itself-sign? ( c-addr u descr -- flag )
+  {: a u d :}  d descr-signs# 0 ?do
+    d i ctor-get string-text lfa-trim a u compare 0= if true unloop exit then loop false ;
+: says-sign? ( c-addr u descr -- flag ) recursive
+  dup scalar? if drop 2drop false exit then
+  3dup itself-sign? if drop 2drop true exit then
+  {: a u d :}  d obj-tag descr-parts swap ?do
+    a u d i ctor-get says-sign? if true unloop exit then loop false ;
+\ Lean evaluates any constant: only one of that type is a descriptor.
+: descriptor? ( name -- flag )
+  counted asked-env counted swap 0 constant-found option-take  dup 0= if exit then
+  dup cinfo-val val-type dup expr-kind k-const = if
+    const-name dup s" ParserDescr" last-part? swap s" TrailingParserDescr" last-part? or
+  else drop false then  swap dec ;
+\ A form without a descriptor is of Lean's own source. Its sign has a row in rows.fs, or
+\ is its name, `open`; `intro | p => ..` alone has neither. All of them stand in
+\ tests/text/undescribed.txt.
+: row-of-form? ( kind entry -- kind flag )
+  over swap name-entry-data 3 cells + count last-part? ;
+: named-as-sign? ( c-addr u kind -- flag )
+  sign-rows ['] row-of-form? name-table-seek 0<> {: a u kind row? :}
+  a u sign-rows name-table-find ?dup if kind swap row-of-form? nip exit then
+  kind s" introMatch" last-part? if a u s" intro" lfa-token= exit then
+  kind a u last-part?  row? 0= and ;
+lf-text set-current
+: form-sign? ( c-addr u kind -- flag )   \ is it a sign of that form (in `asking`)
+  dup descriptor? 0= if named-as-sign? exit then
+  descr-value dup 0= if nip nip exit then
+  {: descr :}  descr says-sign?  descr dec ;
+lf-text-private set-current
 
 \ ---- How another notation binds: ‖_‖, -_, ⁻¹.
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another

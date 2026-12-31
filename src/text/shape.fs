@@ -7,7 +7,6 @@
 \   shape-none ( shape -- )   no token, for a text that was not read
 \   first-apart ( shape1 shape2 -- place | -1 )   the first token of shape1 that shape2
 \       has not there, by its number in the table of places; -1 when the two are the same
-\   shape-free ( shape -- )
 \
 \ A shape is a row of marks: one for each token, with its sort and its text, and one
 \ where what the words put together begins and ends. The sorts tell the sign of a
@@ -49,14 +48,17 @@ end-structure
 : in-pair ( p -- p' | 0 )   \ what stands between ( and )
   first-part dup s" (" is-made? 0= if drop 0 exit then
   next-part dup if dup next-part closes-pair? 0= if drop 0 then then ;
-: plain ( p -- p' ) dup in-pair ?dup if nip recurse then ;
-
 : bare-name? ( p -- flag )
   dup first-part if drop false exit then
   dup piece piece-sign @ if drop false else made-token name? then ;
 : only-names? ( p -- flag )   \ x y, no f x
   dup piece piece-applied @ if drop false exit then
   first-part begin dup while dup bare-name? while next-part repeat then 0= ;
+: wraps-one ( p -- p' | 0 )   \ the piece that `apart` puts a piece around; not x y
+  first-part dup 0= if exit then
+  dup first-part 0= over next-part or over only-names? or if drop 0 then ;
+: plain ( p -- p' )
+  dup in-pair  dup 0= if drop dup wraps-one then  ?dup if nip recurse then ;
 
 \ ---- Its marks. The shape stays on the stack.
 : mark+ ( place from size sort shape -- )
@@ -86,7 +88,6 @@ lf-text set-current
   /mark over sh-marks slab-ready  1 chars over sh-texts slab-ready
   dup sh-marks swap sh-texts 2 slabs-clear ;
 : shape-of ( shape -- ) dup shape-none  rd rd-command @ shape+ drop ;
-: shape-free ( shape -- ) dup sh-marks slab-free  sh-texts slab-free ;
 
 lf-text-private set-current
 : nth-mark ( shape n -- mark ) swap sh-marks slab-at ;

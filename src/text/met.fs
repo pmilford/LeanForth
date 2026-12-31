@@ -36,10 +36,9 @@ lf-text-private set-current
 \ ---- The attributes, but for those inside another one: to_additive (attr := simp).
 : attribute-node? ( stx -- flag )
   dup s" attrInstance" kind-is? swap s" eraseAttr" kind-is? or ;
-: attributes-each ( i*x xt stx -- j*x )
-  dup node? 0= if 2drop exit then
-  dup attribute-node? if swap execute exit then
-  {: xt stx :}  stx children# 0 ?do xt stx i child-of recurse loop ;
+: attribute-found ( i*x xt node -- j*x xt deeper? )
+  {: xt node :}  node attribute-node? if node xt execute  xt false else xt true then ;
+: attributes-each ( i*x xt stx -- j*x ) ['] attribute-found swap nodes-each drop ;
 : attribute-place ( stx -- from true | false )
   ['] any-leaf first-leaf dup if own-place then ;
 \ k: how many were met; strange: the first that was not read, or -1.

@@ -3,8 +3,8 @@
 [[fault]]
 id = "sign-owner-once"
 file = "src/cli/text.fs"
-old = '''  true operands-closed made-read'''
-new = '''  false operands-closed made-read'''
+old = '''  true tried-with if true exit then'''
+new = '''  false tried-with if true exit then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a wrong guess of a strength refuses the command: no parentheses are tried"
 
@@ -134,8 +134,8 @@ reason = "x (y z) has the shape of x y with z in it"
 [[fault]]
 id = "shape-parentheses-told"
 file = "src/text/shape.fs"
-old = '''dup in-pair ?dup if nip recurse then ;'''
-new = ''';'''
+old = '''  dup in-pair  dup 0= if'''
+new = '''  dup 0  dup 0= if'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a text with parentheses that nobody needs is refused"
 
@@ -664,10 +664,10 @@ reason = "congr( ) with $( ) is refused: its parentheses have a name that nobody
 
 [[fault]]
 id = "convert-unshown"
-file = "src/cli/text-out.fs"
-old = '''wt wt-at @ if ?all-shown then'''
-new = ''''''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+file = "src/cli/statement.fs"
+old = '''else to-lf? if ?all-shown then then ;'''
+new = '''then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "convert writes a text with status 0 that elab ends with status 5"
 
 [[fault]]
@@ -749,3 +749,61 @@ old = '''a u i in-quotes? 0= if a u i field-begins? if i unloop exit then then''
 new = '''a u i field-begins? if i unloop exit then'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the name «a.1» is read as two words"
+
+[[fault]]
+id = "round-second-fence-unasked"
+file = "src/text/round.fs"
+old = '''  dup 0< if stx all-told? 0= if drop 0 then then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "the count of the file's own forms is right and nobody asks for it"
+
+[[fault]]
+id = "round-unnamed-form-unsaid"
+file = "src/cli/text.fs"
+old = ''': unnamed-form+ ( place msg -- place msg' )
+  over if exit then'''
+new = ''': unnamed-form+ ( place msg -- place msg' )
+  exit'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command whose words all agree is refused, and the message does not say why"
+
+[[fault]]
+id = "round-subst-without-a-row"
+file = "src/text/rows.fs"
+old = '''   75 0 75 sign-row ▸ subst'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the sign of a form without a descriptor is not known, and h ▸ rfl is refused"
+
+[[fault]]
+id = "lib-cells-exchanged-last"
+file = "src/lib/bounds.fs"
+old = '''  1 cells / 0 ?do 2dup cell-exchange'''
+new = '''  1 cells / 1- 0 ?do 2dup cell-exchange'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the last cell of two records is not exchanged"
+
+[[fault]]
+id = "statement-any-throw-the-printer"
+file = "src/cli/statement.fs"
+old = '''  dup deep? 0= if throw then  2drop cinfo unshown ;'''
+new = '''  2drop cinfo unshown ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a fault of ours, or no memory, is told as an error of Lean's printer"
+
+[[fault]]
+id = "own-kinds-a-name-of-nobody"
+file = "src/text/own-kinds.fs"
+old = '''forms: Lean.Parser.Tactic.Conv first'''
+new = '''forms: Lean.Parser.Conv first'''
+test = "python3 tests/text/kinds_known.py --lean $LEAN"
+reason = "a form is asked for under a name that nobody declares, and every text with it is refused"
+
+[[fault]]
+id = "shape-apart-a-group"
+file = "src/text/shape.fs"
+old = '''dup 0= if drop dup wraps-one then  ?dup'''
+new = '''?dup'''
+test = "$GFORTH tests/text/round.fs"
+reason = "∀ x, (∀ y, p) is refused, and convert leaves it as Lean text: `apart` counts as a group"

@@ -272,8 +272,6 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
   a left level placed part+ here-token as-notation part+ b' part+ operands-marked ;
 
 \ ---- Names: which are the command's own, and how many values one takes.
-: named-at? ( c-addr u slab k -- c-addr u slab flag )
-  {: a u slab k :}  a u slab  k slab slab-at 2@ a u lfa-token= ;
 \ «E» and E are one name, whatever sign E is.
 : unquoted ( c-addr u -- c-addr' u' )
   2dup s" «" string-prefix? 0= if exit then

@@ -23,8 +23,8 @@
 \       declares the constant itself
 \   said-each ( i*x texts kind-addr kind-u xt -- j*x )  xt ( i*x c-addr u -- j*x ) on
 \       each of such a letter, given as a text
-\   ?all-shown ( -- )  for convert, which prints none: one that elab could not show ends
-\       the run as it would end elab's
+\       (For convert, which prints none, they are only made: one that elab could not
+\       show ends the run as it would end elab's.)
 \   t-said, j-said ( d -- )  the lines, the JSON fields
 \   t-noted, j-noted ( -- )  what the whole file says
 \
@@ -106,8 +106,12 @@ end-structure
   s" Lean's printer gives an error for the statement of " msg-new
   swap info-name counted user-name spelled msg+
   s" ; nothing of the file counts" msg+  string-text exit-fault fail ;
+\ (A type can be too deep for the printer; any other THROW is no error of the printer's.)
+: shown-if-able ( cinfo -- r )
+  {: cinfo :}  cinfo ['] shown-type catch dup 0= if drop exit then
+  dup deep? 0= if throw then  2drop cinfo unshown ;
 : statement-of ( cinfo -- s )
-  dup ['] shown-type catch if drop unshown then
+  dup shown-if-able
   dup io-result-is-ok 0= if dec unshown then
   nip io-result-take-value flat-text plain-text ;
 \ The constants of the file itself that the type uses, hidden arguments too.
@@ -210,14 +214,15 @@ end-structure
 : tasks-ended ( xt -- ) drop [rt] finalize-task-manager ;
 : each-printed ( xt -- )   \ xt ( cinfo -- ) on each constant of the file
   [rt] init-task-manager  printer-ready  own-each ;
-: all-said ( -- )
-  lf-file? 0= if exit then  ?all-there  mk-empty-array sy sy-told !
-  ['] said! ['] each-printed ['] tasks-ended finally
-  sy sy-told @ ['] said-kept array-each
-  acts+  sy sy-told cell-take texts-told ;
 : shown-only ( cinfo -- )
   dup info-name made? if drop else statement-of dec then ;
 : ?all-shown ( -- ) ['] shown-only ['] each-printed ['] tasks-ended finally ;
+: text-said ( -- )
+  ?all-there  mk-empty-array sy sy-told !
+  ['] said! ['] each-printed ['] tasks-ended finally
+  sy sy-told @ ['] said-kept array-each
+  acts+  sy sy-told cell-take texts-told ;
+: all-said ( -- ) lf-file? if text-said else to-lf? if ?all-shown then then ;
 \ What another process hands over is only its word: no character of it may hide the rest.
 : plain-texts ( texts -- texts' )
   mk-empty-array swap [: ( a s -- a' ) counted plain-text array-push ;] array-each ;

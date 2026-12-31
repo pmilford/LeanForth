@@ -190,3 +190,32 @@ Recommendation: keep the rule and say in the release notes that texts with such 
 
 ### Not tried
 A form told of twice that hides an untold one; `mutual`, `where` and structures with own forms; two opened namespaces with default arguments; own `do` items in words; the author's suites and `kinds_known.py` as a make target; a whole folder of Mathlib.
+
+## Last look (1830ae7df..6e8f33929)
+
+**FIX FIRST: S1 to S4 are closed; two new faults, both small, neither lets a wrong text through.**
+
+### T1. MEDIUM, from the repair of S2. `▸` is refused
+`theorem y05 Nat explicit:[ a b ] a b = explicit: h  a 1 = explicit: k  b 1 = := h k ▸ end y05` is refused; 1830ae7df accepts it. The author's own `tests/elab/text/grouped.lf` fails at 43:3 with it.
+`convert` leaves each `h ▸ k` as Lean text (y01; Divisors: 2 places). About 6,000 lines of Mathlib have the sign.
+- Why: `Lean.Parser.Term.subst` has no descriptor, so `named-as-sign?` looks for a form with the name `▸`. The same happens to `intro | (a, b) => ..` (`Lean.Parser.Tactic.introMatch`), which `convert` wrote with a `by-intro` before; `elab` refused that text at 1830ae7df too.
+- Repair: a small table from form to signs for Lean's forms without a descriptor: `arrow`, `subst`, `introMatch`. In the categories term, tactic and conv after `import Mathlib` the infix ones are 9 (all in `Lean.Parser.Term`) and the steps 6 (`signs.lean`, `signs.txt`), so the table can be complete. Test: every such form that `sign-out` or `tactic-out` can write.
+**Repaired** (the head after 6e8f33929). The signs stand once, in the rows of rows.fs, each with its form; a form with a row has no other sign, and a form without a descriptor and without a row has its name as its sign; `introMatch` is the one exception. `tests/text/undescribed.lean` lists all 15 forms of term, tactic and conv without a descriptor by pinned Lean, the same with Mathlib; the unit test holds each to its sign, elab_text.py the list to Lean. Fault `round-subst-without-a-row`.
+
+### T2. MEDIUM, from the new status of `convert`. A Lean file with an error ends in an internal fault
+`theorem s : 1 = 2 := rfl` (er.lean): `convert` prints Lean's errors, then "internal fault; nothing of the file counts", status 5, no text. 1830ae7df: "not accepted", status 1, text written; `elab` of the file still gives 1.
+The same with a good theorem beside the wrong one (er3) and in `--all` (the other file is still written).
+- Why (from reading, not traced): `text-put` calls `?all-shown` whatever Lean said, while `elab` asks for the statements only after a run without errors.
+- Repair: ask under the condition under which `elab` prints them. Test: a file with an error keeps status 1 and its text.
+**Repaired.** `convert` asks for the statements where `elab` prints them, after a run without errors (`all-said`). `tests/elab/convert/mistaken.lean`: status 1 with its text; too-deep.lean: status 5, no text. Fault `convert-unshown`.
+
+### What is right
+- S1: r04, r11, r05 are named; behind `open Nat in` only the step of the statement is named, not the one in the proof (r15).
+- S2: r13, r14 are refused. Lean's `¬` given to `-` (y02) and `Prop` given to `True` (y04) are refused too. An `∃` given to `∀` could not be tried: Lean refused my parser.
+- S3: x01, x02, x04, x05 pass and are named; att.lean is 3 of 3. S4: s01a passes.
+- `convert` for a statement that cannot be printed: status 5 with the name, no text, alone and in `--all` (t01). With `sorry`, `private`, `example`, `-o /dev/null` and `--json`: status 0, as it should be.
+- 1550c63c8 opened nothing that I found: five theorems with `congr(..)`, `$h`, `$( )`, `$(by ..)`, `letI`, `haveI` (cong.lean) are translated in full and accepted, each with the right statement.
+- hon1, own3, mat, tac and five files of Mathlib convert to the same text as before, but for `▸`.
+
+### Not tried
+The author's suites and planted faults; `convert` with `--kept`; own nodes made by hand inside `$( )`; binder forms given to another sign.

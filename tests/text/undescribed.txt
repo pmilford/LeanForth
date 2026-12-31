@@ -1,0 +1,15 @@
+term Lean.Parser.Term.app -
+term Lean.Parser.Term.arrow → ->
+term Lean.Parser.Term.completion -
+term Lean.Parser.Term.explicitUniv -
+term Lean.Parser.Term.namedPattern -
+term Lean.Parser.Term.pipeCompletion -
+term Lean.Parser.Term.pipeProj -
+term Lean.Parser.Term.proj -
+term Lean.Parser.Term.subst ▸
+tactic Lean.Parser.Tactic.introMatch intro
+tactic Lean.Parser.Tactic.match match
+tactic Lean.Parser.Tactic.nestedTactic -
+tactic Lean.Parser.Tactic.open open
+tactic Lean.Parser.Tactic.set_option set_option
+tactic Lean.Parser.Tactic.unknown -

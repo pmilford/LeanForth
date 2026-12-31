@@ -1226,8 +1226,8 @@ reason = "a comma in simp[[ , macro x ]] begins an attribute that nobody is told
 [[fault]]
 id = "met-attribute-inside"
 file = "src/text/met.fs"
-old = '''dup attribute-node? if swap execute exit then'''
-new = '''dup attribute-node? if 2dup swap execute then'''
+old = '''if node xt execute  xt false else xt true then ;'''
+new = '''if node xt execute then  xt true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "to_additive[[ ( attr := simp ) ]] is refused: the attribute inside counts as one more"
 

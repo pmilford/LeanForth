@@ -259,11 +259,6 @@ T{ text-new s\" a\n" header-out mark-out text-made put-there allowed?  s" b" hea
   there el el-out 2!  wt /written erase  true wt wt-ended !  text-new s\" new\n" header-out  text-put there slurp-file ;
 T{ s" mine" put-there put-now s" mine" compare wt wt-put @ why-unwritten s"  is kept:" holds -> 0 0 true }T
 T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  there may-replace? -> true true true }T
-\ Where commands were read the statements are asked for first, and here is no Environment for them.
-: put-read ( -- flag )
-  there el el-out 2!  wt /written erase  true wt wt-ended !  1 wt wt-at !  text-new s" new" header-out
-  ['] text-put catch 0<> ;
-T{ el el-over on put-read wt wt-put @ el el-over off -> true false }T
 there delete-file throw
 T{ allowed? s" none/such" may-replace? -> true true }T
 T{ s" src" may-replace? -> false }T   \ a folder

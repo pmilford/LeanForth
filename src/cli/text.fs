@@ -152,12 +152,15 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 \ them; if that is no help, the first reading is the answer, which is told or refused.
 : made-read ( -- ictx r ) input-of-made dup parsed ;
 : silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
+: read-whole? ( r -- flag )   \ all of the text, and without an error
+  {: r :}  r silent? r more-text? 0= and ;
 : as-worded? ( r -- flag )
-  dup silent? over more-text? 0= and 0= if drop false exit then
+  dup read-whole? 0= if drop false exit then
   hd dup tree-told unmet if drop false else held-against 0< then ;
+: tried-with ( closed? -- ictx r true | false )
+  operands-closed made-read dup as-worded? if true else dec dec false then ;
 : read-as-grouped ( -- ictx r known? )
-  false operands-closed made-read dup as-worded? if true exit then  dec dec
-  true operands-closed made-read dup as-worded? if true exit then  dec dec
+  false tried-with if true exit then  true tried-with if true exit then
   false operands-closed made-read false ;
 : command-tree ( -- stx | 0 )
   read-as-grouped {: ictx r known? :}

@@ -37,10 +37,9 @@ lf-text set-current
 : strange? ( stx -- flag )
   dup node? 0= if drop false exit then
   dup 1 ctor-get library-kind? if drop false else only-signs? 0= then ;
-: strange-each ( i*x xt stx -- j*x )
-  dup node? 0= if 2drop exit then  dup strange? if 2dup 2>r swap execute 2r> then
-  2 ctor-get {: xt children :}
-  children array-size 0 ?do xt children i array-get-core recurse loop ;
+: strange-met ( i*x xt node -- j*x xt true )
+  {: xt node :}  node strange? if node xt execute then  xt true ;
+: strange-each ( i*x xt stx -- j*x ) ['] strange-met swap nodes-each drop ;
 : strange# ( stx -- n ) 0 [: drop 1+ ;] rot strange-each ;
 : strange-told# ( -- n ) sr sr-told @ ;
 : strange-told! ( n -- ) sr sr-told ! ;

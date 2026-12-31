@@ -123,7 +123,7 @@ theorem function
 := rfl
 end function
   A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
-taken.lf:50:70: error: Lean does not read this command as its words say it. The text:
+taken.lf:50:56: error: Lean does not read this command as its words say it. The text:
 open D in
 theorem bar Nat explicit: n n n = := by n by-cases-with | zero => rfl by-exact | succ m => rfl by-exact by-end end bar
   Lean's reading, in words:
@@ -186,7 +186,7 @@ taken.lf:78:17: error: Lean does not read this command as its words say it. The 
 theorem commas [ 1 2 ] List.length 1 = := rfl end commas
   Lean's reading, in words:
 theorem commas
-  [ 1 2 , ] List.length 1 =
+  [ lean[ 1 , 2 ]lean ] List.length 1 =
 := rfl
 end commas
   A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean

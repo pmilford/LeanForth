@@ -70,7 +70,7 @@ end-structure
 : tree-kept? ( stx stx' -- flag )
   tuck same-tree? if held-against 0< else drop false then ;
 : as-read? ( stx r -- flag )
-  {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
+  {: stx r :}  r read-whole? 0= if false exit then
   r hd each-met? if stx r hd tree-kept? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
@@ -105,11 +105,11 @@ end-structure
 : term-or-step? ( node -- flag )
   {: node :}  node no-more-than-name? node leaves# 0= or if false exit then
   node s" term" in-category? if true else node s" tactic" in-category? then ;
+: node-found ( flag xt node -- flag' xt deeper? )   \ no further once one is found
+  {: found xt node :}  found if true else node xt execute then
+  xt over 0= ;
 : node-inside? ( stx xt -- flag )   \ xt ( node -- flag ) is true of it or of a part
-  over node? 0= if 2drop false exit then
-  2dup execute if 2drop true exit then
-  {: stx xt :}  stx children# 0 ?do
-    stx i child-of xt recurse if true unloop exit then loop  false ;
+  {: stx xt :}  false xt ['] node-found stx nodes-each drop ;
 \ In a command that has no words of its own: another command, an action of `do` or a step
 \ of conv is a program however short, a term or a step of tactics if it is no mere name.
 : short-program? ( node -- flag )
@@ -229,7 +229,6 @@ end-structure
 : text-put ( -- )
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
-  wt wt-at @ if ?all-shown then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
 : with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
 : commands# ( -- n ) wt wt-translated @ with-lean# + ;
@@ -260,7 +259,9 @@ end-structure
   text-file .text ." : " .counts
   in-full? of-a-list? or 0= if .names-said then  t-text-notes ;
 : why-unwritten ( -- c-addr u )
-  wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
+  wt wt-why @ ?dup if string-text exit then
+  wt wt-ended @ if s" the run ended before it" exit then
+  s" the file was not read to its end" ;
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
 \ Its fields, but for the first two.
