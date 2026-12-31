@@ -46,13 +46,14 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "run", "way", "final", "files", "status0", "status"],
+      "required": ["format", "version", "run", "way", "final", "seeds", "files", "status0", "status"],
       "properties": {
         "format": {"const": "leanforth-elab-all"},
         "version": {"const": "0.1"},
         "run": {"type": "integer"},
         "way": {"enum": ["in-this-run", "with-file"]},
         "final": {"type": "boolean", "description": "true: --final: each file by a final run of its own"},
+        "seeds": {"enum": ["not read", "known", "own", "other"], "description": "as in a file's report (elab-report-0.1.schema.json); with way with-file the worst that a file's report says. Always there since 2026-12-30"},
         "files": {"type": "integer", "minimum": 1},
         "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files, with the seven of Eq and the quotient that its session begins with"},
         "libraryKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked once for all files, and the proof before that; not among libraryConstants"},

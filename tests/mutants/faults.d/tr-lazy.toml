@@ -163,9 +163,8 @@ quick = true
 [[fault]]
 id = "lazy-pipe-read-once"
 file = "src/il/load.fs"
-old = '''  2dup placeable? 0= if 2drop outcome-unsupported exit then
-'''
-new = ''''''
+old = '''if outcome-unsupported else outcome-ok then'''
+new = '''drop outcome-ok'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "review A3: a pipe is taken as a seed and blamed as malformed"
 quick = true

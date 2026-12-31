@@ -1,0 +1,318 @@
+# The seeds compared with the ones that LeanForth knows (docs/adr/0040-pinned-seeds.md): each risky
+# word of src/il/seed-pins.fs, of the reading of a seed and of what the reports say.
+
+[[fault]]
+id = "pin-one-for-all"
+file = "src/il/seed-pins.fs"
+old = ''': seed-pin ( k -- digest ) sha-digest-bytes * pins + ;'''
+new = ''': seed-pin ( k -- digest ) 0 min sha-digest-bytes * pins + ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "each seed is compared with the first one's hash"
+
+[[fault]]
+id = "pin-unasked"
+file = "src/il/seed-pins.fs"
+old = '''seed-pin sha-digest= ;'''
+new = '''2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "any seed is a known one"
+
+[[fault]]
+id = "pin-half"
+file = "src/lib/sha256.fs"
+old = '''  sha-digest-bytes chars tuck compare 0= ;'''
+new = '''  16 chars tuck compare 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a seed is known by the first 16 bytes of its hash"
+
+[[fault]]
+id = "pin-after-records"
+file = "src/il/run.fs"
+old = '''  rn rn-ld @ load-text rn ?taken  rn rn-ld @ load-sum swap execute
+  rn rn-ld @ load-records rn ?taken'''
+new = '''  rn rn-ld @ load-text rn ?taken  rn rn-ld @ load-records rn ?taken
+  rn rn-ld @ load-sum swap execute'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the records of a strange seed are read before it is compared"
+
+[[fault]]
+id = "pin-index-alone"
+file = "src/il/load-indexed.fs"
+old = '''d k seed-pinned?  d k by by-file index-sum? and ;'''
+new = '''d k by by-file index-sum? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the seeds read by the index are compared with the index alone"
+
+[[fault]]
+id = "pin-final-goes-on"
+file = "src/cli/elab.fs"
+old = '''  final-run? if seed-not-final else drop then
+'''
+new = '''  drop
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run accepts with other seeds"
+
+[[fault]]
+id = "pin-last-counts"
+file = "src/cli/elab.fs"
+old = ''': seeds-noted ( n -- ) el el-seeds-are @ max el el-seeds-are ! ;'''
+new = ''': seeds-noted ( n -- ) el el-seeds-are ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a known seed after a strange one makes the run a known one"
+
+[[fault]]
+id = "pin-index-unnoted"
+file = "src/cli/elab.fs"
+old = '''seeds-by-index then
+  seeds-known seeds-noted ;'''
+new = '''seeds-by-index then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a run by the index says that no seed was compared"
+
+[[fault]]
+id = "pin-proved-anyway"
+file = "src/cli/elab.fs"
+old = '''vouched? ( -- flag ) trusting? seeds-strange? or 0= ;'''
+new = '''vouched? ( -- flag ) trusting? 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the JSON calls proved what other seeds made of the file"
+
+[[fault]]
+id = "pin-bare-accepted"
+file = "src/cli/elab.fs"
+old = '''  seeds-strange? 0= if s" accepted" exit then'''
+new = '''  true if s" accepted" exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds a declaration is accepted, and nothing more"
+
+[[fault]]
+id = "pin-own-is-other"
+file = "src/cli/elab.fs"
+old = '''  el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;'''
+new = '''  seeds-other seeds-noted ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "--own-seeds changes nothing"
+
+[[fault]]
+id = "pin-other-is-own"
+file = "src/cli/elab.fs"
+old = '''  el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;'''
+new = '''  seeds-own seeds-noted ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "seeds that nobody named as own are called so"
+
+[[fault]]
+id = "pin-option-stays"
+file = "src/cli/elab.fs"
+old = ''': seeds-from ( own? -- ) el el-own-seeds !'''
+new = ''': seeds-from ( own? -- ) el el-own-seeds @ or el el-own-seeds !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "--seeds after --own-seeds still means own ones"
+
+[[fault]]
+id = "pin-text-unsaid"
+file = "src/cli/elab.fs"
+old = '''" cr .seeds-said then  .trust ;'''
+new = '''" cr then  .trust ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file's report does not begin with what the seeds are"
+
+[[fault]]
+id = "pin-json-unsaid"
+file = "src/cli/elab.fs"
+old = '''jw-key final-run? jw jw-bool  seeds-word s" seeds" j-text'''
+new = '''jw-key final-run? jw jw-bool  s" known" s" seeds" j-text'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the JSON says known whatever the seeds are"
+
+[[fault]]
+id = "pin-list-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''cr  .seeds-said .code-mode'''
+new = '''cr  .code-mode'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a list's report does not say it"
+
+[[fault]]
+id = "pin-separate-unheard"
+file = "src/cli/elab-all.fs"
+old = '''uncoded-told seeds-heard  tells-same? or'''
+new = '''uncoded-told  tells-same? or'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with --separate the list's report knows nothing of the seeds"
+
+[[fault]]
+id = "pin-separate-option"
+file = "src/cli/elab-all.fs"
+old = '''if s" --own-seeds " else s" --seeds " then ;'''
+new = '''drop s" --seeds " ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "--separate loses --own-seeds"
+
+[[fault]]
+id = "pin-final-own"
+file = "src/cli/elab-all.fs"
+old = '''  el el-own-seeds @
+  s" --final is not given'''
+new = '''  false
+  s" --final is not given'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "--final takes --own-seeds"
+
+[[fault]]
+id = "pin-warm-unsaid"
+file = "src/cli/warm.fs"
+old = '''  seeds-word s" seeds" jl-text'''
+new = '''  s" known" s" seeds" jl-text'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm says known whatever the seeds are"
+
+[[fault]]
+id = "pin-maker-silent"
+file = "src/il/index-make.fs"
+old = '''seeds# 0 do i .strange-seed loop ;'''
+new = ''';'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "make-seeds.sh does not say the new hashes"
+
+[[fault]]
+id = "seed-copy-kept-full"
+file = "src/il/seed-read.fs"
+old = '''  a b u move  b u arena seed seed-open-text ;'''
+new = '''  b u erase  a u arena seed seed-open-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-open.fs"
+reason = "the records are read in the caller's bytes, whose bodies then have another text"
+
+[[fault]]
+id = "pin-warm-bare"
+file = "src/cli/warm.fs"
+old = '''  dup seeds-yes? if drop strange-word exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm answers accepted with other seeds"
+
+[[fault]]
+id = "pin-warm-own-is-other"
+file = "src/cli/warm.fs"
+old = '''seeds-own = if s" accepted-own-seeds"'''
+new = '''drop false if s" accepted-own-seeds"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm says of the user's own seeds that nobody named them"
+
+[[fault]]
+id = "pin-warm-unproved"
+file = "src/cli/warm.fs"
+old = '''seeds-strange? and  wm wm-unproved @ 0= and ;'''
+new = '''seeds-strange? and ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds warm calls a proof with sorry accepted"
+
+[[fault]]
+id = "pin-warm-uncounted"
+file = "src/cli/warm.fs"
+old = '''  c" acceptedWithSeeds" line said-u +'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds warm says that nothing was declared"
+
+[[fault]]
+id = "pin-json-counted"
+file = "src/cli/elab.fs"
+old = '''  seeds-strange? 0= if j-accepted# exit then'''
+new = '''  true if j-accepted# exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a tool that counts what was accepted counts a run with other seeds"
+
+[[fault]]
+id = "pin-final-says-known"
+file = "src/cli/elab.fs"
+old = '''  seeds-other seeds-noted
+  s" --final'''
+new = '''  seeds-known seeds-noted
+  s" --final'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run that refuses a seed says known in its JSON"
+
+[[fault]]
+id = "pin-lock-open"
+file = "src/cli/elab.fs"
+old = '''  ?seeds-compared .begin'''
+new = '''  .begin'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a verdict without a comparison of the seeds"
+
+[[fault]]
+id = "pin-statement-proved"
+file = "src/cli/statement.fs"
+old = '''proved? vouched? cut-short?'''
+new = '''proved? trusting? 0= cut-short?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a statement of a LeanForth text is called proved with other seeds"
+
+[[fault]]
+id = "pin-told-last"
+file = "src/cli/elab.fs"
+old = '''texts-index 0 max seeds-noted ;'''
+new = '''texts-index 0 max el el-seeds-are ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "in a list with --separate a file with known seeds after a strange one makes the list known"
+
+[[fault]]
+id = "pin-hash-open"
+file = "src/cli/elab.fs"
+old = '''i seed-whole loop drop  hasher-shut ;'''
+new = '''i seed-whole loop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "Lean's code finds the socket of the system's hash open"
+
+[[fault]]
+id = "pin-status-silent"
+file = "src/cli/elab.fs"
+old = '''trusting? seeds-unnamed? or ;'''
+new = '''trusting? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a script that looks at the status alone takes a run with other seeds for a good one"
+
+[[fault]]
+id = "pin-own-gives-6"
+file = "src/cli/elab.fs"
+old = '''trusting? seeds-unnamed? or ;'''
+new = '''trusting? seeds-strange? or ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "seeds that the user named end with 6"
+
+[[fault]]
+id = "pin-list-twice"
+file = "src/cli/elab-all.fs"
+old = '''exit-not-proved = seeds-unnamed? and or ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds each file of a list is checked twice"
+
+[[fault]]
+id = "pin-why-unwritten"
+file = "src/cli/elab.fs"
+old = '''  exit-not-proved = seeds-unnamed? and
+'''
+new = '''  drop false
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a module file is not written for a reason that is not the one"
+
+[[fault]]
+id = "pin-warm-quick"
+file = "src/cli/warm.fs"
+old = '''( status -- flag ) taken-status?  wm wm-steps'''
+new = '''( status -- flag ) 0=  wm wm-steps'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm says accepted-other-seeds, not accepted-after, of a run that went on"
+
+[[fault]]
+id = "pin-warm-note"
+file = "src/cli/warm.fs"
+old = '''this it-status @ taken-status? and if nothing-text'''
+new = '''this it-status @ 0= and if nothing-text'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds a text without declarations gets no note"

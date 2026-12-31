@@ -7,15 +7,16 @@
     {"$ref": "#/$defs/short"}
   ],
   "$defs": {
+    "seeds": {"enum": ["not read", "known", "own", "other"], "description": "as in a file's report (elab-report-0.1.schema.json). Always there since 2026-12-30"},
     "id": {"type": "string", "minLength": 1, "description": "the request's"},
     "count": {"type": "integer", "minimum": 0},
     "state": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "status", "start", "attempts", "moduleFiles", "secondsMost", "memoryMBMost"],
+      "required": ["format", "version", "seeds", "status", "start", "attempts", "moduleFiles", "secondsMost", "memoryMBMost"],
       "properties": {
         "format": {"const": "leanforth-warm"},
-        "version": {"const": "0.1"},
+        "version": {"const": "0.1"}, "seeds": {"$ref": "#/$defs/seeds"},
         "id": {"$ref": "#/$defs/id"},
         "status": {"enum": ["ready", "ending"], "description": "ready: the first line, when the imports are loaded, and the answer to the operation status; ending: the answer to end, the last line"},
         "start": {"type": "string", "description": "the start file"},
@@ -28,10 +29,10 @@
     "short": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "status", "code", "reason"],
+      "required": ["format", "version", "seeds", "status", "code", "reason"],
       "properties": {
         "format": {"const": "leanforth-warm"},
-        "version": {"const": "0.1"},
+        "version": {"const": "0.1"}, "seeds": {"$ref": "#/$defs/seeds"},
         "id": {"$ref": "#/$defs/id"},
         "status": {"enum": ["line-refused", "other-imports", "imports-changed", "stopped", "fault"], "description": "line-refused: the request cannot be read, nothing was tried; other-imports: the attempt's header is not the start file's, nothing was tried; imports-changed: a module file on the disk is no longer the one that was read, and the command ends; stopped: the command ends, for the reason given; fault: no report was made of the attempt"},
         "code": {"type": "integer", "minimum": 1, "maximum": 7},
@@ -67,13 +68,13 @@
     "answer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "status", "code", "file", "report", "messages", "ms"],
+      "required": ["format", "version", "seeds", "status", "code", "file", "report", "messages", "ms"],
       "properties": {
         "format": {"const": "leanforth-warm"},
-        "version": {"const": "0.1"},
+        "version": {"const": "0.1"}, "seeds": {"$ref": "#/$defs/seeds"},
         "id": {"$ref": "#/$defs/id"},
-        "status": {"enum": ["accepted", "accepted-after", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved, in a run of this text alone. accepted-after: all was accepted and proved in a run that went on from an earlier attempt; it is not known whether the text alone is, and only a request with quick is answered so. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
-        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given. Never 0 with judged after: 2 then"},
+        "status": {"enum": ["accepted", "accepted-own-seeds", "accepted-other-seeds", "accepted-after", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved, in a run of this text alone, with the seeds that LeanForth was made for. accepted-own-seeds, accepted-other-seeds: the same with seeds that --own-seeds named, or that nobody named: what was accepted may be another statement than the one in the text, so no success. accepted-after: all was accepted and proved in a run that went on from an earlier attempt; it is not known whether the text alone is, and only a request with quick is answered so. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
+        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 6 for accepted-other-seeds, 0 also for not-proved, unless --strict-axioms was given. Never 0 with judged after: 2 then"},
         "file": {"type": "string"},
         "textSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "of the text that was tried, in UTF-8; not of a start file"},
         "after": {"$ref": "#/$defs/id", "description": "the earlier attempt whose process Lean went on from in this one, at first or only (judged). Not there: from the start file's imports, also when after was asked for and that process was gone"},

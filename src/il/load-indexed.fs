@@ -11,9 +11,10 @@
 \ yet. why (seed-index.fs's index-why): the index cannot be used, the loader is as it was,
 \ and the seeds can be loaded whole; the outcome is then ok. Else 0 and load-seed's
 \ outcomes, of the index's records. Before any of that the index's header is compared with
-\ index-pinned (seed-index.fs), the SHA-256 of the one right index's (the header has the
-\ SHA-256 of all the rest), and the size and SHA-256 of each seed with the index's: an
-\ index that is old, forged or of other seeds is refused, and the seeds are read whole.
+\ index-pinned (seed-pins.fs), the SHA-256 of the one right index's (the header has the
+\ SHA-256 of all the rest), and the size and SHA-256 of each seed with the index's, the
+\ SHA-256 with that of the known seed too: an index that is old, forged or of other seeds
+\ is refused, and the seeds are read whole. So 0 also says: these are the known seeds.
 \ The hash that a listener made (lib/bytes-used.fs) serves for that; it is told the seeds
 \ and not the index, as nothing that a run finds rests on whether it was used: so runs
 \ with and without it share one file of kept proofs. The system's hash socket is shut
@@ -33,7 +34,6 @@
 base @ decimal
 require ../lib/module.fs
 require ../lib/bounds.fs
-require ../lib/bytes-used.fs
 require ../lib/outcome.fs
 require ../lib/span-sha256.fs
 require ./load.fs
@@ -45,7 +45,6 @@ begin-structure /by-index
   /seed-index +field by-file
   seeds# cells +field by-sources
   field: by-arena   \ of the first line that is being read
-  sha-digest-bytes +field by-digest
 end-structure
 : by-source ( k by -- a-addr ) by-sources swap cells + ;
 
@@ -86,13 +85,13 @@ end-structure
 : sizes-right? ( xt by -- flag )
   {: xt by :}  seeds# 0 do i xt execute size-of i by by-file index-size? 0= if
     false unloop exit then loop true ;
-: hashed ( c-addr u by -- digest ) by-digest dup >r span-sha256 r> ;
-: source-sum ( by ld -- digest )   \ of the seed read last
-  bytes-sum@ ?dup if nip nip exit then  ld-sources @ src-seed seed-text@ rot hashed ;
 : source-kept ( ld k by -- ) by-source swap ld-sources @ swap ! ;
+\ (The index has the seeds' sums as well: one of other seeds would give wrong places.)
+: seed-right? ( digest k by -- flag )
+  {: d k by :}  d k seed-pinned?  d k by by-file index-sum? and ;
 : source-read ( c-addr u k by ld -- why | 0 )
   {: k by ld :}  ld source-open ok? 0= if why-no-room exit then
-  by ld source-sum k by by-file index-sum? 0= if why-other-seeds exit then
+  ld load-sum k by seed-right? 0= if why-other-seeds exit then
   ld k by source-kept 0 ;
 : sources-read ( xt by ld -- why | 0 )
   {: xt by ld :}  seeds# 0 do i xt execute i by ld source-read ?dup if unloop exit then

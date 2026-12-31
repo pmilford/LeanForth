@@ -1,4 +1,5 @@
-\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
+\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR | --own-seeds DIR]
+\ [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
 \ [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]
 \ [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]] FILE.lean:
@@ -46,8 +47,12 @@
 \ A file that ends the process itself (IO.Process.exit) gives 2, never its own status.
 \
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
-\ (docs/development/SEED.md; LEANFORTH_SEEDS without it); --lean-path DIR, the folder of
-\ the module files an import reads, is the launcher's (scripts/leanforth-run.sh);
+\ (docs/development/SEED.md; LEANFORTH_SEEDS without it). Their bytes are compared with
+\ the SHA-256s that LeanForth has (il/seed-pins.fs, ADR 0040): with others the run goes
+\ on, and its report says so first, never says a bare `accepted`, and has "seeds" in the
+\ JSON; --own-seeds DIR says that they are meant. --final takes no others.
+\ --lean-path DIR, the folder of the module files an import reads, is the launcher's
+\ (scripts/leanforth-run.sh);
 \ -D sets an option of Lean's, as `lean` has it; --strict-axioms gives 6 when something is
 \ not proved; --times adds where the time went, after all else, and --compare whether the
 \ file's constants are those of the module file that Lean made of it (bridge/compare.fs),
@@ -109,7 +114,7 @@ require ../il/program.fs
 \ ---- The words of `run` this command shares: the seeds loaded and initialised, the stop.
 lf-il-private order+
 : elab-loader ( -- rn ) new-run ;
-: elab-seed ( c-addr u rn -- ) load-one ;
+: elab-seed ( i*x xt c-addr u rn -- j*x ) load-looked ;   \ xt ( i*x digest -- j*x )
 : elab-indexed ( xt c-addr u rn -- why | 0 ) load-by-index ;
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
@@ -155,6 +160,8 @@ begin-structure /el
   2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-seeds-whole \ the seeds are not read by their index (seeds-read)
+  field: el-own-seeds       \ true: --own-seeds named their folder
+  field: el-seeds-are       \ what the comparison with the known ones said (seeds-word)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
   field: el-handed          \ true: the report is on what another process handed over
@@ -212,6 +219,33 @@ end-structure
 : keeps? ( -- flag ) el el-kept @ ;
 : one-file? ( -- flag ) el el-all @ 0= final-run? keeps? or and ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
+\ The seeds beside the ones that LeanForth is made for (il/seed-pins.fs), the worst last.
+0 constant seeds-unread   1 constant seeds-known   2 constant seeds-own
+3 constant seeds-other
+texts-begin s" not read" text, texts+ known own other
+texts-end constant seeds-words
+: seeds-word ( -- c-addr u ) el el-seeds-are @ seeds-words texts-at ;
+: seeds-noted ( n -- ) el el-seeds-are @ max el el-seeds-are ! ;
+\ (What the report of another process says: elab --all --separate.)
+: seeds-told ( c-addr u -- )
+  {: | said[ 2 cells ] :}  said[ 2!
+  said[ ['] text-at= seeds-words texts-index 0 max seeds-noted ;
+: seeds-strange? ( -- flag ) el el-seeds-are @ seeds-known > ;
+: seeds-unnamed? ( -- flag ) el el-seeds-are @ seeds-other = ;
+\ Whether `accepted` may stand alone: every import checked, and Lean's own code read the
+\ file.
+: vouched? ( -- flag ) trusting? seeds-strange? or 0= ;
+: .own-seeds ( -- )
+  ." OWN SEEDS (--own-seeds): Lean's code, which reads the file, is not that of the "
+  ." seeds that this LeanForth was made for" ;
+: .other-seeds ( -- )
+  ." OTHER SEEDS: the files with Lean's code, which reads the file, are not those that "
+  ." this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says "
+  ." that they are your own)" ;
+: .seeds-said ( -- )
+  seeds-strange? 0= if exit then
+  el el-seeds-are @ seeds-own = if .own-seeds else .other-seeds then
+  ." : what is accepted below may be another statement than the one in the file" cr ;
 \ What the report says of --trust-imports, before anything else.
 : .trusted ( -- )
   ." TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is "
@@ -238,7 +272,7 @@ end-structure
   el el-elaborating @ packed? or 0= if exit then
   false el el-elaborating !  true el el-begun !
   io-flush-all  cr packed? if el el-mark 2@ type cr exit then
-  json? if cr else ." ---- LeanForth's report ----" cr then  .trust ;
+  json? if cr else ." ---- LeanForth's report ----" cr .seeds-said then  .trust ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
@@ -252,15 +286,15 @@ end-structure
 
 \ ---- The command line.
 : warm-usage ( -- s )
-  s" usage: warm [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
-  s"  [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB]" msg+
-  s"  [--jobs N] [--no-machine-code] START.lean" msg+ ;
+  s" usage: warm [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
+  s"  [-D NAME=VALUE] [--strict-axioms] [--package NAME] [--max-seconds N]" msg+
+  s"  [--max-memory MB] [--jobs N] [--no-machine-code] START.lean" msg+ ;
 : usage-options ( -- )
-  s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
+  s"  [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
 : elab-usage ( -- s )
-  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
-  s"  [-o FILE.lf [--write-over]]" msg+
+  s" usage: elab [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
+  usage-options  s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
 : usage ( -- )
@@ -301,9 +335,14 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   path-option if true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
+\ (Of several the last one counts.)
+: seeds-from ( own? -- ) el el-own-seeds !  value-arg el el-seeds 2! ;
+: seeds-option ( c-addr u -- true | c-addr u false )
+  s" --own-seeds" option-is if true seeds-from true exit then
+  s" --seeds" option-is if false seeds-from true else false then ;
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
-  value-option ?exit  s" --seeds" compare if usage then value-arg el el-seeds 2! ;
+  value-option ?exit  seeds-option ?exit  usage ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
 \ "All constants are Lean's" beside unchecked imports would read as a full check.
@@ -360,12 +399,25 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ ---- The seeds.
 : seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-texts texts-at msg+ ;
 : seed-name ( k -- c-addr u ) seed-path string-text ;
+\ Each is compared with the known one, before a record of it is read.
+: seed-not-final ( k -- )
+  seeds-other seeds-noted
+  s" --final: a final run takes only the seeds that this LeanForth was made for, and "
+  msg-new  swap seed-path tuck string-text msg+ swap dec  s"  is another file" msg+ why!
+  exit-malformed elab-stop ;
+: seed-strange ( k -- )
+  final-run? if seed-not-final else drop then
+  el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;
+: seed-compared ( k digest -- ) over seed-pinned? if drop else seed-strange then ;
 \ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
 \ every body anyway (elab-all.fs), take no notice of the index; another says why not.
 : whole-said ( why -- )
   packed? if drop exit then
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
-: seeds-whole ( rn -- ) seeds# 0 do i seed-name 2 pick elab-seed loop drop ;
+: seed-whole ( rn k -- rn )
+  {: rn k :}  k ['] seed-compared k seed-name rn elab-seed  rn ;
+\ (The system's hash socket is shut: Lean's code that runs next finds nothing open.)
+: seeds-whole ( rn -- ) seeds# 0 do i seed-whole loop drop  hasher-shut ;
 : index-tried ( rn -- why | 0 ) >r ['] seed-name seeds# seed-name r> elab-indexed ;
 : seeds-by-index ( rn -- )
   {: rn :}  rn index-tried ?dup if whole-said rn seeds-whole then ;
@@ -374,8 +426,10 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 : index-told ( -- )
   final-run? el el-seeds 2@ nip 0= or if exit then
   elab-loader index-tried ?dup if whole-said then ;
+\ (Known only when all three were compared, and none was strange.)
 : seeds-read ( rn -- )
-  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
+  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then
+  seeds-known seeds-noted ;
 : seeds-loaded ( -- )
   el el-seeds 2@ nip 0= if
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
@@ -678,7 +732,10 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 \ What the kernel took, in the words of the run: never a bare "accepted" for one that
 \ trusted its imports.
 : accepted-text ( -- c-addr u )
-  trusting? if s" accepted on trust" else s" accepted" then ;
+  trusting? if s" accepted on trust" exit then
+  seeds-strange? 0= if s" accepted" exit then
+  el el-seeds-are @ seeds-own = if s" accepted with own seeds"
+  else s" accepted with other seeds" then ;
 \ In a run cut short what rests on `sorry` or another axiom is not called accepted: Lean
 \ writes a `sorry` for each error, and those errors were not printed.
 : slot-verdict ( d -- c-addr u )
@@ -689,7 +746,7 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
   el el-proofs @ ?dup if s" importedKept" j-n then ;
 : j-accepted ( d -- )
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
-  s" proved" jw jw-key dup proved? trusting? 0= and jw jw-bool
+  s" proved" jw jw-key dup proved? vouched? and jw jw-bool
   dup j-statement  dup j-axioms imported# j-imported j-close ;
 : j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
@@ -1082,12 +1139,17 @@ texts-end constant cmp-texts
 \ The statuses that a finished check may end with and still write: all accepted, also when
 \ --compare found other constants than Lean's (what differs is then to be looked at).
 : writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;
+\ (With seeds that nobody named the best status is 6, and that is why.)
+: unwhole-why ( status -- c-addr u )
+  exit-not-proved = seeds-unnamed? and
+  if s" made with other seeds (--own-seeds DIR says that they are your own)"
+  else s" not everything was accepted" then ;
 : output-now ( -- )
   output-placed ?dup if cli-code! string-text not-written exit then
   ['] j-written ['] t-written reported ;
 : ?written ( -- )
   output-here? 0= if exit then
-  writes? if output-now else s" not everything was accepted" not-written then ;
+  writes? if output-now else cli-worst @ unwhole-why not-written then ;
 
 \ ---- The summary and the status.
 : reached# ( -- n ) ['] any-slot library# ;
@@ -1121,14 +1183,19 @@ texts-end constant cmp-texts
   unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
-\ (A tool that counts what was accepted counts nothing of a run that trusted its imports.)
-: j-trusted# ( -- )
-  0 s" accepted" j-n  el el-shown @ s" acceptedOnTrust" j-n
-  0 s" acceptedAuxiliary" j-n  el el-made @ s" acceptedOnTrustAuxiliary" j-n ;
+\ (A tool that counts what was accepted counts nothing of a run that trusted its imports,
+\ nor of one with strange seeds: these have names of their own.)
+: j-apart# ( shown-addr shown-u made-addr made-u -- )
+  {: a u b v :}  0 s" accepted" j-n  el el-shown @ a u j-n
+  0 s" acceptedAuxiliary" j-n  el el-made @ b v j-n ;
 : j-accepted# ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n ;
+: j-taken# ( -- )
+  trusting? if s" acceptedOnTrust" s" acceptedOnTrustAuxiliary" j-apart# exit then
+  seeds-strange? 0= if j-accepted# exit then
+  s" acceptedWithSeeds" s" acceptedWithSeedsAuxiliary" j-apart# ;
 : j-totals ( -- )
-  trusting? if j-trusted# else j-accepted# then
+  j-taken#
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-code# ( -- )
@@ -1141,7 +1208,7 @@ texts-end constant cmp-texts
   s" checkerMachineCode" jw jw-key checker-native? jw jw-bool  j-code# ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
-  s" final" jw jw-key final-run? jw jw-bool
+  s" final" jw jw-key final-run? jw jw-bool  seeds-word s" seeds" j-text
   el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then  j-code ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool
@@ -1240,9 +1307,15 @@ texts-end constant cmp-texts
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all
   ?compared ?written summary ;
-\ (What rests on trust is no full check: 6 at best, whatever the file holds.)
+\ (A second lock: no verdict in a run that did not compare the seeds.)
+: ?seeds-compared ( -- )
+  el el-seeds-are @ ?exit
+  s" internal fault: the seeds were not compared with the known ones" exit-fault fail ;
+\ (What rests on trust is no full check, nor is what seeds that nobody named made of the
+\ file: 6 at best, whatever it holds.)
+: in-doubt? ( -- flag ) trusting? seeds-unnamed? or ;
 : report ( -- )
-  .begin  trusting? if exit-not-proved cli-code! then
+  ?seeds-compared .begin  in-doubt? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)

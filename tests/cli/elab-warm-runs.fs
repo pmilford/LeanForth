@@ -144,6 +144,7 @@ variable left-behind   left-behind off
 : warm-of{ ( c-addr u -- )
   begun{ false el el-no-kept !  ['] noop is file  ['] noop is import-world  parsed-imports off  arg+ ;
 : warm{ ( -- ) s" start.lean" warm-of{ ;
+: own{ ( -- ) s" --own-seeds" arg+ s" tests/cli/elab-seeds" arg+ ;
 : warm-in ( from to -- )
   dup 1 fd-onto drop fd-close  dup 0 fd-onto drop fd-close
   before-run  warm-run process-end ;
@@ -162,7 +163,7 @@ s" LEANFORTH_KEPT" store$ 1 setenv drop   s" LEAN_PATH" s" tests/bridge/fixtures
 \ for itself.
 T{ warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n{\"id\":\"b\",\"text\":\"WRONG\"}\n{\"id\":\"c\",\"text\":\"AXIOM\"}\n{\"id\":\"d\",\"text\":\"ENDS\"}\n{\"id\":\"e\",\"text\":\"LOOPS\",\"seconds\":1}\n{\"id\":\"f\",\"text\":\"GOOD\"}\n"
    asked$ -> 0 }T
-T{ s\" \"version\":\"0.1\",\"status\":\"ready\",\"start\":\"start.lean\",\"attempts\":0," told?
+T{ s\" \"version\":\"0.1\",\"seeds\":\"known\",\"status\":\"ready\",\"start\":\"start.lean\",\"attempts\":0," told?
    s\" \"id\":\"a\",\"status\":\"accepted\",\"code\":0," told?  s\" \"id\":\"b\",\"status\":\"rejected\",\"code\":1," told?
    s\" \"id\":\"c\",\"status\":\"not-proved\",\"code\":0," told?
    s\" \"id\":\"d\",\"status\":\"undecided\",\"code\":2," told?  s\" \"id\":\"e\",\"status\":\"limit\",\"code\":3," told?
@@ -574,5 +575,27 @@ T{ warm{ one$  s\" \"status\":" told# -> 130 1 }T
   q-r fd-close a-w fd-close a-r fd-close  a u q-w fd-write-all drop
   process-ended status-code drop  q-w fd-close ;
 T{ warm{ s\" {\"text\":\"GOOD\"}\n" unread$ -> 0 }T
+\ With seeds that LeanForth does not know every answer says so (ADR 0040).
+: seeds-asked$ ( -- n f1 f2 )
+  warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n" asked$
+  s\" \"seeds\":\"other\",\"status\":\"ready\"" told?  s\" \"seeds\":\"other\",\"id\":\"a\",\"status\":" told? ;
+T{ seeds-asked$  2 ' seeds-asked$ strangely -> 0 false false 0 true true }T
+\ Its words: never `accepted`, whoever named them; what is not proved or wrong has its own.
+: words-asked$ ( -- n u1 u2 u3 u4 )   \ after warm{ and more options
+  s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"q\",\"text\":\"GOOD MORE\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"x\",\"text\":\"AXIOM\"}\n{\"id\":\"w\",\"text\":\"WRONG\"}\n"
+  asked$  s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#
+  s\" \"status\":\"not-proved\"" told#  s\" \"status\":\"rejected\"" told# ;
+: g-is? ( c-addr u -- flag ) s\" \"id\":\"g\",\"status\":\"" 2swap s+ told? ;
+: other-asked$ ( -- n u1 u2 u3 u4 f ) warm{ words-asked$  s\" accepted-other-seeds\",\"code\":6," g-is? ;
+: own-asked$ ( -- n u1 u2 u3 u4 f ) warm{ own{ words-asked$  s\" accepted-own-seeds\",\"code\":0," g-is? ;
+T{ warm{ words-asked$ -> 0 1 1 1 1 }T
+T{ 2 ' other-asked$ strangely -> 0 0 1 1 1 true }T
+T{ 2 ' own-asked$ strangely -> 0 0 1 1 1 true }T
+\ How many declarations were accepted is said as ever.
+: count-asked$ ( -- n f ) warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\"}\n" asked$  s\" ,\"declarations\":0" told? ;
+T{ 2 ' count-asked$ strangely -> 0 false }T
+\ A text that declares nothing gets its note with either code.
+: empty-asked$ ( -- n f ) warm{ s\" {\"id\":\"g\",\"text\":\"NOTHING\"}\n" asked$  s" nothing is proved" told? ;
+T{ empty-asked$  2 ' empty-asked$ strangely -> 0 true 0 true }T
 ' noop is before-run   ' noop is processed   ' noop is import-world   store$ delete-file drop
 s" LEANFORTH_KEPT" unsetenv drop   s" LEAN_PATH" unsetenv drop

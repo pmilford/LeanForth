@@ -633,6 +633,25 @@ T{ s" m" lost-seed false ll load-seed s" Lost.m" 2dup at-module lost
    -> outcome-ok decl-failed-throw info-failed }T
 T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
    -> outcome-ok decl-failed-throw info-failed }T
+\ The two halves of load-seed, and the hash between them (ADR 0040): what is read, hashed
+\ and compiled are the same bytes, whatever becomes of the file in between.
+create own-sum sha-digest-bytes allot
+: file-sum ( c-addr u -- digest ) slurp-file own-sum span-sha256 own-sum ;
+: swapped-between ( -- text same? records )
+  s" p" lost-seed 2dup file-sum drop  ll load-text  ll load-sum own-sum sha-digest=
+  same-file s" q" lost-seed 2drop  ll load-records ;
+T{ swapped-between  s" Lost.p" lost  s" Lost.q" info-find
+   -> outcome-ok true outcome-ok 0 info-function 0 }T
+\ A listener's hash is taken, not made again; it is told the bytes once.
+variable tellings
+: listener ( name-addr name-u c-addr u -- ) 2drop 2drop 1 tellings +!  own-sum bytes-sum! ;
+: listened ( -- outcome digest? n )
+  tellings off  ['] listener bytes-used!  s" r" lost-seed ll load-text  ll load-sum own-sum =
+  0 bytes-used!  tellings @ ;
+T{ listened ll load-records -> outcome-ok true 1 outcome-ok }T
+\ (No such file; one that is no seed is read, and refused as a seed.)
+T{ s" /nonexistent/x" ll load-text  s" /nonexistent/x" false ll load-seed -> outcome-invalid outcome-invalid }T
+T{ s" AGENTS.md" ll load-text ll load-records -> outcome-ok outcome-invalid }T
 \ The hash is of the text, whatever was read before it, and of every record.
 T{ s" d" lost-seed false ll load-seed s" Lost.d" lost  ll ld-sources @ src-seed seed-hash@ 0<>
    -> outcome-ok 0 info-function true }T
@@ -798,7 +817,8 @@ T{ 0 closes ! qe load-free closes @ -> 1 }T
 \ Why a body does not compile: a full dictionary is no room, not a malformed body (A8).
 T{ -8 why-of -9 why-of emit-throw-base why-type - why-of -> why-room why-other why-type }T
 \ A pipe cannot be read again for its bodies: refused before anything is read (A3).
-T{ s" tests/il/fixtures/run.seed" placeable? s" /nonexistent/x" placeable? -> true true }T
+T{ s" tests/il/fixtures/run.seed" file-outcome s" /nonexistent/x" file-outcome
+   -> outcome-ok outcome-invalid }T
 : fifo ( -- c-addr u ) s" il-fifo" scratch-file ;
 : fifo-make ( -- ) 0 s# ! s" mkfifo " text+ fifo text+
   s"  2>/dev/null; (timeout 10 cp tests/il/fixtures/run.seed " text+ fifo text+
