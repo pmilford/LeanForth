@@ -229,10 +229,8 @@ reason = "by-exact add[ simp a ] is exact applied to a function add"
 [[fault]]
 id = "spelling-sign-is-a-name"
 file = "src/text/piece.fs"
-old = '''=  name? place place-sign @ and 0= and
-'''
-new = '''=
-'''
+old = '''if place-sign else place-local then @ 0= ;'''
+new = '''2drop true ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a sign that Lean read as a name counts as read"
 

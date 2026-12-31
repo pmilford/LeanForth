@@ -94,8 +94,8 @@ reason = "an error of an application is told at its first token in Lean's order"
 [[fault]]
 id = "text-optional-counted"
 file = "src/text/ask.fs"
-old = '''binding-domain left-out? 0= else'''
-new = '''binding-domain drop true else'''
+old = '''left-out? if drop false else tuck'''
+new = '''drop false if drop false else tuck'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name asks for the values that Lean's text leaves out"
 
@@ -532,8 +532,8 @@ reason = "a variable still hides the library's name behind the fun that closed i
 [[fault]]
 id = "words-local-after-refusal"
 file = "src/text/words.fs"
-old = '''  names names-back  at text-back  stx lean-xt execute ;'''
-new = '''  at text-back  stx lean-xt execute ;'''
+old = '''  names names-back  at text-back  lean-xt execute ;'''
+new = '''  at text-back  lean-xt execute ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "variables of a term that went back to Lean text still hide the library's names"
 
@@ -1258,8 +1258,8 @@ reason = "the place told is that of a later attribute"
 [[fault]]
 id = "met-program-unsaid"
 file = "src/cli/text.fs"
-old = '''if drop false exit then then  programs-noted true ;'''
-new = '''if drop false exit then then  drop true ;'''
+old = '''  dup programs-noted forms-noted true ;'''
+new = '''  forms-noted true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "by-run_tac runs a program of the file, and the report has no line for it"
 
@@ -1470,9 +1470,9 @@ reason = "a field is no name for the fields behind it: another meaning, or a ref
 [[fault]]
 id = "structure-flag-stays"
 file = "src/text/read.fs"
-old = '''0 rd rd-explicit !
+old = '''0 rd rd-explicit !  rd rd-optional off
   false rd rd-record !'''
-new = '''0 rd rd-explicit !'''
+new = '''0 rd rd-explicit !  rd rd-optional off'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the definition behind a structure is read as a structure too"
 
@@ -1704,8 +1704,8 @@ reason = "the value of the variable is dropped: every call has to give it"
 [[fault]]
 id = "default-words-counted"
 file = "src/text/words.fs"
-old = '''if drop 0 else 1 child-of leaves# then ;'''
-new = '''if 1 child-of leaves# else 1 child-of leaves# then ;'''
+old = '''dup with-value? if drop leave then'''
+new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "a call of the theorem in its own proof is written with too few values"
 
@@ -2348,9 +2348,9 @@ reason = "$ (e), with a blank, applies what stands before it to e"
 [[fault]]
 id = "words-notation-numbered"
 file = "src/text/words.fs"
-old = '''word-of without-number ;'''
-new = '''word-of ;'''
-test = "$GFORTH tests/text/lean.fs"
+old = '''if word-of without-number then ;'''
+new = '''if word-of then ;'''
+test = "$GFORTH tests/text/words.fs"
 reason = "the second notation with one sign is written with Lean's number, Const_1, which is no word"
 
 [[fault]]

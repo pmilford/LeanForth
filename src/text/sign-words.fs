@@ -110,7 +110,7 @@ defer holds-lean? ( stx -- flag )   \ cli/text-out.fs
 : lean-inside? ( stx -- flag )
   ww ww-again @ if drop false else dup holds-lean? swap holds-value? or then ;
 :noname ( stx -- )
-  dup lean-inside? ?words
+  dup lean-inside? ?words  dup node-said
   dup up-to-word-out 1+ behind-word ; is general-out
 text-close
 bridge-close

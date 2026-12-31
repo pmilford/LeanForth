@@ -14,6 +14,13 @@ T{ s" x+" s" lean[ x+ ]lean" term -> true }T
 T{ s" app[ one null[ x ] ]" s" x one" term  s" app[ two null[ x y z ] ]" s" x y two z $" term
    s" app[ two null[ x ] ]" s" ' two x $" term  s" app[ f null[ x y ] ]" s" f x $ y $" term
    s" app[ both null[ x ] ]" s" ' both x $" term -> true true true true true }T
+\ A kind with a number: Lean's own, for a second notation, or a part of the sign.
+T{ s" term_⁻¹_1[ x '⁻¹ ]" s" x _⁻¹" term -> true }T
+T{ s" termx_1[ 'x_1 ]" s" x_1" term  s" termX_1[ 'x ]" s" x" term -> true true }T
+\ Where the name would leave an argument out, and more is given, it has a tick.
+T{ s" app[ part null[ x ] ]" s" x part" term  s" app[ part null[ x y ] ]" s" ' part x $ y $" term
+   s" app[ whole null[ y ] ]" s" ' whole y $" term
+   s" app[ part null[ x namedArgument[ '( n ': y ') ] ] ]" s" x part y named: n $" term -> true true true true }T
 T{ s" app[ two null[ x namedArgument[ '( n ': y ') ] ] ]" s" ' two x $ y named: n $" term -> true }T
 \ Parentheses go, but around a function that has arguments.
 T{ s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term

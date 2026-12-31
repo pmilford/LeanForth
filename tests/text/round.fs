@@ -28,6 +28,8 @@ T{ s" x y two" s" ' two x $ y $" alike  s" f x $ parens y $" s" f x $ y $" alike
 T{ s" [ x ]" s" x" alike  s" [ x ]" s" [ x parens ]" alike  s" [ ]" s" [ x ]" alike  s" tuple[ x y ]" s" x" alike -> false true false false }T
 \ A variable is no value with a type, though both are ( a : Nat ), and its → is another one.
 T{ s" Nat explicit: a a →" s" a Nat : a →" alike  s" Nat explicit: a a →" s" Nat explicit: a a →" alike -> false true }T
+\ A field in one word with its value is two words.
+T{ s" x.1.g" s" x .1 .g" alike -> true }T
 \ A Lean text is none of its own words.
 T{ s" lean[ x ]lean" s" x" alike  s" lean[ x ]lean" s" lean[ x ]lean" alike  s" lean[ x ]lean" s" lean[ y ]lean" alike -> false true false }T
 \ Names in a row are no group, for `var:[ x y ]` is `var: x var: y`; a function and its argument are.
@@ -82,6 +84,19 @@ T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" r
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
+\ In parentheses, too.
+T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
+\ Parentheses that Lean's reading makes a function of a · by: a word of the text must have made
+\ them, for f (x + y) with the sign for x in Lean text would be f of a function.
+: unmet-in ( v-addr v-u tree-addr tree-u -- flag )
+  2>r example-text 0 command-read drop command-text 2drop  2r> told-tree drop  unmet 0<> ;
+: of-dot ( -- tree-addr tree-u )
+  s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ cdot[ '· ] '+ x ] ') ] ] ]" ;
+T{ s" lean[ · ]lean x + one" of-dot unmet-in  s" lean[ · ]lean x + parens one" of-dot unmet-in -> true false }T
+\ As a function, and before a field.
+T{ s" lean[ two ]lean x $ y $" s" app[ two null[ x y ] ]" round  s" lean[ x + y ]lean parens .g"
+   s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] '~. ~g ]" round -> -1 -1 }T
+T{ s" «x»" unquoted s" x" is=  s" «a».«b»" unquoted s" «a».«b»" is=  s" x" unquoted s" x" is= -> true true true }T
 \ A node of Lean's around one part says nothing, a notation that a file gave a name its signs.
 T{ s" x y +" s" term_+_[ doExpr[ x none[ ] ] '+ y ]" round  s" x ⁻¹" s" ⁻¹[ x '⁻¹ ]" round -> -1 -1 }T
 \ Where Lean kept two readings of a value, each must be the words' one: the same groups, and

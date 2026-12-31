@@ -71,7 +71,8 @@ end-structure
 : printing-options ( -- opts )
   options  s" pp.deepTerms=true" msg-new defined  s" pp.proofs=true" msg-new defined
   s" pp.maxSteps=1000000000" msg-new defined  s" pp.funBinderTypes=true" msg-new defined
-  s" pp.coercions.types=true" msg-new defined ;
+  s" pp.coercions.types=true" msg-new defined
+  s" maxRecDepth=100000" msg-new defined ;   \ of a statement 1,500 additions deep
 : printer-ready ( -- )
   1 1 sy sy-said memo-init ?room
   printing-env sy sy-env !  printing-options sy sy-options !
@@ -98,9 +99,14 @@ end-structure
 : plain-text ( s -- s' )
   dup string-text lines-plain? if exit then
   dup string-text nt-text 0= outcome-full and ?room  msg-new swap dec ;
+\ (The statement in the report is what a reader goes by: without it nothing counts.)
+: unshown ( cinfo -- )
+  s" Lean's printer gives an error for the statement of " msg-new
+  swap info-name counted user-name spelled msg+
+  s" ; nothing of the file counts" msg+  string-text exit-fault fail ;
 : statement-of ( cinfo -- s )
-  shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text
-  else dec s" (Lean's printer gives an error)" msg-new then ;
+  dup shown-type dup io-result-is-ok
+  if nip io-result-take-value flat-text plain-text else dec unshown then ;
 \ The constants of the file itself that the type uses, hidden arguments too.
 : own-name+ ( names name -- names' ) dup imported? if drop else counted array-push then ;
 : own-used ( cinfo -- names )
@@ -164,7 +170,7 @@ end-structure
   dup binding-name unnamed? swap binding-info instance-binder <> and ;
 : lead+ ( n on? forall -- n' on?' )
   over 0= if drop exit then  arrow-binder? if drop false else swap 1+ swap then ;
-: lead# ( type -- n ) 0 true rot ['] lead+ foralls-each drop ;
+: lead# ( type -- n ) ['] lead+ foralls-counted ;
 : added# ( names type record -- n )
   dup record-bound array-size 0= if drop nip lead# exit then
   rot swap dup record-bound swap record-words? place-in

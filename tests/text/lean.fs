@@ -23,6 +23,7 @@ wordlist dup order+ set-current   \ the test's own names first
 variable meanings'   \ what resolveGlobalName gives, a List
 variable modules'    \ a List of pairs: a kind's name, the number of its module
 0 box modules' !
+2variable olean-folder   s" Makefile" olean-folder 2!   \ the file found for any module; none: no folder has it
 variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
@@ -81,6 +82,8 @@ get-current lean-code set-current
 : Lean.Environment.getModuleIdxFor? ( env name -- option )   \ both borrowed; a module's number is its place
   nip 0 box swap modules' @ [: ( option name pair -- option name ) 2dup hd name-eq if tl counted option-some rot drop swap else drop then ;]
   list-each drop ;
+: Lean.findOLean ( name world -- result )
+  drop dec  olean-folder 2@ dup if mk-string io-result-mk-ok else mk-string io-result-mk-error then ;
 : Lean.Environment.header ( env -- header )   \ its modules, each with its name: Mathlib.A, A.Mathlib
   drop 0 box 0 box 0 box
   mk-empty-array  s" Mathlib.A" name 0 1 0 ctor-n 0 1 0 ctor-n array-push  s" A.Mathlib" name 0 1 0 ctor-n 0 1 0 ctor-n array-push
@@ -124,6 +127,7 @@ T{ nat explicit-arguments -> 0 }T
 T{ 0 nat 0 nat nat pi pi explicit-arguments -> 2 }T
 T{ 1 nat 2 nat 3 nat 0 nat nat pi pi pi pi explicit-arguments -> 1 }T
 T{ 0 s" optParam" marked nat pi explicit-arguments 0 s" autoParam" marked nat pi explicit-arguments -> 0 0 }T
+T{ 0 nat 0 s" optParam" marked 0 nat nat pi pi pi explicit-arguments -> 1 }T   \ up to the one left out
 T{ 0 s" Other" marked nat pi explicit-arguments 0 0 bv nat app nat pi explicit-arguments -> 1 1 }T
 \ Under an mdata node too; a definition that hides a forall is not unfolded.
 T{ 0 nat 0 box 0 nat nat pi expr-mk-mdata pi explicit-arguments -> 2 }T
@@ -147,6 +151,15 @@ T{ s" two" meant-field 1 with-meanings s" two" meant-field s" one" meant 2 with-
 s" once" 0 nat nat pi constant-new constants' @ list-cons constants' !
 T{ s" once" meant 1 with-meanings s" once" meant s" one" meant 2 with-meanings -> 0 takes-two }T
 T{ s" one" meant 1 with-meanings -> 1 }T
+\ Whether one of them has an argument with a value of its own, (k : Nat := 5), that is left out.
+s" optional" 0 nat 0 s" optParam" marked nat pi pi constant-new constants' @ list-cons constants' !
+s" by-steps" 1 s" optParam" marked nat pi constant-new constants' @ list-cons constants' !
+: leaving ( pairs n -- flag ) list-of meanings' ! context [: s" n" leaves-out? ;] asking ;
+T{ s" optional" meant 1 leaving  s" one" meant 1 leaving  s" one" meant s" optional" meant 2 leaving -> true false true }T
+T{ s" by-steps" meant 1 leaving  s" optional" meant-field 1 leaving  s" unmade" meant 1 leaving  0 leaving
+   -> false false false false }T
+s" optional" meant 1 list-of meanings' !
+T{ :noname context [: s" n" leaves-out? drop ;] asking ; leaked-by -> 0 }T
 :noname s" n" asked-takes drop ; constant asks-once
 T{ asks-once leaked-by -> 0 }T
 
@@ -402,15 +415,35 @@ raw-made T{ 10 13 ident met -> -1 }T
 signed-again T{ sum-tree met -> -1 }T
 \ ---- Whether Lean or a library made a kind (src/text/own-kinds.fs): of a module of Mathlib's, of
 \ another, of this file; of no declaration, and one that Lean's parser has built in or made up.
-: own? ( c-addr u -- flag ) name dup own-kind? swap dec ;
+\ A form of the tables has its whole name too.
+: own? ( c-addr u -- flag ) name dup library-kind? swap dec ;
 : own-here? ( c-addr u -- flag ) context [: own? ;] asking ;
+: form? ( c-addr u -- flag ) name dup own-form? swap dec ;
+: form-here? ( c-addr u -- flag ) context [: form? ;] asking ;
 : moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
 0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
 s" Mine.fun" nat constant-new constants' @ list-cons constants' !
-:noname ( kind -- flag ) name-last string-text s" byHand" str= 0= ; is built-in-kind?
+:noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
+  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
-T{ s" ident" own-here?  s" null" own-here?  s" term.antiquot" own-here?  s" Mine.byHand" own-here? -> true true true false }T
-: own-nameless ( -- flag flag ) 0 box own-kind?  0 box 7 box 2 ctor-2 dup own-kind? swap dec ;
+T{ s" ident" own-here?  s" null" own-here?  s" Mine.group" own-here? -> true true false }T
+\ (A name that Lean's parser has too, but the file declares.)
+s" declaredHere" nat constant-new constants' @ list-cons constants' !
+T{ s" declaredHere" own-here? -> false }T
+\ $x is as what it stands for, or any term.
+T{ s" ident.antiquot" own-here?  s" term.pseudo.antiquot" own-here?  s" Mine.group.antiquot" own-here?
+   s" Mine.x.antiquotNestedExpr" own-here? -> true true false false }T
+0 s" Mine.vecNotation" moduled  0 s" vecNotation" moduled  1 s" Function.term_On_" moduled
+T{ s" Matrix.vecNotation" form-here?  s" Mine.vecNotation" form-here?  s" vecNotation" form-here? -> true false false }T
+T{ s" null" form-here?  s" Mine.null" form-here?  s" Function.term_On_" form-here? -> true false false }T
+T{ s" ident.antiquot" form-here?  s" Mine.group.antiquot" form-here?  s" Mine.vecNotation" own-here? -> true false true }T
+T{ s" Mine.null" form? -> true }T   \ nothing to ask
+\ A module Mathlib.A that stands in no folder of Mathlib's is none of Mathlib's: asked once for all.
+T{ s" Makefile-not" olean-folder 2!  s" Matrix.vecNotation" own-here?  fo /folders erase  s" Matrix.vecNotation" own-here?
+   -> true false }T
+T{ s" " olean-folder 2!  fo /folders erase  s" Matrix.vecNotation" own-here? -> true }T   \ of the seeds alone
+s" Makefile" olean-folder 2!  fo /folders erase
+: own-nameless ( -- flag flag ) 0 box library-kind?  0 box 7 box 2 ctor-2 dup library-kind? swap dec ;
 T{ context ' own-nameless asking -> false false }T   \ no name, and a number
 T{ s" Mine.fun" own? -> true }T   \ nothing to ask
 : own-asked-once ( -- ) s" Matrix.vecNotation" own-here? drop s" Mine.fun" own-here? drop s" null" own-here? drop ;
@@ -429,29 +462,79 @@ T{ context ' three-beside asking -> true false true }T
 : hole-atom ( -- stx ) blank-text 0 box blank-text 1 box 0 4 0 ctor-n  s" _" mk-string 2 ctor-2 ;
 : own-itself? ( kind-addr kind-u -- flag )
   s" _" wording-ready  name 0 box swap mk-empty-array hole-atom array-push 1 ctor-3  dup itself? swap dec ;
-: two-itself ( -- flag flag ) s" null" own-itself? s" Mine.fun" own-itself? ;
+0 s" Lean.Parser.Term.hole" moduled
+: two-itself ( -- flag flag ) s" Lean.Parser.Term.hole" own-itself? s" Mine.fun" own-itself? ;
 T{ context ' two-itself asking -> true false }T
+: wrapping ( stx c-addr u -- stx' ) name 0 box swap mk-empty-array 3 roll array-push 1 ctor-3 ;
 : own-wraps? ( kind-addr kind-u -- flag )
   ww ww-again on  name 0 box swap mk-empty-array hole-atom array-push 1 ctor-3  dup wraps-one? swap dec
   ww ww-again off ;
-: two-wraps ( -- flag flag ) s" null" own-wraps? s" Mine.fun" own-wraps? ;
-T{ context ' two-wraps asking -> true false }T   \ (a file's `syntax ident : term` can make x mean another thing)
+0 s" Lean.Parser.Term.doExpr" moduled
+: three-wraps ( -- flag flag flag ) s" Lean.Parser.Term.doExpr" own-wraps? s" Mine.doExpr" own-wraps? s" null" own-wraps? ;
+T{ context ' three-wraps asking -> true false false }T
+0 s" Lean.Parser.Term.doSeqIndent" moduled
+: wraps-row ( -- flag )
+  ww ww-again on  hole-atom s" null" wrapping s" Lean.Parser.Term.doSeqIndent" wrapping dup wraps-one? swap dec
+  ww ww-again off ;
+T{ context ' wraps-row asking -> true }T   \ (a file's `syntax ident : term` can make x mean another thing)
 \ A word of rows.fs: for a kind named by its signs whoever made it, else only for Lean's.
 : row-worded? ( kind-addr kind-u c-addr u -- flag )
   2>r bare-node 2r> ['] ?own-word catch dup if nip then 0= >r 2drop r> ;
 s" Mine.term_On_" nat constant-new constants' @ list-cons constants' !
 s" Mine.bigsum" nat constant-new constants' @ list-cons constants' !
+s" Mine.termIfThenElse" nat constant-new constants' @ list-cons constants' !
 : rows-worded ( -- flag flag flag )
-  s" Mine.term_On_" s" _on_" row-worded?  s" Mine.bigsum" s" ∑" row-worded?  s" Mine.bigsum" s" _foo_" row-worded? ;
-T{ context ' rows-worded asking -> true false true }T
+  s" Mine.term_On_" s" _on_" row-worded?  s" Mine.termIfThenElse" s" if_then_else_" row-worded?
+  s" Mine.bigsum" s" _foo_" row-worded? ;
+: sign-worded ( -- flag ) s" Mine.bigsum" s" ∑" row-worded? ;
+T{ context ' rows-worded asking  context ' sign-worded asking -> true false true true }T
+\ The sign of a variable with a bound, 0 <: x: a library's own form alone.
+0 s" Lean.binderPred<_" moduled  1 s" Mine.binderPred<_" moduled
+: bound-worded? ( kind-addr kind-u -- flag )   \ is anything written for it
+  s" _ _ _" wording-ready  text-new  name 0 box swap mk-empty-array 2 0 do hole-atom array-push loop 1 ctor-3
+  hole-atom swap ['] within-before catch >r 2drop r> drop  text-made nip 0<> ;
+: two-bound ( -- flag flag ) s" Lean.binderPred<_" bound-worded? s" Mine.binderPred<_" bound-worded? ;
+T{ context ' two-bound asking -> true false }T
+\ ---- Nodes of a form that is no library's (src/text/strange.fs): each must be told by a word.
+: strange-tree ( -- stx ) hole-atom s" Mine.fun" wrapping s" null" wrapping s" Mine.fun" wrapping ;
+: told-by ( xt -- n ) 0 strange-told!  strange-tree dup rot execute dec  strange-told# ;
+: strange-counts ( -- n n1 n2 )
+  strange-tree dup strange# swap dec  ['] node-said told-by  ['] all-said told-by ;
+T{ context ' strange-counts asking -> 2 1 2 }T
+: one-reading ( -- n )   \ the tree has 2 and the reading written has 1: as if it had all
+  0 strange-told!  strange-tree dup dup 0 child-of 0 child-of others-said dec  strange-told# ;
+T{ context ' one-reading asking -> 1 }T
+: untold ( -- flag flag )   \ a tree with 2: none told of, both
+  strange-tree  0 strange-told!  dup all-told?  2 strange-told!  over all-told?  rot dec ;
+T{ context ' untold asking -> false true }T
+\ Signs that Lean's parser keeps by a name of its own are none; a value by such a name is one.
+: signs-alone ( -- flag flag flag )
+  hole-atom s" token.disch" wrapping s" patternIgnore" wrapping dup strange? swap dec
+  0 1 ident s" patternIgnore" wrapping dup strange? swap dec
+  hole-atom s" num" wrapping s" token.x" wrapping dup strange? swap dec ;
+T{ context ' signs-alone asking -> false true true }T
+\ Such a node is noted if its word is a name alone that is its sign, or in a command that
+\ proves nothing a step by-NAME; the places are of the text f .. below, the acts its words'.
+: noted-in ( stx text-addr text-u -- n )   \ how many are noted for a tree over these words
+  0 command-read drop command-text 2drop  rd rd-acts slab-count >r
+  dup forms-noted dec  rd rd-acts slab-count r> - ;
+: sign-at ( from to c-addr u -- stx ) 2>r info 2r> mk-string 2 ctor-2 ;
+: form-in ( stx c-addr u command-addr command-u -- stx' )   \ as the part of a command of that kind
+  2>r wrapping 2r> 2>r s" Lean.Parser.Command.declModifiers" bare-node swap 2 node
+  dup 1 ctor-release dup 1 2r> name ctor-set ;
+0 s" Lean.Parser.Command.declaration" moduled  0 s" Lean.Parser.Command.declModifiers" moduled
+: sign-noted ( kind-addr kind-u word-addr word-u -- n )   \ def f := E , whose E is this word in Lean's tree
+  9 10 2swap sign-at -rot s" Lean.Parser.Command.declaration" form-in s" def f := ' E end f" noted-in ;
+: signs-noted ( -- n n n ) s" Mine.fun" s" E" sign-noted  s" null" s" E" sign-noted  s" Mine.fun" s" +" sign-noted ;
+T{ context ' signs-noted asking -> 1 0 0 }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has
   0 1 ident 1 node -rot kind-set  dup s" fun" kind-is?  swap dup some-kinds kind-value  swap dec ;
 : kinds-here ( c-addr u -- flag x ) context ['] kinds-of asking ;
 T{ s" Mine.fun" kinds-here  s" Mine.fun" kinds-of  s" Mine.other" kinds-here -> false 0 true 1 false 0 }T
-0 s" Matrix.setBuilder" moduled
-T{ s" Matrix.setBuilder" kinds-here -> false 1 }T
+0 s" Mathlib.Meta.setBuilder" moduled
+T{ s" Mathlib.Meta.setBuilder" kinds-here  s" Mine.vecNotation" kinds-here -> false 1 false 0 }T
 signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
@@ -532,7 +615,7 @@ T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
 \ ---- The hook and the commands (src/cli/text.fs). Lean's parser is a double: a text that it
 \ is given makes a token of each of its words, in one node; BAD in it is an error there, HALF
 \ ends the command before it, SWALLOWED is no token, a word with A_ before it is an
-\ attribute, with E_ one taken off, and with N_ one that has another one inside; the words
+\ attribute, with F_ the sign of a form of the file, with E_ one taken off, and with N_ one that has another one inside; the words
 \ behind := are one node when → or ▸ is among them, and those in parentheses one of their own: it knows no signs;
 \ BARE is an error where a parenthesis is, SPLIT where none is, and NEVER leaves all in one node; EXIT makes a command that ends Lean's
 \ reading; at the end of a text it says `eoi`.
@@ -543,16 +626,17 @@ variable plain   \ how often it was given a text that is not made here
 : r-new ( stx offset log -- r ) swap state-at swap 0 ctor-2 0 ctor-2 ;
 : said-bad ( log ictx offset -- log' )
   swap [: s" BAD" mk-string swap error-at ;] placing array-push ;
-: eoi ( -- stx ) 0 node dup 1 s" eoi" name ctor-set ;
+: eoi ( -- stx ) 0 node dup 1 s" Lean.Parser.Command.eoi" name ctor-set ;
 : blank? ( c -- flag ) bl 1+ < ;
 : word-end ( c-addr u from -- to )
   {: a u at :} at begin dup u < while a over + c@ blank? 0= while 1+ repeat then ;
 : of-kind ( stx c-addr u -- stx' )   \ a node of that kind around it
   2>r 1 node dup 1 ctor-release dup 1 2r> name ctor-set ;
 : as-attribute ( stx c-addr u -- stx' )
-  {: a u :}  a u s" E_" string-prefix? if s" eraseAttr" of-kind exit then
-  a u s" A_" string-prefix? if s" attrInstance" of-kind exit then
-  a u s" N_" string-prefix? if s" attrInstance" of-kind s" attrInstance" of-kind then ;
+  {: a u :}  a u s" E_" string-prefix? if s" Lean.Parser.Command.eraseAttr" of-kind exit then
+  a u s" A_" string-prefix? if s" Lean.Parser.Term.attrInstance" of-kind exit then
+  a u s" F_" string-prefix? if s" Mine.fun" of-kind exit then
+  a u s" N_" string-prefix? if s" Lean.Parser.Term.attrInstance" of-kind s" Lean.Parser.Term.attrInstance" of-kind then ;
 : letter? ( c-addr u -- flag ) 1 = swap c@ bl or [char] a [char] z 1+ within and ;
 : word-tree ( n c-addr u from to -- stx n' | n )   \ a word of one letter is a name
   {: n a u from to :}  a from + to from - {: b v :}  b v s" SWALLOWED" str= if n exit then
@@ -563,9 +647,9 @@ variable plain   \ how often it was given a text that is not made here
       a u 2 pick word-end {: from to :} a u from to word-tree to then
   repeat drop node ;
 : doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
-  -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
+  -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.moduleDoc" name ctor-set else drop then ;
 : end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
-  -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" end" name ctor-set else drop then ;
+  -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.end" name ctor-set else drop then ;
 : in-at ( stx -- k | -1 )   \ which of its tokens is `in`
   dup children# 0 ?do dup i child-of leaf-text s" in" str= if drop i unloop exit then loop drop -1 ;
 : children-of ( stx to from -- stx' )   \ a node of these
@@ -573,7 +657,7 @@ variable plain   \ how often it was given a text that is not made here
 defer in-noted ( stx -- stx' )
 : split-at ( stx k -- stx' )   \ open A in def f ..: Lean's node of three
   {: stx k :}  stx k 0 children-of  stx k child-of counted  stx dup children# k 1+ children-of in-noted
-  3 node dup 1 ctor-release dup 1 s" in" name ctor-set  stx dec ;
+  3 node dup 1 ctor-release dup 1 s" Lean.Parser.Command.in" name ctor-set  stx dec ;
 :noname ( stx -- stx' )
   dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
 : leaf-is? ( stx k c-addr u -- flag ) 2>r child-of leaf-text 2r> str= ;
@@ -597,7 +681,7 @@ defer in-noted ( stx -- stx' )
   a u s" →" found-at if drop true else a u s" ▸" found-at dup if nip then then
   if stx grouped else stx then ;
 : tree-of ( c-addr u -- stx )
-  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" Lean.Parser.Command.exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -662,6 +746,7 @@ T{ s" open A in def f := 1 end f def g := 2 end g" 0 told-after  0 act-kept s" 1
 T{ s" open A in open B in universe u def g := 2 end g" 0 told-after
    2 act-kept s" 1:20 universe, which changed Lean's macros" str= -> 3 true }T
 T{ s" set_option a 1 def g := 2 end g" 0 told-after  1 act-kept s" 1:0 set_option, which changed Lean's macros" str= -> 2 true }T
+T{ s" d.lf" s" def f := F_x end f" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:9 F_x" str= -> 1 true }T
 T{ s" def f := by by-run_tac end f def g := 2 end g" 0 told-after  0 act-kept s" 1:12 by-run_tac" str= -> 2 true }T
 T{ s" open A in @[ macro ] def f := 1 end f def g := 2 end g" 0 told-after
    s" open A in lean[ x ]lean def g := 2 end g" 0 told-after  s" lean[ open A in x ]lean def g := 2 end g" 0 told-after -> 2 2 1 }T
@@ -836,7 +921,7 @@ T{ another-run ' command-once leaked-by 8 < -> true }T
   a u at /string s" BAD" string-prefix? if ictx dup log swap at said-bad to log drop then
   a u at words-from {: tree to :}
   a u at /string tree doc-noted
-  a u at /string s" EXIT" string-prefix? if tree 1 s" exit" name ctor-set then
+  a u at /string s" EXIT" string-prefix? if tree 1 s" Lean.Parser.Command.exit" name ctor-set then
   a u at /string s" DIFFERS" string-prefix? if tree 1 s" other" name ctor-set then  tree to log r-new ;
 : either-parser ( ictx context mps log -- r )
   3 pick tx tx-input @ = 0= if parser' exit then
@@ -880,20 +965,20 @@ T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
 \ none, nor is what is no term or step; what stands outside of attributes is not asked, but
 \ in a command that has no row.
-s" app" name s" dotIdent" name s" hole" name 3 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
+s" app" name s" Lean.Parser.Term.dotIdent" name s" Lean.Parser.Term.hole" name 3 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
 : argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
 : of-kind-too ( stx c-addr u -- stx' ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;   \ the node itself
-: in-attribute ( c-addr u -- stx ) argument s" attrInstance" of-kind ;
+: in-attribute ( c-addr u -- stx ) argument s" Lean.Parser.Term.attrInstance" of-kind ;
 s" namespace A" 0 command-read drop
 T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
-T{ s" hole" in-attribute tree-counts -> true false }T
-T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
+T{ s" Lean.Parser.Term.hole" in-attribute tree-counts -> true false }T
+T{ s" Lean.Parser.Term.dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
    -> true false true false false true }T
 \ In such a command one of more than one word is a program: it stays Lean text.
 : program? ( stx -- flag ) context [: dup program-inside? swap dec ;] asking ;
 : programs? ( c-addr u n -- flag )   \ a part of that kind with n words
   >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  program? ;
-T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" dotIdent" 2 programs? -> false true true false false }T
+T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" Lean.Parser.Term.dotIdent" 2 programs? -> false true true false false }T
 \ An action, a step of conv or a command in it is one however short: run_cmd[[ do return ]], mutual[[ .. ]].
 s" doReturn" name 1 list-of action-kinds' !
 : short? ( category -- flag flag ) action-category !  s" doReturn" 1 programs?  s" num" 1 programs? ;
@@ -905,18 +990,18 @@ T{ command$ action-category !  0 1 atom s" doReturn" of-kind program? -> false }
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
 \ (Each attribute of a declaration is asked, not only the last one.)
-T{ s" app" in-attribute s" num" in-attribute 2 node s" declaration" of-kind-too tree-counts -> false true }T
+T{ s" app" in-attribute s" num" in-attribute 2 node s" Lean.Parser.Command.declaration" of-kind-too tree-counts -> false true }T
 \ So it is in the pattern of a notation, behind `open A in` and scoped[ A ] too; not in the
 \ command's other parts, nor in one that defines no sign.
 : of-parts ( c-addr u part-addr part-u -- stx )   \ a command with that term as its fifth part of seven
   2swap 2>r  4 0 do s" null" argument -rot loop  argument  2 0 do s" app" argument loop  7 node 2r> of-kind-too ;
-: in-scoped ( stx -- stx' ) >r 6 0 do s" null" argument loop r> 7 node s" scopedNS" of-kind-too ;
-: behind-open ( stx -- stx' ) >r s" null" argument 4 6 atom r> 3 node s" in" of-kind-too ;
-T{ s" notation" s" app" of-parts tree-counts  s" notation3" s" app" of-parts tree-counts  s" mixfix" s" exact" of-parts tree-counts
+: in-scoped ( stx -- stx' ) >r 6 0 do s" null" argument loop r> 7 node s" Mathlib.Tactic.scopedNS" of-kind-too ;
+: behind-open ( stx -- stx' ) >r s" null" argument 4 6 atom r> 3 node s" Lean.Parser.Command.in" of-kind-too ;
+T{ s" Lean.Parser.Command.notation" s" app" of-parts tree-counts  s" Mathlib.Notation3.notation3" s" app" of-parts tree-counts  s" Lean.Parser.Command.mixfix" s" exact" of-parts tree-counts
    -> false true false true false true }T
-T{ s" notation" s" num" of-parts tree-counts  s" section" s" app" of-parts tree-counts -> true false true false }T
-T{ s" notation" s" app" of-parts in-scoped tree-counts  s" notation3" s" app" of-parts behind-open tree-counts
-   s" notation" s" num" of-parts in-scoped behind-open tree-counts -> false true false true true false }T
+T{ s" Lean.Parser.Command.notation" s" num" of-parts tree-counts  s" Lean.Parser.Command.section" s" app" of-parts tree-counts -> true false true false }T
+T{ s" Lean.Parser.Command.notation" s" app" of-parts in-scoped tree-counts  s" Mathlib.Notation3.notation3" s" app" of-parts behind-open tree-counts
+   s" Lean.Parser.Command.notation" s" num" of-parts in-scoped behind-open tree-counts -> false true false true true false }T
 : attributes-counted ( -- ) s" num" in-attribute s" app" in-attribute 2 node tree-counts 2drop ;
 T{ ' attributes-counted leaked-by -> 0 }T
 \ The column counts characters, and a Lean text of several lines begins there.

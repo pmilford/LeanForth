@@ -79,11 +79,12 @@ end-structure
 : left-out? ( domain -- flag )
   peeled-spine drop
   dup expr-kind k-const = if const-name left-out-mark? else drop false then ;
-: explicit? ( forall -- flag )
-  dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
+\ (They end at the first one that is left out: a value in its place would be given to it.)
+: argument-counted ( n open? forall -- n' open?' )
+  dup binding-info if drop exit then
+  binding-domain left-out? if drop false else tuck 1 and + swap then ;
 lf-text set-current
-: explicit-arguments ( type -- n )
-  0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
+: explicit-arguments ( type -- n ) ['] argument-counted foralls-counted ;
 lf-text-private set-current
 \ Lean finds half.induct and half.eq_1 by name before it makes them, at their first use.
 \ A text must read the same before and after it: such a name takes 0 values always.
@@ -100,6 +101,18 @@ lf-text-private set-current
   asked-env counted asked-options 2 asked counted opens-now name names-meant ;
 :noname ( c-addr u -- n )
   meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
+\ Whether an explicit argument of a name has a value of its own, (k : Nat := 5).
+: optional-one? ( forall -- flag )
+  dup binding-info 0= if binding-domain left-out? else drop false then ;
+: any-optional? ( name -- flag )
+  counted asked-env counted swap 0 constant-found option-take
+  dup 0= if exit then
+  dup cinfo-val val-type false swap [: optional-one? or ;] foralls-each  swap dec ;
+: optional-meaning ( flag pair -- flag' )
+  dup tl scalar? if hd any-optional? or else drop then ;
+:noname ( c-addr u -- flag )
+  name-part  2dup variable? if 2drop false exit then
+  meanings false over ['] optional-meaning list-each swap dec ; is leaves-out?
 
 \ ---- How a sign binds.
 \ The parts of a ParserDescr: how Lean's constructors number them.

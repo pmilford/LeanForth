@@ -89,6 +89,8 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
   column, as in Lean's messages): a Lean text; `open`, `open[`, `open-scoped[` and `namespace`, which let names stand for others and can bring notations of the imports;
   `set_option`; and an attribute, unless it is one of the few that change no word (`simp`, `ext`, `to_additive` and such), also one that another attribute gives,
   `to_additive[[ ( attr := macro ) ]]`; and a word that runs a program of the file, such as `act by-run_tac`, or `autoParam`, whose steps run where a call leaves the argument out.
+  Two forms that the file or an import of your own made are named too, for they look like Lean's: a notation that is a name alone, as `E` once `notation "E" => False` is open (where a variable of that name is in
+  scope the text is refused), and a step `by-NAME` in a command that is no theorem, for the value of a `def` is then what that step makes.
   Such an attribute or program can make `+` a product, in words alone:
 
 ```text
@@ -131,17 +133,17 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 
 | Word | Stack | Meaning |
 | --- | --- | --- |
-| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count. A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
+| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; one with a default does not count, nor does one behind it (they are given with `$`). A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
 | `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
 | `NAME.{u, v}` | as NAME | the name at these universes: `α Small.{u}`. All up to the `}` is one word, blanks too, in one line. `theorem NAME.{u, v}` declares NAME with universes of its own, and ends with `end NAME` |
-| `$` | `( f a -- v )` | f applied to a: `f 0 $` |
+| `$` | `( f a -- v )` | f applied to a: `f 0 $`. A name behind the values that it takes is a whole value. So where f takes x and has a second argument with a default, `1 f` is f 1 with that default, and `1 f 2 $` applies the result to 2: Lean's `(f 1) 2`. To give the second argument itself, name it, `1 f 2 named: k $`, or give all with `$`: `' f 1 $ 2 $` is Lean's `f 1 2` |
 | `named: x` | `( v "x" -- v )` | an argument by its name: `f 3 named: n $` is Lean's `f (n := 3)` |
 | `..` | `( -- v )` | in the place of an argument: all that are still missing are left to Lean. `f .. $` is Lean's `f ..` |
-| `.1`, `.NAME` | `( v -- v )` | a field of the value before it, or what its type's names hold: `h k $ .symm` |
+| `.1`, `.NAME` | `( v -- v )` | a field of the value before it, or what its type's names hold: `h k $ .symm`. Behind a name that takes no value it can stand without a blank: `h.1`, `h.1.symm` |
 | `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them. (A Lean text among the operands gets none: write its own, `lean[ (fun x => x) ]lean`) |
 | `¬` `⁻¹` `‖_‖` `-_` `↑_` `if_then_else_` `_≡_[MOD_]` and every other notation | `( v1 ... vn -- v )` | named by its pattern, `_` for each operand: `x ‖_‖`. A sign behind its one operand needs no `_`: `x ⁻¹`; nor does `¬` |
 | `:` | `( e T -- v )` | e, read at type T: Lean's `(e : T)` |
@@ -152,7 +154,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
 | `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)`, and `'_ explicit: x` its `(x : _)` |
-| `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`; v can be `by ... by-end`. (`convert` writes steps parted by `;` here, and those of a field, as `by-lean[ a; b ]lean`: Lean keeps them as data, with the `;`.) It does not count among the arguments that a name takes |
+| `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`. Behind the name `$` does not give it, `named: x` does (see `$`); v can be `by ... by-end`. (`convert` writes steps parted by `;` here, and those of a field, as `by-lean[ a; b ]lean`: Lean keeps them as data, with the `;`.) It does not count among the arguments that a name takes |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |

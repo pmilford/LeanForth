@@ -118,6 +118,8 @@ lf-bridge-private set-current
 : foralls-each ( i*x e xt -- j*x )
   {: e xt :}  begin e peeled to e  e expr-kind k-pi = while
     e xt execute  e binding-body to e repeat ;
+\ How many xt ( n on? forall -- n' on?' ) counts, from 0 true on.
+: foralls-counted ( e xt -- n ) {: e xt :}  0 true e xt foralls-each drop ;
 lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)

@@ -271,7 +271,7 @@ writes by hand never needs it.
 **The argument rule**, the same in every example:
 
 1. *A library name*, or one declared earlier in the file, takes as many values as its type shows explicit arguments, `variable`s included. Arguments
-   with a default (`x := 3`) do not count; give them with `' NAME  v named: x $`.
+   with a default (`x := 3`) do not count, nor do those behind one, which Lean would give to it (2026-12-31); give them with `' NAME  v named: x $`.
 2. *The name being declared* takes the explicit arguments of its own header as written, without the file's `variable`s, which Lean does not pass
    inside the body: in `inductive List`, `α List`; in a recursive theorem its own three numbers. In `mutual` all headers are read before the bodies.
 3. *Everything else takes nothing:* a variable, a hypothesis, a name Lean will add by itself, and any name with a field after it (`h.symm`,
@@ -451,16 +451,21 @@ places, forms, names, fields). So now everything is compared at once, with code 
 
 Why this is enough: what a text says is what the reader makes of its words, and the second text says what Lean read. A row of the writer that left a part of Lean's tree out would lose tokens, and the shapes
 would differ; what it has no words for comes back as Lean text, which has another shape than any word. What must hold besides is that **the writer uses a word only for what the reader takes the word
-for**. That is asked where a file can break it: a kind of node with a known name, a notation with the text of a field (`.inv`) or of a word that stands for itself (`Prop`), or with the signs of a word of `rows.fs` (`if_then_else_`).
+for**. That is asked where a file can break it, by one word for all tables, `own-form?` (`src/text/own-kinds.fs`): the whole name of the kind must stand in a table of the forms that the writer knows, and the module that declares it
+must be Lean's or a library's. A library is known by the folder that Lean reads it from (Mathlib's has `Mathlib/Init.olean`), so a module `Mathlib.Mine` of your own is none of Mathlib's. As a second fence every node of any other form is counted
+(`src/text/strange.fs`): each word that writes one says so, and if Lean's tree has one that no word told of, the text is refused.
+
+Asked besides, of Lean's tree itself: parentheses that make a function of a `·` must have been written by a word of the text (`parens`, `:`), never put in by the reader; and a sign may not stand where the text has the name of a variable in scope.
 
 **What it proves:** for each command written in words, that Lean's parser read the tokens the words stand for, in the groups the words make, and each with the kind of meaning that the reader gave it (a name, a sign of Lean's own
 that a word stands for, the sign of a notation, Lean text). It is a check of the reading, no part of the kernel's check: a fault in it can let a text say something else than the theorem that was proved, never prove a false one.
 
 **What it cannot see:**
 
+- A module that you add to a copy of Mathlib's own folder: it is taken for Mathlib's.
 - Lean text: a whole command in it, what stands between `lean[` and `]lean`, and the arguments between `[[` and `]]`, which are Lean's own order of tokens.
 - **Which notation or constant a sign or a name means.** `+` is what is open under `+`, as in Lean's own text: a file that gives `=` another meaning changes `a b =`. A name alone for which a notation without values is open (`π`, or a file's
-  `notation "foo" => 2` beside its constant `foo`) means that notation. The report's line `proved:` shows Lean's term.
+  `notation "foo" => 2` beside its constant `foo`) means that notation; the report names such a word (`Can change what the words after it mean: E (1)`) if the notation is the file's or an import's of yours. The report's line `proved:` shows Lean's term.
 - What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`.
 - Which of two readings Lean takes, when both have the same tokens in the same groups and none is a form of the file beside one of Lean's own.
 
@@ -470,17 +475,18 @@ writes (`tree-kept?` in `src/cli/text-out.fs`) and leaves the command as Lean te
 What had to be settled:
 
 - **One reading, several spellings.** Blanks, comments, layout, `explicit: a` beside `explicit:[ a ]`, `f x $ y $` beside a name that takes both: the reader makes the same tokens of them, and only these are
-  compared. Parentheses around a value say nothing that the groups do not say, so the shape leaves them out; those of a variable stay. Three differences cannot be seen in the tokens, and have a sort of
+  compared. Parentheses around a value say nothing that the groups do not say, so the shape leaves them out (but for a `·`, above). Three differences cannot be seen in the tokens, and have a sort of
   their own: the sign of a notation beside a name with its letters (`x foo_` and `x foo`) and beside a sign of Lean's own, as `(` and `[`, which a file can use for a notation too; `→` behind a variable (`_ explicit: a a →` is no `(a) → a`), and Lean text beside words with its tokens.
 - **`lean[ ... ]lean` in the text.** It is written again as it stood when one node of Lean's tree is exactly that text (`lean-again` in `words.fs`); else its words come back and differ. A whole command in Lean text
   is not compared: it says what it says.
 - **Macros.** The tree is the parser's, before Lean's elaborator has expanded anything. What `macro_rules` make of a sign afterwards is out of reach, as it is for a reader of Lean's own text.
 - **What the writer cannot write.** For words that can be read, the writer must have a row, or a right text would be refused. One was missing (`sorry`). `make test-text` reads and writes every word
   (`tests/text/every-word.fs`), and the written examples in `tests/elab/text/` go through it.
-- **A kind of node with a known name that is another one.** The writer's rows go by the last part of a kind, `fun` for `Lean.Parser.Term.fun`. A file can call a notation `Mine.fun`. `own-kind?` asks where a kind was made: Lean
+- **A kind of node with a known name that is another one.** The writer's rows go by the last part of a kind, `fun` for `Lean.Parser.Term.fun`. A file can call a notation `Mine.fun`. `own-form?` compares the whole name and asks where the kind was made: Lean
   and the libraries, or this file; for the file's own there is no row. `convert` leaves such a term as Lean text.
 - **Several readings.** Where Lean keeps two readings of a text until it has the types, one of them is written, and each of the others must have its tokens in its groups; beside a form of Lean's own no form of
   the file is let through (`?readings-alike`).
+- **A left-out argument.** With `k` in `f (x) (k := 5)`, `1 f 2 $` gave 2 to k, and tokens and groups of both texts were the same. Now a name behind its values is whole: the reader writes `(f 1) 2`, and `convert` writes `' f 1 $ 2 $` for `f 1 2`.
 - **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). Measured figures follow when the runs of 2026-12-31 are done.
 
 ## 6. Each step explained in English

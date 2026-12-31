@@ -35,7 +35,7 @@ pattern: accepted; axioms: none; uses 41 imported constants, all checked in this
     uses of this file: pattern.match_1
 has_field: accepted; axioms: none; uses 50 imported constants, all checked in this run
   proved: [1, 2].length = 2
-Can change what the words after it mean: namespace (2), lean[ (9), open (5), notation (1); the first at 2:0
+Can change what the words after it mean: namespace (2), lean[ (9), open (5), seven (1), notation (1), N (3); the first at 2:0
 accepted: 17 declarations and 15 more the elaborator made for them; refused: 0
 imported constants: 871 reached and checked in this run; the other 65101 were not reached and not checked
 status 0
