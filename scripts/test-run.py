@@ -678,7 +678,8 @@ def run(args):
     queue.say(f"{len(jobs)} jobs at {head[:10]}, planned in {time.monotonic() - begun:.0f} s, "
               f"{sum(j.seconds or 240 for j in jobs) / 3600:.1f} h of work (240 s where no run has measured)")
     queue.say("outside the tree: " + ", ".join(f"{name} {entry[0] if isinstance(entry, list) else entry}"
-                                              for name, entry in world["outside"].items() if not name.endswith(".fi")))
+                                              for name, entry in world["outside"].items()
+                                              if re.search(r"seed$|olean$|/gforth$|/lean$|^Python", name)))
     if args.list:
         for job in queue.jobs:
             print(f"{job.kind:5} {job.name} {job.need} MB {job.seconds or '?'} s: {tested.shown(job.argv)}"[:300])

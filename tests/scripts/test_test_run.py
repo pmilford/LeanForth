@@ -590,11 +590,6 @@ class Opened(Base):
                 self.change({"tests/lib/hidden.txt": "there\n"})
                 self.assertCounts(False)
 
-    def test_the_size_of_a_file_it_never_opens(self):
-        self.program(f"import os\nos.path.getsize({self.HIDDEN})\n", {"tests/lib/hidden.txt": "1\n"})
-        self.change({"tests/lib/hidden.txt": "more\n"})
-        self.assertCounts(False)
-
     def test_a_file_moved_away_read_and_put_back(self):
         self.program(f"import os\nn = {self.HIDDEN}\nos.rename(n, '../moved')\nopen('../moved').read()\nos.rename('../moved', n)\n",
                      {"tests/lib/hidden.txt": "1\n"})

@@ -966,8 +966,8 @@ counts when **all** of this holds (`Make.stale`):
   when it was opened);
 - no file was deleted (a page: none that an opened program names); no new file lies in a folder that was listed, or is
   one that the target might look for by the digest's wide list; and nothing is new at all (pages apart) when an opened
-  program or the recipe asks for files that may not be there (`ASKS`: `exists`, a caught `OSError`, `[ -e`, `open-file`, ...),
-  nor changed when one asks for sizes or times (`ASKS_SIZE`): the name asked for shows nowhere;
+  program of `tests/` or the recipe asks for files that may not be there (`ASKS`: `exists`, a caught `OSError`, `[ -e`,
+  `open-file`, ...), because the name asked for shows nowhere;
 - nothing became a link, was one, or changed its mode;
 - the recipe and the variables that make exports are the same;
 - no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
@@ -988,10 +988,12 @@ limit, and what every shell has). Both must be equal in each way of reuse, **on 
 that does not say them counts for nothing: all passes from before 2026-12-31 are void once. Data that change during a run
 leave no pass. A copy with a new time voids passes although its content is the same: `cp -p` keeps them.
 
-Not seen, and accepted: a program that asks only whether a file exists that git does not track; the name of an existing
+Not seen, and accepted: a program that asks for the size or time of a tracked file, or whether an untracked one exists, and
+opens neither; a new file that a program of `src/` or `scripts/` asks for under a name that no text shows (nearly all of them ask,
+for tools, caches and paths they are given: counting them, any new file voided 341 of 342 targets); the name of an existing
 file given a second name (hard link) and read under that; a file outside the tree that is not in the list above (the stores of
-kept results and of Lean's answers, which check their own keys); `PATH` beyond the programs above, `SHELL`. No test of the
-tree does one of the first two (searched by text, not by watching all).
+kept results and of Lean's answers, which check their own keys); `PATH` beyond the programs above, `SHELL`. No case
+of these is known in the tree (searched by text, not by watching all).
 
 `python3 scripts/tested-tree.py why -- make GOALS` prints for each target without a pass what stands against its
 newest one; `python3 scripts/reads.py -- COMMAND` what a command opens (alone in its worktree, else more is listed).

@@ -222,7 +222,7 @@ reason = "a link that points elsewhere is not opened itself and nothing notices"
 [[fault]]
 id = "opened-asked-for"
 file = "scripts/tested-tree.py"
-old = '''self.asker(ASKS if status == "A" else ASKS_SIZE, item, opened)'''
+old = '''self.asker(item, opened)'''
 new = '''None'''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
 reason = "a file that the test asked for under a hidden name appears"

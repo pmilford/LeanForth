@@ -149,14 +149,14 @@ class Passes:
                                                   self.inputs.blobs(files)) + ".json")
 
     def asked_for(self, line, files):
-        """The names of all tracked files when LINE or one of FILES asks for files that may not be there, else none."""
+        """The names of all tracked files when LINE or a test program among FILES asks for files that may not be there."""
         if any(map(self.asks, files)) or self.tested.ASKS.search(line):
             return sorted(self.inputs.tracked)
         return []
 
     @functools.lru_cache(None)
     def asks(self, path):
-        return path not in self.tested.ASKS_ELSEWHERE and self.inputs.matches(path, self.tested.ASKS)
+        return path.startswith("tests/") and self.inputs.matches(path, self.tested.ASKS)
 
     def entries(self, folder):
         """What git tracks directly in FOLDER, folders too."""

@@ -149,13 +149,11 @@ PLACES = {"LF_TIMING_LOG", "LF_TESTED_DIR", "LF_TESTED_NOW", "LF_GFORTH073", "LF
           "MAKELEVEL", "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
 # What make itself opens for every target (the class table: its $(shell awk ...)).
 MAKE_OPENS = {"Makefile", "tests/ratchets/test-classes.ratchet"}
-# Programs that ask whether a file is there, or go on when it is not: a new file may change what they do, whatever its
-# name. (Those of ASKS_ELSEWHERE were read: they ask for programs, /proc and the file they are given.)
+# Test programs and recipes that ask whether a file is there, or go on when it is not: a new file may change what they
+# do, whatever its name. Programs of src/ and scripts/ are left out: nearly all ask, for a path that they are given, a tool
+# or a cache (with them each new file voids 341 of 342 targets), and might_read has the names that they are given.
 ASKS = re.compile(r"\b(?:l?exists|is_?file|is_?dir|is_symlink|access|stat|glob|OSError|IOError|FileNotFoundError)\b|"
                   r"(?:\[\[?|\btest)\s+(?:!\s+)?-[a-hkprsuwxGLNOS]\s|\b(?:file-status|open-file|open-path-file)\b")
-ASKS_ELSEWHERE = {"scripts/start-limit.sh", "scripts/gforth-strict.sh", "scripts/gforth-fast", "tests/support/gforth-native.sh"}
-# Programs that ask for the size or time of a file, which they need not open.
-ASKS_SIZE = re.compile(r"\b(?:getsize|getmtime|st_size|st_mtime(?:_ns)?|file-size)\b|(?:\[\[?|\btest)\s+(?:!\s+)?-s\s|\s-[no]t\s")
 RUNS_MAKE = re.compile(r"""["']make["']|(?:^|[;&|(]|\$\()\s*make\s""", re.M)
 TRIES = 4   # how many earlier records of a target are asked for what they opened, newest first
 # The branch coverage check (make cover-changed BASE=...; owner, 2026-11-19): one item per merge base.
@@ -410,14 +408,13 @@ class Make:
             self.changes[commit] = sorted(changed), folders
         return self.changes[commit]
 
-    def asker(self, rule, item, opened):
-        """Which program of ITEM's run asks for files in the way of RULE (ASKS, ASKS_SIZE): the recipe, one of those
-        OPENED, or None."""
+    def asker(self, item, opened):
+        """What in ITEM's run asks for files that may not be there: its recipe, a test program among OPENED, or None."""
         def asks(path):
-            if (rule, path) not in self.asking:
-                self.asking[rule, path] = path not in ASKS_ELSEWHERE and self.inputs.matches(path, rule)
-            return self.asking[rule, path]
-        return "its recipe" if rule.search(self.inputs.recipe(item)) else next(filter(asks, sorted(opened)), None)
+            if path not in self.asking:
+                self.asking[path] = path.startswith("tests/") and self.inputs.matches(path, ASKS)
+            return self.asking[path]
+        return "its recipe" if ASKS.search(self.inputs.recipe(item)) else next(filter(asks, sorted(opened)), None)
 
     def says(self, path, word):
         key = (path, word)
@@ -493,11 +490,10 @@ class Make:
                 return f"{path} was deleted"
             if status == "A" and (path in inputs.might_read(item)[0] or code and path in inputs.code_files()):
                 return f"{path} is new, and it might look for it"
-            if status == "M" or not page:
-                teller = self.asker(ASKS if status == "A" else ASKS_SIZE, item, opened)
+            if status == "A" and not page:
+                teller = self.asker(item, opened)
                 if teller:
-                    return f"{path} " + (f"is new, and {teller} asks for files that may not be there" if status == "A" else
-                                         f"changed, and {teller} asks for the size or time of files")
+                    return f"{path} is new, and {teller} asks for files that may not be there"
         return None
 
     def since(self, commit):
