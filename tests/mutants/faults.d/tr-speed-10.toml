@@ -1,0 +1,25 @@
+# Planted faults of branch tr-speed-10 (2026-12-31); read with faults.toml as one list.
+
+[[fault]]
+id = "opened-read-after-check"
+file = "src/cli/elab-all.fs"
+old = '''al al-beside @ ?dup if execute else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a final run reads the files that the file's code opened only when the check is over"
+
+[[fault]]
+id = "opened-read-twice"
+file = "src/cli/final-run.fs"
+old = '''rested-whole? if drop else no-more then ;'''
+new = '''no-more ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the files that the file's code opened stand twice in the list of a final run"
+
+[[fault]]
+id = "opened-never-begun-anew"
+file = "src/cli/rested-on.fs"
+old = '''false rs rs-whole !  ['] rested+ bytes-used! ;'''
+new = '''['] rested+ bytes-used! ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a second list of one process lacks the files that the file's code opened"

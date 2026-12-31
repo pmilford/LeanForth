@@ -426,6 +426,16 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
 T{ list$ slurp-file s\"   Makefile\n# not read after the run: no/such\n" holds
    list$ slurp-file s\"   AGENTS.md\n" holds  list$ slurp-file s\"   good.lean\n" holds -> true true true }T
 T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0 true }T
+\ These are read while the check runs: they are in the list, once, when its report comes.
+: tells-whole ( -- )
+  [: rested-whole? if ." files in the list before the report: " rested-opened# .decimal cr then ;]
+  ['] ?rows-saved replace-word ;
+' tells-whole is before-run
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   s\" said by the file\n\n---- " told?  s\" files in the list before the report: 2\n" told? -> 0 true true }T
+T{ list$ slurp-file s" # opened while" search nip nip  list$ slurp-file s" # opened while" search drop
+   1 /string s" # opened while" holds -> true false }T
+' noop is before-run
 ' noop is by-name'
 \ (A run that stops early leaves no list of an earlier one.)
 T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T

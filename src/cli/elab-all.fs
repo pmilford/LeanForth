@@ -115,6 +115,7 @@ begin-structure /al
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
+  field: al-beside          \ xt ( item -- ), run while a file's check runs, or 0
   field: al-refused         \ the files' machineCodeRefused, their sum
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
@@ -638,7 +639,10 @@ end-structure
   slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
-: check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
+\ (What al-beside does with the item's units no copy sees: the check has its own of them.)
+: check-begun ( k -- )
+  dup ['] second-copy copy-made  item it-checks over it-state !
+  al al-beside @ ?dup if execute else drop then ;
 : over-limit ( -- s )
   s" the process of this file passed its limit of time or memory" msg-new
   s" , or sent too much" msg+ ;

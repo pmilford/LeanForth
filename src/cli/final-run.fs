@@ -105,12 +105,15 @@ lf-bridge-private set-current
 : stopped-short? ( c-addr u -- flag ) stopped-mark string-prefix? ;
 : t-no-list ( -- )
   ." the run stopped early: there is no list of what it rested on" cr ;
-: no-more ( item -- )   \ all that the list names is known now
-  rested-end  it-units slab-data rested-opened ;
+\ All that the list names is known when the file's process has ended, which is before its
+\ check begins: the files are read beside the check, by this process, which would wait; or
+\ at the end, when there was no check.
+: no-more ( item -- ) rested-end  it-units slab-data rested-opened ;
+: ?no-more ( item -- ) rested-whole? if drop else no-more then ;
 : rested-reported ( item -- )
   dup it-short @ string-text stopped-short? if
     drop json? 0= if t-no-list then exit then
-  dup no-more  dup it-record @ string-of rot it-status @ rested-list
+  dup ?no-more  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin
@@ -136,7 +139,7 @@ lf-bridge-private set-current
   dup ['] one-judged or-none-left  dup one-settled one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
-  rested-begin rested-own ['] in-this-run or-none-left
+  rested-begin rested-own  ['] ?no-more al al-beside !  ['] in-this-run or-none-left
   0 item one-reported ;
 ' (elab-final) is elab-final
 bridge-close
