@@ -239,16 +239,19 @@ T{ s" def f 1 := by by-simp[ a b ] at[ h ] by-rfl by-end end f" befores s" :<def
 T{ s" def f 1 := by by-rfl <;> by-rfl by-end end f" befores s" :<def :=<1 by<- <;><rfl " str= -> true }T
 T{ s" def f 1 := by n by-cases-with | zero => by-rfl | succ m => by-rfl by-end end f" befores
    s" :<def :=<1 by<- with<n |<- =><zero |<| =><succ " str= -> true }T
+T{ s" def f Nat Nat → | 0 => 1 | n => n end f" befores s" :<def |<- =><0 |<| =><n " str= -> true }T
 T{ s" def f 1 := by by-first | by-rfl | by-rfl by-end end f" befores s" :<def :=<1 by<- first<- |<- |<| " str= -> true }T
 \ Lean has no condition behind the variable of ∀, ∃, fun and { x | p }: refused, for a notation may have a `with`.
 : unconditioned ( c-addr u -- flag ) body-of s" no condition stands behind this variable" refuses nip ;
 T{ s" 3 ∈: i i 2 = with i 1 = ∃" unconditioned  s" 3 ∈: i i 2 = with i 1 = ∀" unconditioned
    s" var: i i 2 = with i fun" unconditioned  s" var: i i 2 = with i 1 = {_|_}" unconditioned -> true true true true }T
-\ The names that are values, and the words that stand for themselves; none that a variable or a step has.
+\ The names that are values, those that a word binds or looks up, and the words that stand for themselves.
 : name-noted+ ( place -- ) dup place-name @ if token-text befores+ s"  " befores+ else drop then ;
 : values-named ( c-addr u -- c-addr' u' )
   0 befores# !  0 command-read drop command-text 2drop  ['] name-noted+ places-each  befores$ befores# @ ;
-T{ s" def f Prop explicit: x := ' double x $ _ + x double + end f" values-named s" Prop double x _ double x " str= -> true }T
+T{ s" def f Prop explicit: x := ' double x $ _ + x double + end f" values-named s" x Prop double x _ double x " str= -> true }T
+T{ s" def f Nat explicit:[ a b ] := a .succ end f" values-named s" a b Nat a .succ " str= -> true }T
+T{ s" def f 1 := by by-intro[ h k ] h by-exact by-end end f" values-named s" 1 h k h " str= -> true }T
 \ No sign: nothing stands glued to it, and it ends in no operand.
 T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
 levels-none T{ binds? -> false }T

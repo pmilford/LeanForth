@@ -209,6 +209,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token here-place token ;
 : here-sign ( -- p ) here-token as-sign ;   \ a word of the text that is a sign of Lean's
+: here-name ( -- p ) here-token as-name ;   \ or a name, also one that it gives
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
 
@@ -286,7 +287,7 @@ $ab constant quote-opens   $bb constant quote-closes
   takes-of dup takes-unknown = if drop 0 then ;
 : takes ( c-addr u -- n ) takes-here ?one-count ;
 : name-value ( v1 .. vn c-addr u -- v )
-  ?open takes >r r@ ?values here-token as-name r> applied-to ;
+  ?open takes >r r@ ?values here-name r> applied-to ;
 : refuse-sign ( c-addr u -- )
   2dup name? if 2dup ?all-name then  s" '" why+ why+
   s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse ;
@@ -300,7 +301,7 @@ defer binding-sign? ( c-addr u -- flag )   \ rows.fs
 defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : binding ( b level right -- p )
   {: b level right :}  variable-taken  b right nothing placed {: v b' :}
-  level right whole  v part+ here-token made-by part+ b' part+
+  level right whole  v part+ here-token as-binding made-by part+ b' part+
   dup operand-marked  b' operand-marked ;   \ (a : A) is no value
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if notation-value exit then
@@ -324,9 +325,9 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   dup a u joins-field? if parenthesized else level-max level-max placed then ;
 : field-value ( v c-addr u -- v )
   ?open {: a u :}  1 ?values  a u field-of
-  level-max closed whole swap part+ here-token glued part+ ;
+  level-max closed whole swap part+ here-name glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
-: itself ( -- v ) ?open here-token as-name ;
+: itself ( -- v ) ?open here-name ;
 : ?name ( c-addr u -- )
   2dup name? 0= s" a name must stand here" ?refuse  ?all-name ;
 : name-token ( "name" -- c-addr u ) next-token 2dup ?name ;

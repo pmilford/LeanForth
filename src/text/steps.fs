@@ -107,7 +107,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   using? if 1 ?values p using? step-using step+ exit then  ?one-taken
   values if p swap alone part+ else p then step+ ;
 : named ( p "name" -- p ) name-token 2dup anonymous? 0= if 2dup local+ then
-  2drop here-token part+ ;
+  2drop here-name part+ ;
 : naming-step ( "name" c-addr u -- ) 2>r ?no-values 2r> head-of named step+ ;
 
 \ ---- by-NAME[ a b ].
@@ -230,7 +230,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : erased ( "name" -- v )   \ -' NAME
   list-step erasing-step? ?marks
   ?open next-token ?tickable
-  0 closed whole s" -" stands-for part+ here-token part+  rule-on ;
+  0 closed whole s" -" stands-for part+ here-name part+  rule-on ;
 : all-hypotheses ( -- v )   \ '*
   in-rules? ?marks  ?open  0 closed whole s" *" stands-for part+  rule-on ;
 
@@ -251,7 +251,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 
 \ ---- Names that are there: by-unfold[ f g ]; and what stands behind a step.
 : known-names-to ( p "names ]" -- p )
-  begin next-token 2dup list-end? 0= while ?name here-token part+ repeat 2drop ;
+  begin next-token 2dup list-end? 0= while ?name here-name part+ repeat 2drop ;
 : names-given ( "names ]" -- )
   bracket-head known-names-to step+ ;
 \ Behind a step that ends with steps Lean gives what follows to the last of them.
@@ -321,7 +321,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : case-token ( p n c-addr u -- p n' )
   2dup s" |" lfa-token= if 2drop here-sign rot swap part+ swap exit then
   2dup all-explicit? 0= if 2dup ?name then
-  2dup anonymous? if 2drop else local+ 1+ then  here-token rot swap part+ swap ;
+  2dup anonymous? if 2drop else local+ 1+ then  here-name rot swap part+ swap ;
 : arrow-read? ( -- flag ) the-token s" =>" lfa-token= ;
 : names-end? ( c-addr u -- flag ) s" by-end" lfa-token= arrow-read? or ;
 : names-to-end ( p "names .. word" -- p n )   \ up to => or by-end; n can be named
@@ -404,7 +404,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : steps? ( v -- flag ) first-part dup if piece-text s" by" lfa-token= then ;
 : colon-named ( p "x" -- p )
   next-token 2dup anonymous? if 2drop exit then  2dup ?name 2dup local+
-  2drop here-token part+ s" :" stands-for part+ ;
+  2drop here-name part+ s" :" stands-for part+ ;
 : from+ ( p e -- p )
   {: e :}  e steps? 0= if s" from" stands-for part+ then e alone part+ ;
 : colon-step ( T e c-addr u "x" -- e p )   \ the word, the name and T
@@ -417,7 +417,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ ---- by-fact h  T := e end h
 : fact-named ( c-addr u "name" -- )   \ Lean's word for it
   2>r ?steps ?no-values 2r>  stands-for wrapped name-token {: head a u :}
-  a u anonymous? 0= if head here-token part+ drop then
+  a u anonymous? 0= if head here-name part+ drop then
   head fact-signs list-open  a u newest op-word 2! ;
 : headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
 : fact ( "name" -- ) s" have" fact-named ;
@@ -450,6 +450,6 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : lean-step ( p -- ) ?steps wrapped step+ ;
 : named-hole ( "name" -- v )   \ ?:
   ?open s" ?" stands-for level-max closed whole swap part+
-  name-token 2drop here-token glued part+ ;
+  name-token 2drop here-name glued part+ ;
 text-close
 base !   \ the BASE this file was loaded with

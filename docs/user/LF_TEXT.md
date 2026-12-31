@@ -533,13 +533,16 @@ that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl
 read the text, its syntax tree is compared: the node that has the sign must have each of the sign's values as a part of its own, where it begins and where it ends, and nothing more; and a
 sign that you use as a value by itself must be a node by itself. If Lean kept several readings, each must be so. If one is not, or if Lean cannot read the text, the command is read once
 more with parentheses around each of these values. If that does not help, it is refused at the sign: *this sign has a second meaning here, in which it takes other values than your words
-give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean*. You can meet that
+give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean*. Where the sign is one that LeanForth writes, the message is *a notation of this file or of an import takes the ',' that
+belongs here: open that notation only where you use it, or give it another sign*; behind a variable, *Lean reads no variable before this sign: give it a type, or another name*. You can meet that
 
 - with a sign that has another meaning in front of one value or as a value by itself, as `#` in `𝒜 r #` of Mathlib: Lean's `𝒜 # r` is the slice of 𝒜, or 𝒜 applied to the size `#r`. Lean
   keeps both readings and takes the one whose types fit, which need not be that of your words. Write `𝒜 r Finset.slice`. `convert` leaves such a command as Lean text; a text of before
   2026-12-31 that has the sign must be converted again;
 - with a notation of your own that has a sign or keyword of Lean's in it, as `a:70 " with " b` or `a " , " b`, or the name of something: behind it Lean would read `∑ x ∈ s with p, f x`
-  or `f foo x` in another way than your words say. The same holds for the signs that LeanForth writes by itself, as the `:` and the `,` of `∃ x : T, p`. Open the notation only where you use it;
+  or `f foo x` in another way than your words say. The same holds for the signs that LeanForth writes by itself, as the `:` and the `,` of `∃ x : T, p`, for a field (`.inv`), and for the
+  name of a variable: beside `local notation "E" := Nat` no variable can be called `E`. Open the notation only where you use it;
+- with `→` or `×` behind a variable, when Lean reads no variable there: `_ explicit: a  p →` would be `(a) → p`, and `(a)` is a value for Lean. Give the variable its type;
 - with `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`. Write it with `var: x` and `fun`.
 
 **What this comparison does not reach.** Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
@@ -547,7 +550,8 @@ give it, and parentheses do not decide it. Name the function or write the comman
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.
 - Lean's own binders (`∀`, `∃`, `fun`), and `f x` where it is no value of a sign: how much each takes is not compared. How strongly they bind is fixed in Lean's grammar. That it is Lean's own
-  binder, and that each name in `f x` is a name for Lean too, is compared.
+  binder, and that each name in it and in `f x` is a name for Lean too, is compared;
+- numbers and texts in quotes, and the names of commands (`theorem NAME`): Lean's parser takes nothing else in their place.
 
 Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. (Until 2026-12-30 they took none there. Convert a file again whose text has `open A in` and was made before. Mostly a value is then missing and the word is named; but in a list the old text can be read otherwise without a message: with `f` of A, which takes one value, `[ ' h f ]` was the list of h and f and is now the list of `f h`.) Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
 A name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.

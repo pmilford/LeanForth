@@ -37,7 +37,7 @@ defer pattern ( c-addr u -- p )
 : no-name? ( c-addr u -- flag )
   2dup s" -" lfa-token= >r 2dup s" rfl" lfa-token= >r anonymous? 2r> or or ;
 : pattern-name ( c-addr u -- p )
-  2dup no-name? 0= if 2dup ?name 2dup local+ then 2drop here-token ;
+  2dup no-name? 0= if 2dup ?name 2dup local+ then 2drop here-name ;
 \ (Each of these has read the token behind it, which is the-token then.)
 : single ( c-addr u -- p )   \ without a bar
   pattern begin next-token s" of[" lfa-token= while typed-pattern repeat ;

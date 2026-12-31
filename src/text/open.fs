@@ -65,7 +65,7 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
 : local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
-: name+ ( p c-addr u -- p ) local+ here-token part+ ;
+: name+ ( p c-addr u -- p ) local+ here-name part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
 : name-or-none ( p "name" -- p ) name-token 2dup anonymous? if 2drop else name+ then ;
@@ -243,7 +243,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : ascribed-to-none ( e -- v )   \ ( e : )
   ?type  s" (" stands-for wrapped swap alone part+
   s" :" stands-for part+  s" )" stands-for part+ dots-closed ;
-: a-name ( p "name" -- p ) name-token 2drop here-token part+ ;
+: a-name ( p "name" -- p ) name-token 2drop here-name part+ ;
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+
   s" )" stands-for part+ ;

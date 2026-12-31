@@ -430,6 +430,8 @@ signed-sum T{ 0 1 ident 2 2 ident 1 node 2 3 atom 4 5 ident 4 node wrong-in -> f
 signed-sum T{ 0 1 ident 0 box 2 3 atom 4 5 ident 4 node wrong-in -> false }T   \ a part that is missing
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
+raw-made T{ 10 11 ident 12 13 ident 2 node s" null" kind-set met -> 9 }T   \ two values of a list, not one
+raw-made T{ 10 13 ident met -> -1 }T
 \ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
 : signed-again ( -- )
   pieces-clear  s" a b +" pieces-text!
@@ -444,6 +446,13 @@ T{ s" term_With_" form?  s" A.termDepIfThenElse" form?  s" term∃__,_" form?  s
 T{ 0 box own-form?  0 box 7 box 2 ctor-2 dup own-form? swap dec -> true true }T   \ no name, and a number as its last part
 : on? ( c-addr u -- flag ) name dup takes-on? swap dec ;
 T{ s" Lean.Parser.Term.app" on?  s" Lean.Parser.Term.pipeProj" on?  s" Lean.Parser.Term.paren" on?  s" A.app" on? -> true true false false }T
+\ What closes a variable; the whole name counts.
+: dependent? ( c-addr u -- flag ) name dup dependent-form? swap dec ;
+T{ s" Lean.Parser.Term.depArrow" dependent?  s" term_×__1" dependent?  s" term_×'__1" dependent? -> true true true }T
+T{ s" Lean.Parser.Term.arrow" dependent?  s" A.term_×__1" dependent?  0 box 7 box 2 ctor-2 dup dependent-form? swap dec -> false false false }T
+\ Of no declaration, and one that Lean's parser has built in; a parser made by hand is of none, and not built in.
+:noname ( kind -- flag ) name-last string-text s" byHand" str= 0= ; is built-in-kind?
+T{ s" Lean.Parser.Term.byHand" form-here? -> false }T
 \ Of no declaration (Lean's parser has it built in); of a module of Mathlib's; of another; of this file.
 : moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
 T{ s" Matrix.vecNotation" form-here? -> true }T

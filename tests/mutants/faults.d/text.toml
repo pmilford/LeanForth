@@ -1561,9 +1561,9 @@ reason = "the word from is missing: Lean refuses the text"
 id = "steps-colon-name-unknown"
 file = "src/text/steps.fs"
 old = '''2dup ?name 2dup local+
-  2drop here-token part+ s" :"'''
+  2drop here-name part+ s" :"'''
 new = '''2dup ?name
-  2drop here-token part+ s" :"'''
+  2drop here-name part+ s" :"'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "the fact of suffices is no name for the steps behind it"
 

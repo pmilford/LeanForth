@@ -145,15 +145,15 @@ defer signs-told ( from to xt stx -- from to xt )
 : signs-asked ( from to stx -- from to )
   dup sign-check swap signs-told drop ;
 : kind-told ( from to stx -- )
-  1 ctor-get dup takes-on? swap own-form? form-told ;
+  1 ctor-get dup dependent-form? binds-told  dup takes-on? swap own-form? form-told ;
 : node-told ( stx -- from to )
   dup nameless? if children-told exit then
   node-opened {: stx outer :}  stx children-told
   2dup stx kind-told  stx signs-asked  outer node-closed ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
-  dup obj-tag stx-node = if node-told else leaf-told then
-  dup if 2dup node-met then ; is told-span
+  dup obj-tag stx-node = if dup nameless? 0= swap node-told rot else leaf-told true then
+  over and if 2dup node-met then ; is told-span
 lf-text set-current
 : tree-told ( stx -- ) told-span 2drop ;
 
