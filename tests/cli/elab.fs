@@ -2054,6 +2054,9 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+\ --closed: from then on no word of the file's writes in that folder.
+T{ arguments{ s" --closed" arg+ s" tests/cli" arg+ s" a.lean" arg+ s" tests/cli/x" writes-shut?  parsed-code
+   s" tests/cli/x" writes-shut?  sf-free -> false 0 true }T
 \ A descriptor that the command line names is not closed, however it is named; no other is.
 T{ arguments{ s" --all" arg+ s" /proc/self/fd/9" arg+ s" --results" arg+ s" /dev/fd/63" arg+ s" /dev/fd/x" arg+ s" 7" arg+
    0 9 asked-fd? 0 63 asked-fd? 0 7 asked-fd? 0 3 asked-fd? -> true true false false }T
