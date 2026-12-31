@@ -2073,7 +2073,8 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-
 \ A final run reads its module files, any other may map them (ADR 0038; that is known once
 \ the command line is read, here of a file that is not there).
 lf-rt order+
-: maps-by ( xt -- flag ) >string-execute 2drop drop  0 al al-jobs !  maps? ;   \ (a final run asks for jobs)
+\ (A final run asks for jobs, and hashes each file that is read from then on.)
+: maps-by ( xt -- flag ) >string-execute 2drop drop  0 al al-jobs !  0 bytes-used!  maps? ;
 T{ true regions-map  arguments{ s" --final" arg+ s" no-such.lean" arg+ ' elab-run maps-by -> false }T
 T{ arguments{ s" --no-kept" arg+ s" no-such.lean" arg+ ' elab-run maps-by  false regions-map -> process-copies? }T
 previous
