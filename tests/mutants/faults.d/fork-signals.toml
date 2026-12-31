@@ -1,0 +1,7 @@
+[[fault]]
+id = "fork-hears-signals"
+file = "src/lib/process.fs"
+old = '''  endings mask-more signals-mask {: old :}  fork()'''
+new = '''  0 mask-more signals-mask {: old :}  fork()'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "SIGTERM in the middle of a fork leaves the process waiting for ever, and timeout with it"
