@@ -39,6 +39,7 @@ forms: - term#[_,] term__[_] term[_] term{_} term{_:_//_} termDepIfThenElse term
 forms: - termExists_,_ termΣ'_,_ termΣ_,_ term∃_,_
 forms: AddMonoidAlgebra term__[_]
 forms: Lean term_Matches_| termThrowErrorAt____ termThrowError__ term∀__,_ term∃__,_
+forms: Lean.Parser.Term termReturn
 forms: Lean.Parser.Termination terminationBy
 forms: Mathlib.Meta term{_|_}_1
 forms: Mathlib.Notation term∃!_,_ term∃!__,_

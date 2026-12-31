@@ -42,8 +42,8 @@ ALTERED = [
 CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments",
-           "programs.lean": "programs.lf: 39 commands: 37 translated, 0 mixed, 2 still Lean; and 1 comments",
-           "actions.lean": "actions.lf: 13 commands: 11 translated, 1 mixed, 1 still Lean; and 1 comments",
+           "programs.lean": "programs.lf: 39 commands: 36 translated, 0 mixed, 3 still Lean; and 1 comments",
+           "actions.lean": "actions.lf: 15 commands: 12 translated, 2 mixed, 1 still Lean; and 1 comments",
            "options.lean": "options.lf: 5 commands: 5 translated, 0 mixed, 0 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]

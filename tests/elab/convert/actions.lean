@@ -107,6 +107,8 @@ def left (x : Nat) : Option Nat :=
 def answered (x : Nat) : Option Nat := do
   return if let 1 := x then 2 else 3
 
+def passed (x : Option Nat) : Option Nat := x >>= fun y => return y
+
 def fits (n : Lean.Name) (b : Bool) : Bool := b && (n matches .str _ "q" | .num _ _)
 
 open Lean Meta Elab

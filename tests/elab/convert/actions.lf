@@ -180,6 +180,12 @@ def answered
 := do[ lean[ if let 1 := x then 2 else 3 ]lean do-return ]do
 end answered
 
+def passed
+  Nat Option explicit: x
+  Nat Option
+:= x var: y y return_ fun >>=
+end passed
+
 def fits
   Lean.Name explicit: n
   Bool explicit: b
@@ -210,4 +216,4 @@ def told
   x do-return
 ]do
 end told
-\ Made by bin/leanforth convert; SHA-256 of all before this line: daa936e09c5850ce388cabf9375248c49d1d7d8cd7eb385f85b95a6bfb3a54ae
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 758a917feb5918769d5f777154456d9e7780c937c0de38ac0b03be80dab2906f
