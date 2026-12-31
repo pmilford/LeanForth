@@ -219,6 +219,19 @@ run.available = short"""
         self.assertRegex(limited(1000, 0), r"peak 1[5-9]\d MB")
 
 
+class EveryStart(Base):
+    """What every start of Gforth reads and no digest names (test-tier.py's EVERY_START)."""
+    files = {"scripts/gforth-options": "-r 1M\n"}
+
+    def test_other_options_void_every_pass(self):
+        lookup = ("tested-tree.py", "lookup", "--", "make", "test-lib")
+        self.assertEqual(self.repo.script("tested-tree.py", "record", "--", "make", "test-lib", "test-core").returncode, 0)
+        self.change({"src/program/p.fs": ": p 2 ;\n"})
+        self.assertEqual(self.repo.script(*lookup).returncode, 0)
+        self.change({"scripts/gforth-options": "-r 2M\n"})
+        self.assertEqual(self.repo.script(*lookup).returncode, 1)
+
+
 class Opened(Base):
     """reference-front as a program that opens one file, lists one folder and leaves the rest of the tree alone."""
     files = {"tests/front/check_front.py": 'import os\nopen("tests/front/data.txt").read()\nos.listdir("tests/listed")\n'
@@ -288,6 +301,14 @@ class Opened(Base):
         text = self.repo.path.joinpath("Makefile").read_text()
         self.change({"Makefile": text.replace("tests/lib/a.fs", "tests/lib/a.fs --more")})
         self.assertCounts(True)
+
+    def test_the_table_of_classes_which_make_reads(self):
+        self.change({"tests/ratchets/test-classes.ratchet": tier_fixture.CLASSES + "test-more unit\n"})
+        self.assertCounts(True)
+        self.change({"tests/front/check_front.py": 'open("tests/ratchets/test-classes.ratchet").read()\n'})
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.change({"tests/ratchets/test-classes.ratchet": tier_fixture.CLASSES})
+        self.assertCounts(False)
 
     def test_a_variable_and_its_own_value(self):
         self.change({"src/main.fs": "\\ changed\n"})

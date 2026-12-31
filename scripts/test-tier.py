@@ -102,6 +102,9 @@ MAIN = "src/main.fs"
 MACHINE_CODE = "tests/support/gforth-native.sh"   # as GFORTH: LeanForth's words as machine code
 CODE_SUPPORT = ("tests/support/all-native.fs", "tests/support/code-made.fs", "tests/support/native_line.py",
                 "tests/support/of-src.fs", "tests/ratchets/hosts-excluded.ratchet")   # what it runs
+# Read at every start of Gforth through a path that the finder of changed-tests.py does not follow ("$1/gforth-options"):
+# a change of one of them voids every earlier pass (found 2026-12-31 by scripts/reads.py; no digest had them).
+EVERY_START = ("scripts/gforth-options", "scripts/start-limit.sh")
 FAULTS = "tests/mutants/faults.toml"
 FAULTS_DIR = "tests/mutants/faults.d"   # read with FAULTS as one list (scripts/mutants.py)
 COVERAGE_BASELINE = "tests/ratchets/coverage-baseline.ratchet"

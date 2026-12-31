@@ -44,7 +44,7 @@ reason = "what is opened in a folder put in the place of a watched one is not se
 [[fault]]
 id = "opened-file-changed"
 file = "scripts/tested-tree.py"
-old = "            if path in opened:"
+old = "            if path in opened or path in test_tier.EVERY_START:"
 new = "            if False:"
 test = "python3 tests/scripts/test_test_run.py Opened"
 reason = "a file that the run opened changes and its pass is used again"
@@ -58,6 +58,14 @@ new = '''        if True:
             return False'''
 test = "python3 tests/scripts/test_test_run.py Opened"
 reason = "a digest that does not know of a file which the run opened decides"
+
+[[fault]]
+id = "opened-every-start"
+file = "scripts/test-tier.py"
+old = '''EVERY_START = ("scripts/gforth-options", "scripts/start-limit.sh")'''
+new = '''EVERY_START = ()'''
+test = "python3 tests/scripts/test_test_run.py EveryStart"
+reason = "other stack options for every run of Gforth, and all passes are used again (so until 2026-12-31)"
 
 [[fault]]
 id = "opened-listed-folder"

@@ -54,6 +54,7 @@ FILES = {
 NAMES = ("gforth10", "gforthfast", "machine", "gforth073")
 STUB = """\
 #!/bin/sh
+if [ "$1" = --version ]; then echo "%(name)s stub"; exit 0; fi
 echo "%(name)s $*" >> "$STUB_LOG"
 case "%(name)s $*" in *"${STUB_SLEEP_ON:-never}"*) sleep 30 ;; esac
 case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exit 1 ;; esac
@@ -125,6 +126,35 @@ class Hosts(unittest.TestCase):
         status, out = self.check()
         self.assertEqual((status, self.ran()), (0, []), out)
         self.assertIn("no unit test file loads src/lib/alone.fs", out)
+
+    def test_a_pass_is_kept_until_something_it_might_read_changes(self):
+        self.change()
+        self.repo.commit("a change")
+        self.assertEqual(self.check()[0], 0)
+        first = self.ran()
+        status, out = self.check()
+        self.assertEqual((status, self.ran()), (0, first), out)
+        self.assertIn("3 of 3 lines passed before", out)
+        for name, again in (("tests/core/c.fs", {"tests/core/c.fs"}), ("src/lib/used.fs", {"tests/lib/a.fs", "tests/lib/b.fs", "tests/core/c.fs"})):
+            with self.subTest(name=name):
+                before = len(self.ran())
+                self.change(name)
+                self.repo.commit("another change")
+                self.assertEqual(self.check()[0], 0)
+                self.assertEqual({f for _, f in self.ran()[before:]}, again)
+                self.assertEqual({h for h, _ in self.ran()[before:]}, set(NAMES))
+        before = len(self.ran())
+        self.repo.write("src/lib/used.fs", ": used 3 ;\n")   # not committed: nothing is taken from before
+        self.check()
+        self.assertEqual(len(self.ran()) - before, 12)
+
+    def test_a_failure_is_not_kept(self):
+        self.change()
+        self.repo.commit("a change")
+        self.assertEqual(self.check(STUB_FAIL_ON="gforth10 -r 1M tests/lib/a.fs")[0], 1)
+        before = len(self.ran())
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual({f for h, f in self.ran()[before:] if h == "gforth10"}, {"tests/lib/a.fs"}, "the two others had passed")
 
     def test_a_failure_on_073_lists_every_failing_file_there(self):
         self.change()

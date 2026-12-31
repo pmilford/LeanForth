@@ -137,6 +137,8 @@ TELLING = re.compile(r"^(?:LF_|LEAN|GFORTH|MUTANT|TEST_|REQUIRE_|SEED|PYTHON|LC_
 PLACES = {"LF_TIMING_LOG", "LF_TESTED_DIR", "LF_TESTED_NOW", "LF_GFORTH073", "LF_GFORTH_FAST", "LF_NATIVE_GFORTH",
           "LF_START_WAIT", "LF_HEAVY_COUNT", "LF_RUN_MARK", "LF_BATCH_RUN", "LEAN_CACHE", "LEANFORTH_TOOLS",
           "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
+# What make itself opens for every target (the class table: its $(shell awk ...)).
+MAKE_OPENS = {"Makefile", "tests/ratchets/test-classes.ratchet"}
 TRIES = 4   # how many earlier records of a target are asked for what they opened, newest first
 # The branch coverage check (make cover-changed BASE=...; owner, 2026-11-19): one item per merge base.
 COVERAGE_CHANGED = "coverage-changed:"
@@ -399,13 +401,15 @@ class Make:
         """Whether what RECORD's run opened changed since, or a folder that it listed: the two older rules (a digest
         of all that the text of the programs names; the tier of the change) go by names, and this is what was seen.
         (Of a run of several targets nobody can say which of them opened a file: the older rules decide alone.)"""
+        if set(test_tier.EVERY_START) & {p for _, p in self.change(record["commit"])[0]}:
+            return True
         seen = record.get("opened") or {}
         if "files" not in seen or len(record.get("covers", ())) > 1:
             return False
         key = (record["commit"], record.get("command"), record.get("date"))
         if key not in self.refused:
             changed, before = self.change(record["commit"])
-            opened, folders = set(seen["files"]) - {"Makefile"}, set(seen["folders"])
+            opened, folders = set(seen["files"]) - MAKE_OPENS, set(seen["folders"])
             self.refused[key] = any(p in opened for _, p in changed) or bool(folders) and any(
                 self.listed_anew(p, folders, before) not in (None, *self.own_folders()) for s, p in changed if s in "AD")
         return self.refused[key]
@@ -432,12 +436,12 @@ class Make:
         named = inputs.names(item, (test_tier.MACHINE_CODE,) if code else ())
         for status, path in changed:
             page = path.endswith(".md")
-            if path == "Makefile" and status == "M":   # make itself always opens it: the frame speaks for that
-                teller = next((p for p in sorted(opened) if self.says(p, "Makefile")), None)
+            if path in MAKE_OPENS and status == "M":   # for every target: the frame says what came of it
+                teller = next((p for p in sorted(opened) if self.says(p, os.path.basename(path))), None)
                 if teller:
-                    return f"Makefile changed, which {teller} reads"
+                    return f"{path} changed, which {teller} reads"
                 continue
-            if path in opened:
+            if path in opened or path in test_tier.EVERY_START:
                 return f"{path} changed, which it opened"
             if path in named and not page:
                 return f"{path} changed, which its programs name"
