@@ -492,7 +492,7 @@ class Rests(Base):
         self.assertRegex(self.run_all(), r" 0 jobs at")
         ending = "def end(self):\n    loop(self)\n    open({!r}, 'a').write('x')\nloop, run.Queue.loop = run.Queue.loop, end"
         self.assertIn("NOT CLEAN, changed outside the tree: seeds/lean.seed (during the run)",
-                      self.run_all(patch=ending.format(str(self.seed)), code=1))
+                      self.run_all("--only", "test-lib@", patch=ending.format(str(self.seed)), code=1))
 
 
 class EveryStart(Base):
@@ -513,7 +513,7 @@ class Opened(Base):
     files = {"tests/front/check_front.py": 'import os\nopen("tests/front/data.txt").read()\nos.listdir("tests/listed")\n'
                                            'top = "te" + "sts"\nos.listdir(top + os.sep + "un" + "named")\n'
                                            'open(os.sep.join([top, "lib", "un" + "named.txt"])).read()\n'
-                                           'if os.path.exists("tests/front/switch.txt"):\n    print("switched")\n',
+                                           'print("tests/front/switch.txt")\n',   # (it asks for no file: that has a rule of its own)
              "tests/listed/one.txt": "one\n", "tests/unnamed/one.txt": "one\n", "tests/lib/unnamed.txt": "one\n",
              "tests/front/unread.txt": "never opened\n"}
 
@@ -548,12 +548,14 @@ class Opened(Base):
         self.change({"tests/front/check_front.py": "pass\n"})
         self.assertCounts(False)
 
-    def test_a_new_file_that_it_asks_for(self):
-        for path in ("tests/front/switch.txt",):
-            with self.subTest(path=path):
-                self.change({path: "on\n"})
-                self.assertCounts(False)
-                self.assertEqual(self.tool("record").returncode, 0)
+    def test_a_new_file_that_it_names(self):
+        self.change({"tests/more/other.txt": "on\n"})
+        self.assertCounts(True)
+        self.change({"tests/front/other.txt": "on\n"})   # beside one that it names: the digest's wide list has it
+        self.assertCounts(False)
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.change({"tests/front/switch.txt": "on\n"})
+        self.assertCounts(False)
 
     def test_a_new_file_in_a_folder_it_lists(self):
         self.change({"tests/listed/two.txt": "two\n"})
