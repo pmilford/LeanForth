@@ -451,8 +451,15 @@ T{ s" Lean.Parser.Term.app" on?  s" Lean.Parser.Term.pipeProj" on?  s" Lean.Pars
 T{ s" Lean.Parser.Term.depArrow" dependent?  s" term_×__1" dependent?  s" term_×'__1" dependent? -> true true true }T
 T{ s" Lean.Parser.Term.arrow" dependent?  s" A.term_×__1" dependent?  0 box 7 box 2 ctor-2 dup dependent-form? swap dec -> false false false }T
 \ Of no declaration, and one that Lean's parser has built in; a parser made by hand is of none, and not built in.
-:noname ( kind -- flag ) name-last string-text s" byHand" str= 0= ; is built-in-kind?
+:noname ( kind -- flag ) name-last string-text 2dup s" byHand" str= -rot s" antiquot" string-prefix? or 0= ; is built-in-kind?
 T{ s" Lean.Parser.Term.byHand" form-here? -> false }T
+\ $( a ): Lean makes the names of these nodes itself, term.antiquot. Such a name counts where a $ or a ( begins it.
+: spliced ( opener-addr opener-u kind-addr kind-u -- flag )   \ opener a )
+  2>r pieces-clear s" a ( )" pieces-text!  0 closed whole -rot 2 3 lean-sign part+
+  s" a" 0 1 token part+ s" )" 4 5 lean-sign part+ made-text 2drop
+  0 1 atom 2 3 ident 4 5 atom 3 node 2r> kind-set  context [: wrong-in ;] asking ;
+T{ s" $" s" term.antiquot" spliced  s" (" s" antiquotNestedExpr" spliced  s" %" s" term.antiquot" spliced  s" $" s" term.byHand" spliced
+   -> false false true true }T
 \ Of no declaration (Lean's parser has it built in); of a module of Mathlib's; of another; of this file.
 : moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
 T{ s" Matrix.vecNotation" form-here? -> true }T

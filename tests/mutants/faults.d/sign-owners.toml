@@ -498,3 +498,19 @@ new = '''  patterns-taken here-token head+
   match-steps-signs'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the => of an alternative is not compared"
+
+[[fault]]
+id = "sign-form-dollar-lost"
+file = "src/text/tree.fs"
+old = '''kind own-form? from kind antiquoted? or  form-told ;'''
+new = '''kind own-form?  form-told ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "congr(some $(h x)) is refused: Lean declares no kind for what stands behind the $"
+
+[[fault]]
+id = "sign-form-dollar-any"
+file = "src/text/tree.fs"
+old = '''  made-char dup [char] $ = swap [char] ( = or ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a parser written by hand can call its node term.antiquot and take a sign of ours"

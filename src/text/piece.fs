@@ -547,6 +547,7 @@ lf-text set-current
 : signs-over ( from to -- )
   2dup < 0= if 2drop exit then   \ a node of nothing
   1- place# 1+ swap place# tuck 1+ ?do i place-nth over-one loop drop ;
+: made-char ( offset -- char ) pc pc-made slab-data drop + c@ ;
 : binds-told ( flag -- ) pc pc-binds ! ;
 : form-told ( from to on? form? -- )   \ on?: it takes on whatever follows, as f x y
   dup pc pc-form !  0= or if signs-over else 2drop then ;

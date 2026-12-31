@@ -144,8 +144,14 @@ defer signs-told ( from to xt stx -- from to xt )
   s" Lean.Parser.Tactic.generalizeArg" named-so? if ['] spans-end? else ['] spans? then ;
 : signs-asked ( from to stx -- from to )
   dup sign-check swap signs-told drop ;
+\ (Lean puts together the kinds of $x and $(v) itself: term.antiquot, antiquotNestedExpr.)
+: antiquoted? ( from kind -- flag )
+  dup ends-in-text? 0= if 2drop false exit then
+  name-last string-text s" antiquot" string-prefix? 0= if drop false exit then
+  made-char dup [char] $ = swap [char] ( = or ;
 : kind-told ( from to stx -- )
-  1 ctor-get dup dependent-form? binds-told  dup takes-on? swap own-form? form-told ;
+  1 ctor-get {: from to kind :}  kind dependent-form? binds-told
+  from to  kind takes-on?  kind own-form? from kind antiquoted? or  form-told ;
 : node-told ( stx -- from to )
   dup nameless? if children-told exit then
   node-opened {: stx outer :}  stx children-told
