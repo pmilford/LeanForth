@@ -48,6 +48,14 @@ T{ s" /list" names-size -> 5 }T
 T{ ' is-y? s" /list" in-top folder-any?  ' is-y? s" /a" in-top folder-any? -> true false }T
 : any-throws ( xt c-addr u -- n ) in-top ['] folder-any? catch >r 2drop drop r> ;
 T{ ' thrown s" /list" any-throws  ' is-y? s" /none" any-throws 0<> -> 77 true }T
+\ The folder is closed again, however the search ends.
+[defined] fds-open [if]
+: fds# ( -- n ) fds-open dup >r 0 ?do drop loop r> ;
+: some-looks ( -- )
+  3 0 do  s" /list" names-size drop  ['] is-y? s" /list" in-top folder-any? drop
+    ['] thrown s" /list" any-throws drop  loop ;
+T{ fds# some-looks fds# - -> 0 }T
+[then]
 
 \ ---- A file's folder; one place under two names; a name that goes up from no folder.
 : folder= ( c-addr u c-addr2 u2 -- flag ) 2swap folder-of compare 0= ;
