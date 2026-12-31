@@ -169,19 +169,21 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # 5a; docs/user/RUN.md) is the launcher's own: DIR (or DIR:DIR..., or the
 # option again, searched in that order) goes first in LEAN_PATH, where Lean's
 # importModules, run as Forth words, finds module files (.olean); there is no default
-# folder. A --lean-path without DIR is a malformed command line (status 4).
+# folder. A --lean-path without DIR, or with build or seeds, is a malformed command line (status 4).
 # elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
 # its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
 # own entry, src/load/elab.fs. Status 0 to 6 as check's, and 7 (--compare).
 # build MODULE --source S -o DIR (own compile, slice 3b-1; docs/user/BUILD.md): module files made
 # from the sources alone, src/cli/build.fs; the options may follow MODULE.
+# seeds --from DIR --out SEEDS (own compile, slice 4b-1; docs/user/BUILD.md): the files with Lean's
+# code made anew from module files, src/cli/seeds.fs.
 # convert FILE.lean -o FILE.lf (slice T1b; docs/user/LF_TEXT.md) is elab, and the file
 # written as LeanForth text; with an option of the older convert (docs/user/CONVERT.md),
 # whose answers need the syntax data and a library, it is that one, below.
 lf_route=
 case ${1:-} in
   run | elab) lf_route=$1 ;;
-  warm | build) lf_route=elab ;;
+  warm | build | seeds) lf_route=elab ;;
   convert)
     lf_route=elab
     for lf_arg in "$@"; do
@@ -193,9 +195,9 @@ case $lf_route:$version in
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  case $lf_command in elab | convert | warm | build) lf_entry_word="caller-shut $lf_command-run" ;; esac
+  case $lf_command in elab | convert | warm | build | seeds) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
-  # elab, convert, warm and build run LeanForth's own words as machine code, made when they have loaded
+  # elab, convert, warm, build and seeds run LeanForth's own words as machine code, made when they have loaded
   # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for, but not
   # with --no-machine-code, which runs everything as Forth, --final too. (Not run: a small function takes less time than
   # making the machine code.)
@@ -211,8 +213,11 @@ if [ -n "$lf_route" ]; then
     case $1 in
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
+        case $lf_command in build | seeds)   # (their imports come from -o and from --from alone)
+          printf 'leanforth %s: it takes no --lean-path\n' "$lf_command" >&2; exit 4 ;;
+        esac
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders)
+      --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders | --from | --out)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;
@@ -233,14 +238,14 @@ if [ -n "$lf_route" ]; then
   esac
   # warm (docs/user/WARM.md) reads its requests from standard input. Gforth takes this
   # process's place, so that whoever ends it ends the command itself; the status is its own.
-  # So with build, which would go on writing module files after this process had been ended.
+  # So with build and seeds, which would go on writing files after this process had been ended.
   if [ "$lf_command" = warm ]; then
     exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
       "$root/src/load/elab$lf_code.fs" -e "caller-shut warm-run (bye)" "${lf_args[@]}" "$@"
   fi
-  if [ "$lf_command" = build ]; then
+  if [ "$lf_command" = build ] || [ "$lf_command" = seeds ]; then
     exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
-      "$root/src/load/elab$lf_code.fs" -e "caller-shut build-run 100 - (bye)" "${lf_args[@]}" "$@" </dev/null
+      "$root/src/load/elab$lf_code.fs" -e "caller-shut $lf_command-run 100 - (bye)" "${lf_args[@]}" "$@" </dev/null
   fi
   "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null

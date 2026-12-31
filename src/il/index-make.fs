@@ -1,13 +1,16 @@
 \ The maker of the index beside the seeds (docs/adr/0036-seed-index.md; the file's form:
 \ seed-index.fs). A tool of whoever makes the seeds, run once for each set of them by
-\ scripts/make-seeds.sh; no run of LeanForth loads it. It reads the seeds with the reader
-\ of every run (seed-read.fs), so a row's hash and place are what that run will ask for.
+\ scripts/make-seeds.sh or by bin/leanforth seeds (cli/seeds.fs). It reads the seeds with
+\ the reader of every run (seed-read.fs), so a row's hash and place are what that run will
+\ ask for.
 \
 \ index-make ( xt c-addr u -- outcome ) reads the seeds whose names xt ( k -- c-addr u )
 \ gives and writes the file c-addr u, whole or not at all: ok; invalid for a seed that the
 \ reader refuses, two names of one hash (a name twice is one case), or an N record of no
 \ constant or function with a body before it in its seed, or of one that has an N record;
 \ full without room. The seeds are only read.
+\ index-folder ( c-addr u -- outcome ) does it for the three seeds in that folder, and
+\ made-digest ( -- digest ) is the SHA-256 of the header of the index just written.
 \ Example: scripts/make-seeds.sh --index DIR, which runs
 \   gforth -m 64M src/il/index-make.fs -e 'next-arg index-command (bye)' DIR
 \ State: the context's one record, mk, for the one index that a process makes.
@@ -57,8 +60,8 @@ begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-str
   mk mk-text 2@ rot /string 10 before-char 1+ ;
 : line-kept ( offset -- ) raw-line others slab-append ?room ;
 : record-at ( -- offset ) mk mk-seed seed-offset drop ;
-: first-field ( -- c-addr u ) mk mk-seed seed-rest field-next field-decode ?read 2nip ;
-: m-closed ( -- ) true first-field named-at is-closed ! ;
+: named-field ( -- c-addr u ) mk mk-seed seed-rest field-next field-decode ?read 2nip ;
+: m-closed ( -- ) true named-field named-at is-closed ! ;
 : own-name ( -- c-addr u ) mk mk-seed seed-decl @ decl-name @ cell-count ;
 : row-new ( -- row ) 1 mk mk-rows slab-claim ?room mk mk-rows slab-at ;
 : m-function ( -- )
@@ -135,9 +138,12 @@ lf-il-private set-current
   {: a u :}  mk mk-folder 2@ {: f n :}  n u + allocate throw {: b :}
   f b n move  a b n + u move  b n u + ;
 : seed-in ( k -- c-addr u ) seed-texts texts-at in-folder ;
-: known-made? ( -- flag )   \ the index just written, by its header's SHA-256
-  mk mk-file mk mk-digest header-digest
-  mk mk-digest index-pinned sha-digest= ;
+lf-il set-current
+: index-folder ( c-addr u -- outcome )
+  mk mk-folder 2!  ['] seed-in seeds# seed-in index-make ;
+: made-digest ( -- digest ) mk mk-file mk mk-digest header-digest  mk mk-digest ;
+lf-il-private set-current
+: known-made? ( -- flag ) made-digest index-pinned sha-digest= ;
 : .digest ( digest -- ) pad sha256-hex  pad sha-digest-bytes 2* type ;
 : unknown-text ( -- )
   ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr
@@ -154,7 +160,7 @@ lf-il-private set-current
 lf-il set-current
 : index-command ( c-addr u -- status )   \ the index of the seeds in that folder, told
   dup 0= if 2drop ." usage: scripts/make-seeds.sh --index DIR" cr 4 exit then
-  mk mk-folder 2!  ['] seed-in seeds# seed-in index-make
+  index-folder
   dup if ." seeds.index not made: " outcome-text type cr 1 else drop made-text 0 then ;
 module-close
 base !

@@ -1234,15 +1234,16 @@ class Behaviour(unittest.TestCase):
         self.assertIn("needs Python 3 and the\n      pinned Lean 4.35.0 (V1 only)", out)
 
     def test_elab_listed(self):
-        """capabilities and help name elab, and help names every option that the usage lines of elab and of build have."""
+        """capabilities and help name elab, and help names every option that the usage lines of elab, build and seeds have."""
         status, out, _ = run("capabilities")
         self.assertEqual(status, 0)
         self.assertIn("  elab: a Lean file elaborated by Lean 4.35.0's own front end", out.split("Mathlib: ")[0])
         status, out, _ = run("help")
         self.assertEqual(status, 0)
-        source = (ROOT / "src/cli/elab.fs").read_text()
+        source = (ROOT / "src/cli/elab.fs").read_text() + (ROOT / "src/cli/seeds.fs").read_text()
         for first, last, begin, end, one in ((": usage-options ( -- )", ": build-usage ( -- s )", "  elab [", "run Lean's own front end", "--compare"),
-                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of MODULE", "--own-seeds")):
+                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of MODULE", "--own-seeds"),
+                                             (": seeds-usage ( -- s )", ": seeds-arg ( c-addr u -- )", "  seeds [", "the files with Lean's code, from", "--json")):
             usage, shown = source.split(first)[1].split(last)[0], out[out.index(begin):out.index(end)]
             options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
             self.assertEqual(options, told)
@@ -1253,6 +1254,9 @@ class Behaviour(unittest.TestCase):
                 taken = self.build_options()
                 self.assertLessEqual({"--source", "--limit", "--final", "--jobs", "--free", "--no-machine-code"}, taken)
                 self.assertEqual(options | {"--source", "-o"}, taken | {"-D"})
+            if "--from" in usage:
+                for text in (usage, shown):
+                    self.assertIn("--from DIR --out NEW-DIR", text)
 
     def build_options(self):
         """The options that the words of src/cli/build.fs for its command line ask for, and those of the words that they call."""

@@ -1,0 +1,131 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "leanforth-seeds 0.1: what bin/leanforth seeds --json prints (docs/user/BUILD.md, docs/design/OWN_SEEDS.md)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "version",
+  "seeds",
+  "printed",
+  "status"
+ ],
+ "properties": {
+  "format": {
+   "const": "leanforth-seeds"
+  },
+  "version": {
+   "const": "0.1"
+  },
+  "seeds": {
+   "enum": [
+    "not read",
+    "known",
+    "own",
+    "other"
+   ],
+   "description": "the seeds that this run started from, not those that it made"
+  },
+  "dumper": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "SHA-256 of scripts/dump_ir.lean, which wrote the seeds"
+  },
+  "modules": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "how many modules it read below DIR"
+  },
+  "builtHere": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "how many of them have a record of LeanForth's build that fits the files read"
+  },
+  "withOwnSeeds": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "how many of those were built with own seeds"
+  },
+  "firstNotBuiltHere": {
+   "type": "string",
+   "description": "the first of the others, by name"
+  },
+  "printed": {
+   "type": "string",
+   "description": "what Lean's code printed"
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "sha256",
+     "known"
+    ],
+    "properties": {
+     "name": {
+      "enum": [
+       "init.seed",
+       "std.seed",
+       "lean.seed",
+       "seeds.index"
+      ]
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "known": {
+      "type": "boolean",
+      "description": "it is the one that LeanForth is made for"
+     }
+    }
+   },
+   "description": "the files written, with the SHA-256 of each; the index only when all three seeds are the known ones, and with the SHA-256 of its header, its first 4,096 bytes, which has those of all its parts"
+  },
+  "written": {
+   "type": "string",
+   "description": "the folder made"
+  },
+  "stopped": {
+   "type": "string",
+   "description": "why the run stopped; nothing was written, unless the folder asked for is there: then it was stopped after its last step, and the folder is whole"
+  },
+  "status": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 5
+  }
+ },
+ "oneOf": [
+  {
+   "required": [
+    "stopped"
+   ],
+   "properties": {
+    "files": false,
+    "written": false,
+    "dumper": false,
+    "modules": false
+   }
+  },
+  {
+   "required": [
+    "dumper",
+    "modules",
+    "builtHere",
+    "withOwnSeeds",
+    "files",
+    "written"
+   ],
+   "properties": {
+    "stopped": false,
+    "status": {
+     "const": 0
+    }
+   }
+  }
+ ]
+}

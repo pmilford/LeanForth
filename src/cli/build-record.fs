@@ -28,7 +28,12 @@
 \   record-fits? ( r -- flag )  then: the text found is of the same imports too, and says
 \       the rest whole: rc-status, rc-examples, rc-sums, rc-lengths; and the files that it
 \       names as opened have their sums still. (Once: the text is used up)
+\   record-alone? ( c-addr u r -- flag )  or, for a reader of a folder, begun with a name
+\       alone (rc-name): the text is a whole record of that module, by any LeanForth and
+\       from any source; nothing that it names is asked. rc-own-seeds then says whether
+\       it was made with seeds that LeanForth does not know
 \   record-part? ( c-addr u k r -- flag )  these bytes are its k-th part's
+\   record-sum? ( c-addr u k r -- flag )  this is its k-th part's sum
 \   record-parts ( sums lengths r -- )  or: the parts made in this run (taken)
 \   record-opened ( c-addr u r -- )  and the files opened, from lines as units.fs has them
 \   opened-summed ( name-addr name-u -- )  makes these lines, in the file's process
@@ -63,6 +68,7 @@ begin-structure /record
   field: rc-source          \ the sum of its text. All below are owned
   field: rc-keys            \ an Array of Strings
   field: rc-found           \ a String, or 0
+  field: rc-own-seeds       \ true: made with seeds that LeanForth does not know
   field: rc-status          \ how the file's process ended
   field: rc-examples        \ how many examples that says that it judged,
   field: rc-on-others       \ and how many rest on an axiom that is not one of Lean's
@@ -81,14 +87,15 @@ end-structure
   hashed-file 2dup s" unknown" compare if msg-new else 2drop 0 then ;
 
 \ ---- The text's beginning: what went in.
-: own-sum ( -- c-addr u ) kr kr-own rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+: own-sum ( -- c-addr u ) kr kr-own hex$ ;
 : j-array ( xt array key-addr key-u -- )   \ xt ( x -- ) writes one
   jw jw-key jw jw-open-array  ?dup if swap array-each else drop then  jw jw-close-array ;
 : j-held ( s -- ) string-text jw jw-string ;
 : j-strings ( array|0 key-addr key-u -- ) 2>r ['] j-held swap 2r> j-array ;
 : ours-said ( -- )
   s" leanforth-module" s" format" j-text  s" 0.1" s" version" j-text
-  s" 4.35.0" s" lean" j-text  own-sum s" leanforth" j-text ;
+  s" 4.35.0" s" lean" j-text  own-sum s" leanforth" j-text
+  seeds-word s" seeds" j-text ;
 : head-said ( r -- )
   bytes-new  ['] byte+ jw jw-start  jw jw-open-object  ours-said
   dup rc-name @ string-text s" module" j-text
@@ -112,7 +119,7 @@ end-structure
   r head-said  r begins-so? 0= if r rc-found held-go then ;
 : record-keys ( keys r -- ) rc-keys held! ;
 
-\ ---- The rest of a record found, read strictly.
+\ ---- A record found, read strictly.
 : member-at ( key object -- value )
   dup seen-json json-object json-kind-at? 0= ?bad  seen-json json-find 0= ?bad ;
 : at-least-text ( key object -- c-addr u ) member-at seen-json json-string-of 0= ?bad ;
@@ -126,15 +133,24 @@ end-structure
   2dup swap rc-sums sum-held  c" bytes" swap at-least-u box over rc-lengths held+ ;
 : opened-said ( r object -- r )
   2dup c" name" swap at-least-text rot rc-opened held-text  over rc-opened sum-held ;
+: member-is? ( c-addr u key -- flag ) 0 at-least-text compare 0= ;
+: format-read ( -- )   \ (always so when it begins as this run's would)
+  s" leanforth-module" c" format" member-is? s" 0.1" c" version" member-is? and 0= ?bad ;
+: whose-read ( r -- )
+  dup rc-name @ string-text c" module" member-is? 0= ?bad
+  s" own" c" seeds" member-is?  dup s" known" c" seeds" member-is? or 0= ?bad
+  swap rc-own-seeds ! ;
 : verdict-read ( r -- )
   c" status" 0 at-least-u dup whole-status? 0= ?bad over rc-status !
   c" examples" 0 at-least-u over rc-examples !
   c" examplesOnOtherAxioms" 0 at-least-u swap rc-on-others ! ;
+: files-read ( r -- )
+  ['] part-said c" files" array-at seen-json json-each
+  dup rc-sums @ array-size whole-number? 0= ?bad
+  ['] opened-said c" opened" array-at seen-json json-each drop ;
 : record-read ( r -- )
-  {: r :}  r rc-found @ string-text seen-json json-parse ok? 0= ?bad  r verdict-read
-  r ['] part-said c" files" array-at seen-json json-each
-  ['] opened-said c" opened" array-at seen-json json-each drop
-  r rc-sums @ array-size whole-number? 0= ?bad ;
+  dup rc-found @ string-text seen-json json-parse ok? 0= ?bad  format-read
+  dup whose-read  dup verdict-read  files-read ;
 : lists-new ( r -- )
   mk-empty-array over rc-sums held!  mk-empty-array over rc-lengths held!
   mk-empty-array swap rc-opened held! ;
@@ -151,13 +167,18 @@ end-structure
   a k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
 : opened-same? ( r -- flag )
   true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
+: record-told? ( r -- flag )
+  dup lists-new  ['] record-read catches? if drop false else true then ;
+: record-alone? ( c-addr u r -- flag ) {: r :}  msg-new r rc-found held!  r record-told? ;
 : record-fits? ( r -- flag )
   dup rc-found @ 0= if drop false exit then
   dup head-said dup imports-said  dup begins-so? 0= if drop false exit then
-  dup lists-new  dup ['] record-read catches? if 2drop false exit then  opened-same? ;
+  dup record-told? if opened-same? else drop false then ;
+: record-sum? ( c-addr u k r -- flag )
+  rc-sums @ swap array-uget-borrowed string-text compare 0= ;
 : record-part? ( c-addr u k r -- flag )
   {: k r :}  dup r rc-lengths @ k array-uget-borrowed unbox <> if 2drop false exit then
-  digest$ r rc-sums @ k array-uget-borrowed string-text compare 0= ;
+  digest$ k r record-sum? ;
 
 \ ---- What this run made.
 : record-parts ( sums lengths r -- )

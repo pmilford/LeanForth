@@ -256,9 +256,11 @@ defer walk ( name -- )
 : imports-got ( c-addr u n -- imports )
   mk-empty-array {: imports :}
   0 ?do import-got imports swap array-push to imports loop  2drop imports ;
+: parts-of-module ( c-addr u -- names )   \ those of a module, by its first one's name
+  output! output-names counted  0 0 output! ;
 : files-named ( mod -- )
   {: m :}  m made-name @ folder in-folder {: s :}
-  s string-text output!  output-names counted m made-files !  0 0 output!  s dec ;
+  s string-text parts-of-module m made-files !  s dec ;
 : main-file ( mod -- c-addr u ) made-files @ 0 array-uget-borrowed string-text ;
 : mod-new ( -- mod ) bd bd-mods slab-claim-one ?room dup /mod erase ;
 : item-got ( u mod -- )   \ the text of so many bytes
@@ -288,11 +290,12 @@ defer walk ( name -- )
   1 bd bd-units units-anew  examples# 0<> {: any? :}  any? if ?paired ?readable then
   el el-final @  any? if el el-env @ else 0 then  el el-public @
   bd bd-units units-write 0= if unwritten then ;
-: file-run ( -- )
+: file-ended ( -- flag )   \ whether Lean reported no error
   ['] code-ended io-exit!  elaborated ?undisturbed all-refused ?broken
-  no-errors? if units-made-text else exit-rejected cli-code! then ;
-: ended-how ( -- )   \ el-short and cli-worst say it from here on
-  ['] file-run catch ?dup
+  no-errors? dup 0= if exit-rejected cli-code! then ;
+: file-run ( -- ) file-ended if units-made-text then ;
+: ended-how ( xt -- )   \ xt ( -- ) runs it; el-short and cli-worst say it from here on
+  catch ?dup
   if status-of-stop cli-code! ['] .stopped else ['] .own-short then
   printed-text msg-new el el-short held! ;
 : parts-told# ( -- n ) cli-worst @ whole-status? if saves-held# else 0 then ;
@@ -312,7 +315,7 @@ defer walk ( name -- )
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : file-copy ( k slab -- )
   own-tally  library-left  ['] opened-summed bytes-wanted!  regions-only-kept
-  swap this-module  ended-how
+  swap this-module  ['] file-run ended-how
   own-saves? if own-saves-told cli-code! el el-short held! then
   message-made  io-flush-all ;
 
@@ -721,19 +724,21 @@ defer walk ( name -- )
   ['] copies-read ks-after!  limits al al-copies copies-limits!  looks-ready ;
 : ?can-copy ( -- )
   copies? 0= if
-    s" build: this system makes no copies of a process" exit-undecided fail then ;
+    s" this system makes no copies of a process" exit-undecided fail then ;
 : headers-ready ( -- )
   ['] set-up-apart al al-copies copies-setup!  headers-heard  ?bodies-made
   answer-folder folder there! ;
 \ A module file does not say which seeds made it: with seeds that nobody named none is
 \ written, so no file is run at all (ADR 0040).
-: unnamed-refused ( -- )
-  s" the seeds are not those that this LeanForth was made for: no module file is made "
-  msg-new  s" with them (--own-seeds DIR says that they are your own)" msg+ why!
-  exit-malformed elab-stop ;
-: ?build-seeds ( -- )
-  ?seeds-compared  seeds-unnamed? if unnamed-refused then
-  json? 0= if .seeds-said then ;
+: unnamed-refused ( c-addr u -- )   \ what is not made
+  s" the seeds are not those that this LeanForth was made for: " msg-new -rot msg+
+  s"  with them (--own-seeds DIR says that they are your own)" msg+
+  exit-malformed status-fail ;
+: ?seeds-named ( c-addr u -- )
+  ?seeds-compared  seeds-unnamed? if unnamed-refused else 2drop then ;
+: seeds-asked ( c-addr u xt -- )   \ xt ( -- ) says which they are, in the report as text
+  >r ?seeds-named  r> json? if drop else execute then ;
+: ?build-seeds ( -- ) s" no module file is made" ['] .seeds-said seeds-asked ;
 : run-ready ( -- )
   build-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made ;
 \ (Before the first module as well as at the end: a library can take hours.)
@@ -755,8 +760,10 @@ defer walk ( name -- )
   bd bd-next @ 0= if exit then
   stop-text msg-new
   s" ; the modules reported as accepted were written, and not compared again" msg+ why! ;
+: run-stopped ( code -- )
+  dup user-interrupt = if drop build-cut else status-of-stop then cli-code! ;
 : build-stopped ( code -- )
-  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!  ?unasked
+  run-stopped  ?unasked
   ['] j-build-stopped ['] t-build-stopped reported ;
 lf-bridge set-current
 : build-run ( -- n )

@@ -72,10 +72,18 @@ variable to-slab
 : raw ( -- ) 10 parse say ;   \ the rest of the line as it is
 : dies ( -- ) 9 (bye) ;
 : throws ( -- ) -4 throw ;
+\ A file's code run, with doubles for Lean: units are made only when Lean reported no error.
+variable errors   variable units-made
+:noname ; ' elaborated replace-word   :noname ; ' all-refused replace-word
+:noname ( -- flag ) errors @ 0= ; ' no-errors? replace-word
+:noname ( -- ) 1 units-made +! ; ' units-made-text replace-word
+: run-with ( errors -- status units )
+  errors !  units-made off  0 cli-worst !  file-run  cli-worst @ units-made @  0 cli-worst ! ;
+T{ 0 run-with  1 run-with -> 0 1 1 0 }T
 \ The real one first, with nothing of a file in it: it begins with no status and no count of
 \ the files before it, which are the first process's.
 :noname ; ' library-left replace-word   :noname ( k -- ) drop ; ' this-module replace-word
-:noname ; ' ended-how replace-word
+:noname ( xt -- ) drop ; ' ended-how replace-word
 :noname ( slab -- ) drop ; ' message-made replace-word
 T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @ -> 0 0 }T
 :noname ( k slab -- )
@@ -561,6 +569,7 @@ as-first  T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false true 1
 \ A module's key changes with its parts and with the keys of its imports, so with anything
 \ below them, though it imports the same and its parts are the same.
 /record buffer: rec   rec /record erase
+: tools-made ( -- ) json-tools-made  seeds-known seeds-noted ;
 : strings1 ( c-addr u -- strings ) mk-empty-array -rot msg-new array-push ;
 : key-of ( part-addr part-u import-addr import-u -- c-addr u )
   2>r  s" M" msg-new s" text" msg-new mk-empty-array rec record-begun  0 0 rec record-sources
@@ -579,16 +588,17 @@ T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s"
   ['] noop rec record-whole save-mem  rec record-free ;
 : fits-with? ( key-addr key-u -- flag )
   2>r record-text 2r> with-key  2dup rec record-found  drop free throw  rec record-fits?  rec record-free ;
-: fits? ( -- flag flag ) json-tools-made  s" k" fits-with?  s" l" fits-with? ;
+: fits? ( -- flag flag )
+  tools-made  s" k" fits-with?  s" l" fits-with? ;
 T{ ' fits? in-context -> true false }T
 \ Another LeanForth, seeds or Gforth: no record of it fits.
 : other-self? ( -- flag )
-  json-tools-made  record-text  kr kr-own dup c@ 1 xor swap c!  s" k" with-key
+  tools-made  record-text  kr kr-own dup c@ 1 xor swap c!  s" k" with-key
   2dup rec record-found  drop free throw  rec record-fits?  rec record-free ;
 T{ ' other-self? in-context -> false }T
 \ The right beginning, and then this: only what a build writes is believed.
 : rest-fits? ( c-addr u -- flag )
-  json-tools-made  2>r s" k" with-key  rec head-said rec imports-said  bytes$ save-mem  2r> s+
+  tools-made  2>r s" k" with-key  rec head-said rec imports-said  bytes$ save-mem  2r> s+
   rec record-found  rec record-fits?  rec record-free ;
 : a-sum ( c-addr u -- c-addr' u' ) sum-of-text string-text ;
 : a-file ( -- c-addr u ) s\" {\"bytes\":1,\"sha256\":\"" s" a" a-sum s+ s\" \"}" s+ ;
@@ -610,6 +620,32 @@ T{ ' listed-file? in-context -> false }T
   data 2r> opened-too s+ s" ]}" s+ rest-fits? ;
 T{ :noname s" 1" s" 1" opened-fit? ; in-context  :noname s" 2" s" 1" opened-fit? ; in-context
    :noname s" 1" s" 2" opened-fit? ; in-context -> true false false }T
+
+\ Read alone, with nothing but the module's name: by whomever and from whatever it was made.
+\ Which seeds it was made with is told; the sum of a part is there to ask for.
+: named-rec ( c-addr u -- ) rec record-free  msg-new rec rc-name ! ;
+: alone? ( rec-addr rec-u name-addr name-u -- flag )
+  named-rec  2dup rec record-alone?  nip swap free throw ;
+: alone-own ( seeds -- flag own? )
+  json-tools-made seeds-noted  record-text s" M" alone?  rec rc-own-seeds @ ;
+T{ :noname seeds-known alone-own ; in-context  :noname seeds-own alone-own ; in-context -> true false true true }T
+T{ :noname tools-made record-text s" N" alone? ; in-context -> false }T
+: sums-asked ( -- f1 f2 )
+  tools-made  record-text s" M" alone? drop
+  s" a" a-sum 0 rec record-sum?  s" b" a-sum 0 rec record-sum?  rec record-free ;
+T{ ' sums-asked in-context -> true false }T
+\ Another format, version or word for the seeds; no JSON; its end cut off.
+: record-with ( old-addr old-u new-addr new-u -- c-addr u )   \ the one text for the other
+  {: o ou n nu :}  record-text 2dup o ou search 0= abort" not in the record"
+  {: a u f fu :}  a f a - n nu s+  f ou + fu ou - s+ ;
+: alone-with? ( old-addr old-u new-addr new-u -- flag ) tools-made record-with s" M" alone? ;
+T{ :noname s" leanforth-module" s" leanforth-modulo" alone-with? ; in-context
+   :noname s\" \"0.1\"" s\" \"0.2\"" alone-with? ; in-context
+   :noname s\" \"known\"" s\" \"none\"" alone-with? ; in-context
+   :noname s\" \"known\"" s\" \"own\"" alone-with? ; in-context
+   :noname s" {" s" [" alone-with? ; in-context -> false false false true false }T
+T{ :noname tools-made record-text 4 - s" M" alone? ; in-context  :noname tools-made s" " save-mem s" M" alone? ; in-context
+   -> false false }T
 
 \ ---- Whose folder: one that a build made, and one build at a time.
 : dir-says ( dir-addr dir-u why-addr why-u -- n flag )
@@ -806,7 +842,7 @@ T{ s" Above" built  s" error: the kernel's session stopped: no module can be jud
    s" Above.olean" there? -> 5 true false }T
 \ A record whose end is cut off fits nothing. (Its beginning is right.)
 : cut-fits? ( -- flag )
-  json-tools-made  record-text  s" k" with-key  2dup 4 - rec record-found  drop free throw
+  tools-made  record-text  s" k" with-key  2dup 4 - rec record-found  drop free throw
   rec record-fits?  rec record-free ;
 T{ ' cut-fits? in-context -> false }T
 \ .lock replaced while a module's parts are put: it gets no record and is not told as accepted.

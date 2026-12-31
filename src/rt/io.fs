@@ -344,6 +344,19 @@ lf-rt set-current
   over io-own-name over io-own-name {: from to :}
   from string-text to string-text renamed  from dec to dec  rename-result ;
 lf-rt-private set-current
+\ (A Lean String ends in a 0; one with another inside names no file.)
+: nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
+: nul-error ( fname -- r )
+  22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
+: rights-put ( c-addr u mode -- errno | 0 )
+  {: a u mode :}  a u io-closed? if errno-denied else a u mode name-mode! then ;
+lf-rt set-current
+\ lean_chmod (borrows fname): the rights of a file, as chmod's, a UInt32.
+: chmod ( fname mode -- r )
+  over string-text nul-inside? if drop nul-error exit then
+  over io-own-name {: mode own :}  own string-text mode rights-put  own dec
+  dup if errno>ior then name-result ;
+lf-rt-private set-current
 \ IO.FS.SystemTime, FileType and Metadata (io.cpp metadata_core): when last read and
 \ written, size, links, type. The system is asked (stat) and the file never opened: to
 \ open a pipe waits for its other end. A host without that call refuses both below.
@@ -361,10 +374,6 @@ lf-rt-private set-current
 : metadata-of ( stat -- m ) {: st :}
   st stat-size st stat-links st stat-mode file-type metadata-new
   st stat-accessed st stat-modified metadata-times ;
-\ (A Lean String ends in a 0; one with another inside names no file.)
-: nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
-: nul-error ( fname -- r )
-  22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
 : stat-result ( fname follow? st -- r ) {: name follow? st :}
   name string-text drop st follow? file-stat ?dup
   if name decode-io-error io-result-mk-error else st metadata-of io-result-mk-ok then ;

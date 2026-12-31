@@ -1,0 +1,254 @@
+# Planted faults of branch tr-own-seeds: the seeds made by LeanForth (docs/design/OWN_SEEDS.md, slice 4b-1).
+
+[[fault]]
+id = "chmod-closed-unasked"
+file = "src/rt/io.fs"
+old = '''a u io-closed? if errno-denied else a u mode name-mode! then ;'''
+new = '''a u mode name-mode! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file's code changes the rights of a file that is closed to it"
+
+[[fault]]
+id = "chmod-nul-unasked"
+file = "src/rt/io.fs"
+old = '''  over string-text nul-inside? if drop nul-error exit then
+  over io-own-name {: mode own :}'''
+new = '''  over io-own-name {: mode own :}'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the rights of another file are changed: the one whose name ends at the zero byte"
+
+[[fault]]
+id = "chmod-error-lost"
+file = "src/rt/io.fs"
+old = '''own string-text mode rights-put  own dec'''
+new = '''own string-text mode rights-put drop 0  own dec'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "rights that could not be changed are reported as changed"
+
+[[fault]]
+id = "folder-gone-errno-lost"
+file = "src/lib/process.fs"
+old = '''drop nr-rmdir call-1 negate ;]'''
+new = '''drop nr-rmdir call-1 drop 0 ;]'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "a folder that still holds something is reported as removed"
+
+[[fault]]
+id = "record-alone-any-module"
+file = "src/cli/build-record.fs"
+old = '''c" module" member-is? 0= ?bad'''
+new = '''c" module" member-is? drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "another module's record stands for this one"
+
+[[fault]]
+id = "record-alone-any-version"
+file = "src/cli/build-record.fs"
+old = '''c" version" member-is? and 0= ?bad'''
+new = '''c" version" member-is? drop 0= ?bad'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record of a version that this LeanForth cannot read is read"
+
+[[fault]]
+id = "record-alone-any-seeds"
+file = "src/cli/build-record.fs"
+old = '''member-is? or 0= ?bad'''
+new = '''member-is? or drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record that does not say with which seeds it was made counts"
+
+[[fault]]
+id = "record-own-seeds-lost"
+file = "src/cli/build-record.fs"
+old = '''  swap rc-own-seeds ! ;'''
+new = '''  drop false swap rc-own-seeds ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module made with own seeds is not told as one"
+
+[[fault]]
+id = "seeds-sum-unasked"
+file = "src/cli/seeds.fs"
+old = '''s string-text k ss ss-record record-sum? ;'''
+new = '''true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a module file that somebody changed counts as built here"
+
+[[fault]]
+id = "seeds-part-unrecorded"
+file = "src/cli/seeds.fs"
+old = '''array-size < 0= if false exit then'''
+new = '''array-size < 0= if true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a part that the record does not have counts as built here"
+
+[[fault]]
+id = "seeds-other-uncounted"
+file = "src/cli/seeds.fs"
+old = '''ss ss-other @ if 2drop else module-named ss ss-other ! then ;'''
+new = '''2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the first module that was not built here is not named"
+
+[[fault]]
+id = "seeds-outside-counted"
+file = "src/cli/seeds.fs"
+old = '''in-that? >r'''
+new = '''in-that? drop true >r'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a file outside DIR is taken for a module of it"
+
+[[fault]]
+id = "seeds-strange-run"
+file = "src/cli/seeds.fs"
+old = '''s" no seeds are made" ['] .which-seeds seeds-asked ;'''
+new = '''?seeds-compared  .which-seeds ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds that LeanForth does not know make others without --own-seeds"
+
+[[fault]]
+id = "seeds-index-for-any"
+file = "src/cli/seeds.fs"
+old = '''all-known? 0= if exit then
+  ss ss-new'''
+new = '''ss ss-new'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds that no run knows get an index, which no run takes"
+
+[[fault]]
+id = "seeds-known-always"
+file = "src/cli/seeds.fs"
+old = '''made-sum rot seed-pin hex$ compare 0= ;'''
+new = '''made-sum rot seed-pin hex$ compare drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "any seed is told as the known one"
+
+[[fault]]
+id = "seeds-writable"
+file = "src/cli/seeds.fs"
+old = '''seeds# 0 do i seed-closed loop  put'''
+new = '''put'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the seeds made can be written over by any program"
+
+[[fault]]
+id = "seeds-over-another"
+file = "src/cli/seeds.fs"
+old = '''?out-free  ['''
+new = '''['''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a folder that is there is found out only after minutes of work"
+
+[[fault]]
+id = "seeds-left-behind"
+file = "src/cli/seeds.fs"
+old = '''copies-stop new-dropped throw'''
+new = '''copies-stop throw'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a run that stopped leaves its half-made folder, and the next one is refused"
+
+[[fault]]
+id = "seeds-own-said-in-json"
+file = "src/cli/build.fs"
+old = '''r> json? if drop else execute then ;'''
+new = '''r> execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds --json on own seeds prints a line of text before the JSON"
+
+[[fault]]
+id = "seeds-copy-goes-on"
+file = "src/cli/seeds.fs"
+old = '''al al-copies copies-stop new-dropped'''
+new = '''new-dropped'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "after Ctrl-C a process of 5 GB goes on writing into a folder that is being deleted"
+
+[[fault]]
+id = "seeds-of-another-dropped"
+file = "src/cli/seeds.fs"
+old = '''  ss ss-begun @ 0= if exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a run that is refused, as SEEDS.new is there, deletes the seeds that another run is making in it"
+
+[[fault]]
+id = "seeds-link-taken-late"
+file = "src/cli/seeds.fs"
+old = '''false name-mode if'''
+new = '''true name-mode if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "--out names a link that leads nowhere, and that is said only after minutes of work"
+
+[[fault]]
+id = "launcher-lean-path-unused"
+file = "scripts/leanforth-run.sh"
+old = '''in build | seeds)   #'''
+new = '''in none)   #'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "seeds --lean-path DIR goes on without a word, and never looks into DIR"
+quick = true
+
+[[fault]]
+id = "seeds-new-kept"
+file = "src/cli/seeds.fs"
+old = '''  dup ss ss-new @ seed-file file-dropped
+  ss ss-new @ seed-file s" .new" msg+ file-dropped ;'''
+new = '''  ss ss-new @ seed-file file-dropped ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the dumper's half-written file and its folder stay"
+
+[[fault]]
+id = "seeds-error-passed"
+file = "src/cli/seeds.fs"
+old = '''dup whole-status? if drop else'''
+new = '''dup drop true if drop else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "an error of Lean's code is taken for a dump"
+
+[[fault]]
+id = "seeds-dump-unasked"
+file = "src/cli/seeds.fs"
+old = '''unless r == 0 do throw'''
+new = '''unless true do throw'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a dumper that says it failed counts as one that did not"
+
+[[fault]]
+id = "seeds-prefer-native"
+file = "src/cli/seeds.fs"
+old = '''s" interpreter.prefer_native=false" define+  1 al'''
+new = '''1 al'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "code of the running seeds stands for that of a module of the same name"
+
+[[fault]]
+id = "seeds-path-as-json"
+file = "src/cli/seeds.fs"
+old = '''true jl jw-lean !  ['''
+new = '''false jl jw-lean !  ['''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a form feed in the path is written as JSON does, \\f, which is no escape of Lean's"
+
+[[fault]]
+id = "seeds-path-not-utf8"
+file = "src/cli/seeds.fs"
+old = '''ss ss-out ?nameable'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the seeds are put into a folder with another name than the one asked for"
+
+[[fault]]
+id = "file-errors-uncounted"
+file = "src/cli/build.fs"
+old = '''no-errors? dup 0= if exit-rejected cli-code! then ;'''
+new = '''no-errors? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file, or the dumper of the seeds, with an error of Lean's ends with status 0"
+
+[[fault]]
+id = "seeds-index-unmade-passed"
+file = "src/cli/seeds.fs"
+old = '''index-folder ?indexed'''
+new = '''index-folder drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the known seeds without an index are told as if it had been made"
