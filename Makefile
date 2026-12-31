@@ -422,6 +422,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
+	$(RUN) $(GFORTH) tests/lib/c-heap.fs
 	$(RUN) $(GFORTH) tests/lib/fd-lines.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/span-sha256.fs

@@ -23,3 +23,35 @@ old = '''cs next-look repeat drop 0 ;'''
 new = '''copy-look-ms sleep-ms repeat drop 0 ;'''
 test = "$GFORTH tests/lib/helper.fs"
 reason = "a helper that has ended is only noticed after a sleep of 200 ms"
+
+[[fault]]
+id = "heap-not-shared"
+file = "src/bridge/load-ahead.fs"
+old = '''true stacks-least!  c-heap-shared drop'''
+new = '''true stacks-least!'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the loading threads wait for each other at every block"
+
+[[fault]]
+id = "heap-large-steps-stay"
+file = "src/bridge/load-ahead.fs"
+old = '''pool-workers! c-heap-small-steps then'''
+new = '''pool-workers! then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a copy with a limit on its memory asks for 256 MB at once"
+
+[[fault]]
+id = "heap-many-arenas"
+file = "src/lib/c-heap.fs"
+old = '''  1 heap-arenas-most heap-set  1 25'''
+new = '''  true  1 25'''
+test = "$GFORTH tests/lib/c-heap.fs"
+reason = "each thread has a heap of its own, which grows page by page"
+
+[[fault]]
+id = "heap-other-library"
+file = "src/lib/c-heap.fs"
+old = '''dup if c-call-2 1 and 0<> else drop 2drop false then'''
+new = '''c-call-2 1 and 0<>'''
+test = "$GFORTH tests/lib/c-heap.fs"
+reason = "with another C library than glibc the address 0 is called"
