@@ -74,7 +74,7 @@ general rule. Until then say on the page that such programs are not in the class
 
 **Answer: repaired, narrower than the trial.** `src/bridge/renamed.fs` has a table of its own for numbers met first inside a compared pair. They pair one with one
 for the whole file, and only in names of bound variables: with the trial's rule a made-up name that is *data* would have been paired too. `paired.fs`'s check holds
-as it was. X, Y and Z: see the second look. Faults `renamed-met-data`, `-many`, `-huge`, `renamed-lines-variable`, `quoted-by-variables`: caught.
+as it was. X, Y and Z give status 0 in all three modes, run from their folder; `r-order`, `v-bname`, `v-which`, `own-*` still 7. Faults `renamed-met-data`, `-many`, `-huge`, `renamed-lines-variable`, `quoted-by-variables`: caught.
 
 ### A2, medium: what `initialize` leaves is compared only when some constant is renamed
 `cases/fill.pair`: `p1`, `p2` with other values; Lean's file has `@[init p1] opaque a`, `@[init p2] opaque b`, the text has them exchanged: **"the file's constants are all Lean's", status 0** (plain, `--final`, `--json`). With one
