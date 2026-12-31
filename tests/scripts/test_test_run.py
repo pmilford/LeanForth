@@ -222,7 +222,8 @@ run.available = short"""
 class Opened(Base):
     """reference-front as a program that opens one file, lists one folder and leaves the rest of the tree alone."""
     files = {"tests/front/check_front.py": 'import os\nopen("tests/front/data.txt").read()\nos.listdir("tests/listed")\n'
-                                           'os.listdir("tests/" + "un" + "named"); open("tests/lib/" + "un" + "named.txt").read()\n'
+                                           'top = "te" + "sts"\nos.listdir(top + os.sep + "un" + "named")\n'
+                                           'open(os.sep.join([top, "lib", "un" + "named.txt"])).read()\n'
                                            'os.path.exists("tests/front/" + "la" + "te.txt")\n'
                                            'if os.path.exists("tests/front/switch.txt"):\n    print("switched")\n',
              "tests/listed/one.txt": "one\n", "tests/unnamed/one.txt": "one\n", "tests/lib/unnamed.txt": "one\n",
