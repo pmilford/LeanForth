@@ -119,6 +119,6 @@ T{ s\" syntax \"a\" : term end syntax" result nip nip acts  s" foo[[ a ]]" resul
    -> text-command 1 text-command 1 text-command 0 }T
 \ What closes a bracket is set while the files load, and not once a context is made: tasks share it.
 context-seal
-T{ ' noop at-end round-signs ' closes catch >r 2drop drop r> -> -2 }T
+T{ ' noop at-end round-signs ' closes catch nip nip nip -> -2 }T
 T{ round-signs at-end cells + @ -> 0 }T
 .( tests/text/programs.fs: all tests passed) cr bye
