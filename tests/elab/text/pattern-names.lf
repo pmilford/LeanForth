@@ -54,6 +54,22 @@ theorem cased
   Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h  var: n p n $ ∃
 := by h by-cases-with | intro dbl h => << 1 dbl h >> by-exact by-end
 end cased
+theorem rintroduced
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ var: n p n $ ∃ →
+:= by by-rintro[ << dbl h >> ] << 1 dbl h >> by-exact
+end rintroduced
+theorem had
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h  var: n p n $ ∃
+:= h have:= << dbl h >> << 1 dbl h >> in
+end had
+theorem fixed
+  Nat explicit: n var: m m n = ∃
+:= by Nat explicit: x x fun by-let:= dbl << n dbl rfl >> by-exact
+end fixed
+theorem induced
+  Nat explicit: n n n =
+:= by n by-induction-with | zero => by-rfl | succ dbl ih => 1 dbl rfl by-exact by-end
+end induced
 
 \ Lean text as a value of do-run is a value: its return leaves it alone.
 def inner
