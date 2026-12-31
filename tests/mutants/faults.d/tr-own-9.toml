@@ -111,8 +111,8 @@ reason = "of two folders of one package one is taken, unsaid"
 [[fault]]
 id = "packages-folder-from-here"
 file = "src/cli/packages.fs"
-old = '''packs packs-place @ string-text msg-new'''
-new = '''s" ." msg-new'''
+old = '''packs packs-place @ string-text placed-below'''
+new = '''s" ." placed-below'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "a relative folder is meant from where the build was started"
 
@@ -184,8 +184,8 @@ reason = "private constants get names that Lake's build does not give them"
 [[fault]]
 id = "build-options-beside-list"
 file = "src/cli/build.fs"
-old = '''  swap 0= el el-defines @ 0<> and or nip ;'''
-new = '''  nip nip ;'''
+old = '''one-source? 0= options-beside? or ;'''
+new = '''one-source? 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "-D beside a list is taken and does nothing"
 
