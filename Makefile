@@ -430,6 +430,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/file-sums.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
+	$(RUN) $(GFORTH) tests/lib/work-order.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
 	$(RUN) $(GFORTH) tests/lib/bits.fs
@@ -1350,7 +1351,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/built.fs
 	$(RUN) $(GFORTH) tests/bridge/built-doubles.fs
-	$(RUN) $(GFORTH) tests/bridge/units.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs

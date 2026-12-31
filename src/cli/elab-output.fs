@@ -240,13 +240,14 @@ lf-bridge-private set-current
 : ?placed-gone ( -- )
   output-there? 0= if ['] part-gone output out-parts slab-each then ;
 28 constant errno-no-space  27 constant errno-too-large  122 constant errno-quota
+: errno+ ( s ior -- s' ) ior-errno strerror msg+ ;   \ what the system says of it
 : failure-code ( errno -- code )
   dup errno-no-space =  over errno-too-large = or  swap errno-quota = or
   if exit-limit else exit-malformed then ;
 : failure ( -- s code )
   output out-failure 2@ {: fname ior :}
   s" cannot write '" msg-new fname string-text msg+ s" ': " msg+
-  ior ior-errno strerror msg+  ior ior-errno failure-code ;
+  ior errno+  ior ior-errno failure-code ;
 : ?failure ( -- 0 | s code ) failed? if partials-dropped failure else 0 then ;
 \ A partial that another process left is a part of this output. Only one that is not there
 \ is none: any other that cannot be read spoils the set.

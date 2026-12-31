@@ -130,6 +130,7 @@ This prints `ba7816bf...f20015ad`, the SHA-256 of "abc".
 | `module.fs` | Public and private wordlists for the library, so helper words do not clutter your dictionary. |
 | `context.fs` | One heap record per worker thread holding all of a computation's mutable state, so that code can run in parallel. |
 | `task.fs` | The job pool. |
+| `work-order.fs` | The order in which a number of workers would finish jobs that wait for one another. |
 | `portability.fs` | Forth-2012 definitions of a few common words, compiled only where the host lacks them. |
 | `lib.fs` | Loads the core group in one line: portability, bounds, store, node, outcome, walk, frame, context. |
 

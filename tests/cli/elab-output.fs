@@ -400,8 +400,8 @@ T{ 0 0 numbered-as io-process-get-pid =  s" leanforth-report 1766 3 " numbered-a
 : against ( c-addr u -- u ) output /output erase output! output-refused nip ;
 : empty-file ( -- ) out w/o create-file throw close-file throw ;
 T{ empty-file out against plain-olean against s" new.olean" against s" /" against 0> -> 0 0 0 true }T
-\ ---- The process of a file of `build` (cli/build.fs): how it ended, how many parts and
-\ examples, and the parts, in one message, which build.fs's own words read again.
+\ ---- The process of a file of `build` (cli/build.fs): how it ended, how many parts, whether
+\ what it declared is there too (it has an example), and the parts, in one message, which build.fs's own words read again.
 ' five-parts is writes
 all-gone
 variable to-slab
@@ -413,15 +413,17 @@ variable to-slab
   1 to-slab @ slab-open throw  0 to-slab @ ['] file-copy >string-execute 2drop
   to-slab @ slab-data 0 mod dup >r file-got r> ;
 : told-part ( k mod -- c-addr u ) made-bytes swap 2* cells + 2@ ;
-: mod-says ( mod -- status parts examples why? )
-  {: m :}  m mod-status @ m made-parts @ m mod-examples @ m mod-why @ string-text nip 0<> ;
-T{ ' good copy-says mod-says -> 0 5 1 true }T
+: mod-says ( mod -- status parts sent? why? )
+  {: m :}  m mod-status @ m made-parts @ m any-units? m mod-why @ string-text nip 0<> ;
+T{ ' good copy-says mod-says -> 0 5 true true }T
+: no-example ( -- ) truth add 0 ends ;
+T{ ' no-example copy-says mod-says -> 0 5 false true }T
 T{ ' good copy-says 4 over told-part nip 0<> swap 0 swap told-part nip 0<> there# -> true true 0 }T
 \ With an error nothing is sent but that and why; so with a module file of the file's own.
-T{ ' errors-only copy-says mod-says -> 1 0 0 true }T
+T{ ' errors-only copy-says mod-says -> 1 0 false true }T
 \ One that stops says with what status, and why.
 : runs-out ( -- ) s" the time was up" exit-undecided fail ;
-T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 0 true true }T
+T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 false true true }T
 ' saved-again is writes
 T{ ' good copy-says mod-says drop 2drop 0<> -> true }T
 ' five-parts is writes

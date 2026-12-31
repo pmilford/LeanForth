@@ -53,8 +53,13 @@
 \   code can add or leave out any:
 \   file-opened ( name-addr name-u -- )  one more, for bytes-wanted! (lib/bytes-used.fs);
 \       units-write and units-stopped hand over each name once
-\   units-files ( c-addr u xt -- )  xt ( name-addr name-u -- ) on each in such a text,
-\       once, as its bytes are changed; whether or not units-read had it
+\   file-noted ( name-addr name-u xt -- )  the same with its sum: xt ( name-addr name-u --
+\       c-addr u ), a text without a space, run when the name is new, before it is opened
+\   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u mark sum-addr sum-u
+\       -- j*x ) on each in such a text, once, as its bytes are changed; whether or not
+\       units-read had it. The sum is - when none was taken
+\   file-mark ( name-addr name-u -- mark )  the mark: of the file as the system knew it
+\       before it was opened, 0 for none there; another one when it was changed since
 \   What the layer above says of names, for the report (cli/statement.fs), as untrusted:
 \   handed-texts ( -- a )  an Array of pairs: a name and an Array of Strings
 \   texts-told ( a -- )  units-write hands these over (a taken)
@@ -68,8 +73,8 @@
 \ one. "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
 \ "c COUNT" says how many constants of its own the file ended with, "a BESIDE NAME" is one
 \ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
-\ NAME" an import that the finished file has otherwise, "w TEXT" a file
-\ opened, "y NAME TEXT..." what texts-told gave of a name, "m COUNT" what bodies-now
+\ NAME" an import that the finished file has otherwise, "w TEXT MARK SUM" a
+\ file opened, "y NAME TEXT..." what texts-told gave of a name, "m COUNT" what bodies-now
 \ gave, when it is not 0. The last line of a file without an error is "f IMPORTS", 1 when
 \ it has the imports of its text.
 \
@@ -79,6 +84,7 @@ require ../lib/slab.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
 require ../lib/hash64.fs
+require ../lib/process.fs
 require ../lib/xt-table.fs
 require ./ask.fs
 require ./recheck.fs
@@ -175,11 +181,19 @@ lf-bridge-private set-current
   true h 0 fn fn-once memo! ?room  true ;
 : fn-put ( c-addr u -- ) fn fn-lines slab-append ?room ;
 lf-bridge set-current
-: file-opened ( name-addr name-u -- )
-  2dup fn-new? 0= if 2drop exit then
-  fn fn-lines slab-live? 0= if
-    1 fn fn-lines slab-open ?room then
-  s" w " fn-put  fn fn-lines field-append ?room  s\" \n" fn-put ;
+\ (No program can set the time of the last change; a file moved to that name has another.
+\ 0 for no file, and on Gforth 0.7.3, which cannot ask.)
+: file-mark ( name-addr name-u -- mark )
+  {: | st[ /stat ] :}  st[ true name-stat if 0 exit then
+  st[ stat-size  st[ stat-changed mix-hash mix-hash
+  st[ stat-modified mix-hash mix-hash  1 rshift ;
+: ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
+: file-noted ( name-addr name-u xt -- )
+  {: a u xt :}  a u fn-new? 0= if exit then  ?fn-open
+  s" w " fn-put  a u fn fn-lines field-append ?room
+  s"  " fn-put  a u file-mark u>decimal fn-put
+  s"  " fn-put  a u xt execute fn-put  s\" \n" fn-put ;
+: file-opened ( name-addr name-u -- ) [: 2drop s" -" ;] file-noted ;
 lf-bridge-private set-current
 : names-first ( list -- ) [: name>number drop ;] list-each ;
 : names+ ( list -- ) [: name>number number+ ;] list-each ;
@@ -331,7 +345,8 @@ lf-bridge-private set-current
   flag un un-text-imports !  ended  true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
 \ (The names of files are no part of what is checked: units-files reads them.)
-: opened-read ( c-addr u -- ) field-next 0= ?bad drop ended ;
+: opened-read ( c-addr u -- )
+  field-next 0= ?bad drop  number drop  field-next 0= ?bad drop  ended ;
 : told-texts-read ( c-addr u -- )
   a-name counted {: n :}  mk-empty-array {: a :}
   begin dup while field mk-string {: s :} a s array-push to a repeat 2drop
@@ -366,11 +381,14 @@ lf-bridge set-current
   ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
   un un-whole @ ;
 lf-bridge-private set-current
-: file-given ( xt c-addr u -- xt )
+: file-given ( i*x xt c-addr u -- j*x xt )
   2dup s" w " string-prefix? 0= if 2drop exit then
-  2 /string field-decode ok? if 2 pick execute else 2drop then ;
+  2 /string field-next field-decode ok? 0= if 2drop 2drop exit then
+  2swap field-next field-number 0= if 2drop 2drop exit then
+  {: xt name length sum sum# mark :}  name length mark sum sum# xt execute  xt ;
 lf-bridge set-current
-: units-files ( c-addr u xt -- ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
+: units-files ( i*x c-addr u xt -- j*x )
+  {: a u xt :}  xt a u ['] file-given lines-each drop ;
 lf-bridge-private set-current
 : line-given ( c-addr u xt -- outcome )
   {: xt :}  un un-line slab-clear  un un-line slab-append ?room

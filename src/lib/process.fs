@@ -15,11 +15,11 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat name-mode same-file? plain-file? file-slurped
-\ fid-stat fid-system ext4-system nobody-writes? name-claimed name-placed file-mapped
-\ file-unmapped zero-pages
-\ errno-none errno-there errno-invalid errno-denied errno-no-call errno>ior file-opens?
-\ process-user file-rights! process-dumpable! process-dumpable? process-closed?
-\ process-limit! process-limit@ limit-memory
+\ fid-stat fd-stat fid-system ext4-system nobody-writes? name-claimed name-placed
+\ file-locked lock-stands? file-mapped file-unmapped zero-pages
+\ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
+\ file-opens? process-user file-rights! process-dumpable! process-dumpable?
+\ process-closed? process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told
@@ -104,6 +104,11 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   file-locked ( c-addr u -- fd 0 | errno )  that file open, made when it is not there
+\       (never through a link), and locked by the system for this process: errno-busy when
+\       another one has it. It ends with the process, however that ends, or by fd-close; a
+\       copy that closed its fd has no part in it, and no program started later has
+\   lock-stands? ( c-addr u fd -- flag )  the name still leads to the file locked
 \   name-mode ( c-addr u follow? -- mode | 0 )  what has that name, for stat-plain?,
 \       stat-folder?, stat-link? and stat-stream?, which all say no of the 0 of a name
 \       that nothing has (or that cannot be asked about)
@@ -216,6 +221,7 @@ end-code
 61 constant nr-wait4  62 constant nr-kill
 157 constant nr-prctl  231 constant nr-exit-group
 228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
+73 constant nr-flock
 \ A call that a signal cut short is made again.
 -4 constant cut-short
 : again-3 ( a1 a2 a3 nr -- r )
@@ -367,8 +373,8 @@ lf-lib set-current
 /stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
-2 constant errno-none  17 constant errno-there  38 constant errno-no-call
-22 constant errno-invalid  13 constant errno-denied
+2 constant errno-none  11 constant errno-busy  17 constant errno-there
+38 constant errno-no-call  22 constant errno-invalid  13 constant errno-denied
 $ef53 constant ext4-system
 lf-lib-private set-current
 120 constant /statfs   \ its first cell is the kind
@@ -389,13 +395,15 @@ process-copies? [if]
 lf-lib set-current
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
-: fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap nr-fstat call-2 negate ;
+: fd-stat ( fd a-addr -- errno | 0 ) nr-fstat call-2 negate ;
+: fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap fd-stat ;
 : fid-system ( fid -- n )
   {: fid | b[ /statfs ] :}  0 b[ !  fid fileno b[ nr-fstatfs call-2 drop  b[ @ ;
 : nobody-writes? ( fid -- flag )
   dup leased? if lease-set lease-none fid-control 0= else drop false then ;
 [else]
-: fid-stat ( fid a-addr -- errno ) 2drop errno-no-call ;
+: fd-stat ( fd a-addr -- errno ) 2drop errno-no-call ;
+: fid-stat ( fid a-addr -- errno ) fd-stat ;
 : fid-system ( fid -- 0 ) drop 0 ;
 : nobody-writes? ( fid -- false ) drop false ;
 [then]
@@ -432,6 +440,15 @@ lf-lib-private set-current
 : file-claimed ( z-addr -- errno | 0 )
   write-create-new rights-default nr-open again-3
   dup 0< if negate else fd-close 0 then ;
+\ (Of the system's flags for opening a file these two have other values on ARM64.)
+131072 constant open-no-link    \ O_NOFOLLOW
+524288 constant open-own        \ O_CLOEXEC
+2 64 or open-no-link or open-own or constant open-to-lock   \ and O_RDWR, O_CREAT
+6 constant lock-or-fail         \ LOCK_EX and LOCK_NB
+: file-to-lock ( z-addr -- fd | n )   \ n below 0: the error
+  open-to-lock rights-default nr-open again-3 ;
+: locked-or-shut ( fd -- fd 0 | errno )
+  dup lock-or-fail nr-flock call-2 dup 0< if negate swap fd-close else drop 0 then ;
 -100 constant working-folder    \ AT_FDCWD
 1 constant replace-nothing      \ RENAME_NOREPLACE
 : file-placed ( z-addr z-addr2 -- errno | 0 )
@@ -448,6 +465,10 @@ lf-lib set-current
   z if z b n nr-readlink call-3 else errno-no-room negate then  z free drop ;
 : name-claimed ( c-addr u -- errno | 0 )
   z-new {: z :}  z if z file-claimed else errno-no-room then  z free drop ;
+: file-locked ( c-addr u -- fd 0 | errno )
+  z-new dup 0= if drop errno-no-room exit then
+  dup file-to-lock swap free drop
+  dup 0< if negate else locked-or-shut then ;
 : name-placed ( c-addr u c-addr2 u2 -- errno | 0 )
   {: a u b v :}  a u z-new b v z-new {: z z2 :}
   z z2 both-there? if z z2 file-placed else errno-no-room then
@@ -498,6 +519,10 @@ lf-lib set-current
   {: a u b v | st[ /stat-pair ] :}
   a u b v compare 0= if true exit then
   a u b v st[ both-stat? 0= if false exit then
+  st[ stat-one st[ stat-other stat-same? ;
+: lock-stands? ( c-addr u fd -- flag )
+  {: a u fd | st[ /stat-pair ] :}
+  fd st[ stat-one fd-stat  a u st[ stat-other false name-stat or if false exit then
   st[ stat-one st[ stat-other stat-same? ;
 
 \ ---- What a process says of itself.

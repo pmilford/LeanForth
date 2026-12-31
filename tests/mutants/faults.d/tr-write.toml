@@ -701,8 +701,10 @@ reason = "two final runs with other package names have one number"
 [[fault]]
 id = "process-same-by-text"
 file = "src/lib/process.fs"
-old = '''  st[ stat-one st[ stat-other stat-same? ;'''
-new = '''  false ;'''
+old = '''0= if false exit then
+  st[ stat-one st[ stat-other stat-same? ;'''
+new = '''0= if false exit then
+  false ;'''
 test = "$GFORTH tests/lib/process.fs"
 reason = "another path to a file is taken for another file"
 

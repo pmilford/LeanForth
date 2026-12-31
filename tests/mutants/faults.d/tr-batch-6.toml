@@ -4,8 +4,8 @@
 [[fault]]
 id = "build-seeds-unasked"
 file = "src/cli/build.fs"
-old = '''during  ?build-seeds  dir-made'''
-new = '''during  dir-made'''
+old = '''during  ?build-seeds'''
+new = '''during'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "module files are made with seeds that nobody named, and the report does not say so"
 
@@ -28,8 +28,10 @@ reason = "the report of a build with own seeds does not begin with them"
 [[fault]]
 id = "build-own-bare"
 file = "src/cli/build.fs"
-old = '''." : " accepted-text type ." : " .decimal ."  constants"'''
-new = '''." : accepted: " .decimal ."  constants"'''
+old = '''." : " accepted-text type
+  ." : " bd bd-constants @'''
+new = '''." : accepted: "
+  bd bd-constants @'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module made with own seeds is called accepted without them"
 
@@ -101,10 +103,12 @@ reason = "the report of a list does not say why no kept proof was used"
 [[fault]]
 id = "build-folder-early"
 file = "src/cli/build.fs"
-old = '''  ?build-seeds  dir-made'''
-new = '''  dir-made  ?build-seeds'''
+old = '''  ?build-seeds
+  keeping-ready  dir-made'''
+new = '''  dir-made  ?build-seeds
+  keeping-ready'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
-reason = "a build refused for its seeds leaves a folder that refuses the next one"
+reason = "a build refused for its seeds leaves a folder behind"
 
 [[fault]]
 id = "build-unlooked"

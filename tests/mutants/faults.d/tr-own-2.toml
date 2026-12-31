@@ -157,9 +157,8 @@ reason = "a file's process ends the library process with a status that no table 
 [[fault]]
 id = "build-rest-unread"
 file = "src/cli/build.fs"
-old = '''r> m made-parts !
-  bd bd-rest 2@ nip if malformed-list then ;'''
-new = '''r> m made-parts ! ;'''
+old = '''  bd bd-rest 2@ m mod-units 2!  m ?units-whole ;'''
+new = '''  bd bd-rest 2@ m mod-units 2! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "what follows a message's last part is not seen"
 
@@ -222,8 +221,8 @@ reason = "a file with an error is accepted because it sent a module"
 [[fault]]
 id = "build-unwritten-stays"
 file = "src/cli/build.fs"
-old = '''?dup if built-back k mod-refused exit'''
-new = '''?dup if k mod-refused exit'''
+old = '''dup if built-back k mod-refused exit'''
+new = '''dup if k mod-refused exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "what could not be written stays in the session, though the build says that it is not accepted"
 
@@ -325,8 +324,8 @@ reason = "a link made while the parts are written leads a module file elsewhere"
 [[fault]]
 id = "build-lost-session-goes-on"
 file = "src/cli/build.fs"
-old = '''  built-broken? 0= if exit then'''
-new = '''  exit'''
+old = '''  built-broken? 0= if drop exit then'''
+new = '''  drop exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "after a session that stopped the build goes on"
 
@@ -456,15 +455,15 @@ reason = "a later file of a list can replace the text of an earlier one"
 [[fault]]
 id = "build-folder-unasked-before"
 file = "src/cli/build.fs"
-old = '''( mod -- 0 | s code ) ?dir-stands parts-put ?dir-stands ;'''
-new = '''( mod -- 0 | s code ) parts-put ;'''
+old = '''  ?place-held  m record-gone'''
+new = '''  m record-gone'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "modules are written into a folder that took the place of DIR"
 
 [[fault]]
 id = "build-folder-unasked-at-end"
 file = "src/cli/build.fs"
-old = '''  ?dir-stands  mk-empty-array bd bd-changed held!'''
+old = '''  ?place-held  mk-empty-array bd bd-changed held!'''
 new = '''  mk-empty-array bd bd-changed held!'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "DIR moved away after the last module is not told apart"
@@ -497,9 +496,9 @@ reason = "a part replaced after it was accepted is not named"
 
 [[fault]]
 id = "build-one-sum-for-all"
-file = "src/cli/build.fs"
-old = '''  m mod-sums @ k array-uget-borrowed string-text compare 0= ;'''
-new = '''  m mod-sums @ k array-uget-borrowed string-text 2drop 2drop true ;'''
+file = "src/cli/build-record.fs"
+old = '''  digest$ r rc-sums @ k array-uget-borrowed string-text compare 0= ;'''
+new = '''  2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "whether a part has the bytes that were judged is not asked"
 
@@ -522,7 +521,7 @@ reason = "a printed line can move the cursor over a line of the report"
 [[fault]]
 id = "build-waiting-given-up"
 file = "src/cli/build.fs"
-old = '''  next-item to-begin? if bd bd-next @ all-there? 0= else false then ;'''
+old = '''  next-item to-begin? if next# all-there? 0= else false then ;'''
 new = '''  next-item to-begin? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module that waits only for room is told as one whose imports will never be there"
@@ -530,8 +529,8 @@ reason = "a module that waits only for room is told as one whose imports will ne
 [[fault]]
 id = "build-dir-shared"
 file = "src/cli/build.fs"
-old = '''  bd bd-dir 2@ folder-new 0= if exit then'''
-new = '''  bd bd-dir 2@ folder-new drop true if exit then'''
+old = '''dup ?no-sources ?no-toolchain  ?dir-held ;'''
+new = '''dup ?no-sources ?no-toolchain ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a folder that is there already, another build's, is taken"
 
@@ -578,16 +577,16 @@ reason = "meta import becomes public import"
 [[fault]]
 id = "build-axioms-uncounted"
 file = "src/cli/build.fs"
-old = '''  1 bd bd-unlisted +!  1 cli'''
-new = '''  1 cli'''
+old = '''  1 bd bd-unlisted +!  dup'''
+new = '''  dup'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "how many constants of a module rest on another axiom is not told"
 
 [[fault]]
 id = "build-no-limits"
 file = "src/cli/build.fs"
-old = '''  ['] copies-read ks-after!  limits al al-copies copies-limits! ;'''
-new = '''  ['] copies-read ks-after! ;'''
+old = '''limits al al-copies copies-limits!  looks-ready'''
+new = '''looks-ready'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "--max-seconds and --max-memory do not hold for the files"
 

@@ -9,7 +9,10 @@
 \
 \ Words (lf-bridge):
 \   taking ( ask -- )  nothing asked yet; ask ( d -- flag ): slot d itself may be taken
-\   base-may? ( -- flag )  the base may be used
+\   base-may? ( -- flag )  the base may be used: Eq and the quotient, if they are the
+\       file's own; or a session's own base (a build's), which holds one definition
+\       whose name no file can write, so that nothing of a file rests on it or is taken
+\       for it (Eq and the quotient are steps there, each asked like any other)
 \   take? ( cinfo -- flag )  closure.fs's hook (cl-had!): the constant has a slot whose
 \       step may be taken; then it is, with all it rests on
 \   taken-listed ( -- )  every step taken so far given to the session (ks-take), in slot
@@ -77,7 +80,7 @@ lf-bridge set-current
 ' taking-free context-teardown
 : taking ( ask -- )
   false tk tk-listed !  lf-input-count tk tk-steps cells-zeroed  tk tk-ask ! ;
-: base-may? ( -- flag ) 0 step-may? ;
+: base-may? ( -- flag ) ks-own-base? if true else 0 step-may? then ;
 : take? ( cinfo -- flag )
   info-name ks-step-before 0= if false exit then nip
   dup may-take? if step-take true else drop false then ;

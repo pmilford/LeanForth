@@ -3,7 +3,7 @@
 
   python3 tests/elab/elab_output.py --seeds DIR --lean LEAN --gforth GFORTH
 
-Files with and without a `module` header, tests/elab/output/Rich.lean (one of many things) and
+Files with and without a `module` header, a mutual block with a nested type, tests/elab/output/Rich.lean (one of many things) and
 Kinds.lean (its own code saves a value of every kind of object: that code is run by both), each
 part's bytes compared. Then what is written when: nothing for a file with an error, an older file
 kept; the JSON lines by their schema; a module file of ours imported by pinned Lean and by elab,
@@ -20,6 +20,17 @@ PLAIN = "def two : Nat := 2\ntheorem two_eq : two = 2 := rfl\n"
 WRONG = "def two : Nat := 2\ntheorem two_eq : two = 3 := rfl\n"
 UNPROVED = "theorem one : 1 = 2 := sorry\n"
 USER = "module\npublic import Rich\npublic theorem t (a : Tree Nat) : a.mirror.size = a.size := a.mirror_size\n"
+# A block with a nested type, which Lean's kernel adds type by type. The order shows in the file, as with these names
+# (found by their hashes) Term16.rec and Body16.one share a node of Lean's map.
+NESTED = """prelude
+import Init.Prelude
+mutual
+inductive Term16 where
+  | app (args : List Term16) | lam (b : Body16)
+inductive Body16 where
+  | one (t : Term16) | none
+end
+"""
 PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 
 
@@ -88,6 +99,8 @@ def main():
             (folder / "saved").mkdir(parents=True)
         text("Plain", PLAIN)
         same_bytes("Plain", parts=1)
+        text("Nested", NESTED)
+        same_bytes("Nested", parts=1)
         for file in ("Rich", "Kinds"):
             text(file, (FILES / f"{file}.lean").read_text())
         same_bytes("Rich", parts=5)

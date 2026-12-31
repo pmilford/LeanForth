@@ -16,9 +16,12 @@
     "relaxed",
     "secondProofs",
     "onOtherAxioms",
+    "onSorry",
     "axioms",
-    "examplesClaimed",
-    "parts"
+    "examples",
+    "examplesOnOtherAxioms",
+    "parts",
+    "taken"
    ],
    "properties": {
     "module": {
@@ -68,6 +71,11 @@
      "minimum": 0,
      "description": "of these, those that rest on an axiom other than propext, Classical.choice and Quot.sound, such axioms included: not proved"
     },
+    "onSorry": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "of these again, those that rest on sorryAx, the axiom of `sorry`, itself included"
+    },
     "axioms": {
      "type": "array",
      "items": {
@@ -75,10 +83,15 @@
      },
      "description": "the axioms of that kind that this module declares"
     },
-    "examplesClaimed": {
+    "examples": {
      "type": "integer",
      "minimum": 0,
-     "description": "examples of the file, by the word of the file's own process: nobody else checked them"
+     "description": "examples of the file, which are in no module file: checked by a second process, in this run or, when taken, in the earlier one"
+    },
+    "examplesOnOtherAxioms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "how many of them rest on an axiom that is not one of Lean's three"
     },
     "parts": {
      "enum": [
@@ -86,6 +99,10 @@
       5
      ],
      "description": "files written: NAME.olean, or it and four more"
+    },
+    "taken": {
+     "type": "boolean",
+     "description": "the module's files are of an earlier build into this folder, whose record fits: Lean's code was not run again for it. Every constant was checked again in this run"
     }
    },
    "description": "a module accepted and written"
@@ -100,7 +117,8 @@
     "cpuMs",
     "ownMB",
     "printed",
-    "reason"
+    "reason",
+    "olderThere"
    ],
    "properties": {
     "module": {
@@ -134,9 +152,13 @@
     },
     "reason": {
      "type": "string"
+    },
+    "olderThere": {
+     "type": "boolean",
+     "description": "files of it that an earlier run wrote are still in the folder: this run did not accept them"
     }
    },
-   "description": "a module not accepted; no file of it is written"
+   "description": "a module not accepted; this run wrote no file of it"
   },
   {
    "type": "object",
@@ -151,6 +173,7 @@
     "changed",
     "modules",
     "accepted",
+    "taken",
     "notProved",
     "status"
    ],
@@ -190,6 +213,10 @@
      },
      "description": "files that at the end were not there, or not as this run judged them (status 4)"
     },
+    "noRecords": {
+     "type": "string",
+     "description": "why this run wrote no records, so that no later one can go on from it; absent when it did"
+    },
     "modules": {
      "type": "integer",
      "minimum": 0
@@ -203,6 +230,11 @@
      "type": "integer",
      "minimum": 0,
      "description": "there with own seeds alone: the modules accepted with them"
+    },
+    "taken": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "how many of these were taken from an earlier build"
     },
     "notProved": {
      "type": "integer",

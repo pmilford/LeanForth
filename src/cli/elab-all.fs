@@ -57,6 +57,7 @@ require ../lib/shell-word.fs
 require ../lib/folders.fs
 require ../rt/region.fs
 require ./elab.fs
+require ./elab-output.fs   \ errno+
 require ./kept-run.fs
 require ../bridge/kept.fs
 require ./text-out.fs
@@ -411,7 +412,7 @@ end-structure
   2dup folders-made ?dup 0= if
     folder-of 2dup ?apart-from-imports ?not-seen exit then
   -rot folder-of s" -o: cannot make the folder '" msg-new -rot msg+ s" ': " msg+
-  swap ior-errno strerror msg+ exit-malformed status-fail ;
+  swap errno+ exit-malformed status-fail ;
 : output-ready ( item -- )   \ (Most files go to the folder of the one before.)
   it-output @ string-text 2dup output!
   2dup folder-of al al-ready 2@ compare if
@@ -569,10 +570,11 @@ end-structure
 \ it finds in the event pipe.)
 10 constant fork-tries
 : waited ( -- ) 0 0 500 polls-wait drop ;   \ milliseconds, for no descriptor
-: copy-made ( k xt -- )
-  ?at-rest  fork-tries 0 do
-    2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
+: one-of-copies ( k xt copies -- )
+  {: cs :}  ?at-rest  fork-tries 0 do
+    2dup cs copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
+: copy-made ( k xt -- ) al al-copies one-of-copies ;
 : set-up ( -- )   \ in a copy: what is this process's alone
   0 bytes-used!  0 bytes-wanted!  0 al al-file !  hasher-shut ;
 : this-item ( k -- item )
