@@ -184,8 +184,8 @@ lf-bridge set-current
 \ (No program can set the time of the last change; a file moved to that name has another.)
 : file-mark ( name-addr name-u -- mark )
   {: | st[ /stat ] :}  st[ true name-stat if 0 exit then
-  st[ stat-size  st[ stat-changed swap >r mix-hash r> mix-hash
-  st[ stat-modified swap >r mix-hash r> mix-hash  1 rshift ;
+  st[ stat-size  st[ stat-changed mix-hash mix-hash
+  st[ stat-modified mix-hash mix-hash  1 rshift ;
 : ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
 : file-noted ( name-addr name-u xt -- )
   {: a u xt :}  a u fn-new? 0= if exit then  ?fn-open

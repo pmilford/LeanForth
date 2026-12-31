@@ -498,9 +498,11 @@ T{ s\" \"name\":\"/" s" One.json" out-file slurp-file 2swap holds  s" All" rebui
   s" in" msg-new two rc-folder !  s" /real/in" msg-new two rc-real !
   two lasting-name dup if >r string-text save-mem r> else s" " rot then ;
 : goes-to ( c-addr u -- c-addr' u' ) two file-found string-text ;
-T{ s" in/a/x" given-in >r s" ./a/x" compare r>  s" /real/in/x" given-in >r s" ./x" compare r>
-   s" /real/inner" given-in >r s" /real/inner" compare r>  s" x" given-in nip nip  s" inner/x" given-in nip nip
-   -> 0 true 0 true 0 true false false }T
+: given-as? ( c-addr u c-addr' u' -- flag )   \ the first is kept as the second
+  2swap given-in >r compare 0= r> and ;
+T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
+   s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
+   -> true true true false false }T
 T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
 two /record erase
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,

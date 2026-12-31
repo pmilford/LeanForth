@@ -163,7 +163,7 @@ end-structure
 : record-parts ( sums lengths r -- )
   dup lists-new  tuck rc-lengths held!  rc-sums held! ;
 : record-ended ( status examples others r -- )
-  tuck rc-on-others !  tuck rc-examples !  rc-status ! ;
+  {: r :}  r rc-on-others !  r rc-examples !  r rc-status ! ;
 : below-folder$ ( c-addr u s -- s' true | false )   \ its place there
   >r  2dup r@ in-that? 0= if r> drop 2drop false exit then
   r> string-text nip /string  s" ." msg-new -rot msg+ true ;
