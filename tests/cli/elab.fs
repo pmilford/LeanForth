@@ -1643,11 +1643,18 @@ printer-fails on
 T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
    ' proves-t s" proved: " lf-says -> 5 true 5 false }T
 \ convert asks for them too, and prints none; without -o a Lean file has none made.
+: made-t ( -- )   \ the same, by a name that Lean makes up
+  s" match_1"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
+defer in-lean   ' proves-t is in-lean
 : lean-told ( out-addr out-u c-addr u -- n flag )   \ of a.lean, written to that text
-  2>r ['] proves-t file' ! 1 header ! ['] lf-file fresh s" a.lean" el el-file 2! el el-out 2!
+  2>r action-of in-lean file' ! 1 header ! ['] lf-file fresh s" a.lean" el el-file 2! el el-out 2!
   ['] ran >string-execute 0 header ! 0 0 el el-out 2! 2r> holds ;
 T{ s" a.lf" s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lean-told
    0 0 s" Lean's printer" lean-told -> 5 true 0 false }T
+\ (One that Lean made for another is not shown, so nobody asks the printer for it.)
+' made-t is in-lean
+T{ s" a.lf" s" Lean's printer" lean-told -> 0 false }T
+' proves-t is in-lean
 \ Nor one too deep for it; but any other THROW is a fault of ours and is told as one.
 : thrown-by-printer ( code -- n flag ) printer-fails !  ['] proves-t s" Lean's printer" lf-says ;
 T{ -5 thrown-by-printer  -9 thrown-by-printer nip -> 5 true false }T

@@ -1266,6 +1266,11 @@
    "blocks": 409,
    "never_run": 3,
    "reason": "unreachable: tasks.fs:266 ran? is called only where Gforth makes no areas (0.7.3); coverage is measured on Gforth 1.0, which has them. tests/rt/tasks.fs on 0.7.3 (make test-hosts) runs it: broken there, wait-for and task-get fail (2026-12-24)"
+  },
+  "src/text/met.fs": {
+   "blocks": 99,
+   "never_run": 1,
+   "reason": "unreachable: met.fs:86 form-leaf-noted's exit for a leaf without a place of its own: tells-of-itself? is false only when own-word gives a word (the leaf's own name, or by-...), and own-word gives none without own-place."
   }
  },
  "runs": 2759

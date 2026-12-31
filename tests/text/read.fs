@@ -123,6 +123,7 @@ T{ s" x.1 double" s" double x.1" valued  s" x.1.2" s" x.1.2" valued  s" x.1.symm
    s" x double .1.symm" s" ( double x ).1.symm" valued -> true true true true }T
 \ (.g.h would be one name to Lean.)
 T{ s" lean[ a ]lean .1" body-of result  made made# @ s" ).1" text-ends? -> text-command true }T
+T{ s" x y z + $ .g" s" ( x ( y + z ) ).g" valued -> true }T   \ (the last value has parts of its own)
 T{ s" x .g .h" s" ( ( x ).g ).h" valued  s" x .1 .h" s" x.1.h" valued -> true true }T
 T{ s" x double.1" body-of result text-command <> -> true }T   \ (x double).1 or a field of the name: not one word
 \ Which tokens are names of variables, for Lean may not take one for a sign.

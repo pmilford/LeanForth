@@ -158,6 +158,11 @@ s" by-steps" 1 s" optParam" marked nat pi constant-new constants' @ list-cons co
 T{ s" optional" meant 1 leaving  s" one" meant 1 leaving  s" one" meant s" optional" meant 2 leaving -> true false true }T
 T{ s" by-steps" meant 1 leaving  s" optional" meant-field 1 leaving  s" unmade" meant 1 leaving  0 leaving
    -> false false false false }T
+\ A variable of that name hides them: it leaves nothing out.
+: variable-leaving ( -- flag ) s" n" local+ s" n" leaves-out? ;
+slabs-ready
+T{ s" optional" meant 1 list-of meanings' !  context ' variable-leaving asking  rd rd-locals slab-clear  s" optional" meant 1 leaving
+   -> false true }T
 s" optional" meant 1 list-of meanings' !
 T{ :noname context [: s" n" leaves-out? drop ;] asking ; leaked-by -> 0 }T
 :noname s" n" asked-takes drop ; constant asks-once
@@ -423,6 +428,10 @@ signed-again T{ sum-tree met -> -1 }T
 : moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
 0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
 s" Mine.fun" nat constant-new constants' @ list-cons constants' !
+\ What Lean's parser has built in is in a set of its own.
+s" builtIn" name 1 list-of st-mk-ref s" Lean.Parser.builtinSyntaxNodeKindSetRef" constant!
+: built-in? ( c-addr u -- flag ) name dup built-in-kind? swap dec ;
+T{ s" builtIn" built-in?  s" none" built-in? -> true false }T
 :noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
   over s" antiquotNestedExpr" last-part? or  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
@@ -517,20 +526,32 @@ T{ context ' in-antiquote-told asking -> 1 }T
   0 1 ident s" patternIgnore" wrapping dup strange? swap dec
   hole-atom s" num" wrapping s" token.x" wrapping dup strange? swap dec ;
 T{ context ' signs-alone asking -> false true true }T
+: numbered-kind ( -- flag )   \ a kind whose name ends in a number is none of these names
+  0 box  0 box 7 box 2 ctor-2  mk-empty-array hole-atom array-push  1 ctor-3  dup strange? swap dec ;
+T{ context ' numbered-kind asking -> true }T
+\ A node without a token stands nowhere in the text, so nothing of it was Lean text there.
+: nowhere ( -- place ) ww ww-again on  s" null" bare-node dup whole-place swap dec  ww ww-again off ;
+T{ nowhere -> 0 }T
 \ Such a node is noted if its word is a name alone that is its sign, or in a command that
 \ proves nothing a step by-NAME; the places are of the text f .. below, the acts its words'.
 : noted-in ( stx text-addr text-u -- n )   \ how many are noted for a tree over these words
   0 command-read drop command-text 2drop  rd rd-acts slab-count >r
   dup forms-noted dec  rd rd-acts slab-count r> - ;
 : sign-at ( from to c-addr u -- stx ) 2>r info 2r> mk-string 2 ctor-2 ;
-: form-in ( stx c-addr u command-addr command-u -- stx' )   \ as the part of a command of that kind
-  2>r wrapping 2r> 2>r s" Lean.Parser.Command.declModifiers" bare-node swap 2 node
-  dup 1 ctor-release dup 1 2r> name ctor-set ;
+: form-of ( stx command-addr command-u -- stx' )   \ as the part of a command of that kind
+  2>r s" Lean.Parser.Command.declModifiers" bare-node swap 2 node  2r> kind-set ;
+: form-in ( stx c-addr u command-addr command-u -- stx' )   \ of that kind, and so
+  2>r wrapping 2r> form-of ;
 0 s" Lean.Parser.Command.declaration" moduled  0 s" Lean.Parser.Command.declModifiers" moduled
 : sign-noted ( kind-addr kind-u word-addr word-u -- n )   \ def f := E , whose E is this word in Lean's tree
   9 10 2swap sign-at -rot s" Lean.Parser.Command.declaration" form-in s" def f := ' E end f" noted-in ;
 : signs-noted ( -- n n n ) s" Mine.fun" s" E" sign-noted  s" null" s" E" sign-noted  s" Mine.fun" s" +" sign-noted ;
 T{ context ' signs-noted asking -> 1 0 0 }T
+\ Not a leaf that no word of the text made, nor a name among the form's parts.
+: unplaced-noted ( -- n )
+  no-info s" E" mk-string 2 ctor-2  9 10 ident  2 node s" Mine.fun" kind-set  s" Lean.Parser.Command.declaration" form-of
+  s" def f := ' E end f" noted-in ;
+T{ context ' unplaced-noted asking -> 0 }T
 \ A step of the file's own is noted but in the proof of a theorem: in its statement, and in a def.
 : own-step ( from to -- stx ) s" rfl" sign-at s" Mine.fun" wrapping ;
 : two-steps ( -- stx )   \ KEYWORD t : by rfl := by rfl, whose steps are at these places
@@ -560,9 +581,15 @@ T{ context ' noted-once asking -> 1 }T
 : soft ( c-addr u -- descr ) mk-string 6 1 8 ctor-n ;   \ nonReservedSymbol
 : twofold ( -- descr ) s"  → " mk-string s" ->" mk-string 12 ctor-2 ;   \ unicodeSymbol
 : rowed ( descr -- descr' ) s" ," mk-string s" , " symbol-of 10 ctor-3 ;   \ sepBy
+: rowed1 ( descr -- descr' ) s" ;" mk-string s" ; " symbol-of 11 ctor-3 ;   \ sepBy1
+: grouped-in ( descr -- descr' ) s" group" name swap 1 ctor-2 ;   \ unary
 : in-node ( descr -- descr' ) s" n" mk-string swap s" n" name swap 9 ctor-3 ;   \ nodeWithAntiquot
 0 s" foo " soft twofold in-node rowed both leading s" S.foo" s" Lean.ParserDescr" described
 0 s" exact " soft leading s" S.notOne" s" Nat" described
+0 s" bar" soft grouped-in  s" baz" soft rowed1  both leading s" S.barred" s" Lean.ParserDescr" described
+0 0 box leading s" S.unparsed" s" Lean.ParserDescr" described
+0 0 box leading s" term_lost_" s" Lean.ParserDescr" described   \ Lean cannot evaluate it
+s" S.applied" s" F" cst nat app constant-new constants' @ list-cons constants' !   \ its type is no constant
 : sign-in? ( c-addr u kind-addr kind-u -- flag ) name >r r@ form-sign? r> dec ;
 : plus-signs ( -- flag flag ) s" +" s" S.term_+_" sign-in?  s" -" s" S.term_+_" sign-in? ;
 T{ context ' plus-signs asking -> true false }T
@@ -570,6 +597,12 @@ T{ context ' plus-signs asking -> true false }T
   s" foo" s" S.foo" sign-in?  s" →" s" S.foo" sign-in?  s" ->" s" S.foo" sign-in?
   s" ," s" S.foo" sign-in?  s" n" s" S.foo" sign-in? ;
 T{ context ' foo-signs asking -> true true true false false }T
+: bar-signs ( -- flag flag flag )
+  s" bar" s" S.barred" sign-in?  s" baz" s" S.barred" sign-in?  s" ;" s" S.barred" sign-in? ;
+T{ context ' bar-signs asking -> true true false }T
+: no-signs ( -- flag flag flag )
+  s" unparsed" s" S.unparsed" sign-in?  s" lost" s" term_lost_" sign-in?  s" applied" s" S.applied" sign-in? ;
+T{ context ' no-signs asking -> false false true }T   \ (the last by its name)
 : by-names ( -- flag flag flag flag flag )
   s" intro" s" S.Tactic.intro" sign-in?  s" exact" s" S.Tactic.intro" sign-in?
   s" ->" s" S.arrow" sign-in?  s" +" s" S.arrow" sign-in?  s" exact" s" S.notOne" sign-in? ;
@@ -875,6 +908,11 @@ T{ s" def f := A CROSSED → c → end f" said-of  s" def f := ( A → CROSSED )
   s" Lean does not read this command as its words say it. The text:" string-prefix? 0= throw
   dup r-first swap dec ;
 T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A CROSSED BARE → → end f" refused-at -> 6 6 }T
+\ The last word is that of the first way of reading, asked once more: right then, it is taken.
+variable times-asked
+: right-at-last ( stx -- place | -1 ) drop  1 times-asked +!  times-asked @ 3 < if 2 else -1 then ;
+T{ 0 times-asked !  ' right-at-last is held-against  s" def f := A b → end f" said-of  times-asked @
+   ' other-reading is held-against -> 0 3 }T
 \ And so is a text that Lean cannot read without them: SPLIT is an error where no parenthesis is.
 T{ s" def f := A b SPLIT → → end f" said-of  s" def f := ( A → ( b → SPLIT ) )" made-is? -> 0 true }T
 T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made-is? -> 1 true }T
@@ -883,6 +921,11 @@ T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made
 T{ s"  \ note" 2drop s" def f := A b NEVER → → end f" refusal-of s\" \ndef f := A b NEVER → → end f\n  Lean's reading, in words:" search nip nip -> true }T
 \ At place 0 no word need be wrong: a form of the file that none names is said to be there.
 : unnamed-said? ( c-addr u -- flag ) refusal-of s" that no word names" search nip nip ;
+\ (Three dots stand for what is left out, and for nothing else.)
+: longer$ ( -- c-addr u )
+  s" def f := A b NEVER → → \ " 40 0 do s" a remark on it, " s+ loop  s\" \n end f" s+ ;
+: dotted-said? ( c-addr u -- flag ) refusal-of s"  ..." search nip nip ;
+T{ longer$ dotted-said?  s" def f := A b NEVER → → end f" dotted-said? -> true false }T
 T{ s" def f := A b UNNAMED → → end f" unnamed-said?  s" def f := A b NEVER → → end f" unnamed-said? -> true false }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
@@ -902,6 +945,12 @@ T{ s" def f := 1 SWALLOWED $ end f" d-says s" Lean did not read this word as it 
 T{ s"  lean[ #EXIT ]lean def g := 2 end g" d-says s" this command would end the reading" string-prefix?
    -> false 1 7 true }T
 T{ s" def f := lean[ a b ]lean end f" d-says s" this Lean text is not whole" string-prefix? -> true 1 15 true }T
+\ Of such a word, one that is a variable, and a ( that no word wrote are told as what they are.
+: told-as ( variable? unsaid? -- c-addr u )   \ of the first word of a text
+  0 place-at tuck place-unsaid !  tuck place-local !  false over place-raw !  unmet-text ;
+T{ s" d.lf" s" def f := 1 end f" 0 command drop  true false told-as s" this is a variable here" string-prefix?
+   false true told-as s" the · in this is a function of the whole" string-prefix?
+   false false told-as s" Lean did not read this word" string-prefix? -> true true true }T
 \ A character that does not show closes the whole text; once told.
 T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: a character" string-prefix?
    -> true 1 19 true }T
@@ -1061,6 +1110,10 @@ T{ s" Lean.Parser.Term.dotIdent" in-attribute tree-counts  s" num" in-attribute 
 : programs? ( c-addr u n -- flag )   \ a part of that kind with n words
   >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  program? ;
 T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" Lean.Parser.Term.dotIdent" 2 programs? -> false true true false false }T
+\ (Once one is found the parts behind it are not asked.)
+variable parts-asked
+: asks-part ( node -- flag ) children# 1 =  1 parts-asked +! ;   \ of the whole, no
+T{ 0 parts-asked !  0 1 atom 1 node 2 3 atom 1 node 2 node dup ' asks-part node-inside? swap dec  parts-asked @ -> true 2 }T
 \ An action, a step of conv or a command in it is one however short: run_cmd[[ do return ]], mutual[[ .. ]].
 s" doReturn" name 1 list-of action-kinds' !
 : short? ( category -- flag flag ) action-category !  s" doReturn" 1 programs?  s" num" 1 programs? ;
@@ -1135,6 +1188,9 @@ T{ ' .text-end >string-execute s" no LeanForth file was written: at 1:0:" string
 T{ s\" {\"text\":{\"translated\":\"a\",\"stillLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
 another-run  wt wt-why held-go
 T{ ' .text-end >string-execute s\" no LeanForth file was written: the file was not read to its end\n" str= -> true }T
+\ Read to its end, and the run ended before the text was put in its place.
+T{ true wt wt-ended !  ' .text-end >string-execute s\" no LeanForth file was written: the run ended before it\n" str=
+   false wt wt-ended ! -> true }T
 [then]
 \ The last line of a process: no other line, whatever a file's code prints, is taken for it.
 T{ s\" x\ny\n{\"text\":1}\n" told-cut s\" {\"text\":1}" str= -rot s\" x\ny" str= -> true true }T

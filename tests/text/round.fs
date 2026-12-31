@@ -50,6 +50,10 @@ T{ s" f x $" s" «f x»" alike -> false }T
 \ The first token that differs, by its number in the text: def f := x + y ..; at its end the last.
 T{ s" x y +" s" x z +" apart  s" x y +" s" z y +" apart  s" x y + parens z =" s" x y + parens f =" apart -> 5 3 9 }T
 T{ s" x" s" x y $" apart  s" f x $" s" f" apart -> 3 3 }T
+\ (Where only ends of groups are left behind the place, it is the last token before them.)
+T{ s" ' two x $" s" ' two x $ y $" apart -> 4 }T
+\ A structure without a field is a piece without a token.
+T{ s" struct[ ]" s" struct[ ]" alike  s" struct[ ]" s" x" alike -> true false }T
 \ One without a token, of a text that could not be read.
 T{ second-shape shape-none  s" x" first-shape shaped  first-shape second-shape first-apart  second-shape first-shape first-apart -> 0 0 }T
 : shape-free ( shape -- ) dup sh-marks slab-free  sh-texts slab-free ;
@@ -104,6 +108,18 @@ T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygien
 : of-dot ( -- tree-addr tree-u )
   s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ cdot[ '· ] '+ x ] ') ] ] ]" ;
 T{ s" lean[ · ]lean x + one" of-dot unmet-in  s" lean[ · ]lean x + parens one" of-dot unmet-in -> true false }T
+\ So is a step, a value by steps, a whole command and an attribute.
+T{ s" by by-lean[ exact x ]lean by-end" s" byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" round -> -1 }T
+: command-round ( text-addr text-u tree-addr tree-u -- place | -1 )
+  2>r 0 command-read text-command <> throw  command-text 2drop  2r> tree-of
+  command-text lfa-trim file$ lfa-trim is= 0= 7 and throw  dup tree-told comes-round ;
+T{ s" example x := lean[ by exact x ]lean end example"
+   s" declaration[ declModifiers[ ] example[ 'example optDeclSig[ null[ ] null[ typeSpec[ ': x ] ] ] declValSimple[ ':= byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ] suffix[ ] null[ ] ] ] ]"
+   command-round -> -1 }T
+T{ s" lean[ example : x := x ]lean" s" x" example-tree command-round -> -1 }T
+T{ s" @[ lean[ foo x ]lean ] example x := x end example"
+   s" declaration[ declModifiers[ null[ ] null[ attributes[ '@[ null[ attrInstance[ attrKind[ null[ ] ] foo[ 'foo x ] ] ] '] ] ] ] example[ 'example optDeclSig[ null[ ] null[ typeSpec[ ': x ] ] ] declValSimple[ ':= x suffix[ ] null[ ] ] ] ]"
+   command-round -> -1 }T
 \ As a function, and before a field.
 T{ s" lean[ two ]lean x $ y $" s" app[ two null[ x y ] ]" round  s" lean[ x + y ]lean parens .g"
    s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] '~. ~g ]" round -> -1 -1 }T
