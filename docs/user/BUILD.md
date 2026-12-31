@@ -87,7 +87,7 @@ their code down; it runs on the seeds that are there, so it does not help to get
 | `--no-machine-code` | the command runs as Forth |
 
 **What it says:** the SHA-256 of `dump_ir.lean`; how many modules were read and of how many the records (`NAME.json`, [below](#going-on)) say that LeanForth built
-these very files, with the first of the others by name; and each file written with its SHA-256 and `known` or `other`. `known`: it is, byte for byte, the one that this
+these very files, with the first of the others by name; and each file written with its SHA-256 (of the index: that of its header, the first 4,096 bytes) and `known` or `other`. `known`: it is, byte for byte, the one that this
 LeanForth is made for. An `other` seed is no error, the status is 0; but a run takes such seeds only by `--own-seeds`, and they get no index.
 
 **Status:** 0 when the files are written; 1 when Lean's code reported an error: a module that is missing, a disk that is full; else as for `build`. Then nothing is left,

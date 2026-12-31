@@ -110,6 +110,9 @@ def main():
             for name in FILES[:3]:
                 want(f"{name}: the bytes of the seed that LeanForth ran on",
                      digest(out / name) == digest(seeds / name) == next(f["sha256"] for f in told["files"] if f["name"] == name))
+            with open(out / FILES[3], "rb") as index:
+                want("the index: the sum told is that of its header",
+                     hashlib.sha256(index.read(4096)).hexdigest() == next(f["sha256"] for f in told["files"] if f["name"] == FILES[3]))
             want("nothing else is in the folder", sorted(p.name for p in out.iterdir()) == sorted(FILES))
             want("the modules, none of them built here", told["modules"] > 2000 and told["builtHere"] == 0 and "firstNotBuiltHere" in told, told)
             want("which dumper wrote them", told["dumper"] == digest(ROOT / "scripts" / "dump_ir.lean"))

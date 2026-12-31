@@ -83,7 +83,7 @@
      }
     }
    },
-   "description": "the files written; the index only when all three seeds are the known ones"
+   "description": "the files written, with the SHA-256 of each; the index only when all three seeds are the known ones, and with the SHA-256 of its header, its first 4,096 bytes, which has those of all its parts"
   },
   "written": {
    "type": "string",

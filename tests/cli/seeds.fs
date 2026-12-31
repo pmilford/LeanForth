@@ -102,7 +102,7 @@ T{ s" " made  left? -> 0 true false }T
 T{ s" module files read: of 2 modules; built here, as their records say: 2" said?
    s" not built here" said?  s" --own-seeds" said? -> true false false }T
 T{ s" init.seed: known, SHA-256 " said?  s" lean.seed: known, SHA-256 " said?
-   s" seeds.index: known, SHA-256 " said?  s" written: " said? -> true true true true }T
+   s" seeds.index: known, SHA-256 of its header " said?  s" written: " said? -> true true true true }T
 T{ 0 seed$ s" init.seed" in-out slurp-file compare  2 seed$ s" lean.seed" in-out slurp-file compare
    s" seeds.index" in-out there? -> 0 0 true }T
 : closed? ( c-addr u -- flag )
@@ -148,7 +148,7 @@ T{ 1 ' std-other strangely  left?  s" std.seed: other, SHA-256 " said?  s" init.
    s" seeds.index" in-out there?  s" a run takes these seeds only by --own-seeds" said?
    -> 0 true false true true false true }T
 \ An index that is another than the known one is a fault of the maker: `other`, told.
-T{ 3 ' std-other strangely  s" seeds.index: other, SHA-256 " said? -> 0 true }T
+T{ 3 ' std-other strangely  s" seeds.index: other, SHA-256 of its header " said? -> 0 true }T
 
 \ ---- What it runs on.
 seeds-other seeds-kind !

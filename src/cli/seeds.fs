@@ -221,8 +221,10 @@ texts-end constant seed-roots
 : sums# ( -- n ) ss ss-made @ array-size ;
 : seed-file-name ( k -- c-addr u ) seed-texts texts-at 1 /string ;
 : known-word ( k -- c-addr u ) made-known? if s" known" else s" other" then ;
+\ (Of the index its header's, as the pin is: that has the sums of all its parts.)
 : .made ( k -- )
-  dup seed-file-name type ." : " dup known-word type ." , SHA-256 " made-sum type cr ;
+  dup seed-file-name type ." : " dup known-word type ." , SHA-256 "
+  dup seeds# = if ." of its header " then  made-sum type cr ;
 : .modules ( -- )
   ." module files read: of " ss ss-modules @ .decimal ."  modules; built here, as their "
   ." records say: " ss ss-ours @ .decimal
