@@ -4,7 +4,7 @@ A part of [LF_TEXT.md](LF_TEXT.md), the text that `bin/leanforth elab FILE.lf` r
 can define new notation. This page has the words for the *data* of such programs and for the commands that define grammar. `do` blocks, `match` in a program, quotations with parts to
 fill in, `macro` and `elab` have no words yet: they stand between `lean[` and `]lean` ([the design](../design/LEANFORTH_PROGRAMS.md), branches B and C).
 
-Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `options.lean` and `options.lf`, which `make test-elab-text` converts and runs.
+Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `options.lean` and `options.lf`, which `make test-elab-text` converts and runs; the one with `Q( )` and `q( )` is `typed.lean` and `typed.lf`, which it runs where a built Mathlib is, for the two words are of its library Qq.
 
 ## Values
 
@@ -28,13 +28,20 @@ Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `o
 looks like the library's `dbl` and means the variable. Give the value a name of its own before the `q(`, and write `$x` inside.
 
 ```text
-def quoted                                 def quoted (n : Q(Nat)) : Q(Nat) :=
+def next                                   def next (n : Q(Nat)) : Q(Nat) := q($n + 1)
   Q( Nat ) explicit: n
   Q( Nat )
-:=
-  q( n 1 + )                                 q(n + 1)
-  q( n Nat : apart ) q( 2 Nat : ) * +          + q((n : Nat)) * q(2 : Nat)
-end quoted
+:= q( $n 1 + )
+end next
+def two                                    def two : Q(Nat) := q(2 : Nat)
+  Q( Nat )
+:= q( 2 Nat : )
+end two
+def same                                   def same (n : Q(Nat)) : Q(Nat) := q(($n : Nat))
+  Q( Nat ) explicit: n
+  Q( Nat )
+:= q( $n Nat : apart )
+end same
 ```
 
 ## Commands

@@ -264,8 +264,8 @@ reason = "the message stands at the text's beginning"
 [[fault]]
 id = "utf8-cut-anywhere"
 file = "src/lib/bytes.fs"
-old = '''continuation? over 0<> and while 1- repeat ;'''
-new = '''drop ;'''
+old = '''  nip begin 2dup + c@ continuation? over 0<> and while 1- repeat ;'''
+new = '''  nip ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "half a character is printed"
 
@@ -799,6 +799,14 @@ old = '''forms: Lean.Parser.Tactic.Conv first'''
 new = '''forms: Lean.Parser.Conv first'''
 test = "python3 tests/text/kinds_known.py --lean $LEAN"
 reason = "a form is asked for under a name that nobody declares, and every text with it is refused"
+
+[[fault]]
+id = "shape-apart-around-a-token"
+file = "src/text/shape.fs"
+old = '''dup next-part over row? or if drop 0 then ;'''
+new = '''dup next-part over only-names? or if drop 0 then ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a body in Lean text that begins with the sign of its binder is refused"
 
 [[fault]]
 id = "shape-apart-a-group"

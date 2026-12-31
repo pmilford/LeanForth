@@ -5,3 +5,5 @@ lean[ macro "mine " term : attr => `(attr| simp) ]lean
 theorem opened  lean[ (open Nat in 3 foo 4) ]lean .succ  8 =  := rfl end opened
 theorem unindexed  lean[ (no_index (3 foo 4)) ]lean .succ  8 =  := rfl end unindexed
 @[ lean[ mine (fun | 0 => 1 | n + 1 => n foo 2) ]lean ] theorem marked  2 2 =  := rfl end marked
+\ A body in Lean text that begins with the sign of its binder: `apart` stands around it.
+theorem within  Nat explicit: x  lean[ (∀ y : Nat, x = x) ]lean ∀  := lean[ fun _ _ => rfl ]lean end within
