@@ -525,10 +525,11 @@ defer walk ( name -- )
 \ axiom that is not one of Lean's three, and its report in a few words.
 \ (A module that imports nothing is checked from nothing: the session has it already.)
 : ?library-left ( k -- ) mod made-imports @ array-size 0= if library-left then ;
-\ (What rests on another axiom is no reason here, whatever the options: the report asks that,
-\ of a module taken over as of a new one.)
+\ (What rests on another axiom is no reason here, whatever the options: the report asks
+\ that, of a module taken over as of a new one.)
 : beside-checked ( k -- )
-  own-tally  false cli-strict-axioms!  regions-only-kept  dup this-item drop  dup ?library-left
+  own-tally  false cli-strict-axioms!  regions-only-kept
+  dup this-item drop  dup ?library-left
   mod dup mod-name @ string-text el el-name 2!
   mod-units 2@ ['] item-reported printed-text 2drop ;
 \ (One that passed Lean's relaxed check only proves nothing by any axiom.)
