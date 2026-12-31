@@ -298,16 +298,16 @@ reason = "instructions with their operands exchanged push each other out of the 
 [[fault]]
 id = "map-while-written"
 file = "src/rt/region-map.fs"
-old = '''if false else fid nobody-writes? then ;'''
-new = '''0= ;'''
+old = '''  fid st fid-stat 0=  fid nobody-writes? and ;'''
+new = '''  fid st fid-stat 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a write that began before the run changes the mapped file, and no time tells of it"
 
 [[fault]]
 id = "lease-of-no-meaning"
 file = "src/lib/process.fs"
-old = '''  lease-set lease-read fid-control 0= ;'''
-new = '''  drop true ;'''
+old = '''  swap lease-set lease-read fid-control 0= and ;'''
+new = '''  swap drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/process-lease.fs"
 reason = "whoever writes to the file is not seen"
 
