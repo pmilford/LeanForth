@@ -226,7 +226,7 @@ approval; the others are proposals.
 [0038](adr/0038-mapped-module-files.md) tried and rejected 2026-12-30: module files mapped at the address they were saved for, not copied; a change on the disk can go unseen, and a false theorem was accepted by it ·
 [0039](adr/0039-checked-module-files.md) tried and rejected 2026-12-30: `elab --kept` does not look again at the objects of module files that an earlier run found good; it needs 0038, and without it saves a third of the instructions but at most 2 s ·
 [0040](adr/0040-pinned-seeds.md) accepted 2026-12-30: LeanForth knows the SHA-256 of the three seeds; `--final` refuses others, every other run says so, `--own-seeds DIR` names one's own. ·
-[0041](adr/0041-loading-with-workers.md) proposed 2026-12-30: the module files behind a file's imports read, hashed and walked by several threads (branch `tr-load`, being built).
+[0041](adr/0041-loading-with-workers.md) proposed 2026-12-30: the module files behind a file's imports read, hashed and walked by several threads (in batch 7, not approved yet).
 
 ## `reviews/` — review packets and records
 

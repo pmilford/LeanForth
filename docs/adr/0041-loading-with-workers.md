@@ -1,6 +1,6 @@
 # ADR 0041: module files loaded by several threads
 
-Approval status: proposed 2026-12-30, being built on branch `tr-load`. It changes how the checker's input is read, so it needs a review of its own and the owner's yes. Whether it is on without a switch is the owner's, with the measured seconds.
+Approval status: proposed 2026-12-30, built on branch `tr-load`, in batch 7. It changes how the checker's input is read, so it needed a trust review of its own ([done](../development/forth-reviews/2026-12-31-load-trust.md)) and needs the owner's yes, which has not been asked for yet. Whether it is on without a switch is the owner's, with the measured seconds.
 
 ## For the owner, in plain words
 Before any proof is looked at, a run reads the module files behind the file's imports: 54,880 files, 7.7 GB, for `import Mathlib`. Each is read into our memory, hashed when the run needs its SHA-256, and every object in it is looked at. That is 10 to 19 of the 17 to 33 seconds of such a run, and it was done by one processor. Now up to four do it at once. Nothing is taken over from an earlier run and nothing is skipped, so it serves `--final` too. The processor time does not fall; the wait does.
