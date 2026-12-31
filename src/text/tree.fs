@@ -21,7 +21,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
-require ./ask.fs
+require ./own-forms.fs
 require ../lib/name-table.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
@@ -144,9 +144,12 @@ defer signs-told ( from to xt stx -- from to xt )
   s" Lean.Parser.Tactic.generalizeArg" named-so? if ['] spans-end? else ['] spans? then ;
 : signs-asked ( from to stx -- from to )
   dup sign-check swap signs-told drop ;
+: kind-told ( from to stx -- )
+  1 ctor-get dup takes-on? swap own-form? form-told ;
 : node-told ( stx -- from to )
   dup nameless? if children-told exit then
-  node-opened {: stx outer :}  stx children-told stx signs-asked  outer node-closed ;
+  node-opened {: stx outer :}  stx children-told
+  2dup stx kind-told  stx signs-asked  outer node-closed ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then

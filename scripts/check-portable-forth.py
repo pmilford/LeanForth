@@ -206,7 +206,7 @@ COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
 NAMED = {":", "macro:", "rt-macro:", "prim:", "prim1:", "prim2:"}   # outside a definition, those that read the name they define
 # Words of src/text and src/lib that read names outside a definition, IF and REPEAT among
 # them, and how many; 0: all to the end of the line.
-NAMES_READ = {"spelled": 1, "bracket:": 3, "these-names": 0}
+NAMES_READ = {"spelled": 1, "bracket:": 3, "these-names": 0, "forms:": 0}
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)

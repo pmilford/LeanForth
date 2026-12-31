@@ -34,7 +34,7 @@ bracket: struct-signs { }
 : head+ ( p -- ) newest op-head @ swap part+ drop ;
 : arm-open? ( -- flag ) arm-signs newest-is? ;
 : arm-valued? ( -- flag ) arm-open? if newest op-noted @ else false then ;
-: arm-begun ( -- ) here-token wrapped arm-signs list-open ;
+: arm-begun ( -- ) here-sign wrapped arm-signs list-open ;
 : arm-done ( | v -- )
   newest op-noted @ 0= s" '=>' and a value are missing before this word" ?refuse
   s" one value stands behind '=>'" 1 ?at-most 1 ?values
@@ -50,7 +50,7 @@ bracket: struct-signs { }
 : arm-assigned ( v1 .. vn -- )   \ =>
   ?open arm-open? arm-valued? 0= and 0=
   s" '=>' stands behind the patterns of an alternative, | p => v" ?refuse
-  patterns-taken here-token head+
+  patterns-taken here-sign head+
   of-block? if case-opened else newest op-noted on then ;
 
 \ ---- What the alternatives belong to.
@@ -79,7 +79,7 @@ bracket: struct-signs { }
   cases-open? dup if drop alternative true then ;
 : arm ( i*v "|" -- )   \ |
   ?open  arm-of-steps if exit then
-  arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
+  arm-open? if arm-valued? 0= if patterns-taken here-sign head+ exit then then
   ?arms-open arm-begun ;
 : arms-ended ( i*v -- v )   \ ]
   equation-signs outside? 0= ?closes  arm-done steps-done ;
@@ -89,7 +89,7 @@ bracket: struct-signs { }
 
 \ ---- where and its fields.
 : fields-begun ( | T -- )   \ where
-  ?header statement-taken here-token command+ in-body rd rd-phase !
+  ?header statement-taken here-sign command+ in-body rd rd-phase !
   0 closed whole fields-signs arms-opened ;
 : steps-ended-here ( -- | v ) by-signs newest-is? if steps-done then ;
 \ struct[ s field a := 1 field b ]: { s with a := 1 , b }.

@@ -513,6 +513,7 @@ lines of the other slices as up to twice as many.
 | `src/text/words.fs` | `command-words ( stx c-addr u -- flag )`: a command's tree as words, whole or with its smallest wordless terms in Lean | - | 359 (M), before `by` blocks |
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of`, `levels-of` | 91 (M) | 131 (M) |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed`; the leaves of a tree | 132 (M) | 153 (M) |
+| `src/text/own-forms.fs` | `own-form? ( kind -- flag )`: whether a node of Lean's tree is a form of Lean's own or of a library; `takes-on?` | - | 50 (M) |
 | `src/text/met.fs` | the tree against what the reader read: `strange-attribute`, `all-read?`, `programs-noted` | - | 34 (M) |
 | `src/cli/lean-tables.fs` | `tables-of ( env -- tables )`, `table-changed`: Lean's tables that decide what words mean | - | 35 (M) |
 | `src/text/write.fs` | the text written: `between-out` `in-lean` `fresh-line` `word-out`, the last line with its hash | - | 94 (M) |

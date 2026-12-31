@@ -3173,6 +3173,7 @@
   "shuffles": 0,
   "words": 72
  },
+ "src/text/own-forms.fs": {"globals": 4, "words": 9},
  "src/text/patterns.fs": {
   "globals": 1,
   "long lines": 0,

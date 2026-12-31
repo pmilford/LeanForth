@@ -973,8 +973,8 @@ reason = "the value of an alternative is dropped"
 [[fault]]
 id = "arms-second-pattern-new"
 file = "src/text/arms.fs"
-old = '''if arm-valued? 0= if patterns-taken here-token head+ exit then then'''
-new = '''if false if patterns-taken here-token head+ exit then then'''
+old = '''if arm-valued? 0= if patterns-taken here-sign head+ exit then then'''
+new = '''if false if patterns-taken here-sign head+ exit then then'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "| p | q => v is refused or read as two alternatives"
 

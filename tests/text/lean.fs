@@ -21,6 +21,8 @@ wordlist dup order+ set-current   \ the test's own names first
 \ ---- Doubles. A FileMap is its text; line 1 and a column is a position. MessageData is a
 \ String, a message log an Array.
 variable meanings'   \ what resolveGlobalName gives, a List
+variable modules'    \ a List of pairs: a kind's name, the number of its module
+0 box modules' !
 variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
@@ -76,6 +78,13 @@ get-current lean-code set-current
 : Lean.ResolveName.resolveNamespace ( env ns opens name -- list )   \ the name and N.name
   >r 0 over [: drop 1+ ;] list-each spaces-open !  dec swap dec r>   ( ns name )
   dup counted -rot dup name-last counted swap dec name-mk-str  2 list-of ;
+: Lean.Environment.getModuleIdxFor? ( env name -- option )   \ both borrowed; a module's number is its place
+  nip 0 box swap modules' @ [: ( option name pair -- option name ) 2dup hd name-eq if tl counted option-some rot drop swap else drop then ;]
+  list-each drop ;
+: Lean.Environment.header ( env -- header )   \ its modules, each with its name: Mathlib.A, A.Mathlib
+  drop 0 box 0 box 0 box
+  mk-empty-array  s" Mathlib.A" name 0 1 0 ctor-n 0 1 0 ctor-n array-push  s" A.Mathlib" name 0 1 0 ctor-n 0 1 0 ctor-n array-push
+  0 4 0 ctor-n ;
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
@@ -426,6 +435,33 @@ raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
   pieces-clear  s" a b +" pieces-text!
   0 closed whole s" a" 0 1 token part+ s" +" 4 5 lean-sign part+ s" b" 2 3 token part+ made-text 2drop ;
 signed-again T{ sum-tree met -> -1 }T
+\ ---- Whether a kind is a form of Lean's own: its whole name, and where it was declared.
+: form? ( c-addr u -- flag ) name dup own-form? swap dec ;
+: form-here? ( c-addr u -- flag ) context [: form? ;] asking ;
+T{ s" Lean.Parser.Term.paren" form?  s" termDepIfThenElse" form?  s" Lean.term∃__,_" form? -> true true true }T
+\ A name that Lean made of a notation's signs must be in the table, with its first parts.
+T{ s" term_With_" form?  s" A.termDepIfThenElse" form?  s" term∃__,_" form?  s" Mathlib.Meta.term{_|_}" form? -> false false false false }T
+T{ 0 box own-form?  0 box 7 box 2 ctor-2 dup own-form? swap dec -> true true }T   \ no name, and a number as its last part
+: on? ( c-addr u -- flag ) name dup takes-on? swap dec ;
+T{ s" Lean.Parser.Term.app" on?  s" Lean.Parser.Term.pipeProj" on?  s" Lean.Parser.Term.paren" on?  s" A.app" on? -> true true false false }T
+\ Of no declaration (Lean's parser has it built in); of a module of Mathlib's; of another; of this file.
+: moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
+T{ s" Matrix.vecNotation" form-here? -> true }T
+0 s" Matrix.vecNotation" moduled  0 s" Mathlib.Meta.term{_|_}" moduled  1 s" Mathlib.Meta.setBuilder" moduled
+s" Lean.calc" nat constant-new constants' @ list-cons constants' !
+T{ s" Matrix.vecNotation" form-here?  s" Mathlib.Meta.setBuilder" form-here?  s" Lean.calc" form-here? -> true false false }T
+T{ s" Mathlib.Meta.term{_|_}" form-here? -> false }T   \ a library's notation, not in the table
+T{ s" Mathlib.Meta.setBuilder" form? -> true }T   \ nothing to ask
+: form-asked-once ( -- ) s" Matrix.vecNotation" form-here? drop s" Lean.calc" form-here? drop s" Mathlib.Meta.setBuilder" form-here? drop ;
+T{ ' form-asked-once leaked-by -> 0 }T
+\ A sign of ours in a node of another kind, and one that such a node goes over.
+: colon-sum ( -- ) signed-again ;
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" termOther" kind-set wrong-in -> true }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" Lean.calc" kind-set 2 node s" termOther" kind-set wrong-in -> false }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node wrong-in -> false }T   \ not over a: `using`
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node s" Lean.Parser.Term.app" kind-set wrong-in -> true }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node s" Lean.Parser.Term.fun" kind-set wrong-in -> false }T
 signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
@@ -527,9 +563,10 @@ variable plain   \ how often it was given a text that is not made here
   {: a u :}  a u s" E_" string-prefix? if s" eraseAttr" of-kind exit then
   a u s" A_" string-prefix? if s" attrInstance" of-kind exit then
   a u s" N_" string-prefix? if s" attrInstance" of-kind s" attrInstance" of-kind then ;
-: word-tree ( n c-addr u from to -- stx n' | n )
+: letter? ( c-addr u -- flag ) 1 = swap c@ bl or [char] a [char] z 1+ within and ;
+: word-tree ( n c-addr u from to -- stx n' | n )   \ a word of one letter is a name
   {: n a u from to :}  a from + to from - {: b v :}  b v s" SWALLOWED" str= if n exit then
-  from to info b v mk-string 2 ctor-2  b v as-attribute  n 1+ ;
+  b v letter? if from to ident else from to info b v mk-string 2 ctor-2  b v as-attribute then  n 1+ ;
 : words-tree ( c-addr u -- stx )
   {: a u :} 0 0 begin dup u < while   \ n from
     a over + c@ blank? if 1+ else
@@ -822,7 +859,7 @@ s" out.lf" el el-out 2!  writing-begun
 : tallies ( -- worded lean ended? ) wt wt-translated @ wt wt-lean @ wt wt-ended @ ;
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 \ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
-T{ s" a b ." 0 s" a[[ b . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
 ' 0<> is holds-lean?
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T

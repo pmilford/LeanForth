@@ -43,13 +43,7 @@ macro_rules
   | `(q($t)) => `($t)
   | `(q($t : $T)) => `(($t : $T))
 ]lean
-def quoted
-  Q( Nat ) explicit: n
-  Q( Nat )
-:=
-  q( n 1 + )
-  q( n Nat : apart ) q( 2 Nat : ) * +
-end quoted
+lean[ def quoted (n : Q(Nat)) : Q(Nat) := q(n + 1) + q((n : Nat)) * q(2 : Nat) ]lean
 
 /-- A step with a part that can be missing. -/
 syntax (name := settle) "settle_it" (" with " ident)? "!"? : tactic end syntax
@@ -134,4 +128,4 @@ def after
   Nat
 := twice Shapes.twice
 end after
-\ Made by bin/leanforth convert; SHA-256 of all before this line: ad103c08fde2b4a59aebfe7b94bfe4d92384b4261baf2e711b0de7fcbd387484
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e270c5627fa6cc6a2c7d712e337e58bfe3321fd41bb2e06992b92a73f6c1515c
