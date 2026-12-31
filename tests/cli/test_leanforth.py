@@ -1247,6 +1247,9 @@ class Behaviour(unittest.TestCase):
             options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
             self.assertEqual(options, told)
             self.assertIn(one, options)
+            if one == "--own-seeds":   # (what build cannot do without stands in no brackets)
+                for text in (usage, shown):
+                    self.assertIn("--source DIR -o NEW-DIR MODULE", text)
 
     def help_codes_match_tally(self, out):
         """help's exit codes are src/lib/exit-code.fs's and tally.fs's, their order of severity
