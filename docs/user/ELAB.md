@@ -426,8 +426,8 @@ file imports an equal one: `it uses 'Claim', which was not this file's import wh
 ### Module files that were found good before
 
 A run looks at every object of every module file it reads, 7.7 GB for all of Mathlib, before it uses one. `elab --kept` also remembers, in the file with the kept proofs, which module files it
-found good, by the SHA-256 of their bytes; the next `--kept` run still hashes each file, but does not look at the objects of the ones it knows again. That saves about a third of the
-work of a small file over Mathlib (one `ring` proof, 2026-12-30: 92.6 to 63.9 thousand million instructions). The report says so:
+found good, by the SHA-256 of their bytes; the next `--kept` run still hashes each file, but does not look at the objects of the ones it knows again. That saves about a third of the instructions and a tenth of the time
+of a small file over Mathlib (one `ring` proof, 2026-12-30: 92.5 to 63.7 thousand million instructions, 23 to 21 seconds of the processor). The report says so:
 
 ```
 development run: 10873 of 10976 modules were found good by an earlier run (oldest: 2026-12-30) and not looked at again. For the final check: elab --final FILE

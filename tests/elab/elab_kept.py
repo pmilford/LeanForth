@@ -164,6 +164,11 @@ def with_default(program, kept):
     return program
 
 
+def counted_out(report):
+    """A report without how many modules were not looked at again: one in a hundred is, picked by the clock (ADR 0039)."""
+    return re.sub(r"development run: \d+ of ", "development run: some of ", report)
+
+
 def not_by_default(expect, tree):
     """The other default: a run without a switch is that with --no-kept, and --kept is there by name."""
     tree.filled("Good.lean")
@@ -188,7 +193,7 @@ def default(expect, tree):
     expect(f"the first run keeps proofs {first.returncode}", first.returncode == 0 and "the checked proofs are kept for the next run in " in first.stdout)
     second, asked = tree.run(DEFAULT, "Good.lean"), tree.run("--kept", "Good.lean")
     expect("the second believes them, and is the run with --kept",
-           second.returncode == 0 and "development run: " in second.stdout and second.stdout == asked.stdout)
+           second.returncode == 0 and "development run: " in second.stdout and counted_out(second.stdout) == counted_out(asked.stdout))
     (tree.folder / "LIST").write_text("Good.lean\n")
     run = tree.run(DEFAULT, "--all", "LIST")
     expect("so does a list", run.returncode == 0 and "proofs checked before were believed for 1 files" in run.stdout)
@@ -378,9 +383,9 @@ def store(expect, tree, options, away):
     for part in ("bin", "scripts", "src"):
         shutil.copytree(ROOT / part, program / part, symlinks=True)
     source = program / "src/kernel/whnf.fs"
-    elab_final.one_byte(source, b"\\ ", b"\\\t")
     other = Kept(away / "there", options, program)
     other.store.write_bytes(whole)
+    elab_final.one_byte(source, b"\\ ", b"\\\t")   # (last: it counts for some seconds only)
     summary = other.kept("Good.lean")[2]
     expect(f"LeanForth's source changed just now: nothing is read, nothing is kept {summary.get('keptNotUsed')}",
            "its own" in summary.get("keptNotUsed", "").replace("LeanForth's own", "its own") and "importedKept" not in summary)
