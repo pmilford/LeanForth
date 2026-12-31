@@ -100,7 +100,9 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
 : misgrouped-told ( place -- )
-  s" Lean can give this sign other values than the words do, with parentheses too" msg-new
+  s" this sign has a second meaning here, in which it takes other values than " msg-new
+  s" your words give it, and parentheses do not decide it. Name the function or " msg+
+  s" write the command between lean[ and ]lean" msg+
   swap place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
@@ -116,16 +118,16 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   misgrouped ?dup if misgrouped-told drop false exit then
   dup programs-noted  strange-attribute if strange-told false else true then ;
 \ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
-\ read it with other values, it reads the text with parentheses around them; if they
-\ cannot stand there, the first reading is the answer, and whole? refuses it.
+\ read it with other values, or not at all, it reads the text with parentheses around
+\ them; if that is no help, the first reading is the answer, which is told or refused.
 : made-read ( -- ictx r ) input-of-made dup parsed ;
 : silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
-: guessed-wrong? ( r -- flag )
-  dup silent? 0= if drop false exit then
-  hd tree-told  unmet 0= misgrouped 0<> and ;
+: as-worded? ( r -- flag )   \ all of it, each sign with the values of the words
+  dup silent? over more-text? 0= and if hd tree-told unmet misgrouped or 0=
+  else drop false then ;
 : read-as-grouped ( -- ictx r )
-  made-read dup guessed-wrong? 0= if exit then  dec dec
-  true operands-closed made-read dup silent? if exit then  dec dec
+  made-read dup as-worded? if exit then  dec dec
+  true operands-closed made-read dup as-worded? if exit then  dec dec
   false operands-closed made-read ;
 : command-tree ( -- stx | 0 )
   read-as-grouped {: ictx r :}

@@ -67,33 +67,81 @@ T{ a b plus 66 nothing placed piece-end closed = -> true }T
 : wrong-sign ( -- from | -1 ) misgrouped dup if place-from @ else drop -1 then ;
 T{ 80 80 81 grouping s" a + b * c" made= -> true }T     \ a wrong guess: no parentheses
 T{ wrong-sign -> 4 }T                                    \ no node has it yet
-T{ 2 0 5 sign-owned  6 0 9 sign-owned  wrong-sign -> -1 }T
-T{ 2 0 9 sign-owned  wrong-sign -> 4 }T                  \ another reading: one is enough
-T{ 2 0 5 sign-owned  wrong-sign -> 4 }T                  \ and a right one after it changes nothing
-T{ 80 80 81 grouping made-text 2drop  2 0 9 sign-owned  6 4 9 sign-owned  wrong-sign -> 4 }T   \ a + ( b * c )
-T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-owned  wrong-sign -> 8 }T   \ its end is right
-T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 0 7 sign-owned  wrong-sign -> 8 }T   \ its beginning is
-T{ 0 0 9 sign-owned  wrong-sign -> 8 }T                  \ a is no sign
-\ A node of the sign alone says nothing of its values; and a sign without values has none
-\ that could be wrong.
-T{ 80 80 81 grouping made-text 2drop  2 2 3 sign-owned  2 0 5 sign-owned  6 6 7 sign-owned  wrong-sign -> 8 }T
-: lone-sign ( -- p ) 70 70 whole  s" 0" 0 1 token made-by part+ operands-marked ;
-T{ lone-sign made-text 2drop  wrong-sign -> -1 }T
+\ Lean's nodes, each with its parts and the sign at `at`.
+variable outer   variable node-from   variable node-to
+: node[ ( -- ) node-opened outer !  max-n node-from !  0 node-to ! ;
+: part ( from to -- ) 2dup unit-told  node-to max!  node-from min! ;
+: ]node-by ( at xt -- ) >r node-from @ node-to @ r> sign-told  outer @ node-closed ;
+: ]node ( at -- ) ['] spans? ]node-by ;
+: a+b ( -- ) node[ 0 1 part 2 3 part 4 5 part 2 ]node ;
+: (a+b)*c ( -- ) node[ 0 5 part 6 7 part 8 9 part 6 ]node ;
+: b*c ( -- ) node[ 4 5 part 6 7 part 8 9 part 6 ]node ;
+: a+(b*c) ( -- ) node[ 0 1 part 2 3 part 4 9 part 2 ]node ;
+: again ( -- ) 80 80 81 grouping made-text 2drop ;
+T{ a+b (a+b)*c  wrong-sign -> -1 }T
+T{ a+(b*c)  wrong-sign -> 4 }T                           \ another reading: one is enough
+T{ a+b  wrong-sign -> 4 }T                               \ and a right one after it changes nothing
+T{ again b*c a+(b*c)  wrong-sign -> 4 }T
+T{ again a+b b*c  wrong-sign -> 8 }T                     \ its end is right
+T{ again a+b node[ 0 5 part 6 7 part 6 ]node  wrong-sign -> 8 }T   \ its beginning is
+T{ again node[ 0 1 part 2 3 part 4 5 part 6 7 part 2 ]node (a+b)*c  wrong-sign -> 4 }T   \ more in it
+T{ again a+b (a+b)*c node[ 0 9 part 0 ]node  wrong-sign -> -1 }T   \ a is no sign
+\ The ends are not enough: the values are parts of the node, no more and no less of each.
+T{ again a+b node[ 0 1 part 2 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
+T{ again a+b node[ 0 3 part 4 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
+\ What was a part of another node is none of this one.
+T{ again a+b node[ 0 9 part 6 ]node  wrong-sign -> 8 }T
+\ Two values side by side: ! of f x and 1, or of f and x 1, in one text.
+: side-by-side ( -- )   \ ! f x 1
+  pieces-clear s" f x 1 !" pieces-text!  70 70 whole
+  0 closed whole s" f" 0 1 token part+ s" x" 2 3 token part+ {: v fx :}
+  v s" !" 6 7 token made-by part+ fx part+ s" 1" 4 5 token part+ operands-marked  made-text 2drop ;
+T{ side-by-side node[ 0 1 part 2 5 part 6 7 part 0 ]node  wrong-sign -> -1 }T
+T{ side-by-side node[ 0 1 part 2 3 part 4 7 part 0 ]node  wrong-sign -> 6 }T
+T{ side-by-side node[ 0 1 part 2 7 part 0 ]node  wrong-sign -> 6 }T
+\ A node of the sign alone says nothing of its values. A sign without values is a node by
+\ itself; if it is in another, Lean gave it values.
+T{ again node[ 2 3 part 2 ]node a+b (a+b)*c  wrong-sign -> -1 }T
+: valueless ( -- )   \ 0 1, 0 a sign
+  pieces-clear s" 0 1" pieces-text!  0 closed whole  70 70 whole s" 0" 0 1 token made-by part+ part+
+  s" 1" 2 3 token part+ made-text 2drop ;
+T{ valueless  wrong-sign -> 0 }T
+T{ valueless node[ 0 1 part 0 ]node  wrong-sign -> -1 }T
+T{ valueless node[ 0 1 part 2 3 part 0 ]node  wrong-sign -> 0 }T
+\ A sign that is a node by itself beside its values is told so; one without values is not.
+T{ valueless 0 0 3 ' spans? lone-sign-told  wrong-sign -> 0 }T
+T{ again a+b node[ 0 5 part 6 7 part 8 9 part  6 0 9 ' spans? lone-sign-told  outer @ node-closed  wrong-sign -> -1 }T
 \ One of a row need only end where its value does, if another sign stands before that.
-T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-in-row  wrong-sign -> 8 }T
+: *-in-row ( -- ) node[ 4 5 part 6 7 part 8 9 part 6 ['] spans-rest? ]node-by ;
+T{ again a+b *-in-row  wrong-sign -> 8 }T
 \ And one behind a name only where that ends: h : a = b is one node behind generalize.
-T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-behind-name  wrong-sign -> -1 }T
-T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 0 7 sign-behind-name  wrong-sign -> 8 }T
+: named-sign ( n -- )   \ x a * b in one node, * of a and b; n: how many parts x a are
+  pieces-clear s" x a b *" pieces-text!  0 closed whole s" x" 0 1 token part+
+  70 70 whole s" a" 2 3 token part+ s" *" 6 7 token made-by part+ s" b" 4 5 token part+ part+ made-text 2drop
+  node[ 1 = if 0 3 part else 0 1 part 2 3 part then 4 5 part 6 7 part 4 ['] spans-end? ]node-by ;
+T{ 2 named-sign  wrong-sign -> -1 }T
+T{ 1 named-sign  wrong-sign -> 6 }T
 : rowed ( -- p )   \ a > b > c, the second made first
   s" b" 0 1 token {: b' :}  75 75 whole  b' part+  s" >" 4 5 token made-by part+  s" c" 2 3 token part+ {: bc :}
   75 75 whole  s" a" 6 7 token part+  s" >" 8 9 token made-by part+  bc part+ operands-marked ;
 T{ rowed s" a > b > c" made= -> true }T
-T{ 2 0 9 sign-in-row  6 0 9 sign-in-row  wrong-sign -> -1 }T
-T{ rowed made-text 2drop  2 0 5 sign-in-row  6 0 9 sign-in-row  wrong-sign -> 8 }T
+: row[ ( -- ) node[ 0 1 part 2 3 part 4 5 part 6 7 part 8 9 part ;
+: ]row ( at -- ) ['] spans-rest? ]node-by ;
+T{ row[ 2 ]row row[ 6 ]row  wrong-sign -> -1 }T
+T{ rowed made-text 2drop  node[ 0 1 part 2 3 part 4 5 part 2 ]row row[ 6 ]row  wrong-sign -> 8 }T
+T{ rowed made-text 2drop  row[ 2 ]row  node[ 0 1 part 2 5 part 6 7 part 8 9 part 6 ]row  wrong-sign -> 4 }T
 \ With parentheses around each of these values, for that text alone; not within a function
 \ of a ·, which they would end.
 T{ 80 80 81 grouping true operands-closed s" ( ( a + b ) * c )" made= -> true }T
-T{ 6 4 9 sign-owned  12 2 15 sign-owned  wrong-sign -> -1 }T   \ the parentheses are not the sign's
+T{ node[ 4 5 part 6 7 part 8 9 part 6 ]node  node[ 2 11 part 12 13 part 14 15 part 12 ]node  wrong-sign -> -1 }T
+\ No blank goes before a parenthesis where none stood before the value.
+: tight-value ( -- p )   \ f with a + b behind it, no blank between
+  pieces-clear s" f a b +" pieces-text!  0 closed whole s" f" 0 1 token part+
+  0 closed whole s" a" 2 3 token glued part+ s" +" 6 7 token made-by part+ s" b" 4 5 token part+ operands-marked  part+ ;
+T{ tight-value s" fa + b" made=  tight-value true operands-closed s" f(a + b )" made= -> true true }T
+\ (They are part of the value, and not of what its own sign makes.)
+T{ 80 80 81 grouping true operands-closed made-text 2drop
+   node[ 4 5 part 6 7 part 8 9 part 6 ]node  node[ 4 9 part 12 13 part 14 15 part 12 ]node  wrong-sign -> 8 }T
 T{ 80 80 81 grouping true operands-closed  false operands-closed s" a + b * c" made= -> true }T
 T{ 80 80 81 grouping true operands-closed made-text 2drop  80 80 81 grouping s" a + b * c" made= -> true }T
 \ The parentheses stand at the ends of what they hold.

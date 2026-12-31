@@ -21,3 +21,12 @@ theorem both  1 2 + 3 ⊹⊹ 7 =  :=  rfl  end both
 infixl :90 " ## " := ' Nat.add end infixl
 prefix :arg "## " := ' Nat.succ end prefix
 def two_ways  Nat Nat → explicit: f Nat explicit: n Nat  :=  n 1 ##  f $  end two_ways
+\ A sign that is a value by itself too: f ⊚ 1 can be f of ⊚ and 1.
+infixl :90 " ⊚ " := ' Nat.add end infixl
+notation " ⊚ " := ' Nat.succ end notation
+def of_two  Nat Nat → explicit: g Nat explicit: n Nat  :=  g n $  end of_two
+theorem as_argument  ' of_two 1 ⊚ 2 =  :=  rfl  end as_argument
+\ And the words can mean the value where Lean reads the sign between two.
+notation " ⊛ " := 5 end notation
+infixl :70 (name := star_mul) " ⊛ " := ' Nat.mul end infixl
+theorem as_value  Nat explicit: f  f ⊛ $ 2 $ f 2 * =  :=  rfl  end as_value
