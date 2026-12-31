@@ -1,0 +1,25 @@
+# Planted faults of branch tr-speed-9 (2026-12-31); read with faults.toml as one list.
+
+[[fault]]
+id = "copy-end-slept"
+file = "src/lib/copies.fs"
+old = '''copies-each if copy-end-ms else copy-look-ms then ;'''
+new = '''copies-each drop copy-look-ms ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "every run sleeps up to 200 ms after each of its copies has ended"
+
+[[fault]]
+id = "copy-one-pipe-silent"
+file = "src/lib/copies.fs"
+old = '''copy-fds 2@ and 0< or ;'''
+new = '''copy-fds 2@ or 0< or ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that still holds one of its pipes is looked for every millisecond"
+
+[[fault]]
+id = "helper-end-slept"
+file = "src/lib/helper.fs"
+old = '''cs next-look repeat drop 0 ;'''
+new = '''copy-look-ms sleep-ms repeat drop 0 ;'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper that has ended is only noticed after a sleep of 200 ms"

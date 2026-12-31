@@ -124,6 +124,7 @@ end-structure
 1 28 lshift constant copy-most    \ bytes of a message, and of a printed text
 5000000 constant copy-grace-us    \ what a copy may take beyond its time by the clock
 200 constant copy-look-ms         \ how often a copy that holds its pipes is looked for
+1 constant copy-end-ms            \ and one that has closed them, which is about to end
 1000 constant copy-oom-score
 : jobs# ( copies -- n ) cs-copies slab-count ;
 : cs-copy ( k copies -- copy ) cs-copies slab-at ;
@@ -326,12 +327,19 @@ lf-lib-private set-current
 : ended-one ( copies -- copy | 0 )
   {: cs :} cs jobs# 0 ?do
     i cs cs-copy dup copy-pid @ if dup copy-ended? if unloop exit then then drop loop 0 ;
+\ How long to wait for something to come. A copy that ends closes its pipes first, and the
+\ system tells of nothing more: it is asked for soon. One whose pipes a process that it
+\ left holds open, or that is over its time, is met by the longer look.
+: silent? ( flag copy -- flag' ) copy-fds 2@ and 0< or ;
+: look-ms ( copies -- ms )
+  false ['] silent? rot copies-each if copy-end-ms else copy-look-ms then ;
+: next-look ( copies -- ) dup look-ms swap looked ;
 lf-lib set-current
 : copies-heard ( copies -- ) 0 swap looked ;
 : copies-now ( copies -- copy | 0 ) dup copies-heard ended-one ;
 : copies-next ( copies -- copy | 0 )
   begin dup copies-running while
-    dup ended-one ?dup if nip exit then  copy-look-ms over looked repeat drop 0 ;
+    dup ended-one ?dup if nip exit then  dup next-look repeat drop 0 ;
 : copies-stop ( copies -- )
   dup [: copy-pid @ dup let-go = if drop else process-stop drop then ;] swap copies-each
   begin dup copies-next ?dup while copy-done repeat drop ;

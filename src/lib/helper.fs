@@ -193,6 +193,6 @@ lf-lib set-current
 : helper-ended ( ms helper -- copy | 0 )
   hp-copies {: cs :}  1000 * steady-us + begin
     cs copies-now ?dup if nip exit then
-    dup steady-us > cs copies-running 0<> and while copy-look-ms sleep-ms repeat drop 0 ;
+    dup steady-us > cs copies-running 0<> and while cs next-look repeat drop 0 ;
 module-close
 base !
