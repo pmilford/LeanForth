@@ -381,3 +381,11 @@ old = '''with-holes? 0= if s" _" out+ then'''
 new = '''with-holes? if s" _" out+ then'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "throwError with a message that is a value reads the next token as a text"
+
+[[fault]]
+id = "program-act-field-of-text"
+file = "src/text/read.fs"
+old = '''  2dup ends-itself? if 2drop false else s" ·" lfa-token= 0= then ;'''
+new = '''  s" ·" lfa-token= 0= ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "\"abc\".length gets a pair of parentheses that Lean's file has not: the command stays Lean text"

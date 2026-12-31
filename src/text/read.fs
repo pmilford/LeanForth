@@ -313,10 +313,15 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : field? ( c-addr u -- flag )
   2dup s" ." string-prefix? 0= if 2drop false exit then  1 /string
   2dup decimal-digits? if 2drop true else name? then ;
+\ Behind these a dot goes on with no token: "abc".length, 'a'.toNat, 0xFF.succ.
+: ends-itself? ( c-addr u -- flag )
+  2dup s" 0x" string-prefix? if 2drop true exit then
+  over c@ {: c :}  2drop  c [char] " = c [char] ' = or ;
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false exit then
   dup first-part if drop false exit then
-  piece-text 2dup with-universes? if 2drop false else s" ·" lfa-token= 0= then ;
+  piece-text 2dup with-universes? if 2drop false exit then
+  2dup ends-itself? if 2drop false else s" ·" lfa-token= 0= then ;
 \ f (n := x).g is a field of all of f (n := x): no argument by name has one.
 : next-if ( p | 0 -- p' | 0 ) dup if next-part then ;
 : by-name? ( p | 0 -- flag )   \ its parts: ( n := ..
