@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "leanforth-elab-file and leanforth-elab-all 0.1: the lines of bin/leanforth elab --all with --json, and of its --results file, which has no last line of the whole run (docs/user/ELAB.md)",
+  "title": "leanforth-elab-file and leanforth-elab-all 0.1: the lines of bin/leanforth elab --all with --json, and of its --results file, which has no last line of the whole run (docs/user/ELAB.md; the line leanforth-elab-kept that --kept adds at the end is in elab-report-0.1.schema.json)",
   "oneOf": [
     {
       "type": "object",
