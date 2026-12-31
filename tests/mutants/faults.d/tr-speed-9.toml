@@ -55,3 +55,27 @@ old = '''dup if c-call-2 1 and 0<> else drop 2drop false then'''
 new = '''c-call-2 1 and 0<>'''
 test = "$GFORTH tests/lib/c-heap.fs"
 reason = "with another C library than glibc the address 0 is called"
+
+[[fault]]
+id = "heap-32-mb-fetched-alone"
+file = "src/lib/c-heap.fs"
+old = '''1 25 lshift heap-alone-from heap-set and'''
+new = ''''''
+test = "$GFORTH tests/lib/c-heap.fs"
+reason = "the blocks of larger module files are still fetched one by one"
+
+[[fault]]
+id = "heap-given-back"
+file = "src/lib/c-heap.fs"
+old = '''  1 26 lshift heap-kept-most heap-set drop ;'''
+new = ''' ;'''
+test = "$GFORTH tests/lib/c-heap.fs"
+reason = "after a load every large block goes back to the system at FREE and is fetched again"
+
+[[fault]]
+id = "copy-last-decides"
+file = "src/lib/copies.fs"
+old = '''copy-fds 2@ and 0< or ;'''
+new = '''copy-fds 2@ and 0< nip ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "with several copies the sleep of 200 ms is back unless the last one has ended"

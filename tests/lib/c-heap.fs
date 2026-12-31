@@ -28,6 +28,8 @@ T{ s" mallopt" c-word 0<>  s" no_such_word" c-word -> true 0 }T
 [then]
 T{ block-in-heap? -> false }T
 T{ c-heap-shared -> true }T
+\ (Below 32 MB. Asked first: with room left in the heap a block of any size goes there.)
+T{ 20000000 allocate throw dup in-heap? swap free throw -> true }T
 T{ block-in-heap? thread-in-heap? -> true true }T
 \ It grows by 256 MB, then by little more than is asked for.
 : growth ( u -- u' )   \ of the heap, by a block that is kept
@@ -39,10 +41,14 @@ c-heap-small-steps
 filled
 T{ large next-growth large 2* < -> true }T
 T{ thread-in-heap? -> true }T
+\ A large block that is given back stays the heap's: its end is where it was.
+: end-after-free ( u -- a-addr ) allocate throw free throw heap-end ;
+T{ 20000000 allocate throw heap-end swap free throw heap-end = -> true }T
+T{ 20000000 end-after-free 20000000 end-after-free = -> true }T
 \ Nothing of it is in the environment, which a started program has.
 T{ s" GLIBC_TUNABLES" getenv nip -> 0 }T
 [defined] replace-word [if]
-' no-glibc ' c-library replace-word
+' no-glibc ' glibc-name replace-word
 T{ s" mallopt" c-word  c-heap-shared  c-heap-small-steps -> 0 false }T
 [then]
 [else]

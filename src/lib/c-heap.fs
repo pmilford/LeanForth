@@ -11,8 +11,11 @@
 \       in pieces of 256 MB; only blocks above 32 MB are fetched by themselves. true: the
 \       C library says so; false: it is another one, or this Forth cannot call it, and
 \       nothing has changed. While no other thread runs
-\   c-heap-small-steps ( -- )  the heap grows by 128 KB at a time again; one heap stays.
-\       For what comes after: a process with a limit on its memory
+\   c-heap-small-steps ( -- )  the heap grows by 128 KB at a time again, for what comes
+\       after: a process with a limit on its memory. One heap stays, and the limit of
+\       32 MB. Up to 64 MB that are free at its end are kept: glibc sets that by itself
+\       only until somebody sets anything, and would then give every large block back at
+\       FREE and fetch it again at the next ALLOCATE
 \
 \ Not by the environment (GLIBC_TUNABLES): a program that LeanForth starts would inherit
 \ that, and a file's code could read it. A copy of the process (process.fs) has it.
@@ -28,6 +31,7 @@ require ./process.fs
 lf-lib-private module-open
 \ The parameters' numbers, as malloc.h has them.
 -8 constant heap-arenas-most  -3 constant heap-alone-from  -2 constant heap-step
+-1 constant heap-kept-most
 process-copies? [defined] lib-sym and [if]
 \ int f(int, int) of the C library, by the address f. (rdi, the data stack's address, is
 \ kept on the stack, which so has the place that a C function wants.)
@@ -37,9 +41,10 @@ abi-code c-call-2 ( a1 a2 f -- r )
   di pop
   ax 16 di d) mov  16 di d) ax lea  ret
 end-code
-: c-library ( -- c-addr u ) s" libc.so.6" ;   \ glibc's name; no other library has it
+: glibc-name ( -- c-addr u ) s" libc.so.6" ;
+\ (A library that only answers to this name has no mallopt.)
 : c-word ( c-addr u -- f | 0 )
-  c-library open-lib dup if lib-sym else nip nip then ;
+  glibc-name open-lib dup if lib-sym else nip nip then ;
 : heap-set ( n parameter -- flag )
   swap s" mallopt" c-word dup if c-call-2 1 and 0<> else drop 2drop false then ;
 [else]
@@ -49,6 +54,7 @@ lf-lib set-current
 : c-heap-shared ( -- flag )
   1 heap-arenas-most heap-set  1 25 lshift heap-alone-from heap-set and
   1 28 lshift heap-step heap-set and ;
-: c-heap-small-steps ( -- ) 1 17 lshift heap-step heap-set drop ;
+: c-heap-small-steps ( -- )
+  1 17 lshift heap-step heap-set drop  1 26 lshift heap-kept-most heap-set drop ;
 module-close
 base !
