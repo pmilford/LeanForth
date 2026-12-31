@@ -377,7 +377,10 @@ lf-lib-private set-current
 : file-claimed ( z-addr -- errno | 0 )
   write-create-new rights-default nr-open again-3
   dup 0< if negate else fd-close 0 then ;
-655426 constant open-to-lock    \ O_RDWR, O_CREAT, O_NOFOLLOW and O_CLOEXEC
+\ (Of the system's flags for opening a file these two have other values on ARM64.)
+131072 constant open-no-link    \ O_NOFOLLOW
+524288 constant open-own        \ O_CLOEXEC
+2 64 or open-no-link or open-own or constant open-to-lock   \ and O_RDWR, O_CREAT
 6 constant lock-or-fail         \ LOCK_EX and LOCK_NB
 : file-to-lock ( z-addr -- fd | n )   \ n below 0: the error
   open-to-lock rights-default nr-open again-3 ;

@@ -459,19 +459,79 @@ T{ s" All" rebuilt  runs  s" One: not accepted (status 1): x: rejected (" said? 
 T{ s" All --final" rebuilt  s" One: accepted: 2" said? -> 1 true }T  runs 2drop drop
 \ A file that a module's code had read is part of what made it: changed, or gone.
 s" data" at-src string-text 2constant data
-: reads-data ( -- ) s\" e \nw " data s+ s\" \n" s+ units-said 2! ;
+: says-of ( name-addr name-u -- )   \ as the file's process does when it opens it
+  opened-summed  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: reads-data ( -- ) data says-of ;
 : data-is ( c-addr u -- ) s" printf " 2swap s+ s"  > '" s+ data s+ s" '" s+ shell ;
 s\" - Base\nran One reads-data sends One" s" One" source   s" 1" data-is
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true false 1 false false false }T
 s" 2" data-is
 T{ s" All" rebuilt  runs  data delete-file throw  s" All" rebuilt  runs -> 1 false true false 1 false true false }T
+\ (Not there when it was opened either: nothing says that it would be so again.)
+T{ s" All" rebuilt  runs -> 1 false true false }T
+\ Changed between the reading and the sum: nobody knows any more what was read, and the module
+\ is made again until it stays.
+s" 1" data-is
+: reads-late ( -- ) data says-of  30 waits  s" 2" data-is ;
+s\" - Base\nran One reads-late sends One" s" One" source
+T{ s" All" rebuilt  runs  s\" \"sha256\":\"gone\"" s" One.json" out-file slurp-file 2swap holds
+   s" All" rebuilt  runs -> 1 false true false true 1 false true false }T
+s\" - Base\nran One reads-data sends One" s" One" source
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true false 1 false false false }T
+\ In another folder of sources the name leads to that folder's own file. The same text: taken over;
+\ another one: that module is made again, though the old folder still has its file.
+s" build-src2" scratch-file 2constant src2   s" cp -r '" src s+ s" ' '" s+ src2 s+ s" '" s+ shell
+: from-second ( c-addr u -- n )
+  line{ words+ s" --source" arg+ src2 arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
+T{ s\" \"name\":\"./data\"" s" One.json" out-file slurp-file 2swap holds
+   s" All" from-second  runs -> true 1 false false false }T
+s" printf 1 > '" src2 s+ s" /data'" s+ shell
+T{ s" All" from-second  runs  s" Base: accepted: 4 constants" taken?  s" One: accepted: 2 constants" taken?
+   -> 1 false true false true false }T
+s" printf 2 > '" src2 s+ s" /data'" s+ shell
+\ (What One read then lies in no folder of that run's sources: its whole name is in the record.)
+T{ s\" \"name\":\"/" s" One.json" out-file slurp-file 2swap holds  s" All" rebuilt  runs -> true 1 false false false }T
+\ Which name stands in a record: the place below S, as S was given or by its real path; another
+\ whole one as it is; a relative one has no sum, as its file hangs on where the build was started.
+/record buffer: two   two /record erase
+: given-in ( c-addr u -- c-addr' u' flag )   \ for a file opened below S = in, really /real/in
+  s" in" msg-new two rc-folder !  s" /real/in" msg-new two rc-real !
+  two lasting-name dup if >r string-text save-mem r> else s" " rot then ;
+: goes-to ( c-addr u -- c-addr' u' ) two file-found string-text ;
+: given-as? ( c-addr u c-addr' u' -- flag )   \ the first is kept as the second
+  2swap given-in >r compare 0= r> and ;
+T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
+   s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
+   -> true true true false false }T
+T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
+: opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
+T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
+   -> 0 0 }T
+two /record erase
+\ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
+\ and nothing is written through the link.
+as-first
+T{ s" All" rebuilt  runs  s" mv One.olean x && ln -s x One.olean" spoilt  s" All" rebuilt  runs
+   s" One: not accepted (status 4): cannot write '" said? -> 1 false true false 4 false true false true }T
+s" rm One.olean x" spoilt
+s\" - Base\nran A/One sends One" s" A/One" source
+T{ s" A.One" rebuilt  s" A/One" run-now?  s" A.One" rebuilt  s" A/One" run-now? -> 0 true 0 false }T
+s" mv A B && ln -s B A" spoilt
+T{ s" A.One" rebuilt  s" A/One" run-now?  s" one of its folders is not a folder of this build any more" said?
+   -> 4 true true }T
+s" rm A && rm -r B" spoilt
+\ One that was taken over is read again at the end like any other.
+as-first  T{ s" All" rebuilt  runs 2drop drop -> 1 }T
+s\" - Base\nran Two s\" printf x >> Base.olean\" in-dir sends Fine" s" Two" source
+T{ s" All" rebuilt  runs  s" /Base.olean" folder-says?  s" /One.olean" folder-says? -> 4 false false true true false }T
+as-first  T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false true 1 false false false }T
 
 \ A module's key changes with its parts and with the keys of its imports, so with anything
 \ below them, though it imports the same and its parts are the same.
 /record buffer: rec   rec /record erase
 : strings1 ( c-addr u -- strings ) mk-empty-array -rot msg-new array-push ;
 : key-of ( part-addr part-u import-addr import-u -- c-addr u )
-  2>r  s" M" msg-new s" text" msg-new mk-empty-array rec record-begun
+  2>r  s" M" msg-new s" text" msg-new mk-empty-array rec record-begun  0 0 rec record-sources
   strings1 mk-empty-array rec record-parts  2r> strings1 rec record-keys
   rec record-key string-text save-mem ;
 T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s" k" key-of  compare 0=
@@ -483,12 +543,41 @@ T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s"
   rec record-begun  strings1 rec record-keys ;
 : record-text ( -- c-addr u )
   s" k" with-key  mk-empty-array s" a" sum-of-text array-push  mk-empty-array 1 box array-push
-  rec record-parts  0 0 rec record-ended  s\" e \n" rec record-opened
+  rec record-parts  0 0 0 rec record-ended  s\" e \n" rec record-opened
   ['] noop rec record-whole save-mem  rec record-free ;
 : fits-with? ( key-addr key-u -- flag )
   2>r record-text 2r> with-key  2dup rec record-found  drop free throw  rec record-fits?  rec record-free ;
 : fits? ( -- flag flag ) json-tools-made  s" k" fits-with?  s" l" fits-with? ;
 T{ ' fits? in-context -> true false }T
+\ Another LeanForth, seeds or Gforth: no record of it fits.
+: other-self? ( -- flag )
+  json-tools-made  record-text  kr kr-own dup c@ 1 xor swap c!  s" k" with-key
+  2dup rec record-found  drop free throw  rec record-fits?  rec record-free ;
+T{ ' other-self? in-context -> false }T
+\ The right beginning, and then this: only what a build writes is believed.
+: rest-fits? ( c-addr u -- flag )
+  json-tools-made  2>r s" k" with-key  rec head-said rec imports-said  bytes$ save-mem  2r> s+
+  rec record-found  rec record-fits?  rec record-free ;
+: a-sum ( c-addr u -- c-addr' u' ) sum-of-text string-text ;
+: a-file ( -- c-addr u ) s\" {\"bytes\":1,\"sha256\":\"" s" a" a-sum s+ s\" \"}" s+ ;
+: with-files ( files-addr files-u status -- c-addr u )
+  s\" ,\"status\":" rot 0 <# #s #> s+ s\" ,\"examples\":0,\"examplesOnOtherAxioms\":0,\"files\":[" s+
+  2swap s+ s\" ],\"opened\":[" s+ ;
+: files-fit? ( files-addr files-u -- flag ) 0 with-files s" ]}" s+ rest-fits? ;
+T{ :noname a-file files-fit? ; in-context  :noname a-file s" ," s+ a-file s+ files-fit? ; in-context
+   :noname s" " files-fit? ; in-context  :noname s" 3" files-fit? ; in-context -> true false false false }T
+T{ :noname a-file 1 with-files s" ]}" s+ rest-fits? ; in-context -> false }T
+\ (An array with the texts of an object in it is no object.)
+: listed-file? ( -- flag ) s\" [\"sha256\",\"" s" a" a-sum s+ s\" \",\"bytes\",1]" s+ files-fit? ;
+T{ ' listed-file? in-context -> false }T
+\ Two files opened, of which the first is another now.
+: opened-too ( name-addr name-u sum-addr sum-u -- c-addr u )
+  2>r s\" {\"name\":\"" 2swap s+ s\" \",\"sha256\":\"" s+ 2r> a-sum s+ s\" \"}" s+ ;
+: opened-fit? ( c-addr u c-addr2 u2 -- flag )   \ the texts that two readings of data had
+  s" 1" data-is  2>r a-file 0 with-files  2swap data 2swap opened-too s+ s" ," s+
+  data 2r> opened-too s+ s" ]}" s+ rest-fits? ;
+T{ :noname s" 1" s" 1" opened-fit? ; in-context  :noname s" 2" s" 1" opened-fit? ; in-context
+   :noname s" 1" s" 2" opened-fit? ; in-context -> true false false }T
 
 \ ---- Whose folder: one that a build made, and one build at a time.
 : dir-says ( dir-addr dir-u why-addr why-u -- n flag )
@@ -523,6 +612,10 @@ T{ s" One" rebuilt  s" One" rebuilt -> 0 0 }T
 \ The lock taken away under it, by a program: nothing more is written.
 s\" - Base\ns\" rm .lock && touch .lock\" in-dir sends One" s" One" source
 T{ s" One" rebuilt  s" the file .lock of its folder was replaced" said?  s" One: accepted" said? -> 4 true false }T
+\ So after the last module, whose file is refused: nothing was to be written for it any more.
+s\" - Base One\ns\" rm .lock && touch .lock\" in-dir 1 ends last" s" All" source  s\" - Base\nsends One" s" One" source
+T{ s" All" built  s" One: accepted" said?  s" All: not accepted (status 1): last" said?
+   s" the file .lock of its folder was replaced" said? -> 4 true true true }T
 \ The record cannot be written: the module's parts go too.
 s\" - Base\ns\" mkdir One.json\" in-dir sends One" s" One" source
 T{ s" One" built  s" One: not accepted (status 4): cannot delete the record of an earlier run: " said?
@@ -637,10 +730,19 @@ T{ examples# -> 1 }T
 \ One that the kernel took is told with its module.
 :noname ( c-addr u -- ) 2drop ; ' item-reported replace-word
 s\" - Base\nhas-beside sends One" s" It" source
-T{ s" It" built  s" It: accepted: 2 constants; examples: 1" said? -> 0 true }T
+T{ s" It" built  s\" It: accepted: 2 constants; examples: 1\n" said? -> 0 true }T
+\ And one that rests on another axiom, now and when a later run takes the module over.
+:noname ( c-addr u -- ) 2drop 1 cli-not-proved +! ; ' item-reported replace-word
+: on-another? ( -- flag )
+  s" ; examples: 1 (on an axiom that is not one of Lean's three: 1)" said? ;
+T{ s" It" built on-another?  s" It" rebuilt on-another?  s" It: accepted: 2 constants" said?
+   s" It --json" rebuilt  s\" \"examples\":1,\"examplesOnOtherAxioms\":1," said?
+   -> 0 true 0 true true 0 true }T
 
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
 : code-of ( xt -- n ) catch status-of-throw ;
+\ (An order that the plan and the table of modules do not agree on: the plan itself refuses a circle.)
+T{ :noname outcome-invalid ?ordered ; code-of -> 5 }T
 : not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;
 : not-counted ( -- code ) ['] constants-counted catch ;
 T{ ' not-opened in-context  ' not-counted in-context -> 5 axioms-unread }T
@@ -648,14 +750,26 @@ s\" - Base\nsends Bad" s" It" source   s\" - It Base\nran Above" s" Above" sourc
 :noname ( -- flag ) mod# 0> ; ' built-broken? replace-word   \ (from the second module on)
 T{ s" Above" built  s" error: the kernel's session stopped: no module can be judged any more; it was judging It" said?
    s" Above.olean" there? -> 5 true false }T
-:noname ( -- flag ) false ; ' built-given replace-word
-T{ s" One" built  s" error: a module file was read before it was accepted" said?  s" accepted: " said?
-   -> 5 true false }T
 \ A record whose end is cut off fits nothing. (Its beginning is right.)
 : cut-fits? ( -- flag )
   json-tools-made  record-text  s" k" with-key  2dup 4 - rec record-found  drop free throw
   rec record-fits?  rec record-free ;
 T{ ' cut-fits? in-context -> false }T
+\ .lock replaced while a module's parts are put: it gets no record and is not told as accepted.
+variable lock-goes
+:noname ( fname c-addr u -- ) part-filled
+  lock-goes @ if s" cd '" out s+ s" ' && rm .lock && touch .lock" s+ shell  lock-goes off then ;
+' output-part replace-word
+T{ lock-goes on  s" One" built  s" the file .lock of its folder was replaced" said?  s" Base: accepted" said?
+   s" Base.json" there? -> 4 true false false }T
+\ The user's interrupt while a record is read ends the build.
+as-first
+T{ s" One" built -> 0 }T
+:noname ( r -- ) user-interrupt throw ; ' record-read replace-word
+T{ s" One" rebuilt  s" error: interrupted" said?  s" One: accepted" said? -> 2 true false }T
+:noname ( -- flag ) false ; ' built-given replace-word
+T{ s" One" built  s" error: a module file was read before it was accepted" said?  s" accepted: " said?
+   -> 5 true false }T
 \ An interrupt while a file's message is read is the user's: no word against that file.
 :noname ( c-addr u mod -- ) user-interrupt throw ; ' file-got replace-word
 T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2 true false }T
@@ -667,6 +781,10 @@ T{ s" One" built  s" this system makes no copies of a process" said?  out file-s
 :noname ( -- flag ) false ; ' lock-held? replace-word
 out-gone s" mkdir '" out s+ s" '" s+ shell
 T{ out msg-new dup lock-taken s" its file .lock was replaced" is-text  swap dec  lk lk-fd @ -> true 0 }T
+\ The user's interrupt while DIR is listed goes on too.
+out-gone s" mkdir '" out s+ s" ' && touch '" s+ out s+ s" /mine'" s+ shell
+:noname ( xt c-addr u -- flag ) user-interrupt throw ; ' folder-any? replace-word
+T{ out msg-new dup ' others-in? catch nip swap dec -> user-interrupt }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye

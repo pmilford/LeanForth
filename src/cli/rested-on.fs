@@ -155,8 +155,8 @@ texts-end constant start-scripts
 \ ---- The second part: what the process that ran the file's code opened.
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
-: read-after+ ( c-addr u -- )
-  2dup plain-file? 0= if no-file+ exit then
+: read-after+ ( c-addr u mark sum-addr sum-u -- )
+  2drop drop  2dup plain-file? 0= if no-file+ exit then
   2dup ['] slurp-file catch if 2drop no-file+ exit then
   {: a u :}  a u rested+  a free throw ;
 : rested-opened ( c-addr u -- )

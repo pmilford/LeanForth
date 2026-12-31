@@ -8,8 +8,9 @@
 \   lock-taken ( s -- 0 | c-addr u )  the folder s (a String, its real path, borrowed)
 \       held by this process; else why not, and nothing is held
 \   lock-held? ( -- flag )  it is, and .lock is still the file that was locked
-\   lock-shut ( -- )  let go; in a copy of the process, its own descriptor closed: a copy
-\       that lives on would hold the folder
+\   lock-shut ( -- )  let go; in a copy of the process, its own descriptor closed, for one
+\       that lives on would hold the folder. (lib/copies.fs closes what a copy does not
+\       need, that descriptor too: this keeps its number from standing for another file)
 \ Example (cli/build.fs):  folder-string lock-taken ?dup if type then
 \ State: one context record, lk.
 
@@ -36,7 +37,7 @@ end-structure
 \ ---- Whose folder it is.
 : not-lock? ( c-addr u -- flag ) s" .lock" compare 0<> ;
 : others-in? ( s -- flag )   \ (one that cannot be read may hold anything)
-  ['] not-lock? swap string-text ['] folder-any? catch if 2drop drop true then ;
+  ['] not-lock? swap string-text ['] folder-any? catches? if 2drop drop true then ;
 : lock-text= ( c-addr u -- flag )   \ .lock is a plain file with that text
   lock-file file-slurped 0= if 2drop false exit then
   {: a u :}  a u compare 0=  a free drop ;

@@ -19,7 +19,8 @@
 \   work-turn ( i order -- k )  the job whose turn is the i-th, from 0
 \   work-free ( order -- )
 \
-\ Cost: n log n steps, and one more for each need.
+\ Cost: n log n steps, and one more for each need. It needs cells of 64 bits: a key has
+\ a job's number and a time in one, and the file refuses to load on another host.
 \
 \ Example: job 2 needs job 0; job 1 takes long. Two workers.
 \   create wo /work-order allot  wo /work-order erase
@@ -37,6 +38,8 @@ require ./slab.fs
 require ./sort.fs
 require ./pqueue.fs
 require ./module.fs
+
+1 cells 8 <> [if] .( src/lib/work-order.fs needs 64-bit cells) cr abort [then]
 
 lf-lib-private module-open
 begin-structure /work
