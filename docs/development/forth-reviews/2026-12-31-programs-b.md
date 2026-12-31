@@ -103,3 +103,37 @@ Repair (not tried): from Lean's tree of a `do-lean[` text take the names that it
 ## Not tried
 
 Mathlib and Qq (`~q( )`, `Q( )`), `matches[ ]` beyond the branch's own sample; forms and signs that come from an import of one's own (only the file's own); `--final`; plain gforth and 0.7.3; the suites, but for `tests/text/actions.fs` and `action-words.fs` on the repaired copy; Forth style and the planted faults. M2's and M3's repairs are proposals only. One process at a time at nice 15; nothing outside `review-programs-b/` was written but this page and one scratch file.
+
+## Second look (2026-12-31, 84adf04dd, source as of 42894a851)
+
+**GO WITH ONE SMALL CHANGE (N1, medium).** M1 and M2 are closed; all cases of the first look are refused or right. Cases: `review-programs-b/cases/second/`; repair tried: `review-programs-b/repair-2.patch`.
+
+**M1: closed. The parentheses rule only decides what is refused; the sort of its own (`raw-step`) is what makes it safe.** 32 Lean texts as the value of `do-run` (`values.lf`): a comment before the first word (`/- -/`, `--`, `/--/ -/`), a line break behind `do`, `do{ }`, `return(n)`, `if(..)`, `let(..)`, `have`, `letI'`, `haveI'`, `erased`, `x := 0`, `(x, _) := ..`, `x ← ..`, `for`, `unless`, `try`, `repeat`, `match`, `dbg_trace`, the file's own `leave n` (a macro that is a `return`) and `tick`. None is accepted as an action. Those that Lean can read as a term are terms: `for`, `unless` and `match` with `return ()` inside leave the inner block only (`passed.lf`, three results by `rfl`).
+Cost: a comment before a word that begins an action (`lean[ /- c -/ do return n ]lean do-run`) is refused, where the same text without it is taken. Safe; a comment before any other text goes. Values and actions over several lines with `--` in front: right (v3 in `last.lf`).
+
+**M2: closed for words.** Refused, each with `5 dbl` behind it: `«dbl»` against `dbl` both ways, in patterns, `do-let:=`, a header and `do-lean[`; a name that is one of Lean's signs but quoted (`«from»`); Lean text as a pattern, with a comment and with parentheses inside; `fun[ | ]`, `match[ ]`, `<< >>`, `_@_` on both sides, `_ ::`, `[ dbl _ ]`, `.some`; `@dbl`; `by-rename-i[ ]`, `by-rintro[ ]`. The exceptions for constructors, `@[match_pattern]` and signs of the token table are Lean's own rule in a pattern, and I found no text where they mislead there. `convert` now writes `dbl 5 $` in the branch and `5 dbl` in the `else`.
+
+### N1 (medium): behind `do-lean[ let succ := .. ]lean` the exception for constructors is wrong
+
+`lean-names-bound` uses the rule for patterns, but the name directly behind `let` or `have` is always a new variable, a constructor's name too. `lean-lets.lf`, status 0, behind `open Nat`:
+
+```text
+def b5
+  Nat explicit: n Nat Id
+:= do[ do-lean[ let succ := fun x => x + 5 ]lean n succ do-return ]do
+end b5
+example 3 b5 8 = := rfl end example
+```
+
+`3 succ` reads as 4, and LF_PROGRAMS.md says so ("no name of that text takes values, but for constructors"); it is 8. The same with a function marked `@[match_pattern]`. `convert` writes it for `let rec succ` (`conv2.lean`, p1, counted as mixed). The report names the `do-lean[`, hence medium.
+Repair, tried: the name behind `let`, `have`, `mut`, `rec` is a variable whatever it is; the other names of the text go by the pattern rule, as now (Lean keeps a constructor in `let ⟨..⟩`). Then b5 is refused and `convert` writes `succ n $`; `actions.fs`, `action-words.fs` and `lean.fs` of tests/text pass. The page's sentence, a test and a planted fault go with it. The patch also takes `erased` (Lean 4.35's `erased x := v`), which names something without `let`.
+
+### Low, older than the branch
+
+- **N2.** `open[ Nat ]`, alone in brackets, is refused by the comparison ("a form of the file or of an import is in it"), also at e48d98912; `open Nat` and `open[ Lean Meta ]` go. A false refusal; I did not look for the cause.
+
+**Run besides:** `convert` and `--compare` on three files of mine (46 commands): no constant different, missing or added. RInjection converts to the same text as before. **Not run again:** the other four files of Lean's source, Mathlib, the suites, plain gforth; `by-lean[ obtain .. ]lean` stays a stated limit. One process at a time at nice 15.
+
+**Answer to the second look (the commit after 84adf04dd):**
+- N1: done as proposed, with one table of words (`naming-words`: let, have, mut, rec, erased) for both questions (read-only; the ratchet row of open.fs for tables grows by one); three refusals and one that stays, the fault lean-let-constructor, the page's sentence.
+- N2: repaired. `open` was a name for the comparison in `open Nat` and a sign of Lean's in `open[ Nat ]`; both now begin alike (so do `universe`, `include`, `omit`). Test in round.fs, fault open-one-name.

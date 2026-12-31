@@ -157,7 +157,8 @@ name-table: programs
 : namespace-named ( "name" -- ) act+ block-named ;
 : names-heading ( c-addr u -- )
   ?closed none-taken command-new stands-for command+ ;
-: names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
+: names-command ( "name" -- )   \ headed as open[ is: for the comparison both are one form
+  the-token names-heading  name-token 2drop here-token command+ command-done ;
 : opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )

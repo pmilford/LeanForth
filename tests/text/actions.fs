@@ -182,6 +182,10 @@ T{ s" e do-let[ some | 5 some do-run ] some 5 $ do-run" s" ;1 let some := e |;2 
    s" x match-with | some => 5 some do-run end match" s" this value is left over: an action takes one value" no-program
    s" e matches[ some ] do-run 5 some do-run" s" ;1 e matches some;1 some 5" lays
    -> true 31 true true 23 true true }T
+\ In a quotation of a pattern the names are the library's; behind it the pattern goes on.
+T{ s" x y match-with | ~q( $x ) some => a do-run end match" s" ;1 match x , y with;2 | ~q( $x ) , some =>;3 a" lays
+   s" e if-let[ ~q( $x some ) ] a do-run then" s" ;1 if let ~q( some $x ) := e then;2 a" lays
+   -> true true }T
 \ A Lean text with let or have in it may name each of its names; `letter` and x.some are none.
 T{ s" do-lean[ let some := x ]lean some 5 $ do-run" s" ;1 let some := x;2 ;1 some 5" lays
    s" do-lean[ have some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
@@ -189,6 +193,12 @@ T{ s" do-lean[ let some := x ]lean some 5 $ do-run" s" ;1 let some := x;2 ;1 som
    s" do-lean[ let y := x.some ]lean 5 some do-run" s" ;1 let y := x.some;2 ;1 some 5" lays
    -> true 30 true true true }T
 :noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
+\ Directly behind let, have, mut, rec, erased a constructor's name too is a variable.
+T{ s" do-lean[ let some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" do-lean[ let rec some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" do-lean[ erased some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" do-lean[ let y := some ]lean 5 some do-run" s" ;1 let y := some;2 ;1 some 5" lays
+   -> 29 true 33 true 32 true true }T
 \ Lean text that begins as an action does stands in parentheses: do return x is a value then.
 T{ s" lean[ do return x ]lean do-run" s" ;1 (;19 do return x;3 )" lays
    s" lean[ x ]lean do-let← y" s" ;1 let y ←;19 x;2 " lays

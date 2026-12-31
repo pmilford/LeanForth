@@ -176,6 +176,9 @@ T{ s" doIf[ 'if doIfLet[ 'let one doIfLetPure[ ':= y ] ] 'then doSeqIndent[ null
    s" ;2 y if-let[ one ];4 one x $ do-run;2 else y else-if-let[ one ];4 one x $ do-run;2 else;4 x one do-run;2 then;0 " act
    s" doLetElse[ 'let null[ ] letConfig[ null[ ] ] one ':= y '| doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] null[ doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ] ]"
    s" ;2 y do-let[ one | x one do-run ];2 one x $ do-run;0 " act -> true true }T
+\ In a quotation of a pattern one is the library's, and a variable again behind it.
+T{ s" doMatch[ 'match null[ ] null[ ] null[ ] null[ matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ app[ g null[ matcher[ '~~q( app[ one null[ x ] ] ') ] one ] ] ] ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ] ] ] ]"
+   s" ;2 y match-with;4 | g ~q( x one ) $ one $ => a do-run;2 end match;0 " act -> true }T
 T{ s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'let one ] null[ ] ] doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ]"
    s\" do[\n    do-lean[ let one ]lean\n    one x $ do-run\n  ]do" term
    s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'const one ] null[ ] ] doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ]"

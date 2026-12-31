@@ -91,13 +91,17 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : pattern-bound ( p -- ) recursive
   dup first-part dup 0= if drop piece-text pattern-names+ exit then
   nip begin dup while dup pattern-bound next-part repeat drop ;
-\ A Lean text among actions may give names to what stands behind it, if let or have is in
-\ it. Which they are only Lean can tell, so each of its names is taken for one.
-: gives-name? ( flag c-addr u -- flag' )
-  {: a u :}  a u s" let" lfa-token= or  a u s" have" lfa-token= or ;
+\ A Lean text among actions may give names to what stands behind it, if one of these is in
+\ it. Which they are only Lean can tell, so each of its names is taken for one; and that
+\ directly behind these is one whatever it is: let succ := .. hides Nat.succ.
+name-table: naming-words   naming-words these-names let have mut rec erased
+: gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
+: ?text-local ( behind? c-addr u -- behind?' )
+  {: behind? a u :}  a u gives-name? if true exit then
+  a u behind? if local+ else ?pattern-local then  false ;
 : lean-names-bound ( c-addr u -- )
-  false {: a u gives? :}  false a u ['] gives-name? names-in to gives?
-  gives? if a u pattern-names+ then ;
+  {: a u :}  false a u [: gives-name? or ;] names-in
+  if false a u ['] ?text-local names-in drop then ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;

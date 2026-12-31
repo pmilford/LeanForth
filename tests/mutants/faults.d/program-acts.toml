@@ -571,16 +571,16 @@ reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
 [[fault]]
 id = "lean-act-names-any"
 file = "src/text/open.fs"
-old = '''gives? if a u pattern-names+ then ;'''
-new = '''a u pattern-names+ ;'''
+old = '''  if false a u ['] ?text-local names-in drop then ;'''
+new = '''  drop false a u ['] ?text-local names-in drop ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind any Lean text the names in it are no functions"
 
 [[fault]]
 id = "lean-act-have"
 file = "src/text/open.fs"
-old = '''a u s" let" lfa-token= or  a u s" have" lfa-token= or ;'''
-new = '''a u s" let" lfa-token= or ;'''
+old = '''these-names let have mut'''
+new = '''these-names let mut'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "what have in a Lean text names is not seen"
 
@@ -713,3 +713,44 @@ old = '''  2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's,
 new = ''''''
 test = "$GFORTH tests/text/lean.fs"
 reason = "behind a pattern with a type ( x : ℕ ) the sign ℕ is read as a variable"
+
+[[fault]]
+id = "patterned-not-back"
+file = "src/text/open.fs"
+old = '''  newest op-patterned @ rd rd-patterned !
+'''
+new = ''''''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind ~q( $x ) in a pattern, x some is laid down as another pattern, some ~q( $x )"
+
+[[fault]]
+id = "patterned-in-quotation"
+file = "src/text/open.fs"
+old = '''rd rd-hidden !  rd rd-patterned off ;'''
+new = '''rd rd-hidden ! ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "inside ~q( ) of a pattern a word of the library is read as a variable and takes no value"
+
+[[fault]]
+id = "patterned-in-quotation-out"
+file = "src/text/term-words.fs"
+old = '''  [: locals# rd rd-hidden cell-with ;] false rd rd-patterned cell-with ;'''
+new = '''  locals# rd rd-hidden cell-with ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "inside ~q( ) of a pattern a word of the library is written as a variable, with $"
+
+[[fault]]
+id = "lean-let-constructor"
+file = "src/text/open.fs"
+old = '''  a u behind? if local+ else ?pattern-local then  false ;'''
+new = '''  a u ?pattern-local  false ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
+
+[[fault]]
+id = "open-one-name"
+file = "src/text/command.fs"
+old = '''  the-token names-heading  name-token 2drop'''
+new = '''  heading  name-token 2drop'''
+test = "$GFORTH tests/text/round.fs"
+reason = "open[ Nat ] is refused, for open Nat has another shape"

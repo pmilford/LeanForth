@@ -11,12 +11,16 @@ create second-shape /shape allot   second-shape /shape erase
 create text$ 1000 allot   variable text#
 : text+ ( c-addr u -- ) tuck text$ text# @ + swap move text# +! ;
 : definition ( c-addr u -- c-addr' u' ) 0 text# !  s" def f := " text+ text+ s"  end f" text+  text$ text# @ ;
-: shaped ( c-addr u shape -- )   \ the shape of def f := V
-  >r definition 0 command-read text-command <> throw  command-text 2drop  r> shape-of ;
+: command-shaped ( c-addr u shape -- )
+  >r 0 command-read text-command <> throw  command-text 2drop  r> shape-of ;
+: shaped ( c-addr u shape -- ) >r definition r> command-shaped ;   \ that of def f := V
 : apart ( v-addr v-u w-addr w-u -- place | -1 )
   second-shape shaped  first-shape shaped  first-shape second-shape first-apart ;
 : alike ( v-addr v-u w-addr w-u -- flag ) apart -1 = ;
 T{ s" x" s" x" alike  s" x" s" y" alike -> true false }T
+\ One name behind open says the same in brackets.
+T{ s" open A" first-shape command-shaped  s" open[ A ]" second-shape command-shaped  first-shape second-shape first-apart
+   s" open[ B ]" second-shape command-shaped  first-shape second-shape first-apart 0< -> -1 false }T
 \ Parentheses say nothing, nor does a piece around one other.
 T{ s" x y + parens z =" s" x y + z =" alike  s" x parens parens" s" x" alike  s" x y + z = parens" s" x y + z =" alike -> true true true }T
 \ Nor does `apart`, with which the second writer says what parentheses had said: ∀ x, (∀ y, p).

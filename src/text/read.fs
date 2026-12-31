@@ -132,7 +132,7 @@ begin-structure /opened
   field: op-steps      \ the block itself, or 0
   field: op-only       \ true: the block takes alternatives or fields, and no steps
   field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
-  2 cells +field op-word   \ the name of a fact, which its `end` repeats
+  2 cells +field op-word   \ the fact's name, for its `end`; the pattern of do-let[
   field: op-acts       \ true: the block takes actions of a program; actions.fs
   field: op-names      \ how many names of conditions hold in it, up to `then`
   field: op-first      \ the first line of the action whose part this block is

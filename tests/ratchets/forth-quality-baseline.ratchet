@@ -3166,7 +3166,7 @@
   "words": 22
  },
  "src/text/open.fs": {
-  "globals": 6,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
   "rstack": 27,
