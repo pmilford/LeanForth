@@ -29,3 +29,4 @@ taken.lf:58:13: error: this sign has a second meaning here, in which it takes ot
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1
