@@ -20,6 +20,7 @@ import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile, time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 import schema_subset  # noqa: E402
+from elab_warm import engine
 
 PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 # As Lean's own build gives them for its library (src/lakefile.toml).
@@ -114,10 +115,11 @@ def main():
         status, lines = build("Init", sources, folder, "--limit", "1")
         expect(f"a second build into it: status 4 ({status}), {lines}", status == 4 and "stopped" in lines[-1])
 
-        # Ended from outside: nobody goes on writing after the command itself has ended.
+        # Ended from outside: nobody goes on writing after the command itself has ended. (On the engine itself: the tests' stand-in
+        # for machine code starts it as its child, and would take the signal alone.)
         folder = top / "ended"
         run = subprocess.Popen([ROOT / "bin" / "leanforth", "build", "Init", "--source", sources, "-o", folder,
-                                "--jobs", str(options.jobs), *OPTIONS], env=environment, stdin=subprocess.DEVNULL,
+                                "--jobs", str(options.jobs), *OPTIONS], env=environment | {"GFORTH": engine(options.gforth)}, stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         while run.poll() is None and not (folder / "Init" / "Prelude.ir").exists():
             time.sleep(0.05)
