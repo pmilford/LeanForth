@@ -321,19 +321,22 @@ def modules(expect, tree):
 
 def taken_over(expect, other, foreign):
     """The file of another LeanForth lies where this one keeps its proofs, and this one writes its own there. What the first
-    checked is believed neither in that run nor in the next, which needs proofs that this one has not checked."""
+    checked is believed neither in that run nor in the next, which needs proofs that this one has not checked; the one after
+    that believes this one's own."""
     other.write("Sure.lean", SURE)
 
     def believed(data):
+        """The status of each of three runs, and how many proofs it believed."""
         other.store.unlink(missing_ok=True)
         if data:
             other.store.write_bytes(data)
-        return [other.kept(file)[2].get("importedKept", 0) for file in ("Sure.lean", "Good.lean")]
+        runs = [other.kept(file) for file in ("Sure.lean", "Good.lean", "Good.lean")]
+        return [(status, summary.get("importedKept", 0)) for _, status, summary, _ in runs]
 
     alone = believed(b"")
     over = believed(foreign)
     expect(f"over another LeanForth's file: its proofs are believed neither at once nor in the next run {over}, without it {alone}",
-           over == alone and alone[0] == 0)
+           over == alone and alone[:2] == [(0, 0), (0, 0)] and alone[2][0] == 0 and alone[2][1] > 0)
 
 
 def store(expect, tree, options, away):
