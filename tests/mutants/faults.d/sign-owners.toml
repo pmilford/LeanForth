@@ -323,7 +323,15 @@ file = "src/text/own-forms.fs"
 old = '''prefix-is? else false then'''
 new = '''2drop drop true else false then'''
 test = "$GFORTH tests/text/lean.fs"
-reason = "A.paren of a file counts as Lean's Term.paren"
+reason = "A.termDepIfThenElse of a library counts as Lean's own if"
+
+[[fault]]
+id = "sign-form-no-table"
+file = "src/text/own-forms.fs"
+old = '''dup of-notation? if dup in-table? 0= if drop false exit then then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a library's notation with a sign of ours counts as a form of Lean's own"
 
 [[fault]]
 id = "sign-form-anywhere"
@@ -331,7 +339,7 @@ file = "src/text/own-forms.fs"
 old = '''if of-library? else drop true then ;'''
 new = '''if drop true else drop true then ;'''
 test = "$GFORTH tests/text/lean.fs"
-reason = "a form that the file itself declares under the name of Lean's counts as Lean's"
+reason = "a form that the file itself declares counts as Lean's"
 
 [[fault]]
 id = "sign-form-any-module"
@@ -344,10 +352,18 @@ reason = "a form of any imported module counts as Lean's"
 [[fault]]
 id = "sign-form-unasked"
 file = "src/text/tree.fs"
-old = '''own-form? form-told'''
-new = '''own-form? drop true form-told'''
+old = '''own-form? form-told ;'''
+new = '''own-form? drop true form-told ;'''
 test = "$GFORTH tests/text/lean.fs"
-reason = "no node is compared with the table"
+reason = "no node is asked for its kind"
+
+[[fault]]
+id = "sign-form-takes-on"
+file = "src/text/tree.fs"
+old = '''dup takes-on? swap own-form?'''
+new = '''false swap own-form?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a notation without values in the place of `using` is one more argument of f x: nothing goes over it"
 
 [[fault]]
 id = "sign-form-one-reading"
