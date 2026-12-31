@@ -232,8 +232,8 @@ reason = "a file that nearly each module reads is named thousands of times"
 [[fault]]
 id = "opened-by-place"
 file = "src/cli/build.fs"
-old = '''s" @" placed-below {: as :}'''
-new = '''packages-space string-text placed-below {: as :}'''
+old = '''if rot s" @/" msg+ -rot then'''
+new = '''if rot packages-space string-text msg+ s" /" msg+ -rot then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record made in one workspace is believed in another: the file lies in the package's folder"
 

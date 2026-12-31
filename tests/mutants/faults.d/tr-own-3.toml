@@ -35,8 +35,8 @@ reason = "a module is taken over though its source changed"
 [[fault]]
 id = "record-opened-unasked"
 file = "src/cli/build-record.fs"
-old = '''record-told? if opened-same? else'''
-new = '''record-told? if drop true else'''
+old = '''  dup opened-same? if'''
+new = '''  true if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that the source includes changed, and the module is taken over"
 

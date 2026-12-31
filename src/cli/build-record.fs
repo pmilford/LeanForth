@@ -258,16 +258,16 @@ end-structure
   a u r rc-real @ s" ." below-folder$ dup if exit then drop
   a u s" /" string-prefix? dup if a u msg-new swap then ;
 : found-mark ( c-addr u r -- mark ) file-found dup string-text file-mark swap dec ;
+: name-held ( r c-addr u array -- flag )   \ false: it says nothing for a later run
+  {: r n u l :}  n u r lasting-name dup 0= if n u msg-new swap then  swap l held+ ;
 : opened-one ( r c-addr u mark sum-addr sum-u -- )   \ (gone: no text has that sum)
   {: r n u mark b v :}
-  n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-opened held+
-  n u r found-mark mark = and  v hex-digits = and
+  r n u r rc-opened name-held  n u r found-mark mark = and  v hex-digits = and
   if b v else s" gone" then r rc-opened held-text ;
 \ (gone: no name has that answer.)
 : question-held ( r c-addr u answer-addr answer-u -- )
   {: r n u b v :}
-  n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-asked held+
-  if b v else s" gone" then r rc-asked held-text ;
+  r n u r rc-asked name-held  if b v else s" gone" then r rc-asked held-text ;
 \ A name that was asked about stands with ? before it, and ?! when the question was of a
 \ link: so the lines of one name, opened and asked about, are three.
 : past-mark ( c-addr u -- c-addr' u' )

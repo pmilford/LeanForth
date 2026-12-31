@@ -173,8 +173,8 @@ reason = "a part that did not come whole is taken as it is"
 [[fault]]
 id = "build-five-names"
 file = "src/cli/build.fs"
-old = '''m made-parts @ 0 ?do m made-files'''
-new = '''5 0 ?do m made-files'''
+old = '''m made-parts @ 0 ?do k m made-files'''
+new = '''5 0 ?do k m made-files'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code is told of parts that a module does not have, and Lean reads them"
 

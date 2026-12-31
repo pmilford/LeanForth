@@ -37,8 +37,8 @@ reason = "a pipe or a device is told to be a plain file"
 id = "trkg-metadata-name-cut-at-nul"
 file = "src/rt/io.fs"
 old = '''  over string-text nul-inside? if drop nul-error exit then
-  over string-text io-answer'''
-new = '''  over string-text io-answer'''
+  over string-text 2 pick io-asked'''
+new = '''  over string-text 2 pick io-asked'''
 test = "$GFORTH -r 16M tests/rt/io.fs"
 reason = "a name with a NUL gives the metadata of the file that its beginning names"
 
