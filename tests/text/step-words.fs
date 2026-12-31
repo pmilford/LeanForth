@@ -133,7 +133,7 @@ T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-l
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
    s"   by-case: a one => one by-exact by-end~  ' one by-exact" steps -> true }T
 T{ s" tacticNext_=>_[ 'next null[ binderIdent[ x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" s"   by-next x => x by-exact by-end" steps -> true }T
-T{ s" tacticClassical_[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
+T{ s" classical[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
 \ A proof inside a term.
 T{ s" exact[ 'exact app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
 

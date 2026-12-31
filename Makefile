@@ -1476,6 +1476,7 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/program-words.fs
 	$(RUN) $(GFORTH) tests/text/round.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
+	$(RUN) python3 tests/text/kinds_known.py
 # In parts that can run side by side: on plain gforth beside other work a run takes 40 seconds, and there are about 140.
 TEXT_PARTS := test-elab-text-1 test-elab-text-2 test-elab-text-3 test-elab-text-4
 $(TEXT_PARTS): RUN := timeout 5400

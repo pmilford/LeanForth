@@ -88,7 +88,7 @@ forms: Lean.Parser.Tactic tacticNext_=>_ tacticRepeat_ tacticSeq tacticSeq1Inden
 forms: Lean.Parser.Tactic tacticSuffices_ tacticTry_ tactic_<;>_ unfold valConfigItem
 forms: Lean.Parser.Tactic withReducible withReducibleAndInstances withUnfoldingAll
 forms: Lean.Parser.Tactic.Conv allGoals anyGoals arg argArg case clear conv
-forms: Lean.Parser.Tactic.Conv convSeq1Indented delta enter ext failIfSuccess first
+forms: Lean.Parser.Tactic.Conv convSeq convSeq1Indented delta enter ext failIfSuccess first
 forms: Lean.Parser.Tactic.Conv focus fun paren unfold
 forms: Lean.Parser.Tactic.SolveByElim arg erase star
 forms: Lean.Parser.Tactic.rcasesPat clear explicit one paren tuple

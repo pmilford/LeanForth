@@ -68,7 +68,6 @@ command-forms ' option-registered-out has-words registerOption
   dup leaves# 1 = if 0 child-of leaf-out exit then
   s" [[" out+  dup 0 child-of leaf-text ?one-name word-out
   1 child-of 0 swap argument-part drop  s" ]]" word-out ;
-command-forms ' projections-out has-words commandInitialize_simps_projections_
 command-forms ' projections-out has-words initialize_simps_projections
 : behind-word ( stx k -- )   \ all parts from the k-th on, between [[ and ]]
   s" [[" out+  over children# swap parts-out
