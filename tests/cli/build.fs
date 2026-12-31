@@ -43,7 +43,10 @@ set-current
 bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
 variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
-:noname seeds-kind @ seeds-noted ; ' seeds-loaded replace-word
+\ (It tells their bytes too, which are others when the seeds are.)
+:noname ( -- ) seeds-kind @ seeds-noted
+  s" init.seed" seeds-kind @ seeds-own = if s" own" else s" known" then bytes-used ;
+' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
 :noname ; ' ?bodies-made replace-word
 
@@ -466,6 +469,11 @@ T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false false 1 false fa
 \ Another option; and --final, which believes no record.
 T{ s" All -Dx=1" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 true true true }T
 T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+\ What was made with other seeds is not taken over, whichever came first (ADR 0040).
+seeds-own seeds-kind !
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+seeds-known seeds-kind !
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 \ A part that is not what the record says, or is gone, and a record that is gone or cut short:
 \ the module is made again, and is the same.
 : one-again? ( c-addr u -- n base? one? two? same? )   \ after that was done in DIR

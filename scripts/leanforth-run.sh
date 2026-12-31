@@ -57,6 +57,11 @@ no_engine() {
     "$1" "$root" >&2
   exit 5
 }
+# Whether a checkout from before 2026-12-29 still has Gforth 1.0.0 in .tools/gforth.
+old_told='the Gforth in .tools/gforth is 1.0.0, which is no longer supported'
+old_one() {
+  case $("$root/.tools/gforth/bin/gforth" --version 2>&1 </dev/null) in 'gforth 1.0.0'*) ;; *) return 1 ;; esac
+}
 no_fast() {
   printf 'leanforth: note: no %s found; checking with %s\n' "$1" "$2" >&2
 }
@@ -87,6 +92,8 @@ elif GFORTH=$(find_engine "$engine"); then
   :
 elif GFORTH=$(find_engine gforth); then
   if [ "$engine" = gforth-fast ]; then no_fast gforth-fast "$GFORTH"; fi
+elif old_one; then
+  no_engine "$old_told"
 else
   no_engine 'no Gforth found'
 fi
@@ -94,16 +101,16 @@ fi
 # names or the PATH gives is asked for its version: not the pinned one, nor the wrappers of the
 # tests. Any other version runs as it can (Gforth 0.7.3: the parts that need no more); but
 # whoever still has 1.0.0 in .tools/gforth is told so, and not given what the PATH happens to have.
+version=
 case $GFORTH in
   "$root"/.tools/gforth-1.0.2/* | "$root"/scripts/* | "$root"/tests/*) ;;
   *)
-    case $("$GFORTH" --version 2>&1 </dev/null) in
+    version=$("$GFORTH" --version 2>&1 </dev/null)
+    case $version in
       'gforth 1.0.0'*) no_engine "$GFORTH is Gforth 1.0.0, which is no longer supported" ;;
       'gforth 1.0.2'*) ;;
       'gforth '*)
-        if ! $named && [ -x "$root/.tools/gforth/bin/gforth" ]; then
-          no_engine "the Gforth in .tools/gforth is 1.0.0, which is no longer supported"
-        fi ;;
+        if ! $named && old_one; then no_engine "$old_told"; fi ;;
     esac ;;
 esac
 LEANFORTH_ENGINE=${GFORTH##*/}
@@ -180,6 +187,9 @@ case ${1:-} in
     for lf_arg in "$@"; do
       case $lf_arg in --syntax | --env | --snapshot | --elab-data | --decl) lf_route= ;; esac
     done ;;
+esac
+case $lf_route:$version in
+  elab:'gforth 0.'*) no_engine "$GFORTH is ${version%%$'\n'*}, which cannot run $1" ;;
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"

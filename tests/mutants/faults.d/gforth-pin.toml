@@ -32,8 +32,17 @@ quick = true
 [[fault]]
 id = "gforth-pin-path-unsaid"
 file = "scripts/leanforth-run.sh"
-old = '''        if ! $named && ['''
-new = '''        if false && ['''
+old = '''        if ! $named && old_one; then'''
+new = '''        if false && old_one; then'''
 test = "python3 tests/scripts/test_gforth_pin.py"
 reason = "whoever has 1.0.0 in .tools/gforth gets the PATH's Gforth 0.7.3 instead, without a word"
+quick = true
+
+[[fault]]
+id = "gforth-pin-073-elab"
+file = "scripts/leanforth-run.sh"
+old = '''  elab:'gforth 0.'*)'''
+new = '''  elab:'gforth 0.0'*)'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "elab on Gforth 0.7.3 fails after most of a minute, with an operation that nobody asked for"
 quick = true

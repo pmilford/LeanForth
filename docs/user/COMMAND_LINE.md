@@ -2056,7 +2056,7 @@ both reads check it.
 | 2 | Unsupported or unknown: LeanForth cannot decide it yet | *unsupported*, *unknown* |
 | 3 | A resource limit: out of fuel or out of room, also a Forth stack, the dictionary or the heap running out inside a LeanForth text's run (error 300) | *exhausted*, *full* |
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
-| 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way; also no Gforth 1.0.2: none found, or Gforth 1.0.0, which is no longer supported (the message says how to install 1.0.2) | — |
+| 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way; also no Gforth 1.0.2: none found, or Gforth 1.0.0, which is no longer supported, or Gforth 0.7.3 for `elab`, `warm`, `build` and `convert`, which it cannot run (the message says how to install 1.0.2) | — |
 | 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
 | 7 | Only with `elab --compare`: accepted, but the constants are not all those of Lean's module file | — |
 

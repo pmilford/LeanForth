@@ -1860,9 +1860,9 @@ defer cli-convert-run ( -- code )
   ."       and answered by a line of JSON (docs/user/WARM.md)" cr ;
 : cli-build-form. ( -- )
   ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
-  ."         [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms]" cr
-  ."         [--json] [--no-machine-code]" cr
-  ."         --source DIR -o NEW-DIR MODULE" cr ;
+  ."         [--max-seconds N] [--max-memory MB] [--free MB] [--final]" cr
+  ."         [--strict-axioms] [--json] [--no-machine-code]" cr
+  ."         --source DIR -o DIR MODULE" cr ;
 : cli-build-usage. ( -- ) cli-build-form.
   ."       the module files of MODULE and of all that it imports, elaborated from" cr
   ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;

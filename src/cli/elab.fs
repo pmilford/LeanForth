@@ -311,8 +311,8 @@ texts-end constant seeds-words
 : build-usage ( -- s )
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--limit N] [--jobs N]" msg+
-  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
-  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
+  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--final]" msg+
+  s"  [--strict-axioms] [--json] [--no-machine-code] --source DIR -o DIR MODULE" msg+ ;
 : usage ( -- )
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
   string-text exit-malformed fail ;

@@ -20,7 +20,7 @@ Read `docs/project/CODEX_HANDOFF.md`, `docs/project/IMPLEMENTATION_PLAN.md`, `do
 - LLM-facing APIs must be versioned, deterministic where practical, documented with JSON Schema and structured error codes, scriptable and operable without chat/UI.
 - Proof steps should carry source IDs and derivation/certificate references. Explanatory prose is not a substitute for checked derivations; tag reconstructed or LLM-generated explanations clearly.
 - Tensor work must use explicitly typed shapes, strides, element types, ownership/lifetimes, memory placement and effect/aliasing contracts. CPU fallback is mandatory; never put a GPU in the trusted kernel.
-- Prioritize portability: Forth-2012 core compatibility, Gforth 1.0 as a development host, Linux/WSL CI, and architecture-independent serialized terms.
+- Prioritize portability: Forth-2012 core compatibility, Gforth 1.0.2 as a development host, Linux/WSL CI, and architecture-independent serialized terms.
 
 ## Work process
 

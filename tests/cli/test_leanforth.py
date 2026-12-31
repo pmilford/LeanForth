@@ -1249,7 +1249,24 @@ class Behaviour(unittest.TestCase):
             self.assertIn(one, options)
             if one == "--own-seeds":   # (what build cannot do without stands in no brackets)
                 for text in (usage, shown):
-                    self.assertIn("--source DIR -o NEW-DIR MODULE", text)
+                    self.assertIn("--source DIR -o DIR MODULE", text)
+                taken = self.build_options()
+                self.assertLessEqual({"--source", "--limit", "--final", "--jobs", "--free", "--no-machine-code"}, taken)
+                self.assertEqual(options | {"--source", "-o"}, taken | {"-D"})
+
+    def build_options(self):
+        """The options that the words of src/cli/build.fs for its command line ask for, and those of the words that they call."""
+        source = "".join((ROOT / "src/cli" / name).read_text() for name in ("elab.fs", "elab-all.fs", "build.fs"))
+        words = {name: body for name, body in re.findall(r"^: (\S+) (.*?) ;(?=\s)", source, re.M | re.S)}
+        found, left, seen = set(), ["build-path", "build-flag", "build-number"], set()
+        while left:
+            name = left.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            found |= set(re.findall(r's" (--?[a-zA-Z][a-z-]*)" option-is', words[name]))
+            left += [word for word in words[name].split() if word in words and re.search(r'" option-is', words[word])]
+        return found
 
     def help_codes_match_tally(self, out):
         """help's exit codes are src/lib/exit-code.fs's and tally.fs's, their order of severity

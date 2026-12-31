@@ -92,16 +92,24 @@ class Launcher(MadeUp):
         for program in ("bash", "sh", "dirname", "readlink", "git", "stat"):
             (self.path / program).symlink_to(shutil.which(program))
 
-    def runs(self, gforth=None):
+    def test_too_old_for_elab(self):
+        other = self.tree / "other"
+        self.stand_ins(other, "0.7.3")
+        for command in ("elab", "warm", "build", "convert"):
+            self.refused(f"{other / 'gforth'} is gforth 0.7.3 amd64, which cannot run {command}", other / "gforth", command)
+        self.stand_ins(other, "1.0.2")
+        self.assertEqual(self.runs(other / "gforth", "elab"), (0, "started 1.0.2 gforth\n", ""))
+
+    def runs(self, gforth=None, command="help"):
         env = {key: value for key, value in os.environ.items() if key != "GFORTH"} | {"PATH": str(self.path)}
         if gforth:
             env["GFORTH"] = str(gforth)
-        run = subprocess.run([str(self.path / "bash"), str(self.tree / "bin/leanforth"), "help"], env=env,
+        run = subprocess.run([str(self.path / "bash"), str(self.tree / "bin/leanforth"), command], env=env,
                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         return run.returncode, run.stdout, run.stderr
 
-    def refused(self, why, gforth=None):
-        code, out, err = self.runs(gforth)
+    def refused(self, why, gforth=None, command="help"):
+        code, out, err = self.runs(gforth, command)
         self.assertEqual((code, out), (5, ""))
         self.assertEqual(err, f"leanforth: {why}; LeanForth needs Gforth 1.0.2. To install it beside any other:\n"
                               f"  cd {self.tree.resolve()} && scripts/install-gforth.sh .tools/gforth-1.0.2\n")
@@ -116,6 +124,8 @@ class Launcher(MadeUp):
 
     def test_only_the_old(self):
         self.installed(OLD)
+        self.refused("the Gforth in .tools/gforth is 1.0.0, which is no longer supported")
+        self.stand_ins(self.tools / OLD / "bin", "1.0.3")   # (that folder's is asked, not guessed)
         self.refused("no Gforth found")
 
     def test_the_path(self):
