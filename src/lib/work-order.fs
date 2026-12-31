@@ -8,7 +8,8 @@
 \ finish together, go by their numbers. For whoever runs jobs at once but wants to hear of
 \ them in an order that does not hang on which ended first (cli/build.fs).
 \
-\ Interface (lf-lib), on a /work-order record of the caller's, zero at first:
+\ Interface (lf-lib):
+\   /work-order   the size of an order: a record of the caller's, zero at first
 \   work-begin ( n workers order -- outcome )  n jobs, 0 .. n-1, of cost 1 and no needs;
 \       invalid for less than one worker or more than 2^20 jobs
 \   work-cost! ( u k order -- )  job k takes u, at least 1 and at most 2^22 - 1
@@ -44,8 +45,7 @@ begin-structure /work
   field: wk-waits           \ how many that it needs are not finished
   field: wk-users           \ 1 + the last of its edges, or 0
 end-structure
-lf-lib set-current
-begin-structure /work-order
+begin-structure /order
   /slab +field wo-works     \ /work each
   /slab +field wo-edges     \ two cells each: a job that waits, 1 + the edge before it
   /pqueue +field wo-ready   \ keys: the longest chain first
@@ -55,6 +55,8 @@ begin-structure /work-order
   field: wo-now
   field: wo-outcome         \ the first that was not ok
 end-structure
+lf-lib set-current
+/order constant /work-order
 lf-lib-private set-current
 20 constant number-bits     \ of a key: its job; above that a time or a chain
 1 number-bits lshift 1- constant number-most

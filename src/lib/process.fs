@@ -15,7 +15,7 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat name-mode same-file? plain-file? file-slurped
-\ fid-stat name-claimed name-placed file-locked lock-stands?
+\ fid-stat fd-stat name-claimed name-placed file-locked lock-stands?
 \ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
 \ file-opens? process-user file-rights! process-dumpable! process-dumpable?
 \ process-closed? process-limit! process-limit@ limit-memory
