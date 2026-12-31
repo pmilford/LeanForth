@@ -131,6 +131,7 @@ begin-structure /piece
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
+  field: piece-inline         \ true: a Lean text that begins in the line before it
   field: piece-sign           \ true: a sign or keyword of Lean's, no name
   field: piece-name           \ true: a name that is a value, or a word such as Prop
   field: piece-head           \ true: the first word of a step or a command
@@ -368,9 +369,11 @@ lf-text-private set-current
 : past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
 : own-column ( p -- n ) piece-place drop column ;
 \ (The blank before the next token stands behind those of the last line.)
+: raw-begun ( p -- )
+  dup piece piece-inline @ if drop 1 blanks+ exit then
+  pc pc-fresh @ if drop else own-column past-block max line-begun then ;
 : lean+ ( p -- )
-  pc pc-fresh @ 0= if dup own-column past-block max line-begun then
-  placed+ newline+ past-block blanks+ ;
+  dup raw-begun placed+ newline+ past-block blanks+ ;
 : plain+ ( p -- )
   made# 0<> over piece piece-glued @ 0= and pc pc-fresh @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;

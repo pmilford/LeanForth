@@ -389,3 +389,11 @@ old = '''  2dup ends-itself? if 2drop false else s" ·" lfa-token= 0= then ;'''
 new = '''  s" ·" lfa-token= 0= ;'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "\"abc\".length gets a pair of parentheses that Lean's file has not: the command stays Lean text"
+
+[[fault]]
+id = "program-return-beside"
+file = "src/text/actions.fs"
+old = '''if swap beside +alone then step+ ;'''
+new = '''if swap +alone then step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "return with a Lean part has it in the next line, where Lean takes it for another action: the command stays Lean text"

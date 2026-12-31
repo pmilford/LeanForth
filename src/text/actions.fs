@@ -85,13 +85,15 @@ act-words these-names while repeat dbg_trace assert! debug_assert! break continu
 : run ( v -- ) ?act-value act-value step+ ;   \ do-run
 : lean-act ( p -- ) >r ?bare-act r> wrapped step+ ;   \ do-lean[ ... ]lean
 : plain-act ( -- ) ?bare-act here-token step+ ;   \ break, continue
+\ Lean's return wants its value in its own line, a Lean text too.
+: beside ( v -- v ) dup leftmost piece piece-inline on ;
 : returned ( | v -- )   \ do-return
   ?acts  s" an action takes one value" 1 ?at-most
-  s" return" stands-for wrapped values 1 > if swap +alone then step+ ;
+  s" return" stands-for wrapped values 1 > if swap beside +alone then step+ ;
 : nested ( e -- v )   \ ←_
   ?open 1 ?values  10 0 whole s" ←" +sign swap act-value part+ ;
 : value-returned ( e -- v )   \ return_
-  ?open 1 ?values  s" return" open-headed swap +alone ;
+  ?open 1 ?values  s" return" open-headed swap beside +alone ;
 : action-named ( c-addr u -- )   \ do-NAME, an action of a library that is one word
   2>r ?bare-act 2r> tactic-name? 0= s" no name of an action stands behind do-" ?refuse
   the-token 3 /string here-place token with-under step+ ;

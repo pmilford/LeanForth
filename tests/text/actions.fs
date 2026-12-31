@@ -46,7 +46,8 @@ T{ s" a do-run" s" ;1 a" lays
    s" a b do-run" s" this value is left over: an action takes one value" no-program
    s" do-return" s" ;1 return" lays
    s" a do-return" s" ;1 return a" lays
-   -> true true 0 true 9 true true 0 true true true }T
+   s" lean[ a b ]lean do-return" s" ;1 return a b;2 " lays  s" lean[ a b ]lean f $ do-return" s" ;1 return a b;3 f" lays
+   -> true true 0 true 9 true true 0 true true true true true }T
 T{ s" a b do-return" s" this value is left over: an action takes one value" no-program
    s" break" s" ;1 break" lays
    s" break continue" s" ;1 break;1 continue" lays
