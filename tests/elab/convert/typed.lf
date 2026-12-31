@@ -1,0 +1,17 @@
+import Qq
+open Qq
+def next
+  Q( Nat ) explicit: n
+  Q( Nat )
+:= q( $n 1 + )
+end next
+def two
+  Q( Nat )
+:= q( 2 Nat : )
+end two
+def same
+  Q( Nat ) explicit: n
+  Q( Nat )
+:= q( $n Nat : apart )
+end same
+\ Made by bin/leanforth convert; SHA-256 of all before this line: fb26be75da38ab8337f0280b5a42d32b5638a7fa9c490fb74b4d74140c73d58f

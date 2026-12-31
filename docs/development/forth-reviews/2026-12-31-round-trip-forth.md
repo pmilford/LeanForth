@@ -96,3 +96,31 @@ The new files read well: short words, named fields, an example in each head. `cl
 Run: ten files of tests/text and kinds_known.py on Gforth 1.0.2; seven golden texts of tests/elab/text; about 30 runs of elab and convert; pinned Lean 4.35.0 with Lean and Mathlib; check-portable-forth, check-layers, check-forth-quality.
 Not checked: Gforth 0.7.3 (none found under .tools or on the PATH), `same.lf --compare`, the golden texts of tests/elab/convert, conversion of a corpus, no-memory in the middle of a comparison, `warm`, the uncommitted repair.
 Files: `/home/peter/code/LeanForth/.claude/work/text/review-round-forth/` (`cases/subst.lf`, `kindsm.lean`, `plant.py`, `fix/` with the repair of H1).
+
+## Last look (`6e8f33929..3a7449bdb`), 2026-12-31
+
+**GO. H1, M1 to M3 and L1 to L6 are closed; 2 new low findings, neither lets a wrong text through.** Private copy of 3a7449bdb, Gforth 1.0.2, the seeds with their index.
+
+- **H1.** `▸` is accepted in `h k ▸`; `convert` of `h ▸ rfl` and of my 13 Mathlib theorems gives the base's text again. `intro | ⟨x, h⟩ => ..` and the step `subst` convert and are accepted.
+- **M1.** taken, grouped, again and meanings give their golden texts. (beside, spellings, opened, same and tests/elab/convert not run by me: the four parts must pass once on the final head.)
+- **M2.** `kinds_known.py --lean --mathlib` passes on all 404 names. **M3, L6** and the new conditions: six faults of my own (the call of `all-told?`, a form with a row that takes another sign, the row of `▸`, `wraps-one` with two parts, `cells-exchanged` one cell short, `nodes-each` that always goes deeper), each noticed.
+- **L1 to L5** read, closed. Every fault on src/text, cli/text*.fs, statement.fs and lib/bounds.fs finds its old text once. Duplicates and library callers: nothing new. No word over five lines in the files changed.
+
+**(1) A form with a row takes no other sign.** Right, and it can only refuse. A parser by hand that gives Lean's `arrow` node to `▸` is refused in `1 1 = 1 1 = ▸`.
+
+**(2) `wraps-one`.** It hides no grouping that I could find. It drops a piece only if that has one part, so it leaves out a chain of single wrappings and never says which tokens stand together; a body that goes on after the parentheses is a piece with more parts.
+Fifteen statements, each printed by `elab` with the grouping of its words: `∀ x, (∀ y, p) ∧ q` beside `∀ x y, p ∧ q` (also with `apart` and with `parens`), `∃` in `∀` with `→` inside and behind, `(∀ y, p) → q` in `∀`, `fun` in `fun` with `apart`, `fun x => x` applied, and `(∀ x, p)` and `(∃ x, p)` as a binder's type.
+
+### N1. LOW. A body that is Lean text and begins with the binder's own sign is refused
+`src/text/shape.fs`, `wraps-one`. `theorem b2  Nat explicit: x  lean[ (∀ y : Nat, x = y) ]lean ∀  := ..` is refused ("Lean's reading": the same with `apart`); the base accepts it, 6e8f33929 refused it too. The writer puts `apart` around the Lean text, and a piece around one *token* still counts as a group, for `first-part 0=` and `only-names?` are both true of a token.
+
+    : wraps-one ( p -- p' | 0 )   \ the piece or token that `apart` puts a piece around; not x y
+      first-part dup 0= if exit then
+      dup next-part  over first-part 2 pick only-names? and  or if drop 0 then ;
+
+Run in the copy: b2 is accepted as `∀ (x y : Nat), x = y`, the other fifteen say the same as before, round, lean, words and read pass. By hand: write `apart` behind the Lean text.
+**Repaired**, with `row?` in place of the `pick`. Test in round.fs, a theorem in again.lf, fault `shape-apart-around-a-token`.
+
+### N2. LOW. LF_PROGRAMS.md says that every sample is from programs.lf; the one with `Q( )` and `q( )` is not any more
+Since the stand-in of programs.lean is not Mathlib's `Q`, `def quoted` there is Lean text, and no text run by `make test-elab-text` has these two words now. Say so on the page, and add a small file with `import Qq` to the pieces that run with `--mathlib`.
+**Repaired**: `tests/elab/convert/typed.lean` with `import Qq` is a piece of elab_text.py that runs with `--mathlib`; the page has its text (the old sample had no `$n`, which the real `q( )` needs) and says when it runs.

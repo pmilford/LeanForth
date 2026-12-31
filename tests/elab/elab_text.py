@@ -205,9 +205,21 @@ def known_forms(_folder, lean, mathlib, expect):
         print("not run: Mathlib's names in own-kinds.fs (--mathlib DIR, a built Mathlib checkout)")
 
 
+def typed_texts(folder, mathlib, prefix, run, expect):
+    """Q( ) and q( ) of Mathlib's own library Qq, the sample of docs/user/LF_PROGRAMS.md."""
+    if not mathlib:
+        print("not run: typed.lean, which imports Qq (--mathlib DIR, a built Mathlib checkout)")
+        return
+    library = f"{prefix}/lib/lean:{pathlib.Path(mathlib, '.lake/packages/Qq/.lake/build/lib/lean')}"
+    status, output = run("convert", folder, "--lean-path", library, "--write-over", "typed.lean", "-o", "typed.lf")
+    expect("typed.lean is written as typed.lf", status == 0 and (folder / "typed.lf").read_text() == (LEAN_FILES / "typed.lf").read_text(), output)
+    status, output = run("elab", folder, "--lean-path", library, "typed.lf")
+    expect("typed.lf is accepted", status == 0 and "refused: 0" in output, output)
+
+
 def undescribed(folder, lean, expect):
     """Lean's forms without a descriptor are those whose signs src/text/ask.fs knows by name (tests/text/lean.fs asks each)."""
-    printed = subprocess.run([lean, ROOT / "tests" / "text" / "undescribed.lean"], capture_output=True, text=True).stdout
+    printed = subprocess.run([lean, "-DwarningAsError=true", ROOT / "tests" / "text" / "undescribed.lean"], capture_output=True, text=True).stdout
     listed = [line.split()[:2] for line in (ROOT / "tests" / "text" / "undescribed.txt").read_text().splitlines()]
     expect("the forms of Lean without a descriptor are those of undescribed.txt",
            [line.split() for line in printed.splitlines()] == listed, printed)
@@ -301,7 +313,7 @@ def main():
     work += [(LEAN_FILES, unlike, lean, run, expect, *row) for row in UNLIKE]
     work += [(LEAN_FILES, not_written, run, expect), (LEAN_FILES, converted_list, run, expect)]
     work += [(LEAN_FILES, with_error, run, expect), (LEAN_FILES, undescribed, lean, expect),
-             (None, known_forms, lean, options.mathlib, expect)]
+             (None, known_forms, lean, options.mathlib, expect), (LEAN_FILES, typed_texts, options.mathlib, prefix, run, expect)]
     work += [(None, heads, lean, f"{prefix}/lib/lean", run, expect)]
     for source, piece, *given in work[options.part]:
         with tempfile.TemporaryDirectory() as name:

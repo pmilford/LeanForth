@@ -22,6 +22,8 @@ T{ s" x y + parens z =" s" x y + z =" alike  s" x parens parens" s" x" alike  s"
 \ Nor does `apart`, with which the second writer says what parentheses had said: ∀ x, (∀ y, p).
 T{ s" Nat explicit: x  Nat explicit: y  x y = ∀ parens ∀" s" Nat explicit: x  Nat explicit: y  x y = ∀ apart ∀" alike
    s" Nat explicit: x  Nat explicit: y  x y = ∀ parens ∀" s" Nat explicit: x  Nat explicit: y  x y = ∀ ∀" alike -> true false }T
+\ Nor around a Lean text, which is one token.
+T{ s" Nat explicit: x  lean[ (∀ y, x) ]lean  ∀" s" Nat explicit: x  lean[ (∀ y, x) ]lean apart ∀" alike -> true }T
 \ What the signs put together does: x + (y = z) and (x + y) = z.
 T{ s" x y z = +" s" x y + z =" alike  s" x y z = +" s" x y z = parens +" alike -> false true }T
 \ An application has one function, however often it is applied; its arguments stay in order.
