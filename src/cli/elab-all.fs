@@ -779,17 +779,13 @@ end-structure
 \ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
   ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
-:noname ( -- n day ) modules-believed dup if believed-from else 0 then ; is not-walked
-\ (A wrong list of good module files: other verdicts of today may rest on it too.)
-: ?list-right ( -- )
-  modules-ended ?exit  doubted-text string-text exit-fault fail ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
-  keeps? if may-believe? modules-begun then
+  keeps? if modules-begun then
   modules-kept
-  keeps? if ?list-right then  ['] built-kept al al-items slab-each  copy-done ;
+  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
 \ begun, and what the checks need is made beside them.
@@ -930,12 +926,6 @@ end-structure
 : .over-kept ( -- )
   over-kept# ?dup if ." development run: proofs checked before were believed for "
     .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
-\ What the run did not look at itself, as an earlier one found it good (ADR 0039, C13):
-\ of the whole list. (So is why no kept proof was used: the planning process knows both.)
-: .parts-believed ( -- )
-  not-walked over 0= if 2drop exit then
-  ." development run: " .modules-good
-  ." . For the final check: elab --final --all LIST" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-checked# .decimal
@@ -961,7 +951,7 @@ end-structure
 : .unread ( -- )
   unread-why dup if ." kept proofs of earlier runs not used: " type cr else 2drop then ;
 : .all-checked ( -- )
-  .library .stated .handed  .unread .over-kept .parts-believed ;
+  .library .stated .handed  .unread .over-kept ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
@@ -970,7 +960,7 @@ end-structure
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then
-  unread-why j-why-unused  j-parts ;
+  unread-why j-why-unused ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n

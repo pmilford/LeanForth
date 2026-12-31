@@ -82,16 +82,6 @@
   "reason": "false positive: an outcome chain of different steps on outcome.fs's ok-with/ok-and/ok-then?, already the shared words",
   "tokens": 14
  },
- "09150979d2b8": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/rt/region.fs:fields-moved",
-   "src/rt/region.fs:fields-there"
-  ],
-  "reason": "accepted: the loop over an object's fields, for a file that was moved and for one that lies at its address (ADR 0038); one word would take the step as an execution token, an EXECUTE for each of Mathlib's 506 million fields",
-  "tokens": 10
- },
  "092c34d6aa4d": {
   "copies": 2,
   "kind": "shape",
@@ -226,16 +216,6 @@
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 8
- },
- "1a5d5cf48f0c": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/tactic-syntax.fs:lft-flags-of",
-   "src/rt/region-map.fs:map-bits"
-  ],
-  "reason": "false positive: the idiom `find dup if field @ then` over a syntax node's flags and a mapped file's object map",
-  "tokens": 6
  },
  "1c5d13253218": {
   "copies": 2,

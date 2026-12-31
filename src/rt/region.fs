@@ -18,14 +18,12 @@
 \ root, then the objects one after another, each cell aligned, every child before its
 \ parents (the compactor's order); a pointer is a saved address: the file's base address
 \ (the header's) plus the object's offset in the file, or an address in a dependency's
-\ range. In a run that asks for it (region-map.fs's regions-map) the file is mapped at its
-\ base address, if that is free; else it is read into memory of its own. One walk
-\ (read-walk) over the objects rewrites each pointer to the object's address in memory,
-\ where that is another one, and each big number from GMP's layout to the runtime's
-\ (reversibly: mpz-from-gmp, mpz-to-gmp). A malformed file is a userError
-\ ("failed to read 'F': malformed region: ..."), never a crash or a
-\ wrong object: every object inside the file and of a kind a module file holds (closures,
-\ external objects, struct arrays refused), its size holding
+\ range. The file is read into memory of its own (never mapped: ADR 0038 says why). One
+\ walk (read-walk) over the objects rewrites each pointer to the object's address in
+\ memory and each big number from GMP's layout to the runtime's (reversibly: mpz-from-gmp,
+\ mpz-to-gmp). A malformed file is a userError ("failed to read 'F': malformed region:
+\ ..."), never a crash or a wrong object: every object inside the file and of a kind a
+\ module file holds (closures, external objects, struct arrays refused), its size holding
 \ its fields, every pointer to the start of an object read before it or of a dependency's
 \ object, a string ending in its NUL, a big number in GMP's layout with its limbs after
 \ it, a reference count of 0 (persistent, as Lean's compactor writes every object). Values
@@ -41,9 +39,8 @@
 \ does the same with the reader's actions, faster; the tests compare the two.
 \
 \ The region object (module.cpp 176-206): constructor 0, fields filePath and root, usize
-\ size, baseAddr, bufferOffset, a uint8 isMemoryMapped. Its buffer: the file's bytes, then
-\ its object map (one bit a cell, set at each object's start; that of a mapped file is
-\ elsewhere, region-map.fs's map-bits), read when the region
+\ size, baseAddr, bufferOffset, a uint8 isMemoryMapped (0). Its buffer: the file's bytes,
+\ then its object map (one bit a cell, set at each object's start), read when the region
 \ is a later file's dependency.
 \
 \ Regions kept (ADR 0025 D10): regions-keep ( flag -- ), true: each region read from now
@@ -71,10 +68,8 @@
 base @ decimal
 require ./io.fs
 require ./externs.fs
-require ./region-map.fs
 require ../lib/bits.fs
 require ../lib/memo.fs
-require ../lib/slab.fs
 require ../lib/texts.fs
 require ../lib/u32.fs
 require ../lib/bytes-used.fs
@@ -90,6 +85,7 @@ olean-header 88 <> [if] .( region.fs: the header is not 88 bytes) cr abort [then
 2 constant olean-version   1 constant olean-flags   \ flags bit 0: GMP's big numbers
 \ The base address of a module of a Name's hash (lean_compacted_region_save), and of the
 \ part after one of size bytes at base: at the next 64 KiB of the compactor's buffer.
+65536 constant region-align   $7f 40 lshift constant region-top
 : region-base ( hash -- base )
   0 region-top um/mod drop region-align negate and ;
 : part-base ( base size -- base' ) + region-align 1- + region-align negate and ;
@@ -137,10 +133,10 @@ end-structure
 \ cell has the mark 0: so no object starts there, whatever the map holds.
 macro: cell-mark ( off -- x ) 3 rshift 7 and 1 swap lshift ;macro   \ off: at a cell
 : marks! ( view -- ) 64 0 do i cell-mark over view-marks i + c! cell +loop drop ;
-: bits-of ( buffer size -- a-addr ) over map-bits ?dup if nip nip else aligned + then ;
+: map-bytes ( size -- u ) 7 + 3 rshift bits>cells cells ;
 : view! ( buffer size base view -- )
   dup marks!  tuck view-base ! tuck view-size !
-  2dup view-begin !  tuck view-size @ bits-of swap view-bits ! ;
+  2dup view-begin !  tuck view-size @ aligned + swap view-bits ! ;
 macro: view-offset ( p view -- view off ) tuck view-base @ - ;macro
 macro: mark-of ( view off -- x ) 63 and + view-marks c@ ;macro
 macro: map-byte ( view off -- c-addr ) 6 rshift swap view-bits @ + ;macro
@@ -167,7 +163,6 @@ begin-structure /walk
   field: walk-views  field: walk-#views  field: walk-next  field: walk-end
   field: walk-field-xt    \ ( w addr -- w ) on each pointer field's cell
   field: walk-object-xt   \ ( w o -- w ) on each object, after its fields
-  field: walk-there       \ true: the file lies at the address it was saved for
 end-structure
 lf-rt-private set-current
 macro: at-obj ( w -- w o ) dup walk-next @ ;macro
@@ -264,48 +259,16 @@ lf-rt-private set-current
     2dup view-object ?dup if nip nip exit then repeat  2drop 1 refuse ;
 : relocated ( p w -- addr )
   2dup own view-object dup if nip nip else drop relocated-far then ;
-\ (Written only where it changes: a page of a mapped file that nobody writes to is the
-\ system's one copy.)
-macro: moved! ( x a -- ) 2dup @ = if 2drop else ! then ;macro
 : relocate ( w addr -- w )
-  dup @ 1 and if drop exit then  2dup @ swap relocated swap moved! ;
+  dup @ 1 and if drop exit then  2dup @ swap relocated swap ! ;
 : terminated? ( s -- flag )
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
-\ ---- What an earlier run found good (ADR 0039; region-map.fs's map-believed!). This file
-\ knows no list and no switch: it asks, when it was given somebody to ask. Only
-\ cli/parts-known.fs may give that (tests/core/check_believing.py).
-begin-structure /knowing
-  field: kn-ask   field: kn-told   field: kn-anew
-  field: kn-believed        \ how many files were believed in this process
-  /slab +field kn-numbers   \ of the file being read: the cells where a big number begins
-end-structure
-/knowing context-record: kn
-: knowing-free ( -- ) kn kn-numbers slab-free ;
-' knowing-free context-teardown
-lf-rt set-current
-\ From now on these three, or nobody (0 0 0):
-\   ask ( deps buffer -- a-addr n true | false )  the file at buffer, mapped and told to
-\       bytes-used!, read over the regions deps: is it known to be good? Then the n cells
-\       of the file, 32 bits each (u32-le@), at which a big number begins
-\   told ( deps buffer a-addr n -- )  it was read to its end, walked or believed, and has
-\       these big numbers
-\   anew ( k -- )  the files from the k-th on are let go, to be read and walked again
-: known-good! ( ask told anew -- )
-  kn kn-anew !  kn kn-told !  kn kn-ask !
-  kn kn-numbers slab-live? ?exit
-  1 u32s kn kn-numbers slab-open ?room ;
-: regions-believed# ( -- n ) kn kn-believed @ ;
-: regions-anew ( k -- ) kn kn-anew @ ?dup if execute else drop then ;
-lf-rt-private set-current
-: number-noted ( w o -- w o )
-  kn kn-told @ 0= if exit then  2dup swap own view-begin @ - 3 rshift
-  kn kn-numbers slab-claim-one ?room u32-le! ;
 \ GMP's limbs pointer of o (a saved address) is its own limbs', and the top limb is not 0.
 : limbs-here? ( w o -- w o flag ) 2dup gmp-limbs @ swap own-address over /mpz + = ;
 : gmp? ( w o -- w o flag ) limbs-here? over top-limb 0<> and ;
 : settle-string ( o -- o ) dup terminated? 0= 3 ?refuse ;
-: settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse number-noted dup mpz-from-gmp ;
+: settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;
 \ Each object persistent (count 0: released, a counted one would be freed inside the
 \ buffer), a string ended, a big number in the runtime's layout, then marked.
 macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
@@ -329,20 +292,10 @@ macro: field-moved ( w a -- w a' )
   2dup @ swap own view-offset
   inside? if 2dup marked? if view-address else 2drop far-field then
   else 2drop far-field then  over ! cell+ ;macro
-\ The same in a file that lies at its base address: only a pointer to a part read before,
-\ which may lie elsewhere, can need a change.
-: far-moved ( w a -- w a ) far-field over moved! ;
-macro: field-there ( w a -- w a' )
-  2dup @ swap own view-offset
-  inside? if marked? 0= if far-moved then else 2drop far-moved then  cell+ ;macro
 \ (The end stays under the others, 2 pick: kept on the return stack it needs a word of its
 \ own, and import Mathlib was 4 % dearer, as machine code and as plain Forth, 2026-12-29.)
 macro: fields-moved ( end w a -- w )
   begin 2 pick over u> while field-moved repeat drop nip ;macro
-macro: fields-there ( end w a -- w )
-  begin 2 pick over u> while field-there repeat drop nip ;macro
-macro: fields-done ( end w a -- w )
-  over walk-there @ if fields-there else fields-moved then ;macro
 macro: step-over ( w bytes -- w )
   over at-obj swap own mark aligned over walk-next +! ;macro
 macro: too-long? ( w bytes -- w flag ) over remaining u> ;macro
@@ -354,7 +307,7 @@ macro: plain-capacity ( o -- n )
 : string-bytes ( o -- bytes ) plain-capacity /string-object + ;
 : array-step ( w -- w )
   at-obj array-bytes too-long? if object-step exit then
-  at-obj array-fields cells + swap at-obj array-cptr fields-done
+  at-obj array-fields cells + swap at-obj array-cptr fields-moved
   at-obj array-bytes step-over ;
 : string-step ( w -- w )
   at-obj string-bytes too-long? if object-step exit then
@@ -370,7 +323,7 @@ macro: plain-capacity ( o -- n )
 macro: ctor-end ( o -- end ) dup cs-sz + ;macro
 macro: ctor-fields-end ( o -- end ) dup ctor-num-objs 1+ cells + ;macro
 macro: ctor-taken ( w fields-end -- w )
-  swap dup walk-next @ cell+ fields-done
+  swap dup walk-next @ cell+ fields-moved
   at-obj cs-sz step-over ;macro
 macro: ctor-step ( w -- w )
   at-obj ctor-end 2dup swap walk-end @ u> if drop other-step else
@@ -406,23 +359,6 @@ io-throw region-throw #refusals - < 0=
 : buffer-it ( rd -- rd ) dup rd-size @ region-memory over rd-buffer ! ;
 : file-of ( rd -- addr u fid ) >r r@ rd-buffer @ r@ rd-size @ r> rd-fid @ ;
 : read-it ( rd -- rd ) dup file-of read-file 2 ?ior-x over rd-got ! ;
-\ The base address in a header that a file mapped there must have, else 0: Lean's, of this
-\ build and of version 2. (Of any other file header-it says what is wrong, once read.)
-: mappable? ( header -- flag )
-  dup olean? 0= if drop false exit then
-  dup compatible? swap hdr-version c@ olean-version = and ;
-: map-base ( header -- base | 0 ) dup mappable? if hdr-base @ else drop 0 then ;
-: base-read ( rd -- base | 0 )
-  {: rd | h[ olean-header ] :}
-  h[ olean-header rd rd-fid @ read-file 0= swap olean-header = and
-  if h[ map-base else 0 then ;
-: from-start ( rd -- ) rd-fid @ >r 0 0 r> reposition-file drop ;
-\ The file mapped at its base address (region-map.fs), or false: it is to be read.
-: mapped-it? ( rd -- rd flag )
-  maps? 0= if false exit then  dup base-read {: rd base :}
-  rd rd-name @ rd rd-fid @ rd rd-size @ base map-made
-  if base rd rd-buffer !  rd rd-size @ rd rd-got !  rd true
-  else rd from-start  rd false then ;
 : close-it ( rd -- rd ) dup rd-fid cell-take ?dup if close-fid then ;
 \ The header checked, in module.cpp's order and with its texts; module.cpp reads the
 \ header's 88 bytes first, file-it reads the whole file first (a large file that is no
@@ -433,8 +369,7 @@ io-throw region-throw #refusals - < 0=
   {: rd :} rd rd-name @ string-text rd rd-buffer @ rd rd-size @ bytes-used  rd ;
 : complete-it ( rd -- rd ) dup rd-got @ over rd-size @ u< 5 ?io-fail
   dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse  told-it ;
-: bytes-got ( rd -- rd ) mapped-it? ?exit  buffer-it read-it ;
-: file-it ( rd -- rd ) open-it size-it bytes-got close-it header-it complete-it ;
+: file-it ( rd -- rd ) open-it size-it buffer-it read-it close-it header-it complete-it ;
 \ CompactedRegion (module.cpp 176-206): fields filePath and root, the usize slots size,
 \ baseAddr and bufferOffset, the uint8 isMemoryMapped after them.
 0 constant cr-path  1 constant cr-root  2 constant cr-size  3 constant cr-base
@@ -444,9 +379,6 @@ io-throw region-throw #refusals - < 0=
 : region-base@ ( r -- u ) cr-base ctor-get-usize ;
 lf-rt set-current
 : region-buffer ( r -- addr ) dup region-root@ swap cr-offset ctor-get-usize - ;
-\ THROWn by the reading of a file that must be walked over one that was believed, whose
-\ object map was never made.
--4361 constant region-unlooked
 lf-rt-private set-current
 \ The views: the file's own, then each dependency's.
 : region-view ( r view -- )
@@ -469,8 +401,7 @@ lf-rt-private set-current
 : views-it ( rd -- rd ) views-alloc own-view dep-views
   dup deps-clash? 7 ?refuse dup own-clash? 8 ?refuse ;
 : walk-range ( rd -- rd ) dup rd-buffer @ objects-start + over walk-next !
-  dup rd-buffer @ over rd-size @ + over walk-end !
-  dup own dup view-begin @ swap view-base @ = over walk-there ! ;
+  dup rd-buffer @ over rd-size @ + over walk-end ! ;
 : walk-actions ( w -- w )
   ['] relocate over walk-field-xt ! ['] settle over walk-object-xt ! ;
 : based-it ( rd -- rd ) dup own view-base @ 7 and 0<> 11 ?refuse ;
@@ -481,45 +412,8 @@ lf-rt-private set-current
 : from-memory ( rd -- rd )
   buffer-it  {: rd :}  rd rd-from @ rd rd-buffer @ rd rd-size @ move
   rd rd-size @ rd rd-got !  rd header-it complete-it ;
-\ A file is walked, or its earlier walk is believed: then its big numbers alone are
-\ changed, each by the walk's own step for it (which sees that the bytes look like one,
-\ and no more), and its root is only seen to lie in one of the files.
-: deps-walked? ( rd -- flag )
-  true swap rd-deps @ [: ( flag r -- flag' ) region-buffer map-believed? 0= and ;]
-  array-each ;
-: walked-it ( rd -- rd )
-  dup deps-walked? 0= if region-unlooked throw then  read-walk root-it ;
-: in-file? ( rd addr -- flag )
-  {: rd addr :}  rd rd-buffer @ {: buffer :}
-  addr  buffer objects-start +  buffer rd rd-size @ +  within ;
-: number-step ( rd c-addr -- rd )
-  u32-le@ cells over rd-buffer @ +  2dup in-file? 0= 0 ?refuse  over walk-next !
-  at-obj ptr-tag tag-mpz <> 5 ?refuse  object-step ;
-\ (The root may be an object of a part before, as that of Init's .server is.)
-: root-seen ( p w -- addr )
-  own begin dup view-size @ while
-    2dup view-offset inside? if view-address nip nip exit then  2drop /view + repeat
-  6 refuse ;
-: root-there ( rd -- rd )
-  dup rd-buffer @ olean-header + @  dup 7 and 0<> 6 ?refuse
-  over root-seen over rd-root ! ;
-: believed-it ( rd a-addr n -- rd )
-  u32s bounds ?do i number-step 1 u32s +loop  root-there
-  dup rd-buffer @ map-believed!  1 kn kn-believed +! ;
-\ (A part taken from memory, as build gives its modules, has no such map: it is walked
-\ whatever a list says, and never told as good.)
-: placed? ( rd -- flag ) rd-buffer @ map-bits 0<> ;
-: known? ( rd -- rd a-addr n true | rd false )
-  kn kn-ask @ 0= over placed? 0= or if false exit then
-  dup rd-deps @ over rd-buffer @ kn kn-ask @ execute ;
-: told-good ( rd -- rd )
-  kn kn-told @ 0= over placed? 0= or if exit then
-  dup rd-deps @ over rd-buffer @ kn kn-numbers slab-data kn kn-told @ execute ;
-: looked-at ( rd -- rd ) known? if believed-it else walked-it then ;
 : read-parts ( rd -- rd )
-  dup rd-from @ if from-memory else file-it then  views-it walk-set
-  kn kn-told @ if kn kn-numbers slab-clear then
-  looked-at told-good ;
+  dup rd-from @ if from-memory else file-it then  views-it walk-set  read-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;
@@ -528,13 +422,10 @@ lf-rt-private set-current
 : root-offset ( rd -- u ) dup rd-root @ swap rd-buffer @ - ;
 : region-slots ( rd r -- rd r )
   over rd-size @ swap cr-size slot! over own view-base @ swap cr-base slot! ;
-: region-mapped ( r -- u8 ) region-buffer map-bits 0<> 1 and ;
 : region-object ( rd -- r ) region-head! region-slots
-  over root-offset swap cr-offset slot!
-  dup cr-mmap over region-mapped ctor-set-uint8  nip ;
+  over root-offset swap cr-offset slot! nip dup cr-mmap 0 ctor-set-uint8 ;
 : forget ( rd -- ) dup walk-views @ ?dup if free throw then free throw ;
-: buffer-gone ( addr -- ) dup map-end if drop else free throw then ;
-: discard ( rd -- ) close-it dup rd-buffer @ ?dup if buffer-gone then forget ;
+: discard ( rd -- ) close-it dup rd-buffer @ ?dup if free throw then forget ;
 : succeeded ( rd -- r ) dup rd-root @ over region-object 0 ctor-2 io-result-mk-ok
   swap forget ;
 \ Lean's texts: "failed to read file 'F'" and the like, C's strerror of the errno (io.fs).
@@ -618,11 +509,6 @@ lf-rt set-current
 \ its buffer freed; IO Unit. Nothing of a region that is kept.
 : compacted-region-free ( region -- r )
   dup kept? if dec io-ok-unit exit then
-  dup region-buffer swap dup cr-root 0 box ctor-set dec buffer-gone io-ok-unit ;
-\ The same of one that is kept too: a later read of its path reads the file.
-: region-let-go ( region -- )   \ consumed
-  dup kept? if
-    0 over cr-path ctor-get string-hash 0 kept kept-regions memo! drop  dup dec then
-  compacted-region-free dec ;
+  dup region-buffer swap dup cr-root 0 box ctor-set dec free throw io-ok-unit ;
 rt-close
 base !

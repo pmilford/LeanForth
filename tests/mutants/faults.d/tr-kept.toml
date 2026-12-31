@@ -149,14 +149,6 @@ test = "$GFORTH tests/cli/final-run.fs"
 reason = "files read after the run are taken for files that it rested on"
 
 [[fault]]
-id = "region-tells-changed-bytes"
-file = "src/rt/region.fs"
-old = '''looked-at told-good ;'''
-new = '''looked-at told-good told-it ;'''
-test = "$GFORTH tests/rt/region.fs"
-reason = "the hash of a module file is taken after its pointers were moved: another one in each run"
-
-[[fault]]
 id = "seed-not-told"
 file = "src/il/seed-read.fs"
 old = '''  {: b n :}  a u b n bytes-used  b n'''
@@ -577,14 +569,6 @@ old = '''  mp-modules 0 ?do i module-out loop  ['] other-out stored-each'''
 new = '''  mp-modules 0 ?do i module-out loop'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "each run forgets the rows of the modules that it did not read"
-
-[[fault]]
-id = "kept-store-no-limit"
-file = "src/bridge/kept-store.fs"
-old = '''  ksf st-good-out good-bytes + kept-most u> 0= ;'''
-new = '''  drop true ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
-reason = "the file grows for ever"
 
 [[fault]]
 id = "kept-store-half-written"

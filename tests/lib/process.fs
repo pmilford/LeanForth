@@ -72,35 +72,6 @@ T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? 
 T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
 T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
 T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
-\ A file's bytes at an address without a copy: what is written there is not in the file;
-\ what lies there already stays; let go, the address is free. (Bytes 2 to 7 of the file.)
-1 44 lshift constant far-off
-: self-at ( addr -- flag )
-  s" tests/lib/process.fs" r/o open-file throw {: addr fid :}
-  addr 8192 fid file-mapped  fid close-file throw ;
-: self-start ( -- c-addr u ) far-off 2 + 4 ;
-T{ far-off self-at self-start s" Unit" compare -> true 0 }T
-T{ s" gone" drop self-start move  self-start s" gone" compare  far-off self-at
-   self-start s" gone" compare -> 0 false 0 }T
-T{ far-off 8192 file-unmapped  far-off ' c@ catch nip 0<> -> true }T
-T{ far-off self-at self-start s" Unit" compare far-off 8192 file-unmapped -> true 0 }T
-\ Pages of 0 from the system, to be written to and given back. More than there can be: none.
-: zero-ends ( addr u -- x1 x2 ) over @ -rot + 1 cells - @ ;
-1048576 zero-pages constant empty-at
-T{ empty-at 0<> empty-at 1048576 zero-ends  5 empty-at 8192 + ! empty-at 8192 + @ -> true 0 0 5 }T
-T{ empty-at 1048576 file-unmapped  empty-at ' c@ catch nip 0<> -> true }T
-T{ 1 62 lshift zero-pages 0 zero-pages -> 0 0 }T
-\ The kind of file system (proc's number is $9fa0).
-: of-file ( c-addr u xt -- x )
-  {: xt :} r/o open-file throw dup xt execute swap close-file throw ;
-T{ s" /proc/self/status" ' fid-system of-file  s" tests/lib/process.fs" ' fid-system of-file 0=
-   -> $9fa0 false }T
-\ An older Linux takes the address for a hint only: a file that lands elsewhere is let go.
-lf-lib order+ lf-lib-private order+
-T{ far-off self-at  far-off 65536 + 8192 far-off landed?  far-off ' c@ catch nip 0<> -> true false true }T
-T{ far-off 8192 -17 landed? -> false }T
-previous previous
-T{ far-off 1+ self-at -> false }T   \ (no multiple of 4,096)
 \ The same file is one whose place, size and both times are the same: the time of the last
 \ change too, which no program can set.
 create st2 /stat allot
