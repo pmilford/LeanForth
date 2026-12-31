@@ -1,8 +1,8 @@
 \ Which parts of module files an earlier run found good (ADR 0039): tables of rows. On the
 \ trust boundary: the objects of a part with a row are not looked at in a run that goes by
 \ the list, and a wrong row is found by nothing that follows. Used by kept-store.fs, which
-\ keeps such a table in the file of the kept proofs, and by cli/parts-known.fs, which alone
-\ asks and fills one.
+\ keeps such a table in the file of the kept proofs, and by cli/parts-known.fs, which
+\ alone asks and fills one.
 \
 \ A row says: a part of a module, read over the parts before it, was walked to its end by
 \ this very LeanForth on that day, and nothing in it was wrong. Its key is the SHA-256 of
@@ -70,7 +70,7 @@ lf-bridge set-current
   2 2 rot good-index memo-init ?room ;
 : good-row ( key good -- row | 0 )
   {: key good :}  key good index-entry dup 0= if exit then
-  cell+ @ good good-at  key over good-key digest= 0= if drop 0 then ;
+  cell+ @ good good-at  key over good-key sha-digest= 0= if drop 0 then ;
 : row-numbers ( row good -- a-addr n )
   {: row good :}  row row-count dup 0= if 0 swap exit then
   row good-key good index-entry @ good good-cells slab-at swap ;

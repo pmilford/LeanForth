@@ -19,8 +19,8 @@
 \       follow; parts-doubted ( -- s )  the file of which it was, a String, borrowed
 \   parts-good ( -- good )  the parts found good in this run, and those believed with
 \       their old day: what is to be kept
-\   modules-believed ( -- n ), believed-from ( -- day )  how many modules were not walked,
-\       and the oldest day on which one of their parts was
+\   modules-believed ( -- n ), believed-from ( -- day )  how many modules have a part
+\       that was not walked, and the oldest day on which one of their parts was
 \   one-in! ( n -- )  one module in n is walked all the same (tests)
 \
 \ State: one context record, pn.
@@ -71,7 +71,7 @@ end-structure
 \ ---- The module: its first part has none before it.
 : one-in ( -- n ) pn pn-one-in @ ?dup 0= if 100 then ;
 : picked? ( -- flag ) steady-us one-in mod 0= ;
-: parts-none ( -- ) pn pn-buffers pn pn-digests 2 slabs-clear ;
+: parts-none ( -- ) pn pn-buffers slab-clear  pn pn-digests slab-clear ;
 : module-new ( -- )
   parts-none  false pn pn-counted !
   pn pn-again @ picked? or pn pn-walk !  false pn pn-again ! ;
@@ -112,9 +112,10 @@ end-structure
 : same-numbers? ( a-addr n -- flag )
   u32s pn pn-row @ kept-numbers u32s compare 0= ;
 : day-of-part ( -- day ) pn pn-old @ if pn pn-row @ row-found else today then ;
+\ (Any part counts, not only the first: a run that believed one is no final one.)
 : ?counted ( -- )
-  pn pn-old @ pn pn-buffers slab-count 1 = and if
-    1 pn pn-modules +!  true pn pn-counted ! then ;
+  pn pn-old @ 0= pn pn-counted @ or ?exit
+  1 pn pn-modules +!  true pn pn-counted ! ;
 : part-kept ( a-addr n -- )
   day-of-part {: a n day :}
   day if pn pn-key day a n parts-good good-put then  ?counted  0 pn pn-row ! ;

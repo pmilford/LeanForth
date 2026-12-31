@@ -100,6 +100,12 @@ T{ pn-free begun changed-second ended -> false false true }T
   none 1 place part-asked dup if nip nip then  none 1 place list 2 part-told ;
 T{ pn-free begun unknown-sum parts-good good# ended -> false 0 true }T
 
+\ A row of the first part that is too old: it is walked, the other two are believed, and
+\ the module counts all the same, once, with the day of those.
+: first-old ( -- ) list-made  969 0 ksf st-good good-at good-day u32-le! ;
+T{ first-old pn-free begun none 1 part none 1 on 2 part none 1 on 2 on 3 part
+   modules-believed believed-from ended -> false true true 1 990 true }T
+
 \ ---- A module read anew, as one of its parts is to be walked: all of it is walked, the
 \ next one not; the sums are those of the second reading alone.
 T{ list-made pn-free begun none 4 part  none 1 part modules-believed

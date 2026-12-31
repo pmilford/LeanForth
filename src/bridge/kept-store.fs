@@ -117,7 +117,7 @@ lf-bridge-private set-current
 \ The module of this run whose key the file's k-th has, or -1.
 : stored-module ( k -- m | -1 )
   stored-key dup digest-cells ksf st-known memo@ 0= if drop -1 exit then
-  tuck kept-key digest= 0= if drop -1 then ;
+  tuck kept-key sha-digest= 0= if drop -1 then ;
 
 \ ---- Sound: as many rows as the modules say, each a row or none, and for a module of
 \ this run as many as it has constants.
@@ -180,7 +180,7 @@ lf-bridge-private set-current
 : sections-taken ( -- flag )
   ksf st-file sections-count 5 = if proofs-taken parts-taken and else false then ;
 : owned-by? ( digest -- flag )
-  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at digest=
+  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at sha-digest=
   else drop false then ;
 : of-format? ( -- flag )
   0 ksf st-file sections-field@ dup if drop kept-format = then ;

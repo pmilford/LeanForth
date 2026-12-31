@@ -111,7 +111,7 @@ Not run: 0.7.3, any whole run of `elab` (so H1 is shown with the words that `kep
 | --- | --- |
 | H1 | Repaired on a branch of its own, `tr-kept-digest`, from tr-batch-5, and merged here. It shows in a whole run: `taken_over` in `tests/elab/elab_kept.py` lays the file of another LeanForth in the place, runs one text and then another. Before the repair the second run believed 1 proof that this LeanForth had not checked; now 0, as without that file. The rows are let go in `joined-out`, the one word that writes, not in `file-read`: there the line had the shape of a word in `front/aux-lemma.fs`, and the duplicate check refused it. Unit test and planted fault: `kept-refused-rows-joined`. |
 | H2 | The same repair. Tested with a file of another LeanForth, and with one byte turned in each of the five sections, not only in the four of the review. |
-| M1 | `digest=` in `lib/sha256.fs`, used in `good-parts.fs`, `kept-store.fs`, `il/seed-index.fs` (twice) and `il/index-make.fs`. `good-each` is `slab-each`; `live#` is gone. |
+| M1 | `sha-digest=` in `lib/sha256.fs`, used in `good-parts.fs`, `kept-store.fs`, `il/seed-index.fs` (twice) and `il/index-make.fs`. `good-each` is `slab-each`; `live#` is gone. |
 | M2 | A test and a planted fault for each of the four: `warm-list-believed`, `list-never-written`, `list-never-read`, `region-root-own-only`. |
 | L1 | `files-cut` as proposed; the fault now fails at its test. |
 | L2 | `row-indexed` refuses a key that is there already; fault `good-key-twice`. |

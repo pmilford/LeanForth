@@ -107,7 +107,7 @@ end-structure
   kr kr-sums sums-begin ok? 0= if drop s" no memory" keeping-off exit then
   kr kr-sums parts-on  ['] module-about bytes-wanted!  ['] module-read bytes-used! ;
 : ?sums-whole ( flag -- )
-  0= if s" a module file changed while it was read" keeping-off then ;
+  0= if s" a module file was refused, or changed while it was read" keeping-off then ;
 \ The file with a wrong list is kept for whoever wants to look, under another name.
 : doubted-name ( -- c-addr u ) kept-path s" .doubted" s+ ;
 : put-aside ( -- ior ) kept-path doubted-name rename-file ;

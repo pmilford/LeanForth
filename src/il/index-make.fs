@@ -137,7 +137,7 @@ lf-il-private set-current
 : seed-in ( k -- c-addr u ) seed-texts texts-at in-folder ;
 : known-made? ( -- flag )   \ the index just written, by its header's SHA-256
   mk mk-file mk mk-digest header-digest
-  mk mk-digest index-pinned digest= ;
+  mk mk-digest index-pinned sha-digest= ;
 : .digest ( digest -- ) pad sha256-hex  pad sha-digest-bytes 2* type ;
 : unknown-text ( -- )
   ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr

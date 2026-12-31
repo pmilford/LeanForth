@@ -437,7 +437,7 @@ With `--json` these are `modulesBelieved` and `modulesFrom`. A file that changed
 others, picked by the clock. `--final`, `--no-kept`, `check` and `warm` look at everything in every run.
 
 **What it means for trust.** The list is as easy to forge as a kept proof, for any program that runs with your rights, and with the same result: **one false number in it can make a run with `--kept`
-accept a false theorem, with status 0, although no module file was changed.** `--final` does not read it.
+accept a false theorem, with status 0, although no module file was changed.** It can also make a run end with an internal fault, or never end. `--final` does not read it.
 
 Two rare messages belong to it. Both give no verdict:
 

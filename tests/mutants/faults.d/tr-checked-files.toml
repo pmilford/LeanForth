@@ -214,7 +214,7 @@ reason = "numbers that no row counts pass"
 [[fault]]
 id = "good-key-begins"
 file = "src/bridge/good-parts.fs"
-old = '''  key over good-key digest= 0= if drop 0 then ;'''
+old = '''  key over good-key sha-digest= 0= if drop 0 then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/bridge/good-parts.fs"
 reason = "a part whose key begins like a row's is taken for that part"
@@ -379,7 +379,15 @@ reason = "a believed part whose root lies in a part before it is refused"
 [[fault]]
 id = "digest-first-half"
 file = "src/lib/sha256.fs"
-old = ''': digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck'''
-new = ''': digest= ( digest1 digest2 -- flag ) 16 tuck'''
+old = ''': sha-digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck'''
+new = ''': sha-digest= ( digest1 digest2 -- flag ) 16 tuck'''
 test = "$GFORTH tests/lib/sha256.fs"
 reason = "two SHA-256 count as the same when only their first halves are"
+
+[[fault]]
+id = "good-later-part-unsaid"
+file = "src/cli/parts-known.fs"
+old = '''  pn pn-old @ 0= pn pn-counted @ or ?exit'''
+new = '''  pn pn-old @ 0= pn pn-buffers slab-count 1 <> or ?exit'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a module of which only a later part was believed is not in the report: nothing says that the run is no final one"

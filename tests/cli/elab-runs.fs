@@ -613,14 +613,14 @@ T{ s" LeanForth's own source was changed while" nothing-kept -> true true false 
 ' unread-own is before-run
 T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false }T
 ' moved-module is before-run
-T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+T{ s" a module file was refused, or changed while it was read" nothing-kept -> true true false }T
 \ The same when that is seen only by the keys: what was read of the store is let go before
 \ a check begins.
 : store-held? ( -- flag ) false [: slab-live? or ;] parts-each ;
 : held-dies ( -- ) s" t.lean" in-check? store-held? and if signalled then ;
 : refused-keys ( -- ) settled [: drop false ;] ['] kept-keys replace-word ;
 ' refused-keys is before-run   ' held-dies is header-read'
-T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+T{ s" a module file was refused, or changed while it was read" nothing-kept -> true true false }T
 ' noop is header-read'
 ' no-room is before-run
 T{ s" no memory" nothing-kept -> true true false }T
