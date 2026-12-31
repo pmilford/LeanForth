@@ -1,6 +1,6 @@
 # Our own seeds, made from the library that we built
 
-Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review (CHANGE FIRST: 4 high, 6 medium, 5 low) and an experiment that explains the one difference found. No code yet: two questions at the end are the owner's.
+Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review and an experiment that explains the one difference found. The second look says GO for slice 4b-1; what it asks for before 4b-2 is in the text. One question at the end is the owner's.
 **M** = measured by a run, **R** = read in the source, **E** = estimated. ADR 0036 (the index) and ADR 0040 (the seeds that LeanForth knows) are in `tr-batch-6`, not yet on this branch; they are named here without a link.
 
 ## For the owner, in plain words
@@ -76,20 +76,26 @@ kinds.contains k || (Internal.isStage0 () && env.contains k)
 - **It can be the only cause of its kind (R).** Lean's source asks `Internal.isStage0` in two places: the one above, and where it looks for its library folder (`Lean/Util/Path.lean:91`). The C++ part that we have asks it nowhere else.
 - **Effect (R, not run).** In the shipped Lean `elabNamedPattern` is filed under a name that no syntax has, so it is never called; in a rebuild it is filed rightly, beside `elabNamedPatternErr` (`Lean/Elab/BuiltinTerm.lean:448`), which is registered later and tried first. `y@1` should give the same message in both. To be tested.
 
-**The rule for every further difference.** It is a defect of ours until (a) the module and the record are named, (b) official Lean on this PC, given the same text and options, writes *our* bytes, (c) our build with "stage 0" writes the *shipped* ones, or the cause is found otherwise, and (d) what a user sees of it is tested. Nothing is allowed to differ by rule: not the header line, the order of records or a count, as the dump is deterministic.
-Slice 0 of OWN_BUILD.md, pinned Lean over all 2,374 files (1,103 done; E 0.6 processor hours for the rest), gives the whole list of such modules *without* LeanForth. It is run before the rounds.
+**The rule for every further difference.** It is a defect of ours until (a) the module and the record are named, (b) official Lean on this PC, given the same text and options, writes *our* bytes, (c) the cause is found (that our build with "stage 0" writes the *shipped* ones adds to (b) and never replaces it), and (d) what a user sees of it is tested. Nothing is allowed to differ by rule: not the header line, the order of records or a count, as the dump is deterministic.
+Slice 0 of OWN_BUILD.md, pinned Lean over all 2,374 files (1,103 done; E 0.6 processor hours for the rest), gives the whole list of such modules *without* LeanForth. It needs no code of ours, runs beside 4b-1, and keeps pinned Lean's five parts of each module on the list.
 
 ## 4. The commands
 
-**`bin/leanforth build ... --as-stage0`** (new option, E 15 lines): the one runtime word answers 1, as in the Lean that made the release. It is off unless given. It stands in the record, so that modules of the two kinds are never mixed, and in the report. It can change which syntax an attribute names, never what the kernel accepts.
+**`bin/leanforth build Init|Std|Lean ... --as-stage0`** (new option, slice 4b-2, E 30 lines): the runtime word `internal-is-stage0` answers 1, as in the Lean that made the release. It copies the *flag* of a stage 0, not a stage 0's older code; that the older code makes no other difference is what round 1 shows.
+
+- **It is set before the seeds are loaded, and is fixed for the process and its copies.** Lean asks once and keeps the answer: the call is a closed term (`Lean.Parser.isValidSyntaxNodeKind._closed_0` in `lean.seed`), computed at its first use and inherited by every copy. Set later, the whole build could run with the old answer, and nothing would say so.
+- **Only in `build`, and only for the libraries Init, Std and Lean;** for any other, status 4. Not in `elab`, `warm` or `convert`. With it the front end takes attributes, `macro_rules (kind := ..)`, `elab_rules` and `deprecated_syntax` that official Lean refuses with "invalid syntax node kind"; the kernel is untouched, but a file that Lean refuses could end with status 0. The first lines of the report say that it is on.
+- **It is named in the beginning of each record** (`head-said`, `src/cli/build-record.fs`), as only that part is compared when a module is taken over: modules of the two kinds are never mixed.
+- Tests: `build` of a small module, with and without the option, whose `@[term_elab NAME]` names a constant that is no syntax: accepted with it, refused without (the module stands in for one of `Init` in a private folder of sources). Planted faults: the option set after the seeds are loaded; the option missing from the record's beginning.
+- **What it could hide:** a syntax name missing from our table by a fault of ours is accepted when a constant of that name exists. Round 1 would not show it, round 2 does. So round 2 is never left out, and the option never excuses a module.
 
 **`bin/leanforth seeds --from DIR --out SEEDS`.** `DIR` holds module files of Init, Std and Lean; `SEEDS` must not exist.
 
 1. **What is in `DIR`?** From the three roots by their imports: how many modules have a record of ours whose SHA-256 fit their five parts. The report says "module files: 2,374 built here" or how many were "not built here", and the first of them by name. It is no reason to refuse: the seeds are untrusted and their hashes are compared. A module that is missing is one (status 1).
    This needs a word that reads a record *alone* (`record-found` keeps one only for the same source and LeanForth, and `record-fits?` asks the imports' keys), used by `build` too; and a field `seeds` in the record, as today one number stands for LeanForth, seeds and Gforth together.
 2. **The dumper runs as a file of its own,** through `elab`'s ordinary way, with `DIR` as the only folder for imports: the text of `scripts/dump_ir.lean` as it lies there, and one command after it for each root, that ends in an error unless the dump returned 0. The path is written as a Lean string literal, its special characters escaped. The report gives the SHA-256 of `dump_ir.lean`, which decides the bytes as much as the sources do.
-   So the dumper's own IR is made in this very run by our compile of its text.
-3. **The index too:** `index-command` of `src/il/index-make.fs`. All four files or none: they go into `SEEDS.new`, which then gets its name; read-only, as `make-seeds.sh` makes them.
+   So the dumper's own IR is made in this very run by our compile of its text. The command sets `interpreter.prefer_native=false` itself: the running code (the seeds) and the module files of `DIR` may be of different rounds, and code found by name in a seed must not stand for a module's. (Section 2 was measured without it: time and memory are measured again in 4b-1.)
+3. **The index too,** `index-command` of `src/il/index-make.fs`, when all three seeds are the known ones; ADR 0040 takes no index for others, so none is written and they are always read whole. All files or none: they go into `SEEDS.new`, which then gets its name; read-only, as `make-seeds.sh` makes them.
 4. **What came out:** each file compared by `seed-pinned?` (`src/il/seed-pins.fs`) and told as `known` or `other`, with its SHA-256.
 5. **What it runs on:** known seeds. With others it stops as `build` does, unless `--own-seeds` names them.
 
@@ -100,7 +106,7 @@ Slice 0 of OWN_BUILD.md, pinned Lean over all 2,374 files (1,103 done; E 0.6 pro
 
 `chmod` in `src/rt/io.fs` follows `lean_chmod` (`runtime/io.cpp:382`): a name with a zero byte is its own error, else the system's call, else its error with the name. A file in a folder that is closed to the file's code (`io-closed!`) is refused like a rename.
 
-**New code, E 215 lines (290 of tests):** `src/cli/seeds.fs` 120, the record's word and field 40, `chmod` 10, `--as-stage0` 15, the command's table, help and schema 30. Python, E 60: `scripts/seed_compare.py`, which knows externs and init facts only, names each differing `M` and `F` record. *Reused:* `elab`'s run of one text, `build-record.fs`, `seed-pins.fs`, `index-make.fs`, `make-seeds.sh`, `partial.fs`, `folders.fs`, `span-sha256.fs`, `json-write.fs`, `scripts/olean-diff.py`.
+**New code, E 230 lines (320 of tests):** `src/cli/seeds.fs` 120, the record's word and field 40, `chmod` 10, `--as-stage0` 30, the command's table, help and schema 30. Python, E 60: `scripts/seed_compare.py`, which knows externs and init facts only, names each differing `M` and `F` record. *Reused:* `elab`'s run of one text, `build-record.fs`, `seed-pins.fs`, `index-make.fs`, `make-seeds.sh`, `partial.fs`, `folders.fs`, `span-sha256.fs`, `json-write.fs`, `scripts/olean-diff.py`.
 
 ## 5. The rounds
 
@@ -109,9 +115,10 @@ S0 = the known seeds. Each round is `build Lean` (its imports reach all 2,374 mo
 | Round | Runs on | Option | Must come out | It shows |
 |---|---|---|---|---|
 | **1** | S0 | `--as-stage0` | B1 = the shipped files, all 11,870 parts; S1 = S0, all three known | LeanForth makes Lean's release from its text |
-| **2** | S1 | none | B2 = B1 but for the modules of slice 0's list, and there what pinned Lean writes; S2 = S1 but for the records of those modules, each named | what the finished Lean makes of its own source; each difference has a cause |
+| **2** (never left out) | S1 | none | the modules in which B2 differs from B1 are *exactly* those of slice 0's list, and there B2 has what pinned Lean writes; S2 = S1 but for the records of those modules, each named | what the finished Lean makes of its own source; each difference has a cause |
 | **3** | S2, by `--own-seeds` | none | B3 = B2, S3 = S2 | the result makes itself again |
 
+- **Round 2 is exact in both directions:** a module that differs and is not on the list is a fault, and so is one that is on the list and does not differ. The list, and the five parts of each module on it, come from pinned Lean alone, never from our run with the option.
 - **Round 3 is asked for in addition, never instead.** A fault of our runtime that gives the same wrong bytes each time passes it: the swapped names of section 3 were repeatable in just this way. What finds such faults is the comparison with pinned Lean in rounds 1 and 2.
 - If S1 = S0, round 2 runs on the same seeds as round 1, and only the option differs. If S1 is not S0, the round stops there and the difference is a defect.
 - **Nothing of Lean's compile in reach.** `build` *and* `seeds` run under `bwrap`, which shows them Gforth, LeanForth, the source texts, the seeds of the round and `DIR`, and no other file of the toolchain. A file that is not there cannot be read, which says more than a trace of opened files. `bwrap` is a tool of the test only and is on this PC already (`/usr/bin/bwrap`); nothing is installed for it. Where it is missing the test says NOT RUN.
@@ -134,7 +141,7 @@ Under that sentence nothing that is accepted changes, and none of the kernel's r
 | module files (`lib/lean`) | not needed once later commands get `--lean-path DIR` |
 | seeds | S0 stays the start. S1 shows that it can be made again from the text and itself |
 | `bin/lean`, `bin/lake` | used by tests, and for a new version of Lean |
-| the source texts, `src/lean` | input for ever. They came with Lean's release and were *not compared* with the published archive of that git hash; what we keep of the archive has only the C++ part (question 2) |
+| the source texts, `src/lean` | input for ever. They came with Lean's release. Compared 2026-12-31 with the source archive of that git hash (`.tools/lean-src/v4.35.0/`, SHA-256 `a947ac7d...`): 2,374 of 2,374 equal, none missing on either side (M). It does not show that the archive is genuine; it was fetched once, on 2026-12-02 |
 | `src/rt/facts.fs`: Lean's version, git hash, limits | constants written by hand, compared by a test |
 | the kernel, runtime and bridge in C++ | ours, in Forth, by hand |
 
@@ -143,14 +150,13 @@ Under that sentence nothing that is accepted changes, and none of the kernel's r
 | Slice | The user runs | Done when |
 |---|---|---|
 | **4b-1** | `bin/leanforth seeds --from T/lib/lean --out S` | S0's three hashes and the known index come out: seeds without running official Lean. Has `chmod` and the command |
-| **4b-2** | `bin/leanforth build Lean --as-stage0 ... -o DIR`, then `seeds --from DIR --out S1` | round 1; slice 0's list is there |
-| **4b-3** | `scripts/own-seeds.sh` | rounds 2 and 3, the sample, the other engine |
+| **4b-2** | `bin/leanforth build Lean --as-stage0 ... -o DIR`, then `seeds --from DIR --out S1` | round 1; slice 0's list is there. Has the option |
+| **4b-3** | `scripts/own-seeds.sh` | rounds 2 and 3, the sample, the other engine; the source texts compared with the archive |
 
-Before 4b-1: main with ADR 0036 and 0040 is merged into this branch, and the trial of `build` has gone through the last 182 files of Lean. SEED.md gets new words for "never shipped" and "discarded" with 4b-1.
+4b-1 needs ADR 0036 and 0040 (`tr-batch-6`) and reads Lean's own files only. Before 4b-2 the trial of `build` has gone through the last 182 files of Lean. SEED.md gets new words for "never shipped" and "discarded" with 4b-1.
 
 **Risks.** Another difference among the last 182 files. `--as-stage0` has been tried on `Lean.Elab.App` alone; that the other modules stay the shipped ones with it is expected, not seen. A mixture of S2 with module files that differ from it: the code in a seed replaces that of a module by name, so rounds 2 and 3 need `interpreter.prefer_native=false`, as Lean's own build has (OWN_BUILD.md, section 3). A new version of Lean, whose shipped files again come from its stage 0.
 
-## Questions for the owner (open)
+## Question for the owner (open)
 
-1. **Which seeds does LeanForth start from?** *Recommendation: Lean's stay the known ones, also for `--final`; ours are offered by `--own-seeds` and serve as evidence. Reason: "exactly Lean by default". With round 1 as expected, "ours" and "Lean's" are the same bytes, and the question is only about S2, what a rebuilt Lean would have.*
-2. **May we download Lean's published source archive once, and compare its 2,374 files with those that came with the program?** *Recommendation: yes. Without it "from source" means "from the text in Lean's release package".*
+**Which seeds does LeanForth start from?** *Recommendation: Lean's stay the known ones, also for `--final`; ours are offered by `--own-seeds` and serve as evidence. Reason: "exactly Lean by default". With round 1 as expected, "ours" and "Lean's" are the same bytes, and the question is only about S2, what a rebuilt Lean would have.*
