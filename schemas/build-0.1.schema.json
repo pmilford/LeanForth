@@ -37,6 +37,10 @@
     "status": {
      "const": 0
     },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+    },
     "cpuMs": {
      "type": "integer",
      "minimum": 0,
@@ -135,6 +139,10 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 7
+    },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
     },
     "cpuMs": {
      "type": "integer",
