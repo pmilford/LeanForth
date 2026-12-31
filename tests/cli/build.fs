@@ -420,13 +420,6 @@ T{ s" All" rebuilt  runs -> 1 false true true }T
 \ fits again.)
 as-first
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false false 1 false false false }T
-\ What a module imports came out different, and its own text is the same: it is run again.
-s\" - Base Two\nran One sends One" s" One" source
-T{ s" All" rebuilt  runs -> 1 false true false }T
-s\" - Base\nran Two sends Free" s" Two" source
-T{ s" All" rebuilt  runs  s" One: accepted: 2" said? -> 1 false true true true }T
-as-first
-T{ s" All" rebuilt  runs -> 1 false true true }T
 \ Another option; and --final, which believes no record.
 T{ s" All -Dx=1" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 true true true }T
 T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
@@ -463,6 +456,19 @@ T{ s" All" rebuilt  runs  data delete-file throw  s" All" rebuilt  runs -> 1 fal
   rec record-key string-text save-mem ;
 T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s" k" key-of  compare 0=
    s" a" s" k" key-of  s" a" s" l" key-of  compare 0=  rec record-free -> 0 false false }T
+
+\ A record fits when all is the same, and not when only what an import came out as is another.
+: with-key ( key-addr key-u -- )   \ the module M over Base, of which that is the key
+  s" M" msg-new s" text" msg-new  mk-empty-array s" Base 2 " import-got nip nip array-push
+  rec record-begun  strings1 rec record-keys ;
+: record-text ( -- c-addr u )
+  s" k" with-key  mk-empty-array s" a" sum-of-text array-push  mk-empty-array 1 box array-push
+  rec record-parts  0 0 rec record-ended  s\" e \n" rec record-opened
+  ['] noop rec record-whole save-mem  rec record-free ;
+: fits-with? ( key-addr key-u -- flag )
+  2>r record-text 2r> with-key  2dup rec record-found  drop free throw  rec record-fits?  rec record-free ;
+: fits? ( -- flag flag ) json-tools-made  s" k" fits-with?  s" l" fits-with? ;
+T{ ' fits? in-context -> true false }T
 
 \ ---- Whose folder: one that a build made, and one build at a time.
 : dir-says ( dir-addr dir-u why-addr why-u -- n flag )
