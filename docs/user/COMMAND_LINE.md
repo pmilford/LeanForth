@@ -94,6 +94,13 @@ theorem composition {A B C : Prop} (f : A → B) (g : B → C) : A → C :=
 
 ## Checking LeanForth text
 
+`bin/leanforth check --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" FILE.lf` checks a [LeanForth text](LF_TEXT.md), the kind that `convert` writes
+(built on branch `tr-texts-9`, 2026-12-31). It is [the final run](ELAB.md#the-final-run) of `elab` on that file: the same report and exit status, the
+checking done in a process that ran none of the file's code, and the axioms counted as with `--strict-axioms`. It takes the options of `elab --final`.
+
+**Older texts** still go through the older reader, which needs neither seeds nor anything of Lean's: a text whose first word (comments passed over) is
+`kernel-form`, and one that is given with a library or its data, by `--env`, `--snapshot` or `--elab-data`. The rest of this section is about them.
+
 **Status, 2026-11-12: integrated, review gates pending** (plan tasks 8.2.1c and
 8.2.1d; [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12)).
 `check` also takes a file of [LeanForth text](LEANFORTH_SYNTAX.md), whose
@@ -2204,7 +2211,10 @@ supported:
     declarations skipped, as Lean's replay skips them (5.2.7); several of
     these are merged but their review gates are open
     (docs/project/PROJECT_PROGRESS.md)
-  check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its
+  check FILE.lf: a LeanForth text as the final run of elab, which needs the
+    seeds and Lean's module files (docs/user/LF_TEXT.md)
+  check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel
+    form or with its library, needing nothing of Lean's: its
     declarations built by LeanForth's words and checked as an export's
     (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not
     with --json, --record or --save-snapshot

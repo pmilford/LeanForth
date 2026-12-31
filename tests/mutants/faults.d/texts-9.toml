@@ -157,3 +157,54 @@ old = '''over if over - s" :" search nip nip 0= else drop then'''
 new = '''over if 2drop true else drop then'''
 test = "$GFORTH tests/text/scopes.fs"
 reason = "behind do-lean[ have := succ n ]lean, n succ is refused"
+
+# Which reader check gives a text to.
+[[fault]]
+id = "check-text-route"
+file = "scripts/leanforth-run.sh"
+old = '''lf_kernel_form "$lf_arg" <"$lf_arg" || lf_route=elab ;; esac'''
+new = '''lf_kernel_form "$lf_arg" <"$lf_arg" || lf_route= ;; esac'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "check FILE.lf goes to the older reader, which refuses what convert writes"
+
+[[fault]]
+id = "check-text-kernel"
+file = "scripts/leanforth-run.sh"
+old = '''kernel-form | kernel-form[[:space:]]*) return 0 ;;'''
+new = '''kernel-form) return 1 ;;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text in kernel form asks for seeds"
+
+[[fault]]
+id = "check-text-anywhere"
+file = "scripts/leanforth-run.sh"
+old = '''return 0 ;; *) return 1 ;; esac'''
+new = '''return 0 ;; *) ;; esac'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "kernel-form anywhere in a text sends it to the older reader"
+
+[[fault]]
+id = "check-text-library"
+file = "scripts/leanforth-run.sh"
+old = '''in --env | --snapshot | --elab-data) lf_route= ;; esac
+    done ;;'''
+new = '''in --env | --snapshot) lf_route= ;; esac
+    done ;;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text given with a library's data goes to the final run"
+
+[[fault]]
+id = "check-text-final"
+file = "src/cli/elab.fs"
+old = '''true el el-check !  true el el-final-run !'''
+new = '''true el el-check !'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "check of a text runs its code in the process that checks it"
+
+[[fault]]
+id = "check-text-lean"
+file = "src/cli/elab.fs"
+old = '''s" .lf" text-ends? 0= if usage then then ;'''
+new = '''s" .lf" text-ends? 0= if then then ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "check A.lf B.lean, or -o x.lf, takes a Lean file"

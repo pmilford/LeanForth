@@ -202,7 +202,10 @@ MANIFEST_HINT = [
 ]
 # What capabilities says of a LeanForth text (plan 8.2.1c's notes), under "supported".
 TEXT_CAPABILITY = (
-    "  check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its\n"
+    "  check FILE.lf: a LeanForth text as the final run of elab, which needs the\n"
+    "    seeds and Lean's module files (docs/user/LF_TEXT.md)\n"
+    "  check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel\n"
+    "    form or with its library, needing nothing of Lean's: its\n"
     "    declarations built by LeanForth's words and checked as an export's\n"
     "    (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not\n"
     "    with --json, --record or --save-snapshot\n")
@@ -2732,6 +2735,40 @@ class Jobs(unittest.TestCase):
                          (4, "error: --jobs does not go with --record"))
 
 
+class TextRoutes(unittest.TestCase):
+    """Which reader check gives a LeanForth text to (scripts/leanforth-run.sh). The newer one,
+    the final run of elab, needs seeds: here it is known by its mistakes on the command line,
+    or by the word that this Gforth cannot run it (0.7.3)."""
+
+    TEXT = "tests/elab/text/box.lf"
+    LIBRARY = ("--env", "tests/front/s2-slice.ndjson")
+
+    def newer(self, *args):
+        status, out, err = run("check", *args)
+        self.assertEqual(status in (4, 5), True, out + err)
+        said = out + err
+        return "which cannot run check" in said or "is not given with --final" in said or "usage: check [--lean-path" in said
+
+    def test_a_text_is_elabs(self):
+        self.assertTrue(self.newer("--kept", self.TEXT))
+        self.assertTrue(self.newer(self.TEXT, "tests/elab/text/same.lean"))
+        self.assertTrue(self.newer("--rested-on", "no-such/x.lf", "tests/elab/text/same.lean"))
+
+    def test_an_older_text_is_not(self):
+        for before in ("", "\\ a comment\n\n  "):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "old.lf"
+                path.write_text(before + Path(ROOT, "tests/author/01-identity.lf").read_text(encoding="utf-8"), encoding="utf-8")
+                self.assertEqual(run("check", str(path))[0], 0)
+                path.write_text("theorem t\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+                self.assertTrue(self.newer("--kept", str(path)))
+
+    def test_with_a_library_it_is_not(self):
+        self.assertFalse(self.newer(*self.LIBRARY, "--kept", self.TEXT))
+        self.assertFalse(self.newer("--elab-data", "none", "--kept", self.TEXT))
+        self.assertFalse(self.newer("--snapshot", "none", "--kept", self.TEXT))
+
+
 class TextJobs(unittest.TestCase):
     """check --jobs N with a LeanForth text (plan 8.2.1c's notes): no worker
     can share the input a text's run leaves, so the text is checked one
@@ -2805,11 +2842,11 @@ class TextJobs(unittest.TestCase):
             unsupported = Path(tmp) / "let.lf"
             unsupported.write_text("theorem t\n  Prop explicit: p  p\n:=\n  p let:\nend t\n",
                                    encoding="utf-8")
-            for path, code in [("tests/author/10b-typo.lf", 4), (str(unsupported), 2)]:
-                status, out, _ = run("check", "--jobs", "2", path)
+            for path, code, library in [("tests/author/10b-typo.lf", 4, ()), (str(unsupported), 2, self.LIBRARY)]:
+                status, out, _ = run("check", "--jobs", "2", *library, path)
                 self.assertEqual(status, code, path)
                 self.assertIn("the LeanForth text was not checked", out)
-                self.assertNotIn("note:", out, path)
+                self.assertNotIn(TEXT_JOBS_NOTE, out, path)
 
     def test_4_mistakes(self):
         for value in ["0", "x", "-1", ""]:
@@ -2824,7 +2861,7 @@ class TextJobs(unittest.TestCase):
     def test_named_by_capabilities_and_help(self):
         capabilities, helped = run("capabilities")[1], run("help")[1]
         self.assertIn(TEXT_CAPABILITY, capabilities.split("not yet supported")[0])
-        self.assertEqual(capabilities.count("FILE.lf"), 1)
+        self.assertEqual(capabilities.count("FILE.lf"), 2)
         self.assertIn("  check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] "
                       "[--jobs N]\n", helped)
 

@@ -9,7 +9,8 @@ the owner approved as the design, exist in `src/author/` (plan task
 run them, get your mistakes back with line and column, and print the
 result back as words or in Lean's notation. Since 2026-11-12 (plan tasks
 8.2.1c and 8.2.1d, [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12))
-**`leanforth check FILE.lf` checks such a file with LeanForth's checker**,
+**`leanforth check FILE.lf` checks such a file with LeanForth's checker** when its first word is
+`kernel-form` or it is given with a library ([any other text](COMMAND_LINE.md#checking-leanforth-text) goes to the newer reader),
 and with `--env EXPORT` the file uses the constants of Lean's library
 (such as `Nat`, `Eq.refl` and `Nat.add_comm` from `Init`) by their Lean
 names: see [checking a file](#checking-a-file). The words have still to
@@ -355,7 +356,7 @@ create text 8192 allot  variable text#
 
 ## Checking a file
 
-`leanforth check FILE.lf` runs a file of LeanForth text and checks every
+`leanforth check FILE.lf` runs a file of LeanForth text of this kind (its first word is `kernel-form`, or a library is given) and checks every
 theorem, definition and axiom it declares with LeanForth's checker, the
 one that checks Lean's exports; the report is the same as for an export
 ([the command line](COMMAND_LINE.md#checking-leanforth-text)):

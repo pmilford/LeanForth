@@ -305,6 +305,27 @@ def main():
         expect(f"--final of {text_file} has the statements and the notes of the plain run",
                parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (text_file != "wrong.lf"), f"{plain}\n{final}")
 
+    def checked(folder):
+        """check FILE.lf: the final run of elab for a text, the older reader for an older one."""
+        paths = "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean"
+        final = elab(folder, "--final", "box.lf")
+        expect("check box.lf is elab --final box.lf", run("check", folder, "box.lf") == final and "\nFINAL RUN" in f"\n{final[1]}", final[1])
+        status, output = run("check", folder, "wrong.lf")
+        expect("check of a wrong text: status 1, and a final run", status == 1 and "FINAL RUN" in output and ": accepted; axioms" not in output, output)
+        (folder / "old.lf").write_text("\\ a comment\n\n  kernel-form\ntheorem identity\n  Prop implicit: P\n  P explicit: proof\n  P\n:=\n  proof\nend identity\n")
+        (folder / "later.lf").write_text("theorem t  1 1 =  :=  rfl  end t\nkernel-form\n")
+        def plain(*arguments):
+            done = subprocess.run([ROOT / "bin" / "leanforth", "check", *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return done.returncode, done.stdout
+        expect("a text in kernel form needs no seeds", plain("old.lf") == (0, "identity: accepted; axioms: none\n1 declaration: 1 accepted\naccepted: 1; axioms: none\n"), plain("old.lf"))
+        expect("kernel-form further down is a word that the reader does not know", run("check", folder, "later.lf")[0] == 1, run("check", folder, "later.lf"))
+        for arguments, says in ((("--kept", "box.lf"), "--kept is not given with --final"), (("--trust-imports", "box.lf"), "a final run takes nothing on trust"),
+                                (("box.lf", "same.lean"), "usage: check "), (("-o", "x.lf", "same.lean"), "usage: check ")):
+            status, output = plain(*paths, *arguments)
+            expect(f"check {' '.join(arguments)}: status 4", status == 4 and says in output, output)
+        status, output = plain("--elab-data", "none", "box.lf")
+        expect("with a library's data the older reader has the text", status == 4 and "FINAL" not in output and "usage: check [--lean-path" not in output, output)
+
     def both_kinds(folder):
         (folder / "list").write_text("box.lf\nwrong.lf\nsame.lean\n")
         status, output = elab(folder, "--all", "list")
@@ -313,7 +334,7 @@ def main():
                and "\nwrong.lf: Lean reported errors;" in output and "\nsame.lean: accepted: 16 declarations" in output, output)
 
     # Pieces of work, each with the folder that it gets a copy of.
-    work = [(TEXTS, says, path) for path in sorted(TEXTS.glob("*.lf"))] + [(TEXTS, same), (TEXTS, reports), (TEXTS, both_kinds)]
+    work = [(TEXTS, says, path) for path in sorted(TEXTS.glob("*.lf"))] + [(TEXTS, same), (TEXTS, reports), (TEXTS, both_kinds), (TEXTS, checked)]
     work += [(TEXTS, final_like_plain, name) for name in ("box.lf", "own-names.lf", "wrong.lf")]
     work += [(LEAN_FILES, conversion, lean, run, expect, options.write, name) for name in CONVERTED]
     work += [(LEAN_FILES, unlike, lean, run, expect, *row) for row in UNLIKE]

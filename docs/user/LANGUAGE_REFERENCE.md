@@ -4721,7 +4721,8 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 
 | Command | Function |
 | --- | --- |
-| `bin/leanforth check FILE.lf` | run the text, check every declaration with the kernel |
+| `bin/leanforth check --seeds DIR --lean-path DIR FILE.lf` | a text of the [newer form](LF_TEXT.md), which `convert` writes: elaborated by Lean's own front end, every declaration checked with the kernel in a process that ran none of the file's code |
+| `bin/leanforth check FILE.lf`, its first word `kernel-form` | run the text, check every declaration with the kernel |
 | `... check --env EXPORT FILE.lf` | the library comes from a Lean export |
 | `... check --snapshot FILE FILE.lf` | the library from a saved snapshot (development mode, labelled) |
 | `... check --elab-data FILE FILE.lf` | the library's elaboration data (instances, eliminators), needed by every natural file |

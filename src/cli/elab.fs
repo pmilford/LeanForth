@@ -165,6 +165,7 @@ begin-structure /el
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
   field: el-convert         \ true: the command is `convert`, which needs -o
+  field: el-check           \ true: it is `check FILE.lf`, always a final run
   field: el-over            \ --write-over: -o writes over any file
   2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
@@ -309,6 +310,10 @@ texts-end constant seeds-words
   usage-options  s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
+: check-usage ( -- s )
+  s" usage: check [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE] [--json]" msg-new
+  s"  [--compare FILE.olean] [--package NAME] [--jobs N] [--loaders N]" msg+
+  s"  [--rested-on LIST] [--no-machine-code] FILE.lf" msg+ ;
 : build-usage ( -- s )
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--limit N] [--jobs N]" msg+
@@ -318,6 +323,10 @@ texts-end constant seeds-words
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then ;
 : usage ( -- )
   el el-usage @ ?dup if execute else own-usage then  string-text exit-malformed fail ;
+\ A file or a list is there, not both; and for check it is a LeanForth text.
+: ?the-file ( -- )
+  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then
+  el el-check @ if el el-file 2@ s" .lf" text-ends? 0= if usage then then ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )
@@ -405,7 +414,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
-  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
+  ?the-file  compare? ?untrusted  ?to-lf
   el el-rested 2@ nip 0<> final-one? 0= and if usage then
   output? if ?-o then  loaders drop ;   \ (LEANFORTH_LOADERS is a number)
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
@@ -1631,5 +1640,8 @@ defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the te
 : elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
 \ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.
 : convert-run ( -- n ) true el el-convert !  elab-run ;
+\ bin/leanforth check FILE.lf: elab --final of the text (docs/user/COMMAND_LINE.md).
+: text-check-run ( -- n )
+  true el el-check !  true el el-final-run !  ['] check-usage el el-usage !  elab-run ;
 bridge-close
 base !

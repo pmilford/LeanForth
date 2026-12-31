@@ -1677,8 +1677,12 @@ defer cli-convert-run ( -- code )
   ."     declarations skipped, as Lean's replay skips them (5.2.7); several of" cr
   ."     these are merged but their review gates are open" cr
   ."     (docs/project/PROJECT_PROGRESS.md)" cr ;
+: cli-text-final. ( -- )
+  ."   check FILE.lf: a LeanForth text as the final run of elab, which needs the" cr
+  ."     seeds and Lean's module files (docs/user/LF_TEXT.md)" cr ;
 : cli-text-check. ( -- )
-  ."   check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its" cr
+  ."   check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel" cr
+  ."     form or with its library, needing nothing of Lean's: its" cr
   ."     declarations built by LeanForth's words and checked as an export's" cr
   ."     (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not" cr
   ."     with --json, --record or --save-snapshot" cr ;
@@ -1713,7 +1717,7 @@ defer cli-convert-run ( -- code )
 : cli-verify-needs. ( -- )
   ."     needs Python 3 and the pinned Lean 4.35.0 (owner, 2026-11-13: V1 only)" cr ;
 : cli-checks. ( -- )
-  ." supported:" cr cli-check-input. cli-check-rules. cli-text-check.
+  ." supported:" cr cli-check-input. cli-check-rules. cli-text-final. cli-text-check.
   cli-elab-what. cli-other-commands. cli-verify-what. cli-verify-needs. ;
 : cli-lacks. ( -- )
   ." not yet supported (check answers unsupported or unknown, exit 2):" cr
@@ -1794,12 +1798,16 @@ defer cli-convert-run ( -- code )
   ."       result of an older one, labelled stale, never this build's verdict" cr
   ."   check [--no-manifest] [--fuel N] [--fast] [--strict-axioms]" cr
   ."         --record RECORD EXPORT" cr
-  ."       the same for a small export, and write its run record to RECORD" cr
+  ."       the same for a small export, and write its run record to RECORD" cr ;
+: cli-text-usage. ( -- )   \ check of a LeanForth text
+  ."   check [--lean-path DIR] [--seeds DIR] [OPTIONS OF elab] FILE.lf" cr
+  ."       check a LeanForth text: elab --final of it" cr
   ."   check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] [--jobs N]" cr
   ."         [--strict-axioms] [--no-manifest] [--memory-per-check MB]" cr
   ."         [--elab-data DATA [--simp-hide NAMES]] [--elab-fuel N] [--steps FILE|-]" cr
   ."         FILE.lf" cr
-  ."       check a LeanForth text, against Lean's library EXPORT or a snapshot" cr
+  ."       check an older LeanForth text, one whose first word is kernel-form or" cr
+  ."       that is given with Lean's library EXPORT or a snapshot" cr
   ."       FILE of one: its declarations built by the words, checked as an export's;" cr
   ."       DATA: the library's elaboration data (scripts/export-elab.sh); N: the" cr
   ."       elaborator's steps per declaration (default 100000000; out of them:" cr
@@ -1893,7 +1901,7 @@ defer cli-convert-run ( -- code )
   ."   help           this text" cr ;
 : cli-usage. ( -- )
   ." usage: leanforth COMMAND [OPTION]... [FILE]..." cr
-  cli-check-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.
+  cli-check-usage. cli-text-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.
   cli-info-usage. cli-engine-usage. ;
 : cli-codes. ( -- )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
