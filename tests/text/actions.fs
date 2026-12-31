@@ -48,6 +48,10 @@ T{ s" a do-run" s" ;1 a" lays
    s" a do-return" s" ;1 return a" lays
    s" lean[ a b ]lean do-return" s" ;1 return a b;2 " lays  s" lean[ a b ]lean f $ do-return" s" ;1 return a b;3 f" lays
    -> true true 0 true 9 true true 0 true true true true true }T
+\ break is Lean's own there, and compared with its tree: a notation may be called break.
+: signs-in ( c-addr u -- n )
+  in-program 0 command-read drop  command-text 2drop  0 [: place-sign @ 0<> - ;] places-each ;
+T{ s" a do-run" signs-in  s" a do-run break" signs-in over -  swap 0> -> 1 true }T
 T{ s" a b do-return" s" this value is left over: an action takes one value" no-program
    s" break" s" ;1 break" lays
    s" break continue" s" ;1 break;1 continue" lays

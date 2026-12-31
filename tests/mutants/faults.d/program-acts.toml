@@ -397,3 +397,11 @@ old = '''if swap beside +alone then step+ ;'''
 new = '''if swap +alone then step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "return with a Lean part has it in the next line, where Lean takes it for another action: the command stays Lean text"
+
+[[fault]]
+id = "program-break-asked"
+file = "src/text/actions.fs"
+old = '''?bare-act here-sign step+ ;'''
+new = '''?bare-act here-token step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a notation of the file called break is taken for the end of the loop"
