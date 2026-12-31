@@ -1,0 +1,10 @@
+# Planted faults of what batch 7 repaired where its parts meet (2026-12-31).
+
+[[fault]]
+id = "launcher-loaders-unlisted"
+file = "scripts/leanforth-run.sh"
+old = '''--source | --limit | --loaders)'''
+new = '''--source | --limit)'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "elab --loaders 2 --lean-path DIR FILE stops at the 2, and DIR is never searched"
+quick = true

@@ -125,9 +125,10 @@ class Options(unittest.TestCase):
         """The launcher takes --lean-path itself, among the leading options: it must know which of
         elab's take a value. Those are read here from the words that take one."""
         source = "".join((ROOT / "src/cli" / name).read_text(encoding="utf-8") for name in ("elab.fs", "elab-all.fs"))
-        named = r'^  s" (--[a-z-]+)" option-is if (?:.*\bvalue-arg\b|al al-\w+ true)'
+        taking = "|".join(map(re.escape, ["value-arg", *re.findall(r"^: (\S+) .*\bvalue-arg\b", source, re.M)]))
+        named = rf'^  s" (--[a-z-]+)" option-is (?:dup )?if (?:.*(?<!\S)(?:{taking})(?!\S)|al al-\w+ true)'
         valued = sorted({*re.findall(named, source, re.M), "--seeds"})
-        self.assertLessEqual({"--all", "--jobs", "--free", "--results", "--compare", "--packed"}, set(valued))
+        self.assertLessEqual({"--all", "--jobs", "--free", "--results", "--compare", "--packed", "--loaders"}, set(valued))
         with tempfile.TemporaryDirectory() as folder:
             fake = Path(folder) / "gforth"
             fake.write_text('#!/bin/sh\nshift 11\necho "$LEAN_PATH: $*"\nexit 100\n', encoding="utf-8")
