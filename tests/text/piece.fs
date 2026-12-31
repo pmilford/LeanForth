@@ -99,6 +99,19 @@ T{ anew a+b node[ 0 9 part 6 ]node  wrong-sign -> 8 }T
 T{ side-by-side node[ 0 1 part 2 5 part 6 7 part 0 ]node  wrong-sign -> -1 }T
 T{ side-by-side node[ 0 1 part 2 3 part 4 7 part 0 ]node  wrong-sign -> 6 }T
 T{ side-by-side node[ 0 1 part 2 7 part 0 ]node  wrong-sign -> 6 }T
+\ A variable with its condition can be several parts of the node, a value cannot.
+: summed ( variable? -- )   \ ! x p , y
+  pieces-clear s" x p y !" pieces-text!  70 70 whole
+  s" !" 6 7 token made-by part+  0 closed whole s" x" 0 1 token part+ s" p" 2 3 token part+
+  {: variable? p v :}  variable? if v variable-marked drop then
+  p v part+ s" y" 4 5 token part+  made-text 2drop ;
+: spread ( -- ) node[ 0 1 part 2 3 part 4 5 part 6 7 part 0 ]node ;
+T{ true summed spread  wrong-sign -> -1 }T
+T{ false summed spread  wrong-sign -> 6 }T
+T{ true summed node[ 0 1 part 2 5 part 6 7 part 0 ]node  wrong-sign -> -1 }T
+T{ true summed node[ 0 1 part 2 3 part 4 7 part 0 ]node  wrong-sign -> 6 }T   \ the condition with y
+T{ true summed node[ 0 1 part 2 3 part 6 7 part 0 ]node  wrong-sign -> 6 }T   \ no part begins at it
+T{ true summed node[ 0 3 part 4 5 part 6 7 part 0 ]node  wrong-sign -> 6 }T
 \ A node of the sign alone says nothing of its values. A sign without values is a node by
 \ itself; if it is in another, Lean gave it values.
 T{ anew node[ 2 3 part 2 ]node a+b (a+b)*c  wrong-sign -> -1 }T

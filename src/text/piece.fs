@@ -132,6 +132,7 @@ begin-structure /piece
   field: piece-line           \ true: a part that begins a line of its block
   field: piece-owner          \ of a sign with operands: the value it makes
   field: piece-operand        \ true: such a value, or one that such a sign takes
+  field: piece-variable       \ true: a variable with its type or condition, no value
   field: piece-begins         \ the numbers of its first and its last token in the
   field: piece-ends           \ table of places
   field: piece-first          \ the first part, the last, and the one after this one
@@ -306,6 +307,7 @@ lf-text set-current
 \ Lean's tree is asked which value the sign makes (sign-told, below).
 : made-by ( p sign -- p sign )   \ the sign makes the value p
   2dup piece piece-owner ! ;
+: variable-marked ( p -- p ) dup piece piece-variable on ;
 : operand-marked ( p -- ) dup first-part if piece piece-operand on else drop then ;
 : operands-marked ( p -- p )   \ p is whole
   dup operand-marked  dup first-part
@@ -434,13 +436,20 @@ lf-text-private set-current
 : unit-from? ( k -- flag ) place-nth place-node @ pc pc-node @ = ;
 : unit? ( k1 k2 -- flag )   \ the tokens k1 to k2 are one part of it
   over place-nth place-unit @ = swap unit-from? and ;
+\ Or several, one behind the other: x ∈ s with p of ∑ x ∈ s with p, f x. (If the last
+\ goes on beyond k2, what stands there is no part, and is found so itself.)
+: covered? ( k1 k2 -- flag )
+  {: k1 k2 :}  begin k1 k2 > 0= while
+    k1 unit-from? 0= if false exit then  k1 place-nth place-unit @ 1+ to k1 repeat
+  true ;
 : tokens-of ( p -- k1 k2 )   \ with the parentheses that closed+ puts around it
   dup closes-now? >r  piece piece-begins cell-pair@  r> if 1+ swap 1- swap then ;
 \ Of p, which the sign makes: a part that is no sign of it and no part of the node; or in
 \ a row, that does not even begin where one does.
 : its-sign? ( part p -- flag ) swap piece piece-owner @ = ;
 : astray? ( part p -- flag )
-  {: v p :}  v p its-sign? if false else v tokens-of unit? 0= then ;
+  {: v p :}  v p its-sign? if false exit then  v tokens-of
+  v piece piece-variable @ if covered? else unit? then 0= ;
 : off-row? ( part p -- flag )
   {: v p :}  v p its-sign? if false else v tokens-of drop unit-from? 0= then ;
 : values-fit? ( p -- flag ) dup ['] astray? part-with 0= ;

@@ -187,3 +187,20 @@ new = '''  else drop true then ;
 : read-as-grouped'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a wrong guess that Lean cannot read is not read again with parentheses"
+
+[[fault]]
+id = "sign-owner-condition"
+file = "src/text/open.fs"
+old = '''if inside then
+  variable-marked ;'''
+new = '''if inside then ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "∑ x ∈ s with p, f x is refused though right: the condition is a part of its own in Lean's node"
+
+[[fault]]
+id = "sign-owner-variable-loose"
+file = "src/text/piece.fs"
+old = '''    k1 unit-from? 0= if false exit then  k1 place-nth'''
+new = '''    k1 place-nth'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a variable can begin or go on in the middle of a part of the node"
