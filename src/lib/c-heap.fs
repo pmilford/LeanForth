@@ -7,6 +7,7 @@
 \ lock of the process's address space, so threads that read files into new memory wait
 \ for each other most of the time.
 \
+\ Interface: c-heap-shared c-heap-small-steps. Requires process.fs and module.fs.
 \   c-heap-shared ( -- flag )  from now on one heap for all threads, taken from the system
 \       in pieces of 256 MB; only blocks above 32 MB are fetched by themselves. true: the
 \       C library says so; false: it is another one, or this Forth cannot call it, and
@@ -20,7 +21,8 @@
 \
 \ Not by the environment (GLIBC_TUNABLES): a program that LeanForth starts would inherit
 \ that, and a file's code could read it. A copy of the process (process.fs) has it.
-\ While threads work: c-heap-shared drop  pool-start throw  ...  pool-stop  c-heap-small-steps
+\ Around the work of threads:
+\   c-heap-shared drop  pool-start throw  ...  pool-stop  c-heap-small-steps
 \ Example (a large block from the shared heap, and small steps again; so on every host):
 \   c-heap-shared drop  1000000 allocate throw  7 over !
 \   c-heap-small-steps  dup @ .  free throw
