@@ -856,6 +856,11 @@ s" out.lf" el el-out 2!  writing-begun
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 \ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
 T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+\ What `elab` would refuse, for Lean's tree of it has other words, is not written so.
+:noname ( stx -- place | -1 ) drop text-made s" [[" search nip nip 0= ;
+action-of held-against swap is held-against
+T{ s" aa bb ." 0 s" lean[ aa bb . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
+is held-against
 ' 0<> is holds-lean?
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
