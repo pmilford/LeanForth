@@ -85,12 +85,13 @@ bracket: unfit-signs | ]              \ what is done when a pattern does not fit
   ?acts  s" a type and a value stand before this word" 2 ?at-most 2 ?values ;
 
 \ ---- Actions with a value. A value that Lean would read as an action of its own, a do or
-\ an if behind ← or alone in its line, stands in parentheses, and so does a Lean text.
+\ an if behind ← or alone in its line, stands in parentheses; a Lean text goes by its
+\ first word. (What else of it Lean reads as an action has another sort in the shape.)
 name-table: act-words
 act-words these-names do if let let_expr have match match_expr for unless return try
 act-words these-names while repeat dbg_trace assert! debug_assert! break continue
 : in-act ( v -- p )
-  dup leftmost  dup piece piece-raw @  swap piece-text act-words name-table-find  or
+  dup leftmost piece-text lfa-trim  over swap name-size  act-words name-table-find
   if parenthesized else alone then ;
 : run ( v -- ) ?act-value in-act step+ ;   \ do-run
 : lean-act ( p -- )   \ do-lean[ ... ]lean

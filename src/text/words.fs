@@ -161,10 +161,16 @@ lf-text-private set-current
 : lean-place ( stx -- place | 0 )
   begin dup whole-place ?dup if nip exit then
     dup pair? while 1 child-of repeat  drop 0 ;
+\ (What stood as a step or an action is no value, though Lean's node has all the text.)
+: opened-as? ( place|0 opener-addr opener-u -- flag )
+  lean-opener compare if raw-step else true then
+  swap dup if place-raw @ = else 2drop false then ;
 : lean-again ( stx opener-addr opener-u -- flag )
   ww ww-again @ 0= if 2drop drop false exit then
-  2>r dup lean-place dup 0= if 2r> 2drop nip exit then  swap all-said
-  2r> word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
+  {: stx a u :}  stx lean-place {: place :}
+  place a u opened-as? 0= if false exit then
+  place stx all-said
+  a u word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
 
 : from-lean? ( stx -- flag )   \ its words will be the text's lean[ ]lean
   ww ww-again @ if lean-place 0<> else drop false then ;

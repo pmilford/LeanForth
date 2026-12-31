@@ -587,7 +587,7 @@ reason = "what have in a Lean text names is not seen"
 [[fault]]
 id = "lean-value-is-action"
 file = "src/text/actions.fs"
-old = '''dup piece piece-raw @  swap piece-text act-words name-table-find  or'''
+old = '''piece-text lfa-trim  over swap name-size  act-words name-table-find'''
 new = '''piece-text act-words name-table-find'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "lean[ do return x ]lean do-run leaves the whole function"
@@ -696,3 +696,11 @@ old = '''?steps  dup as-step wrapped step+ ;'''
 new = '''?steps  wrapped step+ ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a Lean text that is a step has the sort of one that is a value"
+
+[[fault]]
+id = "lean-again-any"
+file = "src/text/words.fs"
+old = '''dup if place-raw @ = else 2drop false then ;'''
+new = '''nip 0<> ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a program with lean[ `(x) ]lean do-run is refused, for it is written again as do-lean[ ]lean"

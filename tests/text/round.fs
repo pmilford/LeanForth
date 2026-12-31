@@ -103,6 +103,8 @@ T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
 \ An action that stood as Lean text stands so again, though it has words.
 T{ s" do[ do-lean[ return x ]lean ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doReturn[ 'return null[ x ] ] null[ ] ] ] ] ]" round -> -1 }T
+\ A value that stood as Lean text is one again, though it is all of the action.
+T{ s" do[ lean[ f x ]lean do-run y do-run ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doExpr[ app[ f null[ x ] ] ] null[ ] ] doSeqItem[ doExpr[ y ] null[ ] ] ] ] ]" round -> -1 }T
 \ In parentheses, too.
 T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
 \ Parentheses that Lean's reading makes a function of a · by: a word of the text must have made

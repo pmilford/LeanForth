@@ -189,9 +189,9 @@ T{ s" do-lean[ let some := x ]lean some 5 $ do-run" s" ;1 let some := x;2 ;1 som
    s" do-lean[ let y := x.some ]lean 5 some do-run" s" ;1 let y := x.some;2 ;1 some 5" lays
    -> true 30 true true true }T
 :noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
-\ Lean text as a value of an action stands in parentheses: do return x is a value then.
+\ Lean text that begins as an action does stands in parentheses: do return x is a value then.
 T{ s" lean[ do return x ]lean do-run" s" ;1 (;19 do return x;3 )" lays
-   s" lean[ x ]lean do-let← y" s" ;1 let y ← (;19 x;3 )" lays
+   s" lean[ x ]lean do-let← y" s" ;1 let y ←;19 x;2 " lays
    s" do[ a do-run ]do do-let←[ x some | b do-run ]" s" ;1 let some x ← ( do a ) |;2 b" lays
    s" do-lean[ do return x ]lean" s" ;1 do return x;2 " lays -> true true true true }T
 
