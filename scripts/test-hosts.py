@@ -120,8 +120,9 @@ def run_host(files, lines, env, jobs, timeout):
 class Passes:
     """The recipe lines that passed on a host, a file each in hosts/ beside scripts/tested-tree.py's records. Its name is
     the digest of the line, the host and its version, the environment and every file that the line might read
-    (test-tier.py's Inputs); it holds what the folders listed during the run had in them. Nothing is reused or kept in
-    a worktree with changes, for a line whose inputs cannot be known, or when a run opened more than its lines might read."""
+    (test-tier.py's Inputs); it holds what the folders listed during the run had in them, and the files opened beside what
+    any of its lines might read: these must be the same too. Nothing is reused or kept in a worktree with changes, for a
+    line whose inputs cannot be known, or when the watch did not see all (scripts/reads.py)."""
 
     def __init__(self, tier, tested, hosts):
         self.tier, self.tested, self.start = tier, tested, tested.tree()
@@ -158,7 +159,8 @@ class Passes:
             kept = json.loads(self.path(line, key, files).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return False
-        return all(self.entries(folder) == names for folder, names in kept["listed"].items())
+        return all(self.entries(folder) == names for folder, names in kept["listed"].items()) and \
+            all(self.inputs.tracked.get(path) == blob for path, blob in kept["also"].items())
 
     def keep(self, lines, key, seen):
         """Record LINES, which passed on host KEY while the watch SEEN (scripts/reads.py) looked on."""
@@ -168,18 +170,19 @@ class Passes:
         unknown = sum(files is None for files in might.values())
         if unknown:
             print(f"  {unknown} line(s) not kept: what they read cannot be known")
-        more = seen.files - set().union(*(files or set() for files in might.values()))
-        if not seen.known or more:
-            print(f"  passes not kept: {'; '.join(seen.why) or 'opened beside what the lines name: ' + ' '.join(sorted(more)[:3])}")
+        if not seen.known:
+            print(f"  passes not kept: {'; '.join(seen.why)}")
             return
+        more = seen.files - set().union(*(files or set() for files in might.values()))
         self.folder.mkdir(parents=True, exist_ok=True)
         listed = {folder: self.entries(folder) for folder in sorted(seen.folders)}
+        also = {path: self.inputs.tracked[path] for path in sorted(more)}   # which line opened it nobody knows: every one
         for line, files in might.items():
             if files:
                 path = self.path(line, key, files)
                 fresh = path.with_suffix(f".{os.getpid()}")
                 fresh.write_text(json.dumps({"line": self.inputs.normal(line), "host": key, "tree": self.start,
-                                             "date": self.tested.now(), "listed": listed}), encoding="utf-8")
+                                             "date": self.tested.now(), "listed": listed, "also": also}), encoding="utf-8")
                 os.replace(fresh, path)
 
 

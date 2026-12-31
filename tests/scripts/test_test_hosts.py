@@ -148,6 +148,25 @@ class Hosts(unittest.TestCase):
         self.check()
         self.assertEqual(len(self.ran()) - before, 12)
 
+    def test_what_was_opened_beside_and_what_was_listed(self):
+        gforth = self.repo.path / PROGRAMS["gforth10"]
+        gforth.write_text(gforth.read_text().replace(
+            "case", "[ ! -f src/program/beside.txt ] || cat src/program/beside.txt\nls schemas >/dev/null 2>&1\ncase", 1))
+        self.repo.write("src/program/beside.txt", "1")
+        self.repo.write("schemas/one.json", "1")
+        self.change()
+        self.repo.commit("a change")
+        self.assertEqual(self.check()[0], 0)
+        for path in ("src/program/beside.txt", "schemas/two.json"):
+            with self.subTest(path=path):
+                before = len(self.ran())
+                self.repo.write(path, "2")
+                self.repo.commit("another")
+                self.assertEqual(self.check()[0], 0)
+                self.assertEqual([h for h, _ in self.ran()[before:]], ["gforth10"] * 3)
+                self.check()
+                self.assertEqual(len(self.ran()), before + 3)
+
     def test_a_failure_is_not_kept(self):
         self.change()
         self.repo.commit("a change")

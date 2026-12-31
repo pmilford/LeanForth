@@ -981,6 +981,14 @@ default folder) counts as not given, so a focused run counts for the full one.
 `python3 scripts/tested-tree.py why -- make GOALS` prints for each target without a pass what stands against its
 newest one; `python3 scripts/reads.py -- COMMAND` what a command opens (alone in its worktree, else more is listed).
 
+`scripts/gforth-options` and `scripts/start-limit.sh` are read at each start of Gforth through a path that the finder
+does not follow; until 2026-12-31 no digest had them. A change of either voids every earlier pass (`EVERY_START`).
+
+`make test-hosts`, the last part of the pre-tier, keeps passes too: a line that passed on a host does not run there
+again, in any worktree, while its text, the host's version, the environment and every file that it might read are the
+same (`.claude/work/ci/hosts/`; only in a worktree without changes). What the lines of one run opened beside that, and the
+folders they listed, have to be the same for all of them. The summary says `N of M lines passed before`.
+
 ### The test runner (owner, 2026-12-31)
 
 ```
