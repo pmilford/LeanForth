@@ -1499,6 +1499,8 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
 	$(RUN) $(GFORTH) tests/text/programs.fs
 	$(RUN) $(GFORTH) tests/text/program-words.fs
+	$(RUN) $(GFORTH) tests/text/actions.fs
+	$(RUN) $(GFORTH) tests/text/action-words.fs
 	$(RUN) $(GFORTH) tests/text/round.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 	$(RUN) python3 tests/text/kinds_known.py

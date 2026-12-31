@@ -15,16 +15,18 @@ lf-text-private set-current
 
 \ ---- Alternatives: matchAlt[ | patterns => value ], with several patterns | between
 \ them.
-: patterns-out ( groups -- )
+: pattern-groups-out ( groups -- )
   dup children# 0 ?do
     ['] arm say  dup i child-of ['] term-out items-each 2 +loop drop ;
+: patterns-out ( groups -- ) dup ['] pattern-groups-out as-pattern  pattern-known ;
 \ (Steps begin in the line of the =>, and end below the bar.)
 : steps-behind-out ( stx n -- ) wr wr-indent ! lines? term-as ;
 : arm-words ( matchAlt n -- )
   {: a n :}  n 2 + wr wr-indent !  a 1 child-of patterns-out  ['] arm-assigned say
   a 3 child-of dup s" byTactic" kind-is? if n steps-behind-out else term-out then
   n wr wr-indent ! ;
-: arm-out ( matchAlt n -- ) lines? if 2dup line-for then  arm-words ;
+: arm-out ( matchAlt n -- )
+  lines? if 2dup line-for then  ['] arm-words scoped-out ;
 \ (Two and more never stand in one line.)
 : arms-out ( matchAlts n -- )
   {: n :}  0 child-of dup children# 1 > if ?another-line then
@@ -39,7 +41,7 @@ fun-forms ' fun-arms-out has-words matchAlts
 : unnamed-out ( stx -- )   \ of h : x, which has words only without its h
   dup 0 child-of leaves# ?words  1 child-of term-out ;
 : match-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or ?words
+  1 2 ?both-empty
   ['] match-arms say  dup 3 child-of ['] named-value-out items-each
   5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
@@ -73,10 +75,11 @@ value-forms ' equations-out has-words declValEqns
   over s" structInstFieldDef" kind-is? if field-value-out exit then
   over s" structInstFieldEqns" kind-is? 0= ?words
   over 0 child-of leaves# ?words  swap 1 child-of swap 2 + arms-out ;
-: field-type ( null -- ) dup children# if 0 child-of 1 child-of above-out else drop then ;
+: type-if-given-out ( null -- )
+  dup children# if 0 child-of 1 child-of above-out else drop then ;
 : field-parts ( parts n -- )
   over children# 3 <> ?words  over 2 child-of 0 child-of leaves# 1 > ?words
-  {: parts n :}  parts 0 child-of fact-binders  parts 1 child-of field-type
+  {: parts n :}  parts 0 child-of fact-binders  parts 1 child-of type-if-given-out
   parts 2 child-of n field-assigned-out ;
 : named-field-out ( stx n -- )   \ field a, whose value has its name, or field a := v
   locals# {: f n names :}  ['] field-begun say

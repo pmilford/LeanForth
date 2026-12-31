@@ -1,0 +1,44 @@
+pattern-names.lf:11:48: error: this value is left over: one value stands behind '=>'
+pattern-names.lf:12:59: error: this value is left over: one value stands behind '=>'
+pattern-names.lf:13:71: error: this value is left over: one value stands behind '=>'
+pattern-names.lf:14:55: error: this value is left over: one value stands behind a variable
+pattern-names.lf:15:67: error: this value is left over: one value stands before this word
+pattern-names.lf:16:64: error: this value is left over: one value stands behind '=>'
+pattern-names.lf:19:31: error: this value is left over: an action takes one value
+pattern-names.lf:23:28: error: this value is left over: an action takes one value
+pattern-names.lf:27:59: error: this value is left over: an action takes one value
+pattern-names.lf:31:46: error: this value is left over: an action takes one value
+pattern-names.lf:35:34: error: this value is left over: an action takes one value
+pattern-names.lf:39:48: error: this value is left over: an action takes one value
+pattern-names.lf:43:36: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:47:33: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:51:42: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:55:42: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:59:34: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:63:27: error: Invalid `⟨...⟩` notation: The expected type `p 1` is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+pattern-names.lf:67:44: error: Insufficient number of fields for `⟨...⟩` constructor: Constructor `Eq.refl` does not have explicit fields, but 2 were provided
+pattern-names.lf:71:60: error: this value is left over: a step takes one value
+pattern-names.lf:77:23: error: Type mismatch
+  n
+has type
+  Nat
+but is expected to have type
+  Unit
+pattern-names.lf:81:35: error: unexpected token ')'; expected 'else'
+pattern-names.lf:85:23: error: unexpected token ')'; expected term
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

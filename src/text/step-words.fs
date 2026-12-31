@@ -38,9 +38,11 @@ defer step-form ( stx -- xt )
     items i child-of dup n line-for one-step 2 +loop ;
 \ Whether a block stays in the line: one step without steps in it, and short.
 40 constant short-step
+name-table: step-blocks
+step-blocks these-names tacticSeq convSeq doSeqIndent doSeqBracketed
 defer holds-steps? ( stx -- flag )
 :noname ( stx -- flag )
-  dup s" tacticSeq" kind-is? over s" convSeq" kind-is? or if drop true exit then
+  dup step-blocks kind-value if drop true exit then
   ['] holds-steps? any-child? ;
 is holds-steps?
 : in-line? ( items -- flag )
@@ -243,7 +245,7 @@ step-forms ' congr-with-out has-words congrConfigWith
 step-forms ' apply-at-out has-words tacticApply_At_
 \ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part.
 : using!-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of
+  1 2 ?both-empty  3 child-of
   dup 1 child-of leaves# ?words  dup 5 child-of above-out  s" by-simpa" word-out
   dup 2 child-of leaves# if s" -only" out+ then  s" -using!" out+ lists-out ;
 step-forms ' using!-out has-words simpaUsingBang

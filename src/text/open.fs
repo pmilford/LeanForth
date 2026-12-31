@@ -28,23 +28,43 @@ require ./read.fs
 text-open
 lf-text-private set-current
 
+\ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
+: step-row ( "word" "lean" "spelling" -- )
+  ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
+  spelled ;
+
 \ ---- What is open.
 : opened# ( -- n ) rd rd-opened slab-count ;
 : newest ( -- a-addr ) rd rd-opened slab-last ;
 \ The last of what these words take from the stack: the floor is where they leave it.
 : locals# ( -- n ) rd rd-locals slab-count ;
+\ What a name in the text means where a block begins is given back where it ends.
+: scope-kept ( a-addr -- )
+  {: o :}  rd rd-hidden @ o op-hidden !  rd rd-patterned @ o op-patterned ! ;
 \ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
   rd rd-opened slab-claim-one ?room {: piece names takes style o :}  o /opened erase
   style o op-style !  takes rd rd-optional @ 0= and o op-takes !  piece o op-piece !
-  locals# names - o op-locals !
-  rd rd-hidden @ o op-hidden !  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
+  locals# names - o op-locals !  rd rd-running @ o op-at !
+  o scope-kept  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
   newest op-floor @ rd rd-floor !  newest op-hidden @ rd rd-hidden !
+  newest op-patterned @ rd rd-patterned !
   newest op-locals @ rd rd-locals slab-cut
   rd rd-opened slab-drop ;
+\ Refusals that tell which word is open, and in which line of the text it stands.
+: opener-of ( a-addr -- c-addr u )
+  op-at @ {: at :}  rd rd-text 2@ at /string lfa-token-of ;
+: line-of ( from -- n )
+  1+ >r  0 rd rd-text 2@ drop r> [: 2drop 1+ ;] lines-each ;
+: still-open+ ( a-addr -- )
+  s" ; '" why+  dup opener-of why+  s" ' of line " why+  op-at @ line-of count+
+  s"  is still open" why+ ;
+: refuse-open ( c-addr u -- )
+  why+  opened# if newest still-open+ then  s" " refuse ;
+: ?refuse-open ( flag c-addr u -- ) {: flag a u :} flag if a u refuse-open then ;
 \ What is opened now is a text of its own: the names before it are none in it.
-: names-hidden ( -- ) locals# rd rd-hidden ! ;
+: names-hidden ( -- ) locals# rd rd-hidden !  rd rd-patterned off ;
 
 \ ---- Signs around some values: Lean's, laid down one behind the other.
 \ Before the signs stands what each closing word of the text does ( i*v -- j*v ) where
@@ -65,6 +85,23 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
 : local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
+\ The names of a pattern, once it is over: of its text, or of all tokens of a piece.
+: ?pattern-local ( c-addr u -- ) 2dup pattern-name? if local+ else 2drop then ;
+: pattern-names+ ( c-addr u -- ) ['] ?pattern-local names-in ;
+: pattern-bound ( p -- ) recursive
+  dup first-part dup 0= if drop piece-text pattern-names+ exit then
+  nip begin dup while dup pattern-bound next-part repeat drop ;
+\ A Lean text among actions may give names to what stands behind it, if one of these is in
+\ it. Which they are only Lean can tell, so each of its names is taken for one; and that
+\ directly behind these is one whatever it is: let succ := .. hides Nat.succ.
+name-table: naming-words   naming-words these-names let have mut rec erased
+: gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
+: ?text-local ( behind? c-addr u -- behind?' )
+  {: behind? a u :}  a u gives-name? if true exit then
+  a u behind? if local+ else ?pattern-local then  false ;
+: lean-names-bound ( c-addr u -- )
+  {: a u :}  false a u [: gives-name? or ;] names-in
+  if false a u ['] ?text-local names-in drop then ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
@@ -200,7 +237,8 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 
 \ ---- A declaration's own.
 : ?all-variables ( a-addr -- )
-  op-piece @ 0= s" a bracket is not closed before this word" ?refuse ;
+  dup op-piece @ if drop exit then
+  s" a bracket is not closed before this word" why+  still-open+  s" " refuse ;
 : opened-at ( k -- a-addr ) rd rd-opened slab-at ;
 \ xt ( a-addr -- ) on all that is open from the k-th on; then no more open, their names
 \ kept.
@@ -213,13 +251,13 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : variables-taken ( -- ) 0 ['] taken variables-from ;
 : ?none-open ( -- )
   opened# 0= if exit then  newest ?all-variables
-  s" a variable is open that no word like fun or ∀ has closed" refuse ;
+  s" a variable is open that no word like fun or ∀ has closed" refuse-open ;
 
 \ ---- Brackets.
 : bracket-opened ( bracket -- ) ?open >r 0 0 0 r> opened+ ;
 : newest-style ( -- bracket | 0 ) opened# if newest op-style @ else 0 then ;
 : newest-is? ( bracket -- flag ) newest-style = ;
-: ?closes ( flag -- ) 0= s" what is open here is not closed by this word" ?refuse ;
+: ?closes ( flag -- ) 0= s" what is open here is not closed by this word" ?refuse-open ;
 : ?its-own ( bracket -- ) newest-is? ?closes ;
 : closer-here ( closer -- xt | 0 )
   newest-style dup if swap cells + @ else nip then ;

@@ -250,6 +250,10 @@ T{ s" rintro[ 'rintro null[ one[ clear[ '- ] ] ] null[ ] ]"
    s"   by-rintro[ - ]" steps -> true }T
 T{ s" simpaUsingBang[ 'simpa null[ ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ 'only ] null[ simpArgs[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ] 'using! y ] ]" s"   y by-simpa-only-using![ ' x ]" steps
    s" simpaUsingBang[ 'simpa null[ '? ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ ] null[ ] 'using! y ] ]" s"   by-lean[ simpa ? using! y ]lean" steps -> true true }T
+:noname ( c-addr u -- flag ) s" one" is= ; is pattern-variable?
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ one ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact app[ one null[ x ] ] ] ] ] ] ] matchAlt[ '| null[ null[ y ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact app[ one null[ x ] ] ] ] ] ] ] ] ] ]"
+   s"   x by-match-with~  | one => one x $ by-exact~  | y => x one by-exact~  by-end" steps -> true }T
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 \ ---- Steps with others in them: match, first, conv; and those with a word between values.
 T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ e ': ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] '| null[ y ', x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ] ] ]"
    s"   x equation: e y by-match-with~  | x y | y x => by-rfl~  by-end" steps

@@ -56,6 +56,8 @@ get-current lean-code set-current
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.hasMatchPatternAttribute ( env name -- u8 )   \ one name: rfl
+  swap dec  dup name-last string-text s" rfl" str= 1 and swap dec ;
 : Lean.isReservedName ( env name -- u8 )   \ one name: once
   swap dec  dup name-last string-text s" once" str= 1 and swap dec ;
 : Lean.NameSet.contains ( set name -- u8 )
@@ -167,6 +169,20 @@ s" optional" meant 1 list-of meanings' !
 T{ :noname context [: s" n" leaves-out? drop ;] asking ; leaked-by -> 0 }T
 :noname s" n" asked-takes drop ; constant asks-once
 T{ asks-once leaked-by -> 0 }T
+
+\ ---- What Lean keeps in a pattern: constructors, and @[match_pattern]; all else is a variable.
+: constructor-new ( c-addr u type -- cinfo )
+  >r name 0 box r> cval-new axiom-new dup info-ctor cinfo-new swap dec ;
+s" some" 0 nat nat pi constructor-new constants' @ list-cons constants' !
+s" rfl" nat constant-new constants' @ list-cons constants' !
+: varies ( pairs n -- flag ) list-of meanings' ! context [: s" n" pattern-variable? ;] asking ;
+T{ s" some" meant 1 varies  s" rfl" meant 1 varies  s" one" meant 1 varies  0 varies  s" unmade" meant 1 varies
+   -> false false true true true }T
+T{ s" one" meant s" some" meant 2 varies  s" some" meant s" one" meant 2 varies  s" some" meant-field 1 varies -> false false true }T
+:noname context [: s" n" pattern-variable? drop ;] asking ; constant asks-pattern
+T{ asks-pattern leaked-by -> 0 }T
+s" rfl" meant 1 list-of meanings' !
+T{ asks-pattern leaked-by -> 0 }T
 
 \ ---- How a sign binds: notations by their nodes' names and descriptors.
 : cat ( n -- descr ) >r s" term" name r> box 7 ctor-2 ;
@@ -330,6 +346,11 @@ T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }
 : own-holed ( c-addr u -- flag ) 2dup local+ holed-sign? ;   \ of a variable of that name
 : variable-holed ( c-addr u -- flag ) context ['] own-holed asking ;
 T{ s" cons" sign-name-now  s" v_" variable-holed -> false false }T
+\ A variable of the text hides a constructor in a pattern too.
+: own-varies ( c-addr u -- flag ) 2dup local+ pattern-variable? ;
+0 box meanings' !
+T{ s" const" context ' pattern-variable? asking  s" cons" context ' pattern-variable? asking -> false true }T   \ a sign is no name
+T{ s" some" meant 1 list-of meanings' !  s" n" context ' own-varies asking  0 box meanings' ! -> true }T
 :noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
 T{ asks-signs leaked-by -> 0 }T
 \ `asking` gives back what was asked before, after a THROW too.
@@ -433,7 +454,8 @@ s" builtIn" name 1 list-of st-mk-ref s" Lean.Parser.builtinSyntaxNodeKindSetRef"
 : built-in? ( c-addr u -- flag ) name dup built-in-kind? swap dec ;
 T{ s" builtIn" built-in?  s" none" built-in? -> true false }T
 :noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
-  over s" antiquotNestedExpr" last-part? or  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
+  over s" antiquotNestedExpr" last-part? or  over s" interpolatedStrLitKind" last-part? or
+  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
 T{ s" ident" own-here?  s" null" own-here?  s" Mine.group" own-here? -> true true false }T
 \ (A name that Lean's parser has too, but the file declares.)
@@ -520,6 +542,11 @@ T{ context ' untold asking -> false true }T
 : in-antiquote-told ( -- n )
   0 strange-told!  hole-atom s" antiquotNestedExpr" wrapping ?in-antiquote dec  strange-told# ;
 T{ context ' in-antiquote-told asking -> 1 }T
+\ And a piece of s!"..", whose kind Lean never registers, by the word that writes the text.
+: text-piece-told ( -- n )
+  0 strange-told!  hole-atom s" interpolatedStrLitKind" wrapping {: piece :}
+  s" " msg-new piece piece-said dec  piece dec  strange-told# ;
+T{ context ' text-piece-told asking -> 1 }T
 \ Signs that Lean's parser keeps by a name of its own are none; a value by such a name is one.
 : signs-alone ( -- flag flag flag )
   hole-atom s" token.disch" wrapping s" patternIgnore" wrapping dup strange? swap dec

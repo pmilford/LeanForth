@@ -78,7 +78,7 @@ example
 := rfl
 end example   \ hygiene: its made-up names hold a hash of the command's text
 abbrev «odd name»
-:= "\\ -- /- lean[" lean[ "{1 + 1}" ]lean s!_ ++
+:= "\\ -- /- lean[" 1 1 + s!"{_}" ++
 end «odd name»
 attribute[ local[[ simp ]] ] six end attribute in
 theorem use_six
@@ -89,4 +89,4 @@ end use_six
 end Kinds
 #check[[ Kinds.six ]]
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 0414fdb75757890e66693434f1752cff091418b3ebfbb6d68f683a4ed1ea2d8b
+\ Made by bin/leanforth convert; SHA-256 of all before this line: c1a7fc2e03385e261da299acfdc41c879b3f4f384a86e1fe0f0ec87fa9f04970

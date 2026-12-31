@@ -307,12 +307,7 @@ end first_or
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
-The names in the patterns of an alternative do not hide those of the library: write `' NAME` for one that a library function has too. (Those of `var: << a b >>` do.)
-
-**Do not give a variable of a pattern the name of a function.** Behind the `=>` the name is the variable, but the reader still takes the words before
-it as the function's values, and the comparison with Lean's reading does not notice, for it does not see which variable or constant a name is. If the
-file has a function `dbl` that doubles, `| ' dbl some => 5 dbl` reads as twice 5 and is the variable `dbl` applied to 5; it is accepted, and the report
-does not warn. `convert` can write such a text too, when the Lean file uses a name in this way. With another name for the variable the text says what it means.
+A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives, or in a `~q( )` in it, count too: behind `| y Nat List : some =>` stands `List Nat $`, and `Nat List` is refused.
 
 ```text
 def halvings
@@ -559,7 +554,7 @@ You can meet that
 
 Among what is not compared ([the whole list](../design/LEANFORTH_TEXT.md)) are these four. Where one of them stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
-- Which variable or constant a name is, above all behind [a pattern](#by-cases) that uses the name of a function.
+- Which variable or constant a name is, where Lean text or a form of the file gives the name: behind `by-lean[ obtain ⟨f, h⟩ := h ]lean` the word `5 f` can be Lean's variable f and read like a function f of the library. The report names each such text; write `f 5 $` there.
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - What a sign means: `+` is what is open under `+`, as in Lean. If the file gives `=` a meaning of its own, `a b =` has that one; and a name for which a notation is open (`notation "foo" => 2`) is that notation.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.

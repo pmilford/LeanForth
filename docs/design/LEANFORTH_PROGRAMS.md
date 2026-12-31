@@ -1,6 +1,6 @@
 # Programs in LeanForth text: `do` blocks, quotations, commands that define grammar (design, 2026-12-30)
 
-Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built ([what it does](#11-what-branch-a-built-2026-12-30)), not yet reviewed. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
+Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built, reviewed, the last finding answered but not yet looked at again ([what it does](#11-what-branch-a-built-2026-12-30)), branch B built, reviewed twice, its findings answered, in batch 8 (`tr-batch-8`), not approved by the owner, not on `main` ([what it does](#12-what-branch-b-built-2026-12-30)). It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
 values stand before the word that takes them, a word may read the next name, structure words are closed, and a sign of Lean's or Mathlib's is its own word with `_` for each value.
 Numbers are marked M (measured, [section 7](#7-how-it-was-measured)), R (read in Lean's source), T (a text search, so only a size) or E (estimated).
 
@@ -766,3 +766,23 @@ The values are in `src/text/quoted.fs`, written by `term-words.fs`; the commands
 *Recommended:* yes to this one. Until it is built such a text has status 7: a cost, not a wrong claim. Without it `register_...` and `compile_inductive%` could stay Lean text, which costs about 85 commands of branch A (73 of `register_...`, 12 of `compile_inductive%`).
 
 *Left as Lean text without a do block, a quotation or a match in it*, each seen in the texts: `termination_by structural x => x`, alternatives of an `inductive` with a comment of their own, `matches`, `include_str` with a joined name, `eval_prio default`, `#guard_msgs` in front of a command with a term, `simp? says`, `let f (x : T) := v`, patterns `{ a := b }` behind `let` and `fun`.
+
+## 12. What branch B built (2026-12-30)
+
+**Measured** (`convert` over the same 465 files, code c02aaf81f, and d899ceac5 for the 25 files where it can differ; every command held against Lean's reading of it): of 8,551 commands **7,219 (84.4 %) are translated**, 548 mixed, 784 still Lean; after branch A 5,979 (69.9 %), 1,785 and 787, before it 5,040 (58.9 %), 2,180 and 1,331. In words with a picture: 0. 106 files are translated in full, before 34. No file has fewer translated commands than before branch A. Before the comparison came in one more was translated: `#adaptation_note` in the file that defines it is Lean text now, for its form is not Lean's or a library's there.
+Section 5 expected about 80 %. These figures and the runs below are from before the answers to the reviews (up to e7b019d25), which changed the converter too; they were not measured again.
+
+**Twenty-nine of the texts were run and compared with Mathlib's module files** (code 022dc3956, and before the comparison be7c2f189, with the same result; `elab --no-kept --all --compare-all`; 1,339 commands, 1,149 translated): no declaration refused, no constant different. 22 have status 0. Seven have status 7, all for constants whose own name holds a made-up number, the same count on both sides (the question in section 11): `TacticAnalysis/Declarations` 21, `Attr/Register` 82, `CompileInductive` 124, `Translate/Core` 8, `SetNotationForOrder` 1, `FlexibleLinter` 1, `TextBased` 6).
+
+*The pieces.* Read: `src/text/actions.fs` (the actions and their blocks) and `holes.fs` (texts with values in them). Written: `action-words.fs` and `hole-words.fs`. The words, with an example each: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md). Section 5 estimated 1,000 to 1,500 lines; it is about 700 in these four files, for the blocks, the alternatives and the closers of branch A and before did the rest.
+
+*Other than designed:*
+
+- *`do-result←` takes a name or a pattern of names,* `do-result← tuple[ a b ]`. The form with a second way, <code>do-result←[ p &#124; s ]</code>, is not built: such an action is written as `do-lean[ ... ]lean`.
+- *`logInfo ".."` has no word.* It is a function of the library, and its text with values is a value: `x m!"x is {_}" logInfo do-run`.
+- *Not in the design:* `matches[ ]`, `do-letI':`, `do-have:` without a name, `unreachable!`, `do-dbg_trace_`. A field of a value that is no name, `"x".length` (review P9), is `"x" .length`.
+- *Every command is held against Lean's reading of it* here too ([LEANFORTH_TEXT.md](LEANFORTH_TEXT.md)): Lean's tree goes into words again and both are compared, and each form that these words stand for has its whole name in `src/text/own-kinds.fs`. Where they differ the command stays Lean text, and a text is refused.
+
+*Left as Lean text*, by the count of the 1,514 parts between `lean[` and `]lean` that remain (one part can hold several):
+a quotation in 727 (alone in 439); `macro`, `elab`, `simproc` or their rules in 389 (150); `initialize` in 184 (159); a term `if let` in 118 (72); `let rec` in 29 (20); `match_expr` or `let_expr` in 25 (18); none of these in 358 (a text search, so only a size).
+The most of it is branch C.

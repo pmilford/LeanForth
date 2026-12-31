@@ -31,9 +31,10 @@ lf-text-private set-current
 : as-data? ( c-addr u -- flag )
   {: a u :}  a u character?  a u name-as-data? or ;
 : text-value ( c-addr u -- v ) ?open string-token 2drop here-token ;
-:noname ( i*v c-addr u -- j*v true | c-addr u false )
+: data-token ( i*v c-addr u -- j*v true | c-addr u false )
   2dup string-token? if text-value true exit then
-  2dup as-data? if 2drop itself true else pipe-token then ; is term-token
+  2dup as-data? if 2drop itself true else pipe-token then ;
+' data-token is term-token
 : blank-ahead? ( -- flag )   \ the tick just read begins ' ': its end is read then
   rest s"  '" string-prefix? if s" '" ahead? else false then ;
 : next-name ( "name" -- v )   \ '
@@ -57,14 +58,17 @@ lf-text-private set-current
 \ ---- Q( T ), q( t ), and q( t T : ), which Lean writes q(t : T).
 bracket: type-quote-signs Q( )
 bracket: term-quote-signs q( )
+bracket: pattern-quote-signs ~q( )
 : quote-begun ( bracket -- ) bracket-opened names-hidden ;
 : type-quoted ( -- ) type-quote-signs quote-begun ;
 : term-quoted ( -- ) term-quote-signs quote-begun ;
+: pattern-quoted ( -- ) pattern-quote-signs quote-begun ;   \ a pattern of Qq
 : quote-closed ( v -- v )
   s" one value stands in these brackets" 1 ?at-most 1 ?values
   newest-style bracket-closed ;
 ' quote-closed at-round type-quote-signs closes
 ' quote-closed at-round term-quote-signs closes
+' quote-closed at-round pattern-quote-signs closes
 : round-closed ( i*v -- j*v ) at-round closed-by ;
 : typed-quote? ( i*v ":" -- i*v flag )   \ t T : ) inside such brackets
   values 2 =  at-round closer-here 0<> and if s" )" ahead? else false then ;
@@ -73,6 +77,7 @@ bracket: term-quote-signs q( )
     >r level-max closed whole swap +alone r> typed quote-closed else ascribed then ;
 ' type-quoted spelled Q(
 ' term-quoted spelled q(
+' pattern-quoted spelled ~q(
 ' round-closed spelled )
 ' ascribed-here spelled :
 text-close

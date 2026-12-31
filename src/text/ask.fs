@@ -35,6 +35,7 @@ import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
 import: namespaces-meant Lean.ResolveName.resolveNamespace ( env ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
+import: pattern-function? Lean.hasMatchPatternAttribute ( env name -- u8 )
 import: reserved-name? Lean.isReservedName ( env name -- u8 )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
 import: token-table Lean.Parser.getTokenTable ( env -- trie )
@@ -88,10 +89,11 @@ lf-text set-current
 lf-text-private set-current
 \ Lean finds half.induct and half.eq_1 by name before it makes them, at their first use.
 \ A text must read the same before and after it: such a name takes 0 values always.
+: found-constant ( name -- cinfo | 0 )   \ name borrowed, cinfo owned
+  counted asked-env counted swap 0 constant-found option-take ;
 : count-of ( name -- n )
   dup asked-env counted swap counted reserved-name? if drop 0 exit then
-  asked-env counted swap counted 0 constant-found option-take
-  dup 0= if exit then  dup cinfo-val val-type explicit-arguments swap dec ;
+  found-constant dup 0= if exit then  dup cinfo-val val-type explicit-arguments swap dec ;
 : joined ( n1 n2 -- n )   \ of two meanings of a name
   over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
 : meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name
@@ -105,14 +107,26 @@ lf-text-private set-current
 : optional-one? ( forall -- flag )
   dup binding-info 0= if binding-domain left-out? else drop false then ;
 : any-optional? ( name -- flag )
-  counted asked-env counted swap 0 constant-found option-take
-  dup 0= if exit then
+  found-constant dup 0= if exit then
   dup cinfo-val val-type false swap [: optional-one? or ;] foralls-each  swap dec ;
-: optional-meaning ( flag pair -- flag' )
-  dup tl scalar? if hd any-optional? or else drop then ;
+: or-meaning ( flag pair xt -- flag' )   \ of a constant, no field of one
+  {: xt :}  dup tl scalar? if hd xt execute or else drop then ;
+: optional-meaning ( flag pair -- flag' ) ['] any-optional? or-meaning ;
 :noname ( c-addr u -- flag )
   name-part  2dup variable? if 2drop false exit then
   meanings false over ['] optional-meaning list-each swap dec ; is leaves-out?
+
+\ Whether Lean keeps the name in a pattern, and makes no variable of it.
+: constructor? ( name -- flag )
+  found-constant dup 0= if exit then  dup cinfo-kind info-ctor = swap dec ;
+: in-patterns? ( name -- flag )
+  dup constructor? if drop true exit then
+  asked-env counted swap counted pattern-function? 0<> ;
+: pattern-meaning ( flag pair -- flag' ) ['] in-patterns? or-meaning ;
+:noname ( c-addr u -- flag )
+  2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
+  2dup variable? if 2drop true exit then
+  meanings false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
 
 \ ---- How a sign binds.
 \ The parts of a ParserDescr: how Lean's constructors number them.

@@ -35,6 +35,9 @@ T{ s\" \"a b" s" no quote ends this text" meaningless  s\" \"a\\\"" s" no quote 
 T{ s\" \"a\"" s" a command begins" refused-with -> 0 true }T
 
 \ ---- Characters, a blank and a quote among them; ' before a name is the tick.
+\ A field of one stands behind it as it is, for no dot goes on with it; behind a name it would.
+T{ s\" \"a b\" .length" s\" \"a b\".length" means  s" 'c' .toNat" s" 'c'.toNat" means  s" 0x1F .succ" s" 0x1F.succ" means
+   s" 31 .succ" s" ( 31 ).succ" means  s" `a.b .size" s" ( `a.b ).size" means -> true true true true true }T
 T{ s" 'c'" s" 'c'" means  s" ' '" s" ' '" means  s" ' ' 'x' $" s" ' ' 'x'" means  s" '\n'" s" '\n'" means
    s\" '\"'" s\" '\"'" means  s" ' double" s" double" means -> true true true true true true }T
 T{ s" ' ' double" s" double ' '" means  s" ' 'a" s" a name must stand here" meaningless -> true 2 true }T
