@@ -1,0 +1,393 @@
+# Planted faults of branch tr-checked-files (ADR 0039): the list of module files that an earlier run found good; read with
+# faults.toml as one list.
+
+[[fault]]
+id = "good-age-unasked"
+file = "src/cli/parts-known.fs"
+old = '''  row-found fresh?  pn pn-believes @ and'''
+new = '''  drop true  pn pn-believes @ and'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a row of any age is believed"
+
+[[fault]]
+id = "good-day-to-come"
+file = "src/cli/parts-known.fs"
+old = '''today swap - 0 good-days 1+ within ;'''
+new = '''today swap - good-days 1+ < ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a row of a day to come is believed"
+
+[[fault]]
+id = "good-believed-by-warm"
+file = "src/cli/parts-known.fs"
+old = '''pn pn-believes @ and  pn pn-walk'''
+new = '''true and  pn pn-walk'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "what must walk (warm) believes"
+
+[[fault]]
+id = "good-again-believed"
+file = "src/cli/parts-known.fs"
+old = '''pn pn-believes @ and  pn pn-walk @ 0= and ;'''
+new = '''pn pn-believes @ and ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a module read anew, or picked, is believed"
+
+[[fault]]
+id = "good-parts-anywhere"
+file = "src/cli/parts-known.fs"
+old = '''  region-buffer over pn pn-buffers slab-at @ = rot and swap 1+ ;'''
+new = '''  drop 1+ ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a part is believed over other parts than those it was walked over"
+
+[[fault]]
+id = "good-one-left-out"
+file = "src/cli/parts-known.fs"
+old = '''slab-count <> if drop false exit then
+  true 0 rot'''
+new = '''slab-count > if drop false exit then
+  true 0 rot'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a part is believed over fewer parts than it was walked over"
+
+[[fault]]
+id = "good-key-of-one"
+file = "src/cli/parts-known.fs"
+old = '''  pn pn-digests dup slab-base swap slab-used-bytes pn'''
+new = '''  pn pn-digests slab-last sha-digest-bytes pn'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "the key of a part does not hold the parts before it"
+
+[[fault]]
+id = "good-numbers-unseen"
+file = "src/cli/parts-known.fs"
+old = '''if a n same-numbers? 0= if ?doubt exit then then'''
+new = '''if a n same-numbers? drop then'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a walk that finds other big numbers than the list is not heard"
+
+[[fault]]
+id = "good-numbers-counted"
+file = "src/cli/parts-known.fs"
+old = '''  u32s pn pn-row @ kept-numbers u32s compare 0= ;'''
+new = '''  nip pn pn-row @ kept-numbers nip = ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "only how many big numbers there are is compared"
+
+[[fault]]
+id = "good-refusal-unheard"
+file = "src/cli/parts-known.fs"
+old = '''  0 0 0 known-good!  ?doubt  parts-doubted 0= ;'''
+new = '''  0 0 0 known-good!  parts-doubted 0= ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "the last file is refused though the list calls it good, and nobody hears of it"
+
+[[fault]]
+id = "good-old-as-new"
+file = "src/cli/parts-known.fs"
+old = '''if pn pn-row @ row-found else today then ;'''
+new = '''if today else today then ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a part that was only believed is kept as one walked today: no row ever gets old"
+
+[[fault]]
+id = "good-asked-for-ever"
+file = "src/cli/parts-known.fs"
+old = '''  0 0 0 known-good!  ?doubt'''
+new = '''  ?doubt'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "files read after the modules are believed too"
+
+[[fault]]
+id = "good-sums-kept"
+file = "src/cli/parts-known.fs"
+old = '''  pn pn-sums @ sums-cut  0 pn'''
+new = '''  drop  0 pn'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "the sums of the first reading stay: main, main, server are in the key, .private is not"
+
+[[fault]]
+id = "good-counted-twice"
+file = "src/cli/parts-known.fs"
+old = '''if -1 pn pn-modules +! then ;'''
+new = '''if then ;'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a module read anew and walked is reported as believed"
+
+[[fault]]
+id = "map-of-believed-freed"
+file = "src/rt/region-map.fs"
+old = ''': map-believed? ( addr -- flag ) map-at ?dup if mapped-believed @ else false then ;'''
+new = ''': map-believed? ( addr -- flag ) map-at drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the object map of a believed file is taken for an answer"
+
+[[fault]]
+id = "map-believed-stays"
+file = "src/rt/region-map.fs"
+old = '''  false m mapped-believed !  dup inc'''
+new = '''  dup inc'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file mapped where a believed one was is taken for believed"
+
+[[fault]]
+id = "maps-over-each-other"
+file = "src/rt/region-map.fs"
+old = '''  maps maps-at @  over maps maps-at +!'''
+new = '''  maps maps-at @  over drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "two files share one object map"
+
+[[fault]]
+id = "region-root-unseen"
+file = "src/rt/region.fs"
+old = '''  dup rd-buffer @ olean-header + @  dup 7 and 0<> 6 ?refuse'''
+new = '''  dup rd-buffer @ olean-header + @'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a believed file's root may lie between two cells"
+
+[[fault]]
+id = "region-number-anywhere"
+file = "src/rt/region.fs"
+old = '''2dup in-file? 0= 0 ?refuse  over walk-next !'''
+new = '''over walk-next !'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a number of the list may lead out of the file"
+
+[[fault]]
+id = "region-number-untold"
+file = "src/rt/region.fs"
+old = '''  at-obj ptr-tag tag-mpz <> 5 ?refuse  object-step ;'''
+new = '''  object-step ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "what is changed by the list need not even look like a big number"
+
+[[fault]]
+id = "region-let-go-kept"
+file = "src/rt/region.fs"
+old = '''    0 over cr-path ctor-get string-hash 0 kept kept-regions memo! drop  dup dec then'''
+new = '''    then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a region let go is still given to the next who reads its path"
+
+[[fault]]
+id = "regions-not-cut"
+file = "src/bridge/module-parts.fs"
+old = '''  old regions-cut  k files-cut'''
+new = '''  mp mp-deps held-go  k files-cut'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/parts-anew.fs"
+reason = "the regions of the first reading stay kept: the second meets the believed one"
+
+[[fault]]
+id = "files-not-cut"
+file = "src/bridge/module-parts.fs"
+old = '''  old regions-cut  k files-cut'''
+new = '''  old regions-cut'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/parts-anew.fs"
+reason = "the files of the first reading stay in the list that kept proofs' keys go by"
+
+[[fault]]
+id = "files-cut-short"
+file = "src/bridge/module-parts.fs"
+old = '''  mp-files# <> if slab-bad-cut throw then ;'''
+new = '''  drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/parts-anew.fs"
+reason = "a list of files shorter than before the module is passed over"
+
+[[fault]]
+id = "good-not-ascending"
+file = "src/bridge/good-parts.fs"
+old = '''  first n good numbers-from all-ascend? ;'''
+new = '''  first n good numbers-from 2drop true ;'''
+test = "$GFORTH tests/bridge/good-parts.fs"
+reason = "the list's numbers may come twice, or in any order"
+
+[[fault]]
+id = "good-numbers-left"
+file = "src/bridge/good-parts.fs"
+old = '''  good good-cells slab-count = ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/bridge/good-parts.fs"
+reason = "numbers that no row counts pass"
+
+[[fault]]
+id = "good-key-begins"
+file = "src/bridge/good-parts.fs"
+old = '''  key over good-key sha-digest= 0= if drop 0 then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/good-parts.fs"
+reason = "a part whose key begins like a row's is taken for that part"
+
+[[fault]]
+id = "kept-parts-unsound"
+file = "src/bridge/kept-store.fs"
+old = '''  ksf st-good good-taken 0= if drop damaged exit then'''
+new = '''  ksf st-good good-taken drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "an unsound list is used"
+
+[[fault]]
+id = "kept-parts-of-others"
+file = "src/bridge/kept-store.fs"
+old = '''  ksf st-why 2@ nip if drop 0 else ksf st-good good-row then ;'''
+new = '''  ksf st-good good-row ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "another LeanForth's list is used"
+
+[[fault]]
+id = "kept-parts-unwritten"
+file = "src/bridge/kept-store.fs"
+old = ''': nothing-out? ( -- flag ) ksf st-rows-out slab-count ksf st-good-out good# or 0= ;'''
+new = ''': nothing-out? ( -- flag ) ksf st-rows-out slab-count 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "without a row of a proof the list is not written"
+
+[[fault]]
+id = "kept-parts-over-limit"
+file = "src/bridge/kept-store.fs"
+old = '''  dup ksf st-good row-numbers nip u32s /good-row + room-for?'''
+new = '''  true'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "others' parts are kept past the limit"
+
+[[fault]]
+id = "kept-parts-first"
+file = "src/bridge/kept-store.fs"
+old = '''  ksf st-good-out good-bytes + kept-most u> 0= ;'''
+new = '''  kept-most u> 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the parts' bytes do not count for the limit"
+
+[[fault]]
+id = "list-wrong-goes-on"
+file = "src/cli/kept-run.fs"
+old = '''  parts-off  0 bytes-used!'''
+new = '''  parts-off drop true  0 bytes-used!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a wrong list does not end the run"
+
+[[fault]]
+id = "list-wrong-stays"
+file = "src/cli/kept-run.fs"
+old = ''': put-aside ( -- ior ) kept-path doubted-name rename-file ;'''
+new = ''': put-aside ( -- ior ) 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a wrong list stays in its place for the next run"
+
+[[fault]]
+id = "elab-may-believe"
+file = "src/cli/elab.fs"
+old = '''  regions-believed# 0= may-believe? or ?exit'''
+new = '''  exit'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "--final goes on over a file that nobody looked at"
+
+[[fault]]
+id = "warm-may-believe"
+file = "src/cli/elab.fs"
+old = ''': may-believe? ( -- flag ) el el-warm @ if false else keeps? then ;'''
+new = ''': may-believe? ( -- flag ) keeps? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "warm goes on over a file that nobody looked at"
+
+[[fault]]
+id = "good-oldest-unsaid"
+file = "src/cli/parts-known.fs"
+old = '''  today [: ( day row -- day' ) row-found min ;]'''
+new = '''  today [: ( day row -- day' ) drop ;]'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "the report says today, not the oldest day it rests on"
+
+[[fault]]
+id = "check-may-believe"
+file = "src/cli/library.fs"
+old = '''  regions-believed# 0= if exit then  drop'''
+new = '''  exit  drop'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a check that did not look at a module file says accepted"
+
+[[fault]]
+id = "sum-now-of-a-fault"
+file = "src/lib/file-sums.fs"
+old = '''= if sum-digest else drop 0 then ;'''
+new = '''2drop sum-digest ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a sum that is not made yet is taken for one"
+
+[[fault]]
+id = "maps-pieces-stay"
+file = "src/rt/region-map.fs"
+old = '''maps maps-files memo-free
+  pieces-free'''
+new = '''maps maps-files memo-free'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the object maps of a context stay in memory after its end"
+
+[[fault]]
+id = "maps-back-untaken"
+file = "src/rt/region-map.fs"
+old = '''else bits bits-back then ;'''
+new = '''else bits 8 + bits-back then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the next object map does not begin where the unused one did"
+
+[[fault]]
+id = "good-key-twice"
+file = "src/bridge/good-parts.fs"
+old = '''index-entry if false exit then'''
+new = '''index-entry drop'''
+test = "$GFORTH tests/bridge/good-parts.fs"
+reason = "of two rows with one key the numbers of the one are read with the count of the other"
+
+[[fault]]
+id = "warm-list-believed"
+file = "src/cli/kept-run.fs"
+old = '''  kr kr-sums parts-on '''
+new = '''  drop true kr kr-sums parts-on '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "warm goes by the list, whatever its caller says"
+
+[[fault]]
+id = "list-never-written"
+file = "src/cli/kept-run.fs"
+old = '''kept-path kr kr-own parts-good kept-write'''
+new = '''kept-path kr kr-own 0 kept-write'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the parts found good are not kept"
+
+[[fault]]
+id = "list-never-read"
+file = "src/cli/kept-run.fs"
+old = '''  kept-path kr kr-own kept-fetch
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the file is not read before the modules: nothing is ever believed"
+
+[[fault]]
+id = "region-root-own-only"
+file = "src/rt/region.fs"
+old = '''2drop /view + repeat
+  6 refuse'''
+new = '''2drop 6 refuse repeat
+  6 refuse'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a believed part whose root lies in a part before it is refused"
+
+[[fault]]
+id = "digest-first-half"
+file = "src/lib/sha256.fs"
+old = ''': sha-digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck'''
+new = ''': sha-digest= ( digest1 digest2 -- flag ) 16 tuck'''
+test = "$GFORTH tests/lib/sha256.fs"
+reason = "two SHA-256 count as the same when only their first halves are"
+
+[[fault]]
+id = "good-later-part-unsaid"
+file = "src/cli/parts-known.fs"
+old = '''  pn pn-old @ 0= pn pn-counted @ or ?exit'''
+new = '''  pn pn-old @ 0= pn pn-buffers slab-count 1 <> or ?exit'''
+test = "$GFORTH tests/cli/parts-known.fs"
+reason = "a module of which only a later part was believed is not in the report: nothing says that the run is no final one"

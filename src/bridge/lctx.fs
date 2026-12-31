@@ -64,7 +64,6 @@ lf-bridge set-current
 : locals# ( -- i ) lx lx-fvars @ array-size ;
 : local ( i -- fvar ) lx lx-fvars @ swap array-uget-borrowed ;
 lf-bridge-private set-current
-: held-pop ( a-addr -- ) dup @ array-pop swap ! ;
 : decl@ ( i k -- x ) lx lx-decls @ rot array-uget-borrowed swap ctor-get ;
 : fvar-new ( i -- fvar ) 0 box swap box name-mk-num expr-mk-fvar ;
 lf-bridge set-current

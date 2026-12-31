@@ -20,6 +20,9 @@
 \ map-bits ( addr -- a-addr | 0 ): the object map of the file mapped at addr, 0 for any
 \ other address.
 \ map-end ( addr -- flag ): that file is let go, true; false for any other address.
+\ map-believed! ( addr -- ), map-believed? ( addr -- flag ): the objects of the file
+\ mapped at addr are taken for good by an earlier run's word (ADR 0039). Its object
+\ map was never made then: it is all 0, but for the big numbers, and nobody may ask it.
 \ regions-same? ( -- flag ): every file mapped so far is the one it was, by its name (a
 \ link is followed). Asked in the context that mapped them: another knows of none, and
 \ says true. The end of the context lets go of all.
@@ -41,11 +44,14 @@ begin-structure /maps
   /memo +field maps-files   \ a /mapped by its address
   field: maps-wanted        \ true: files may be mapped
   field: maps-changed       \ true, for good: a file let go was another by then
+  field: maps-pieces        \ zero pages for object maps, the newest piece, or 0
+  field: maps-at   field: maps-room   \ what is free of it
 end-structure
 /maps context-record: maps
 begin-structure /mapped
   field: mapped-bits        \ its object map; 0 once it is let go
   field: mapped-at
+  field: mapped-believed    \ true: map-believed!'s
   field: mapped-name        \ a String, counted
   /stat +field mapped-stat  \ what the system said of it when it was opened
 end-structure
@@ -73,13 +79,30 @@ lf-rt-private set-current
 : right-file? ( u fid st -- flag )
   epoch-seconds {: u fid st now :}  fid st file-noted
   st stat-size u = and  now st old-enough? and ;
+\ The object maps lie one after the other in a few large pieces: the system keeps count of
+\ each piece of memory that it gives, and has a limit (65,530) that a piece for each file
+\ of Mathlib would pass. (That of a file let go is not used again; few are.) A piece
+\ begins with its size and the piece before it.
+16 20 lshift constant maps-piece
+: more-maps ( u -- )
+  2 cells + maps-piece max dup zero-pages dup 0= if out-of-memory then {: u piece :}
+  maps maps-pieces @ u piece 2!  piece maps maps-pieces !
+  piece 2 cells + maps maps-at !  u 2 cells - maps maps-room ! ;
+: pieces-free ( -- )
+  begin maps maps-pieces @ ?dup while
+    dup 2@ swap maps maps-pieces ! file-unmapped repeat ;
+: bits-new ( u -- a-addr )
+  dup maps maps-room @ u> if dup more-maps then
+  maps maps-at @  over maps maps-at +!  swap negate maps maps-room +! ;
+\ The newest one was not used.
+: bits-back ( a-addr -- ) maps maps-at @ over - maps maps-room +!  maps maps-at ! ;
 \ The record for a file at base, where none lies, and its object map.
 : map-record ( u base -- mapped a-addr )
   0 maps maps-files memo-claim ok? 0= if out-of-memory then
-  swap map-bytes zeroed ;
+  swap map-bytes bits-new ;
 : map-noted ( fname base st a-addr mapped -- )
   {: m :}  m mapped-bits !  m mapped-stat /stat move  m mapped-at !
-  dup inc m mapped-name ! ;
+  false m mapped-believed !  dup inc m mapped-name ! ;
 : map-at ( addr -- mapped | 0 )
   0 maps maps-files memo-at dup if dup mapped-bits @ 0= if drop 0 then then ;
 : same-still? ( mapped -- flag )
@@ -90,10 +113,11 @@ lf-rt-private set-current
   dup mapped-bits @ if same-still? and else drop then ;
 : unmapped ( mapped -- )
   {: m :}  m mapped-at @ m mapped-stat stat-size file-unmapped
-  m mapped-bits block-free throw  m mapped-name @ dec ;
+  0 m mapped-bits !  m mapped-name @ dec ;
 : ?let-go ( mapped -- ) dup mapped-bits @ if unmapped else drop then ;
 : maps-free ( -- )
-  ['] ?let-go maps maps-files memo-each  maps maps-files memo-free ;
+  ['] ?let-go maps maps-files memo-each  maps maps-files memo-free
+  pieces-free  0 maps maps-room ! ;
 ' maps-free context-teardown
 lf-rt set-current
 : regions-map ( flag -- )
@@ -105,7 +129,7 @@ lf-rt-private set-current
 : map-tried ( fname fid u base st -- flag )
   {: fname fid u base st :}  u base map-record {: m bits :}
   base u fid file-mapped dup
-  if fname base st bits m map-noted else bits free throw then ;
+  if fname base st bits m map-noted else bits bits-back then ;
 lf-rt set-current
 : map-made ( fname fid u base -- flag )
   {: fname fid u base | st[ /stat ] :}
@@ -113,6 +137,8 @@ lf-rt set-current
   u fid st[ right-file? 0=  base map-at 0<> or if false exit then
   fname fid u base st[ map-tried ;
 : map-bits ( addr -- a-addr | 0 ) map-at dup if mapped-bits @ then ;
+: map-believed? ( addr -- flag ) map-at ?dup if mapped-believed @ else false then ;
+: map-believed! ( addr -- ) map-at ?dup if true swap mapped-believed ! then ;
 : map-end ( addr -- flag )
   map-at dup 0= if exit then
   dup same-still? 0= if true maps maps-changed ! then  unmapped true ;

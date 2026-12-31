@@ -442,12 +442,12 @@ defer walk ( name -- )
 : part-same? ( mod k -- flag )
   {: m k :}  m made-files @ k array-uget-borrowed string-text hashed-file
   m mod-sums @ k array-uget-borrowed string-text compare 0= ;
-: part-asked ( mod k -- )
+: part-compared ( mod k -- )
   2dup part-same? if 2drop exit then
   swap made-files @ swap array-uget-borrowed counted bd bd-changed held+
   exit-malformed cli-code! ;
 : mod-asked ( mod -- )
-  dup mod-done @ if dup made-parts @ 0 ?do dup i part-asked loop then drop ;
+  dup mod-done @ if dup made-parts @ 0 ?do dup i part-compared loop then drop ;
 : disk-asked ( -- )
   ?dir-stands  mk-empty-array bd bd-changed held!  ['] mod-asked bd bd-mods slab-each ;
 

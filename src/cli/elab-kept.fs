@@ -91,13 +91,14 @@ lf-bridge-private set-current
 
 \ ---- After the report: whether there is something for the next run.
 : none-why ( -- c-addr u )   \ why nothing is kept, or an empty text
-  unwritten-why dup kept-any? or 0= if
+  unwritten-why dup kept-any? or parts-good good# or 0= if
     2drop s" no proof of an imported theorem was checked" then ;
 : j-keeping ( -- )
   j-kept-begun  none-why dup if s" notKept" j-text else 2drop then  j-close ;
 : t-keeping ( -- )
   none-why dup if ." no checked proof is kept: " type cr exit then  2drop
-  ." the checked proofs are kept for the next run in " kept-path .text cr ;
+  kept-any? if ." the checked proofs are" else ." the list of good module files is" then
+  ."  kept for the next run in " kept-path .text cr ;
 : kept-told ( -- ) keeping-ended  ['] j-keeping ['] t-keeping reported ;
 : one-kept ( -- )
   output-numbered ?output  run-numbered json-tools-made  one-listed

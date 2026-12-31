@@ -222,7 +222,8 @@ approval; the others are proposals.
 [0035](adr/0035-warm.md) proposed: `leanforth warm`, a LeanForth that stays in memory: one copy of a clean process makes the imports and waits, each attempt runs in a copy of that, and is checked in another copy of the clean one (2026-12-28; in the batch approved for `main` on 2026-12-29) ·
 [0036](adr/0036-seed-index.md) proposed: an index beside the seeds, made with them, so that a run reads of Lean's functions only those it uses; `--final` does not use it (2026-12-29; built on branch `tr-index`, reviewed, in the batch of 2026-12-30) ·
 [0037](adr/0037-quotient-in-the-session.md) proposed 2026-12-30: `init_quot` in a file that imports nothing: the four constants of the quotient as steps of the session (slice 3a of our own build; built on branch `tr-own-1`, reviewed twice, in the batch of that day; with Amendment 1 of [0023](adr/0023-relaxed-mode.md)) ·
-[0038](adr/0038-mapped-module-files.md) proposed 2026-12-30: module files mapped at the address they were saved for, not copied, in runs without `--final`; a change on the disk is found before a verdict (branch `tr-speed-8`).
+[0038](adr/0038-mapped-module-files.md) proposed 2026-12-30: module files mapped at the address they were saved for, not copied, in runs without `--final`; a change on the disk is found before a verdict (branch `tr-speed-8`) ·
+[0039](adr/0039-checked-module-files.md) proposed 2026-12-30: `elab --kept` does not look again at the objects of module files that an earlier run found good; never `--final`, `check` or `warm` (branch `tr-checked-files`).
 [0040](adr/0040-pinned-seeds.md) proposed 2026-12-30: LeanForth knows the SHA-256 of the three seeds; `--final` refuses others, every other run says so, `--own-seeds DIR` names one's own (built on branch `tr-seed-pin`).
 
 ## `reviews/` — review packets and records

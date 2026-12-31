@@ -63,15 +63,15 @@ lf-bridge set-current
 : lower ( e s d -- r ) ['] minus shift ;
 lf-bridge-private set-current
 : scalars? ( x y -- flag ) scalar? swap scalar? and ;
-: u32s ( x y -- u u' ) unbox u32-mask and swap unbox u32-mask and swap ;
+: both-u32 ( x y -- u u' ) unbox u32-mask and swap unbox u32-mask and swap ;
 lf-rt set-current
 \ lean_expr_lift_loose_bvars, lean_expr_lower_loose_bvars: e itself when s
 \ or d is not a scalar (or, lowering, s < d).
 : expr-lift-loose-bvars ( e s d -- r )
-  2dup scalars? 0= if 2drop dup inc exit then u32s lift ;
+  2dup scalars? 0= if 2drop dup inc exit then both-u32 lift ;
 : expr-lower-loose-bvars ( e s d -- r )
   2dup scalars? 0= if 2drop dup inc exit then
-  2dup swap unbox swap unbox u< if 2drop dup inc exit then u32s lower ;
+  2dup swap unbox swap unbox u< if 2drop dup inc exit then both-u32 lower ;
 
 \ ---- instantiate: bvar off+k, k < n, becomes substitution k (or n-k-1,
 \ reversed: walk-s 1) lifted by the offset; past them, bvar i becomes i - n.

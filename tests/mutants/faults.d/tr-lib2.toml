@@ -392,7 +392,7 @@ reason = "each reading leaves a file open, until the process has no more"
 [[fault]]
 id = "trlib2-region-second-of-a-hash-kept"
 file = "src/rt/region.fs"
-old = '''  hash 0 kept kept-regions memo@ if drop exit then
+old = '''  hash 0 kept kept-regions memo-or-0 if exit then
 '''
 new = ''''''
 test = "$GFORTH tests/rt/region.fs"

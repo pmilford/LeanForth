@@ -22,6 +22,10 @@
 \   sums-end ( sums -- flag )  true: every file has its sum
 \   sums# ( sums -- n ), sum@ ( k sums -- digest ), sum-file ( k sums -- c-addr u )  the
 \       files, in the order of sums+: the sum and the name of the k-th
+\   sum-now ( sums -- digest | 0 )  after sums+: the sum of that file, 0 when it is not
+\       made yet (way 2) or cannot be
+\   sums-cut ( k sums -- )  the files from the k-th on are not counted: they will be read
+\       again. Fewer than k is a fault (a THROW, slab.fs's)
 \   sums-free ( sums -- )
 \
 \ Example:
@@ -118,6 +122,15 @@ lf-lib-private set-current
   over sum-name-at @ swap sums-names slab-at swap sum-name-u @ ;
 lf-lib set-current
 : sum-file ( k sums -- c-addr u ) {: sums :} sums sums-files slab-at sums sum-name ;
+lf-lib-private set-current
+
+\ ---- The last file; fewer files.
+: last-sum ( sums -- sum ) sums-files slab-last ;
+lf-lib set-current
+: sum-now ( sums -- digest | 0 )
+  dup sums-fault @ 0<> over sums# 0= or if drop 0 exit then
+  last-sum dup sum-state @ sum-known = if sum-digest else drop 0 then ;
+: sums-cut ( k sums -- ) sums-files slab-cut ;
 lf-lib-private set-current
 
 \ ---- The program asked: one command for many files.

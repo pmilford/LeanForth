@@ -161,4 +161,139 @@ T{ maps-new big-mapped base-of 8192 + @ -> true 0 }T
 T{ 4096 one cut-to  base-of 8192 + ' @ catch nip 0<> regions-same? base-of map-end
    -> true false true }T
 T{ maps-new one delete-file -> 0 }T
+
+\ ---- What an earlier run found good (ADR 0039). Here the one who is asked says what is
+\ in answer: 0, not known, or 1 + how many of the numbers at cells-known are those of the
+\ part read over numbered others (the parts before it have none).
+0 value answer   0 value numbered   0 value asks   0 value tells   0 value anew-from
+create cells-known 64 4 * allot
+create cells-told 64 4 * allot   0 value told#
+: known ( n -- ) 1+ to answer ;
+: ask ( deps buffer -- a-addr n true | false )
+  drop array-size  asks 1+ to asks  answer 0= if drop false exit then
+  cells-known answer 1-  rot numbered = and true ;
+: told ( deps buffer a-addr n -- )
+  dup to told#  4 * cells-told swap move  2drop  tells 1+ to tells ;
+: to-anew ( k -- ) to anew-from ;
+: asking ( -- )
+  0 to answer  0 to numbered  0 to asks  0 to tells  0 to told#
+  ['] ask ['] told ['] to-anew known-good! ;
+: nobody ( -- ) 0 0 0 known-good! ;
+: beside-one ( c-addr u -- name u' ) s" mapped.olean" 2swap s+ scratch-file ;
+s" .server" beside-one 2constant one-server   s" .private" beside-one 2constant one-private
+one part-put  private-part one-private put-file
+s" tests/rt/fixtures/RegionFixture.olean.server" slurp-file one-server put-file
+: size-of ( region -- u ) 2 ctor-get-usize ;
+: held-by ( region -- c-addr u ) dup region-buffer swap size-of ;   \ its bytes in memory
+
+\ Nobody to ask: walked. Somebody, who does not know it: walked, and told of it.
+T{ maps-new asking nobody one part-of to a  asks tells regions-believed# a gone -> 0 0 0 }T
+T{ asking one part-of to a  asks tells regions-believed# base-of map-believed? a gone
+   -> 1 1 0 false }T
+\ A whole module: the fixture's big number is in its private part.
+0 value main   0 value server   0 value private
+: read-one ( deps name u -- region )   \ deps consumed
+  mk-string swap {: s deps :}  s deps compacted-region-read  s dec  deps dec  region-in ;
+: over-main ( -- deps ) mk-empty-array main dup inc array-push ;
+: over-both ( -- deps ) over-main server dup inc array-push ;
+: main-in ( -- ) one part-of to main ;
+: server-in ( -- ) over-main one-server read-one to server ;
+: private-in ( -- ) over-both one-private read-one to private ;
+: all-in ( -- ) main-in server-in private-in ;
+: all-gone ( -- ) private gone server gone main gone ;
+: all-held ( -- c-addr u ) main held-by server held-by s+ private held-by s+ ;
+T{ asking all-in  asks tells regions-believed# -> 3 3 0 }T
+all-held 2constant walked
+: number-at ( k -- tag )
+  4 * cells-told + u32-le@ cells private region-buffer + ptr-tag ;
+: all-numbers? ( -- flag ) told# 0<>  told# 0 ?do i number-at tag-mpz = and loop ;
+T{ all-numbers? -> true }T
+create cells-right 64 4 * allot
+cells-told cells-right 64 4 * move   told# constant numbers#
+: right ( -- )   \ the private part known by its own numbers
+  cells-right cells-known 64 4 * move  2 to numbered  numbers# known ;
+\ Believed: the very same bytes in memory, and what was believed is told again.
+: all-believed? ( -- flag )
+  main region-buffer map-believed?  server region-buffer map-believed? and
+  private region-buffer map-believed? and ;
+T{ all-believed? all-gone  asking right all-in
+   all-held walked compare  all-believed? regions-believed# told# numbers# = regions-same?
+   -> false 0 true 3 true true }T
+\ Its object map was not made: it has marks for the big numbers alone.
+: byte-marks ( x -- n ) 0 swap begin ?dup while dup 1 and rot + swap 1 rshift repeat ;
+: marks ( region -- n )
+  dup region-buffer map-bits swap size-of map-bytes bounds
+  0 -rot ?do i c@ byte-marks + loop ;
+T{ main marks private marks -> 0 numbers# }T
+T{ all-gone base-of map-believed? base-of map-bits -> false 0 }T
+\ The mark goes with the file: the next one there is walked, and is not taken for believed.
+T{ asking main-in base-of map-believed? main marks 0<> main gone -> false true }T
+\ A file that is read, not mapped, is asked about by nobody.
+T{ asking 0 known false regions-map main-in  true regions-map  asks tells main gone
+   -> 0 0 }T
+
+\ A list that does not fit the file: refused, nothing left mapped, nobody told.
+lf-rt-hooks order+
+: user-error ( s -- e ) 18 ctor-1 ;   \ Lean's constructor of an IO error's text
+' user-error is mk-io-user-error
+: refused? ( -- flag )
+  one read-of dup io-result-is-ok 0= swap dec  base-of map-bits 0= and  tells 0= and ;
+: with-number ( u -- flag ) asking  cells-known u32-le!  1 known  refused? ;
+main-part nip 3 rshift constant file-cells
+T{ file-cells with-number  file-cells 1- with-number  $ffffffff with-number  0 with-number
+   objects-start 3 rshift 1- with-number  objects-start 3 rshift with-number
+   -> true true true true true true }T
+\ The root's saved address: at a cell, in the file.
+: with-root ( x -- flag )
+  main-part s" " s+ {: x at u :}  x at olean-header + !  at u one put-file
+  asking 0 known refused?  one part-put ;
+T{ base-of 4 + olean-header + with-root  0 with-root  base-of main-part nip + with-root
+   base-of 8 - with-root -> true true true true }T
+
+\ ---- A part read over one that was believed must be believed too: walked, it would ask an
+\ object map that was never made.
+T{ asking 0 known main-in  0 to answer  ' server-in catch main gone
+   -> region-unlooked }T
+T{ asking 0 known main-in server-in  0 to answer  ' private-in catch server gone main gone
+   -> region-unlooked }T
+\ The other way, a believed part over walked ones, is as good as any.
+T{ asking main-in server-in  regions-believed# right private-in  regions-believed# swap -
+   all-held walked compare all-gone -> 1 0 }T
+
+\ The root of a believed part may lie in one before it, as that of Init's .server does.
+: main-root ( -- x ) main-part drop olean-header + @ ;   \ its saved address
+: server-rooted ( x -- )
+  one-server slurp-file {: x a u :}
+  x a olean-header + !  a u one-server put-file  a free throw ;
+one-server slurp-file 2constant server-part
+T{ main-root server-rooted  regions-believed# asking 0 known main-in server-in
+   regions-believed# swap -  server region-root@ main region-root@ =  server gone main gone
+   -> 2 true }T
+server-part one-server put-file
+
+\ ---- Let go though it is kept: the next read of its path reads the file.
+: kept-one ( -- region | 0 ) one mk-string dup region-kept swap dec ;
+T{ asking true regions-keep main-in one part-of main = asks -> true 1 }T
+T{ main dec main region-let-go  kept-one base-of map-bits -> 0 0 }T
+T{ main-in  asks main at-base? kept-one main = -> 2 true true }T
+T{ main region-let-go false regions-keep  kept-one base-of map-bits -> 0 0 }T
+T{ main-in main region-let-go base-of map-bits -> 0 }T
+\ Whoever reads files again says from which on; without anybody to be told it is nothing.
+T{ 7 regions-anew anew-from  nobody 9 regions-anew anew-from -> 7 7 }T
+
+\ ---- The object maps lie in large pieces, and no two have the same bytes.
+T{ maps-new 24 bits-new 24 + 8 bits-new = -> true }T
+T{ maps maps-room @ 8 + bits-new drop  maps maps-room @ maps-piece 8 - < -> true }T
+T{ maps-piece 64 + bits-new maps-piece + 56 + @ maps maps-room @ -> 0 0 }T
+\ What was taken for a file that could not be mapped is taken again.
+T{ maps-new 24 bits-new drop  64 bits-new dup bits-back  64 bits-new = -> true }T
+\ (The address is taken by a file that no table knows of. Memory from zero-pages would not
+\ do: the system puts it above region-top now and then, and nothing is tried there.)
+one part-put  two part-put
+T{ maps-new 8 bits-new 8 +  base-of two file-at  main-part nip made-of  8 bits-new 3 roll =
+   base-of 4096 file-unmapped -> true false true }T
+\ The end of a context gives every piece back.
+: no-more? ( a-addr -- flag ) ['] @ catch nip 0<> ;
+T{ maps-new 24 bits-new maps-piece bits-new maps-free  no-more? swap no-more?
+   maps maps-pieces @ maps maps-room @ -> true true 0 0 }T
 .( src/rt/region-map.fs: all tests passed) cr bye

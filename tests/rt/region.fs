@@ -477,7 +477,7 @@ kept-free
   0 refuse-at ! ;
 : sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
-: least ( -- n ) mapped? if 5 else 3 then ;   \ (read as ever where nothing is mapped)
+: least ( -- n ) mapped? if 4 else 3 then ;   \ (read as ever where nothing is mapped)
 T{ false regions-keep left-gone sweep least > sweep-bad @ -> true 0 }T
 : main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
 [then]

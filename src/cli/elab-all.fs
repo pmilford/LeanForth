@@ -779,12 +779,17 @@ end-structure
 \ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
   ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
+:noname ( -- n day ) modules-believed dup if believed-from else 0 then ; is not-walked
+\ (A wrong list of good module files: other verdicts of today may rest on it too.)
+: ?list-right ( -- )
+  modules-ended ?exit  doubted-text string-text exit-fault fail ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep  keeps? if modules-begun then  keeping? if ?kept-place then
+  true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
+  keeps? if may-believe? modules-begun then
   modules-kept
-  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
+  keeps? if ?list-right then  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
 \ begun, and what the checks need is made beside them.

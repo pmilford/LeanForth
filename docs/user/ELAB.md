@@ -324,7 +324,7 @@ Nor does it stop the same Lean file when Lean itself, an editor or `lake` runs i
 - your file uses a theorem that two modules prove in two ways, and one of these proofs is not accepted;
 - the kernel needed the inside of a kept proof, which is rare. It is then given the proof and asked again, up to three times (`kept proofs that the kernel asked for, checked again: N`), and after that everything is checked.
 
-**Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
+**Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, 40 bytes for each module file found good (1.4 MB for Mathlib), and
 at most 64 MB; delete it whenever you like. Only you can read and write it. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays.
 If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over. The same holds for a symbolic link, wherever it leads (name the file itself), for the name of another file of the same run (the Lean file, a file of `--results`, `--compare` or `-o`), by any path, and for a name that goes up by `..` from a folder that is not there yet.
 With `--kept` by name the run then ends at once with status 4 and names the file. A run that keeps proofs without having been told to goes on without them, with the verdicts and the status that it has then, and the report says `no checked proof is kept: there is another file 'NAME'`. If another file comes to that name while the run goes on, it stays too, and the report says that nothing was kept. An empty file is taken as one that may be written (the report calls it damaged). A run that is killed while it writes can leave an unfinished file beside it (`NAME.partial`, or `NAME.1.partial` and so on when that name is taken), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
@@ -451,6 +451,28 @@ name, so these are not supported, status 2; the messages say nothing against the
 
 In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
 file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.
+
+### Module files that were found good before
+
+A run looks at every object of every module file it reads, 7.7 GB for all of Mathlib, before it uses one. `elab --kept` also remembers, in the file with the kept proofs, which module files it
+found good, by the SHA-256 of their bytes; the next `--kept` run still hashes each file, but does not look at the objects of the ones it knows again. That saves about a third of the
+work of a small file over Mathlib (one `ring` proof, 2026-12-30: 92.6 to 63.9 thousand million instructions). The report says so:
+
+```
+development run: 10873 of 10976 modules were found good by an earlier run (oldest: 2026-12-30) and not looked at again. For the final check: elab --final FILE
+```
+
+With `--json` these are `modulesBelieved` and `modulesFrom`. A file that changed by one byte is looked at, and so is what the list says for longer than 30 days, and one module in a hundred of the
+others, picked by the clock. `--final`, `--no-kept`, `check` and `warm` look at everything in every run.
+
+**What it means for trust.** The list is as easy to forge as a kept proof, for any program that runs with your rights, and with the same result: **one false number in it can make a run with `--kept`
+accept a false theorem, with status 0, although no module file was changed.** It can also make a run end with an internal fault, or never end. `--final` does not read it.
+
+Two rare messages belong to it. Both give no verdict:
+
+- `the list of module files found good was wrong about FILE: nothing counts. The list is now ….doubted` (status 5): a file was looked at again and is not what the list says. Something is
+  wrong with LeanForth, the disk or the list; the list is out of use, so run again, take no verdict of an earlier `--kept` run for granted, and please report it.
+- `a file read over a module file that was not looked at in this run` (status 2): your file's own code reads a module file's later part by itself (`CompactedRegion.read`). Use `--no-kept` or `--final`.
 
 ### When a module file changes during the run
 
