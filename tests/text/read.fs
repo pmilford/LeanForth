@@ -170,6 +170,11 @@ T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit
   s" def f ( x : Nat ) := " nip /string 2over 2over str= dup 0= if >r 2dup type cr r> then >r 2drop 2drop r> ;
 T{ s" Nat explicit: y y x = ->" s" ( ( y : Nat ) -> ( y = x ) )" closed-as  s" x x + ‖_‖" s" ( ‖ ( x + x )‖ )" closed-as
    s" x x + -_ double" s" double ( ( - ( ( ( x + x ) ) ) ) )" closed-as  s" x double x =" s" ( ( double x ) = x )" closed-as -> true true true true }T
+\ Every sign knows the value that it makes: infix, prefix, postfix, two signs, a binder's.
+: owned ( c-addr u -- n )   \ how many tokens of the value do
+  body-of 0 command-read drop  command-text 2drop  0 [: place-owner @ 0<> - ;] places-each ;
+T{ s" x x +" owned  s" x -_" owned  s" x ⁻¹" owned  s" x ‖_‖" owned  s" x x _on_" owned  s" Nat explicit: y x ->" owned
+   s" x double" owned -> 1 1 1 2 1 1 0 }T
 T{ s" def f := << 1 + >> end f" s" a value is missing: '+' takes 2" refuses -> 14 true }T
 \ In a statement: those that no word has closed are the declaration's.
 T{ s" def f Nat explicit: a var: b a b = ∀ := x f end f" s" def f ( a : Nat ) : ∀ b , a = b := f x" gives -> true }T

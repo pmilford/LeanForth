@@ -528,14 +528,22 @@ text has, not a Forth order. Names, numbers and flags there are arguments of the
 `1 2 + 3 ⊹` is (1 + 2) ⊹ 3 there too, and where the types allow both meanings Lean reports "Ambiguous term". Behind `open[ A ] only[ b ] in` and `open[ A ] hiding[ b ] in` the signs of A are not open, as in Lean; and no other command
 that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl`, `attribute[ ]`, `export[ ]`, `universe`) changes how the words behind it are read.
 
-**Which values a sign has** is what the words before it say, whatever strengths its notations have. LeanForth guesses from the strengths where Lean needs parentheses; when Lean has
-read the text, its syntax tree is compared: each sign must stand in a node of the tree that has exactly the tokens of the sign and its values, in each reading if Lean kept several. If
-not, the command is read once more with parentheses around each of these values, and if that does not help it is refused at the sign: *Lean can give this sign other
-values than the words do, with parentheses too*. That happens in two cases. `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`; write it with
-`var: x` and `fun`. And a sign that has a second meaning in front of one value, as `#` in `𝒜 r #` of Mathlib (`𝒜 # r`, a slice, or 𝒜 of the size `#r`): Lean keeps both readings and takes the one whose
-types fit, which need not be that of the words; write it by its name (`𝒜 r Finset.slice`) or as Lean text, as `convert` does.
-The comparison does not reach three things. Inside `lean[ ]lean` Lean's grouping is what you wrote; only that the text is one whole term is checked. Lean's own binders (`∀`, `∃`, `fun`) and
-`f x` have no strengths that a file can change. And a macro can make something else of the signs after Lean has read them: the report prints the statement that was accepted.
+**Which values a sign has** is what the words before it say, whatever strengths its notations have. LeanForth guesses from the strengths where Lean needs parentheses. When Lean has
+read the text, its syntax tree is compared: the node that has the sign must have each of the sign's values as a part of its own, where it begins and where it ends, and nothing more; and a
+sign that you use as a value by itself must be a node by itself. If Lean kept several readings, each must be so. If one is not, or if Lean cannot read the text, the command is read once
+more with parentheses around each of these values. If that does not help, it is refused at the sign: *this sign has a second meaning here, in which it takes other values than your words
+give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean*. You can meet that
+
+- with a sign that has another meaning in front of one value or as a value by itself, as `#` in `𝒜 r #` of Mathlib: Lean's `𝒜 # r` is the slice of 𝒜, or 𝒜 applied to the size `#r`. Lean
+  keeps both readings and takes the one whose types fit, which need not be that of your words. Write `𝒜 r Finset.slice`. `convert` leaves such a command as Lean text; a text of before
+  2026-12-31 that has the sign must be converted again;
+- with `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`. Write it with `var: x` and `fun`.
+
+**What this comparison does not reach.** Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
+
+- `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
+- `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.
+- Lean's own binders (`∀`, `∃`, `fun`), and `f x` where it is no value of a sign: they are not compared. How strongly they bind is fixed in Lean's grammar, and no notation changes it.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
