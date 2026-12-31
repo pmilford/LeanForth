@@ -102,6 +102,7 @@ def main():
                     or (folder / file).read_bytes() != (library / file).read_bytes()]
 
         # The first files of Init.
+        time.sleep(3)   # (A build writes no records when LeanForth's source is younger than that: a fresh checkout.)
         folder = top / "first"
         status, lines = build("Init", sources, folder, "--limit", str(options.limit))
         modules, last = lines[:-1], lines[-1]
