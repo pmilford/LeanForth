@@ -15,7 +15,8 @@
 \       after: a process with a limit on its memory. One heap stays, and the limit of
 \       32 MB. Up to 64 MB that are free at its end are kept: glibc sets that by itself
 \       only until somebody sets anything, and would then give every large block back at
-\       FREE and fetch it again at the next ALLOCATE
+\       FREE and fetch it again at the next ALLOCATE. (A copy's limit is beside what the
+\       process has: such free room is not counted)
 \
 \ Not by the environment (GLIBC_TUNABLES): a program that LeanForth starts would inherit
 \ that, and a file's code could read it. A copy of the process (process.fs) has it.

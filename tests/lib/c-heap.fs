@@ -4,6 +4,7 @@
 include ../support/tester.fs
 require ../../src/lib/c-heap.fs
 require ../../src/lib/task.fs
+require ../../src/lib/copies.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -45,6 +46,15 @@ T{ thread-in-heap? -> true }T
 : end-after-free ( u -- a-addr ) allocate throw free throw heap-end ;
 T{ 20000000 allocate throw heap-end swap free throw heap-end = -> true }T
 T{ 20000000 end-after-free 20000000 end-after-free = -> true }T
+\ A copy with a limit on its memory gets, in blocks of 1 MB, what the limit says and what
+\ lies free in the heap when it is made, at most 64 MB; with the large steps 256 more.
+create cs /copies allot
+: takes-all ( n slab -- )
+  nip 0 begin large allocate nip 0= while 1+ repeat  u>decimal rot slab-append throw ;
+: blocks-taken ( bytes -- n )
+  1 9 cs copies-init throw  0 0 cs copies-limits!  0 ['] takes-all cs copy-start throw
+  cs copies-next dup copy-message 0= if s" 0" then digits>u drop swap copy-done  cs copies-free ;
+T{ 50000000 blocks-taken 40 115 within -> true }T
 \ Nothing of it is in the environment, which a started program has.
 T{ s" GLIBC_TUNABLES" getenv nip -> 0 }T
 [defined] replace-word [if]
