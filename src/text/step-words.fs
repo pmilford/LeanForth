@@ -449,7 +449,6 @@ step-forms ' each-out has-words seq_focus
 \ (All steps behind `classical` are its own, in Lean's tree.)
 : classical-out ( stx -- )
   dup tactic-out  1 child-of seq-items indent steps-lines ;
-step-forms ' classical-out has-words tacticClassical_
 step-forms ' classical-out has-words classical
 : rwa-at-out ( stx -- )
   dup tactic-out s" [" out+  dup 1 child-of rules-out ['] list-closed say
