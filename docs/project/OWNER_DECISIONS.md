@@ -2735,3 +2735,22 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 - Read by the coordinating agent as a yes to all five, as recommended. 1 is a yes to the merge and the push under the condition that was asked: the tests are clean.
 - 2 and 5 are approved for branches only; whether they go into `main` is asked again.
 - Not covered: kept proofs as the default (ADR 0029, slice 4), and the amendment of ADR 0035 on a clean checker that waits.
+
+## Batch six: the protection of the start files, `leanforth build`, the repair of the kept proofs, the faster code generator (2026-12-30)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-30): "May I merge this batch (the protection of the start files, `leanforth build`, the repair of the kept proofs and the faster code generator) into `main` and push it to GitHub once its full tests are clean?"
+
+What the owner had been told of it:
+
+- The start files are the three seeds ([ADR 0040](../adr/0040-pinned-seeds.md)): `--final` refuses seeds that LeanForth does not know, and every other run with them ends with status 6 at best.
+- `leanforth build` makes the first 50 files of `Init` ([BUILD.md](../user/BUILD.md)).
+- The list of checked module files is dropped.
+- The words for programs and the repair of the grouping are not in the batch.
+
+**Answered** (2026-12-30, about 21:55): "Yes to the merge."
+
+- A yes to the merge and the push under the condition that was asked: the full tests are clean.
+- Not covered: the mapping of module files and the list of the good ones ([ADR 0038](../adr/0038-mapped-module-files.md), [ADR 0039](../adr/0039-checked-module-files.md)). Their code is in the batch, switched off; the coordinating agent
+  has it deleted in the next batch. Nor anything else that was not named in the question.
