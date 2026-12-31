@@ -481,7 +481,7 @@ What had to be settled:
   and the libraries, or this file; for the file's own there is no row. `convert` leaves such a term as Lean text.
 - **Several readings.** Where Lean keeps two readings of a text until it has the types, one of them is written, and each of the others must have its tokens in its groups; beside a form of Lean's own no form of
   the file is let through (`?readings-alike`).
-- **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). COST
+- **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). Measured figures follow when the runs of 2026-12-31 are done.
 
 ## 6. Each step explained in English
 
