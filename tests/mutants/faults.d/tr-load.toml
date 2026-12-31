@@ -4,8 +4,8 @@
 [[fault]]
 id = "ahead-refused-file-ready"
 file = "src/rt/region-ahead.fs"
-old = '''if drop rd discard false else k parts pa-reading ! true then ;'''
-new = '''if drop then k parts pa-reading ! true ;'''
+old = '''?dup if nip rd discard ahead-passed false else k parts pa-reading ! true then ;'''
+new = '''?dup if drop then k parts pa-reading ! true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
 reason = "a file that the header or the walk refused lies ready as if it were good"
 
@@ -76,7 +76,7 @@ reason = "the buffer of a file that nobody asked for is never freed"
 [[fault]]
 id = "load-throw-unseen"
 file = "src/bridge/load-ahead.fs"
-old = '''  if ahead-refused exit then
+old = '''  ?dup if swap ahead-refused ahead-passed exit then
   it load-met'''
 new = '''  drop
   it load-met'''
