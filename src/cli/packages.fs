@@ -56,7 +56,7 @@ end-structure
 : packages-each ( i*x xt -- j*x ) packs packs-all slab-each ;
 : packages-sum ( -- s | 0 ) packs packs-sum @ ;
 : packages-space ( -- s | 0 ) packs packs-space @ ;
-: pack-new ( -- pack ) packs packs-all unit-zeroed ;
+: pack-new ( -- pack ) packs packs-all slab-claim-zeroed ?room ;
 : list-wrong ( c-addr u -- ) packs packs-file cannot-name ;
 
 \ ---- Whose a module is.
@@ -107,9 +107,10 @@ s" options" text,  texts-end constant pack-members
 : texts-held ( a-addr value xt -- )
   {: a value xt :}  value seen-json json-array json-kind-at? 0= ?bad
   mk-empty-array a held!  a xt value seen-json json-each drop ;
+: placed-below ( c-addr u folder-addr folder-u -- s ) msg-new s" /" msg+ -rot msg+ ;
 : from-list ( c-addr u -- s )   \ (a relative name is meant from the list's folder)
   2dup s" /" string-prefix? if msg-new exit then
-  packs packs-place @ string-text msg-new s" /" msg+ -rot msg+ ;
+  packs packs-place @ string-text placed-below ;
 : folder-why ( -- c-addr u ) s" --packages: there is no folder '" ;
 : list-placed ( -- )
   packs packs-file @ string-text folder-of msg-new
@@ -140,12 +141,17 @@ s" options" text,  texts-end constant pack-members
   c" packages" array-at dup seen-json json-items@ 0= ?bad
   ['] pack-read swap seen-json json-each ;
 1000000 constant list-longest   \ bytes
+: list-long? ( -- flag )   \ (one that is not there is not long)
+  {: | st[ /stat ] :}  packs packs-file @ string-text st[ true name-stat
+  if false else st[ stat-size list-longest > then ;
 : list-bytes ( -- c-addr u )
+  list-long? if s" --packages: more than 1 MB is no list, '" list-wrong then
   packs packs-file @ string-text file-slurped 0= if
-    s" --packages: cannot read '" list-wrong then
-  dup list-longest > if s" --packages: more than 1 MB is no list, '" list-wrong then ;
+    s" --packages: cannot read '" list-wrong then ;
+: list-told ( a-addr -- ) 2@  2dup sum-of-text packs packs-sum held!  list-parsed ;
+: list-let-go ( a-addr -- ) cell+ @ free drop ;   \ (the text's address)
 : list-taken ( -- )
-  list-bytes  2dup sum-of-text packs packs-sum held!  list-parsed ;
+  {: | t[ 16 ] :}  list-bytes t[ 2!  t[ ['] list-told ['] list-let-go finally ;
 : packages-read ( c-addr u -- )
   packs-begun  msg-new packs packs-file held!  ['] list-taken catch
   dup units-malformed <> if throw exit then  drop

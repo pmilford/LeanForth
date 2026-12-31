@@ -56,8 +56,8 @@ reason = "build does not know --own-seeds"
 id = "build-folder-early"
 file = "src/cli/build.fs"
 old = '''  ?build-seeds
-  keeping-ready  dir-made'''
-new = '''  dir-made  ?build-seeds
+  keeping-ready  sources-known  dir-made'''
+new = '''  sources-known  dir-made  ?build-seeds
   keeping-ready'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a build refused for its seeds leaves a folder behind"

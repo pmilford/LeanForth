@@ -196,7 +196,7 @@ T{ s" Parted" built  s" Parted" s" .olean" same-file?  s" Parted" s" .olean.serv
 \ --limit: that many, from the first import on. As JSON: a line each, and one for all.
 T{ s" One --limit 1 --json" built
    s\" \"module\":\"Base\",\"seeds\":\"known\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
-   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
+   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":true,\"stoppedBefore\":\"One\",\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
 T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
@@ -469,7 +469,8 @@ T{ s" Init --as-stage0" built  stage0-then @ 0<>  s\" AS STAGE 0 (--as-stage0): 
    init-record s\" \"seeds\":\"known\",\"asStage0\":true,\"module\":\"Init\"" holds -> 0 true true true }T
 T{ s" Init --as-stage0" rebuilt  s" elaborated in this run: 0; taken from an earlier run: 1." said? -> 0 true }T
 T{ s" Init" rebuilt  stage0-then @  s" Init: not accepted (status 1): no" said?  s" AS STAGE 0" said? -> 1 0 true false }T
-T{ s" Init --as-stage0 --json" built  s\" \"seeds\":\"known\",\"asStage0\":true,\"library\":\"Init\"" said? -> 0 true }T
+T{ s" Init --as-stage0 --json" built  s\" \"seeds\":\"known\",\"asStage0\":true,\"library\":\"Init\"" said?
+   s\" \"module\":\"Init\",\"seeds\":\"known\",\"asStage0\":true,\"status\"" said? -> 0 true true }T
 T{ s" Base" built drop  s" Base.json" out-file slurp-file s" asStage0" holds -> false }T
 \ Not for a module of any other library, asked for or imported.
 s\" - Base\nsends One" s" Std" source  s\" -\nsends Base" s" Stdx" source
@@ -569,10 +570,11 @@ T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
    s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
    -> true true true false false }T
 T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
-\ With a workspace its place there; without one such a name has no file.
+\ One given relatively in a workspace came with @/ and stays so; a whole one stays whole, though
+\ it lies there. Without a workspace @/ has no file.
 T{ s" /work/a/x" s" /work/a/x" given-as?  s" @/a/x" goes-to nip  s" /work" msg-new two rc-space !
-   s" /work/a/x" s" @/a/x" given-as?  s" @/a/x" goes-to s" /work/a/x" compare  s" /works/x" s" /works/x" given-as?
-   s" in/a/x" s" ./a/x" given-as? -> true 0 true 0 true true }T
+   s" @/a/x" s" @/a/x" given-as?  s" /work/a/x" s" /work/a/x" given-as?  s" @/a/x" goes-to s" /work/a/x" compare  s" /works/x" s" /works/x" given-as?
+   s" in/a/x" s" ./a/x" given-as? -> true 0 true true 0 true true }T
 : opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
 T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
    -> 0 0 }T
@@ -595,8 +597,9 @@ s" mkdir -p '" packs-in s+ s" /a' '" s+ packs-in s+ s" /b' '" s+ packs-in s+ s" 
 : own-pack? ( options# c-addr u -- flag )   \ what this file's process has: its package and options
   output-package compare 0=  el el-defines @ ?dup if array-size else 0 then rot = and ;
 s\" -\n0 s\" \" own-pack? needs ran Base sends Base" s" a/Base.lean" pack-source
-s\" - Base\nran One s\" rel\" says-here sends One" s" a/One.lean" pack-source
+s\" - Base\nran One in-w? needs s\" rel\" says-here sends One" s" a/One.lean" pack-source
 s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+: in-w? ( -- flag ) s" rel" file-status nip 0= ;   \ the file's code runs in the workspace
 : says-here ( c-addr u -- ) opened-here  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
 : rel-is ( c-addr u -- ) s" w/rel" pack-source ;
 : three ( -- n base? one? two? ) s" One Two" packed runs ;
@@ -615,6 +618,29 @@ s\" - Base\nran Two s\" rel\" says-here sends Fine" s" b/Two.lean" pack-source
 T{ three named-once?  three named-once? -> 0 false false true true 0 false false false true }T
 T{ s" Base" packed  s" not made here" said? -> 0 false }T
 s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+\ The text names the workspace, and the packages alone that a module of this run is of; with
+\ JSON the package's name too.
+T{ s" One" packed  s" , workspace " packs-in s+ s\" /w\n" s+ said?  s\"   Two, package bb: " said? -> 0 true false }T
+T{ s" Two --json" packed  s\" {\"roots\":[\"Two\"],\"name\":\"bb\",\"folder\":\"" said?  runs nip nip -> 0 true true }T
+\ A name given relatively is one of the workspace also when the file lies in the package's
+\ folder: in another workspace it is another file, and without a list nobody knows which.
+s" 3" s" a/rel" pack-source  s" a" s\" \"o.p=1\",\"q=2\"" list-with
+: by-source ( -- n )   \ the first package's folder, as --source
+  line{ s" One --source" words+ s" a" in-packs arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
+T{ s" One" packed runs  s" One.json" out-file slurp-file s\" \"name\":\"@/rel\"" holds -> 0 false true false true }T
+T{ s" One" packed runs -> 0 false false false }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ s" One" packed runs -> 0 false true false }T
+T{ by-source runs -> 5 false true false }T
+\ A workspace that is gone when a file's code is to run there: the file is refused.
+s" mkdir '" packs-in s+ s" /v'" s+ shell
+s" v" s\" \"o.p=1\",\"q=2\"" list-with
+: gone-there ( -- n flag )
+  json-tools-made  s" list.json" in-packs packages-read  s" rmdir '" packs-in s+ s" /v'" s+ shell
+  ['] run-there catch status-of-throw  el el-why @ string-of s" cannot go to the workspace" string-prefix? ;
+T{ ' gone-there in-context -> 5 true }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three nip nip nip -> 0 }T
 \ Another option of one package makes its modules again and no other's.
 T{ s" w" s\" \"o.p=1\",\"q=3\"" list-with three -> 0 false false true }T
 \ With JSON the packages that a module of this run is of.
@@ -625,7 +651,9 @@ T{ s" Four" packed  s" no package of the list has the module 'Four'" said? -> 4 
 : placed-at ( c-addr u -- n )
   2>r line{ s" One --packages" words+ s" list.json" in-packs arg+ s" -o" arg+ 2r> in-packs arg+ args!  ['] build-said in-context ;
 T{ s" b/out" placed-at  s" -o: it would be among the sources" said?  s" a/out" placed-at  s" -o: it would be among the sources" said?
-   s" b/out" in-packs file-status nip 0<> -> 4 true 4 true true }T
+   s" b/out" in-packs file-status nip 0<>  s" a/out" in-packs file-status nip 0<> -> 4 true 4 true true true }T
+\ (Nor one that is there already.)
+T{ s" a" placed-at  s" -o: it would be among the sources" said?  s" b" placed-at  s" -o: it would be among the sources" said? -> 4 true 4 true }T
 as-first  s\" - Base\nran One 0 drop sends One" s" One" source  T{ s" All" built  runs -> 1 true true true }T
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
 \ and nothing is written through the link.

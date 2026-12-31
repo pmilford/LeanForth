@@ -114,9 +114,9 @@ end-structure
   2dup dotted-gap? if usage then  msg-new bd bd-asked held-more ;
 : absent-arg? ( a-addr -- flag ) 2@ nip 0= ;
 \ (The options of a list are in the list: -D would change those of every package.)
-: sources-wrong? ( -- flag )
-  bd bd-source absent-arg?  bd bd-packages absent-arg?  2dup =
-  swap 0= el el-defines @ 0<> and or nip ;
+: one-source? ( -- flag ) bd bd-source absent-arg? bd bd-packages absent-arg? <> ;
+: options-beside? ( -- flag ) bd bd-packages absent-arg? 0= el el-defines @ 0<> and ;
+: sources-wrong? ( -- flag ) one-source? 0= options-beside? or ;
 : ?line-whole ( -- )
   bd bd-asked @ 0=  sources-wrong? or  bd bd-dir absent-arg? or  if usage then ;
 : build-line ( -- )
@@ -217,9 +217,10 @@ end-structure
 \ What --as-stage0 is for: the three libraries that a stage 0 of Lean's makers compiles.
 \ (Lake is another; a build of it as they do it has not been tried.) Each module met is
 \ asked, as one of those libraries could import another's.
+texts-begin texts+ Init Std Lean
+texts-end constant seed-roots
 : stage0-built? ( c-addr u -- flag )
-  [char] . before-char {: a u :}
-  a u s" Init" compare 0=  a u s" Std" compare 0= or  a u s" Lean" compare 0= or ;
+  {: | t[ 16 ] :}  [char] . before-char t[ 2!  t[ ['] text-at= seed-roots texts-find 0<> ;
 : ?as-stage0 ( name -- )
   runtime-stage0? 0= if drop exit then
   dup spelled stage0-built? if drop exit then
@@ -288,7 +289,7 @@ defer walk ( name -- )
   {: m :}  m made-name @ folder in-folder {: s :}
   s string-text parts-of-module m made-files !  s dec ;
 : main-file ( mod -- c-addr u ) made-files @ 0 array-uget-borrowed string-text ;
-: mod-new ( -- mod ) bd bd-mods unit-zeroed ;
+: mod-new ( -- mod ) bd bd-mods slab-claim-zeroed ?room ;
 : item-got ( u mod -- )   \ the text of so many bytes
   made-name @ dup source-of string-text item+  items# swap mark-met!
   bytes-taken msg-new  items# 1- item it-text ! ;
@@ -342,16 +343,16 @@ defer walk ( name -- )
 : this-module ( k -- )   \ what the elaborator is to know of it
   dup this-item drop  mod dup mod-pack this-package
   dup mod-name @ string-text el el-name 2!  main-file output! ;
-\ With a list, a file's code runs in its workspace: a relative name is meant from there,
-\ and noted as a whole one, for the process that writes the record is elsewhere.
+\ With a list, a file's code runs in its workspace. A name that it gives relatively is
+\ noted as one of the workspace (build-record.fs), also when the file lies in a package.
 : run-there ( -- )
   packages-space ?dup if string-text set-dir if
     s" cannot go to the workspace of the list of packages" exit-fault fail then then
   file-run ;
 : opened-here ( name-addr name-u -- )
-  packages-space dup if drop 2dup s" /" string-prefix? 0= then
-  if packages-space string-text msg-new s" /" msg+ -rot msg+ string-text then
-  opened-summed ;
+  2dup s" /" string-prefix? packages-space 0= or if opened-summed exit then
+  2dup packages-space string-text placed-below {: at :}  s" @" placed-below {: as :}
+  at string-text ['] hashed-file as string-text file-noted-as  at dec  as dec ;
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : file-copy ( k slab -- )
@@ -675,7 +676,7 @@ defer walk ( name -- )
 : j-not-accepted ( k -- )
   dup mod-why$ s" reason" j-text  older-there? s" olderThere" j-flag ;
 : j-module ( k -- )
-  j-open  dup mod-name$ s" module" j-text  seeds-word s" seeds" j-text
+  j-open  dup mod-name$ s" module" j-text  seeds-word s" seeds" j-text  j-stage0
   dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
   dup done? if j-built else j-not-accepted then  j-close ;
@@ -715,9 +716,8 @@ defer walk ( name -- )
     dup [: ."   " string-text .text cr ;] array-each then dec ;
 : j-besides ( -- ) besides dup s" readBesides" j-strings dec ;
 : .with-options ( options|0 -- ) ?dup if ." , with" ['] .option array-each then cr ;
-: pack-used? ( pack -- flag )
-  bd bd-mods slab-count 0 ?do dup i mod mod-pack = if drop true unloop exit then loop
-  drop false ;
+: of-pack? ( pack k -- pack flag ) mod mod-pack over = ;
+: pack-used? ( pack -- flag ) items# ['] of-pack? any? nip ;
 : if-used ( pack xt -- ) over pack-used? if execute else 2drop then ;
 : .package ( pack -- )
   ."  " dup pk-roots @ [: ."  " string-text .text ;] array-each
@@ -755,7 +755,8 @@ defer walk ( name -- )
   s" packages" jw jw-key jw jw-open-array
   [: ['] j-package if-used ;] packages-each  jw jw-close-array ;
 : j-ending ( -- )
-  left-out s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
+  left-out dup s" stoppedByLimit" j-flag
+  ?dup if string-text s" stoppedBefore" j-text then  bd bd-changed @ s" changed" j-strings
   unrecorded dup if s" noRecords" j-text else 2drop then ;
 \ (With own seeds under a name of its own, as in a file's report: elab.fs's j-taken#.)
 : j-modules# ( -- )

@@ -74,7 +74,8 @@
 \ slab-since
 \ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
 \ slab-room
-\ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
+\ slab-reserve slab-hold slab-claim slab-claim-one slab-claim-zeroed
+\ slab-commit slab-cut slab-remove
 \ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with counted-slab+
 \ slab-append
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
@@ -268,6 +269,10 @@ macro: slab-claim ( n slab -- i outcome )
 \ live), nothing claimed. The address is valid until the next claim.
 : slab-claim-one ( slab -- addr outcome )
   1 over slab-claim ok-then? if swap slab-at outcome-ok else nip no-result then ;
+\ The same, every byte of the unit zero, whatever an old one left there.
+: slab-claim-zeroed ( slab -- addr outcome )
+  dup slab-claim-one ok-then?
+  if tuck swap slab-unit erase outcome-ok else nip no-result then ;
 lf-lib-private set-current
 : counted-room ( u slab -- outcome ) swap 1+ aligned 1+ swap slab-room ;
 : counted-put ( c-addr u addr -- ) 2dup c! 1+ swap move ;

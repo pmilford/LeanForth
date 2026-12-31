@@ -13,10 +13,11 @@
 \ anything below it. The files that the file's process says it opened besides
 \ (include_str) stand in the rest, with the sums that it took as it opened them. A name
 \ below the folder of the sources stands as its place there, ./ first, and is asked below
-\ the folder of the run that reads the record; one below the workspace of a list of
-\ packages stands so with @/ first. A relative one, whose file hangs on where
-\ the build was started, and a file changed since it was opened have no sum: such a
-\ module is made again.
+\ the folder of the run that reads the record. One that the code gave relatively, in the
+\ workspace of a list of packages, stands with @/ first, and is asked in the workspace of
+\ that run, wherever the file lies. Without a list its file hangs on where
+\ the build was started: such a name, and a file
+\ changed since it was opened have no sum: such a module is made again.
 \
 \ Words (lf-bridge-private, for cli/build.fs), on a /record, zero at first:
 \   record-begun ( name source imports r -- )  begun: the module's name and its text,
@@ -216,14 +217,15 @@ end-structure
   {: a u s m n :}  s if a u s in-that? else false then 0= if false exit then
   m n msg-new  a u s string-text nip /string msg+  true ;
 : lasting-name ( c-addr u r -- s true | false )   \ how any later run finds that file
-  {: a u r :}  a u r rc-folder @ s" ." below-folder$ dup if exit then drop
+  {: a u r :}  a u s" @/" string-prefix? if a u msg-new true exit then
+  a u r rc-folder @ s" ." below-folder$ dup if exit then drop
   a u r rc-real @ s" ." below-folder$ dup if exit then drop
-  a u r rc-space @ s" @" below-folder$ dup if exit then drop
   a u s" /" string-prefix? dup if a u msg-new swap then ;
+: found-mark ( c-addr u r -- mark ) file-found dup string-text file-mark swap dec ;
 : opened-one ( r c-addr u mark sum-addr sum-u -- r )   \ (gone: no text has that sum)
   {: r n u mark b v :}
   n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-opened held+
-  n u file-mark mark = and  v hex-digits = and
+  n u r found-mark mark = and  v hex-digits = and
   if b v else s" gone" then r rc-opened held-text  r ;
 : record-opened ( c-addr u r -- ) -rot ['] opened-one units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.

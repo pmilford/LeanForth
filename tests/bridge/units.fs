@@ -147,11 +147,16 @@ T{ marked file-opened  mark-now  s" four" written-now  told  files @ =  files @ 
 variable asks   : said-of ( name-addr name-u -- c-addr u ) 2drop 1 asks +!  s" abc" ;
 s" marked.2" scratch-file 2constant marked2
 T{ marked2 ' said-of file-noted  marked2 ' said-of file-noted  told  files @ sum# @ asks @ -> 0 3 1 }T
+\ Under another name: that one is told, and the mark and the sum are of the file itself.
+marks? [if]
+T{ s" six" written-now  marked ' said-of s" @/m" file-noted-as  told  files @ mark-now =  sum# @ -> true 3 }T
+[then]
+T{ files-opened$ s" @/m" search nip nip  marked2 ' said-of s" @/m" file-noted-as  asks @ -> true asks @ }T
 marked delete-file throw
 \ Those that this process opened are handed over once each, in their order, with the end or
 \ the reason of a stop, whatever was read or let go before.
 T{ s" x/one" file-opened s" x one" file-opened s" x/one" file-opened  fine-world written  out$ files-of
-   last-file 2@ s" x one" compare  units-let-go  out$ text?  handed-texts array-size -> 4 0 true 0 }T
+   last-file 2@ s" x one" compare  units-let-go  out$ text?  handed-texts array-size -> 5 0 true 0 }T
 : one-text ( -- a )   \ A with two texts, one of them empty
   mk-empty-array A-name counted  mk-empty-array s" 1 = 1" mk-string array-push s" " mk-string array-push
   0 ctor-2 array-push ;
@@ -170,7 +175,7 @@ T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 T{ s\" u 0 1 0\ne\n" units-failed?  s" e" units-failed?  s\" f 1\n" units-failed?  s\" w e\nee\n" units-failed?
    s" " units-failed? -> true true false false false }T
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
-T{ stopped-text out$ files-of -> 4 }T
+T{ stopped-text out$ files-of -> 5 }T
 T{ 4 as-forth !  stopped-text  0 as-forth !  out$ text? handed-bodies -> true 4 }T
 refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free
 T{ out$ text? handed-stop swap string-text s" it stopped" compare handed-told? handed-finished? refusals

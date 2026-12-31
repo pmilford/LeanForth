@@ -36,9 +36,9 @@ reason = "the report of --as-stage0 does not begin with it"
 id = "build-stage0-json-unsaid"
 file = "src/cli/build.fs"
 old = '''  seeds-word s" seeds" j-text  j-stage0 ;
-: j-ending'''
+: j-package'''
 new = '''  seeds-word s" seeds" j-text ;
-: j-ending'''
+: j-package'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "with --json nobody learns of --as-stage0"
 
@@ -127,8 +127,8 @@ reason = "a package's folder that is not there is found only at its first module
 [[fault]]
 id = "packages-long-list"
 file = "src/cli/packages.fs"
-old = '''dup list-longest > if'''
-new = '''dup drop false if'''
+old = '''st[ stat-size list-longest > then ;'''
+new = '''false then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "any file is read as a list, however long"
 
@@ -155,22 +155,6 @@ old = '''  packages-space ?dup if string-text set-dir if'''
 new = '''  packages-space ?dup if string-text 2drop false if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code runs where the build was started"
-
-[[fault]]
-id = "build-opened-relative"
-file = "src/cli/build.fs"
-old = '''if drop 2dup s" /" string-prefix? 0= then'''
-new = '''if drop false then'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
-reason = "a file named relatively has no sum: Mathlib's modules are made again each time"
-
-[[fault]]
-id = "record-space-as-sources"
-file = "src/cli/build-record.fs"
-old = '''rc-space @ s" @" below-folder$'''
-new = '''rc-space @ s" ." below-folder$'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
-reason = "a file of the workspace is looked for among the sources by the next run"
 
 [[fault]]
 id = "record-package-unsaid"
@@ -246,9 +230,228 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that nearly each module reads is named thousands of times"
 
 [[fault]]
-id = "unit-zeroed-not"
-file = "src/bridge/words.fs"
-old = '''tuck swap slab-unit erase ;'''
-new = '''nip ;'''
-test = "$GFORTH tests/bridge/imports.fs"
+id = "opened-by-place"
+file = "src/cli/build.fs"
+old = '''s" @" placed-below {: as :}'''
+new = '''packages-space string-text placed-below {: as :}'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record made in one workspace is believed in another: the file lies in the package's folder"
+
+[[fault]]
+id = "opened-relative-plain"
+file = "src/cli/build.fs"
+old = '''packages-space 0= or if opened-summed'''
+new = '''packages-space drop drop true if opened-summed'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file named relatively has no sum: Mathlib's modules are made again each time"
+
+[[fault]]
+id = "record-space-name-lost"
+file = "src/cli/build-record.fs"
+old = '''a u s" @/" string-prefix? if'''
+new = '''a u s" @/" string-prefix? drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a name of the workspace has no sum"
+
+[[fault]]
+id = "record-mark-elsewhere"
+file = "src/cli/build-record.fs"
+old = '''n u r found-mark mark = and'''
+new = '''n u file-mark mark = and'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of the workspace is taken for a changed one"
+
+[[fault]]
+id = "run-there-goes-on"
+file = "src/cli/build.fs"
+old = '''if string-text set-dir if'''
+new = '''if string-text set-dir drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with its workspace gone a file's code runs somewhere else"
+
+[[fault]]
+id = "build-package-name-unsaid"
+file = "src/cli/build.fs"
+old = '''dup pk-name @ ?dup if string-text s" name" j-text then
+  dup pk-folder @ string-text s" folder"'''
+new = '''dup pk-folder @ string-text s" folder"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the JSON does not say what Lean was told that a package is called"
+
+[[fault]]
+id = "build-workspace-unsaid"
+file = "src/cli/build.fs"
+old = '''  ." , workspace " packages-space string-text .text cr'''
+new = '''  cr'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report does not say where the files' code ran"
+
+[[fault]]
+id = "build-packages-all-told"
+file = "src/cli/build.fs"
+old = '''over pack-used? if execute'''
+new = '''over pack-used? 0<> true or if execute'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report names packages that had no part in it"
+
+[[fault]]
+id = "build-stage0-module-unsaid"
+file = "src/cli/build.fs"
+old = '''s" seeds" j-text  j-stage0
+  dup item it-status'''
+new = '''s" seeds" j-text
+  dup item it-status'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the lines of a build that was cut do not say --as-stage0"
+
+[[fault]]
+id = "build-limit-unnamed"
+file = "src/cli/build.fs"
+old = '''?dup if string-text s" stoppedBefore" j-text then'''
+new = '''drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --json nobody learns which module was not reached"
+
+[[fault]]
+id = "claim-zeroed-not"
+file = "src/lib/slab.fs"
+old = '''if tuck swap slab-unit erase outcome-ok'''
+new = '''if nip outcome-ok'''
+test = "$GFORTH tests/lib/slab.fs"
 reason = "a record begins with what an old one left there"
+
+[[fault]]
+id = "noted-as-other-file"
+file = "src/bridge/units.fs"
+old = '''a u file-mark u>decimal fn-put'''
+new = '''b v file-mark u>decimal fn-put'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "the mark is asked of the name and not of the file"
+
+[[fault]]
+id = "circle-key-open"
+file = "scripts/own-circle.py"
+old = '''"shutIn": not self.options.open'''
+new = '''"shutIn": False'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a step made without walls counts as shut in"
+
+[[fault]]
+id = "circle-key-ours"
+file = "scripts/own-circle.py"
+old = '''files_below(ROOT, OURS))),'''
+new = '''files_below(ROOT, ("src", "bin")))),'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "another launcher made the step and nobody sees it"
+
+[[fault]]
+id = "circle-key-gforth"
+file = "scripts/own-circle.py"
+old = '''one_sum(digests(gforth, [*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))]))'''
+new = '''one_sum(len([*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))]))'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "another Gforth made the step and nobody sees it"
+
+[[fault]]
+id = "circle-key-seeds"
+file = "scripts/own-circle.py"
+old = '''"seeds": digests(seeds, SEEDS)'''
+new = '''"seeds": {}'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was made from other seeds"
+
+[[fault]]
+id = "circle-key-sources"
+file = "scripts/own-circle.py"
+old = '''"from": one_sum(start)'''
+new = '''"from": ""'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was made from other sources"
+
+[[fault]]
+id = "circle-key-list"
+file = "scripts/own-circle.py"
+old = '''one_sum(self.leans) if name in ("b2", "s2") else ""'''
+new = '''""'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was judged by another list of pinned Lean's"
+
+[[fault]]
+id = "circle-changed-meanwhile"
+file = "scripts/own-circle.py"
+old = '''if key != self.key(name):'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "LeanForth is edited while a step runs"
+
+[[fault]]
+id = "circle-judged-once"
+file = "scripts/own-circle.py"
+old = '''return same and not self.wrong(name, sums)'''
+new = '''return same'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "what was wanted then is not what is wanted now"
+
+[[fault]]
+id = "circle-said-unasked"
+file = "scripts/own-circle.py"
+old = ''' and line["said"] == self.said(name)'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the report of a step can be another one"
+
+[[fault]]
+id = "circle-check-refused"
+file = "scripts/own-circle.py"
+old = '''return refused + ['''
+new = '''return ['''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a check that refused a constant passes"
+
+[[fault]]
+id = "circle-check-unended"
+file = "scripts/own-circle.py"
+old = '''([] if len(whole) == 1 else ["no whole session"])'''
+new = '''[]'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a check that stopped half way passes"
+
+[[fault]]
+id = "circle-whose-files"
+file = "scripts/own-circle.py"
+old = '''"modules": all_of, "builtHere": all_of, '''
+new = '''"modules": all_of, '''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "seeds from Lean's own files pass for ours: the bytes are the same"
+
+[[fault]]
+id = "circle-stage0-uncounted"
+file = "scripts/own-circle.py"
+old = '''"asStage0": all_of if name == "s1" else 0,'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "files made as by a stage 0 come into the later rounds"
+
+[[fault]]
+id = "circle-no-records"
+file = "scripts/own-circle.py"
+old = ''' or "noRecords" in self.told(name)'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a build without records counts"
+
+[[fault]]
+id = "circle-in-reach"
+file = "scripts/own-circle.py"
+old = '''if path == there or path in there.parents or there in path.parents'''
+new = '''if path == there'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the steps can read Lean's shipped files"
+
+[[fault]]
+id = "circle-half-line"
+file = "scripts/own-circle.py"
+old = '''whole = text[:text.rfind("\n") + 1]'''
+new = '''whole = text'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a run that was cut can never be gone on with"

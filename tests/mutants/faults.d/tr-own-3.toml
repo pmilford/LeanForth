@@ -27,10 +27,8 @@ reason = "a change further down than a module's own imports is not seen"
 [[fault]]
 id = "record-source-unasked"
 file = "src/cli/build-record.fs"
-old = '''  rc-source @ string-text s" source" j-text
-'''
-new = '''  drop
-'''
+old = '''  dup rc-source @ string-text s" source" j-text  pack-said ;'''
+new = '''  pack-said ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module is taken over though its source changed"
 
@@ -190,7 +188,7 @@ reason = "Ctrl-C while the folder is listed is told as a foreign folder"
 [[fault]]
 id = "opened-whole-name"
 file = "src/cli/build-record.fs"
-old = '''a u r rc-folder @ below-folder$ dup if exit then drop'''
+old = '''a u r rc-folder @ s" ." below-folder$ dup if exit then drop'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a build from another folder of sources takes over what the files of the old one gave"

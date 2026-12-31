@@ -100,9 +100,6 @@ lf-bridge set-current
   {: slab :}  slab slab-free  slab slab-open ?room ;
 \ n units of a size, all 0; n cells.
 : units-zeroed ( n unit slab -- ) tuck units-anew slab-zeroed ?room ;
-\ One unit more, all 0: its address, good until the next one is claimed.
-: unit-zeroed ( slab -- a-addr )
-  dup slab-claim-one ?room  tuck swap slab-unit erase ;
 : cells-zeroed ( n slab -- ) 1 cells swap units-zeroed ;
 \ Whether an import (its xt) is bound: a command without Lean's code asks before it calls.
 : import-bound? ( xt -- flag ) >body im-xt @ 0<> ;

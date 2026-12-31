@@ -258,7 +258,11 @@
     },
     "stoppedByLimit": {
      "type": "boolean",
-     "description": "--limit ended the list before the module named was reached: it was not built"
+     "description": "--limit ended the list before the last of the modules named on the command line was reached: it was not built"
+    },
+    "stoppedBefore": {
+     "type": "string",
+     "description": "with stoppedByLimit: the first of these modules that was not reached"
     },
     "changed": {
      "type": "array",

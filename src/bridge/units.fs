@@ -55,6 +55,8 @@
 \       units-write and units-stopped hand over each name once
 \   file-noted ( name-addr name-u xt -- )  the same with its sum: xt ( name-addr name-u --
 \       c-addr u ), a text without a space, run when the name is new, before it is opened
+\   file-noted-as ( name-addr name-u xt as-addr as-u -- )  the same under another
+\       name, for whoever reads the list from another folder
 \   files-opened$ ( -- c-addr u )  their lines so far, for units-files
 \   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u mark sum-addr sum-u
 \       -- j*x ) on each in such a text, once, as its bytes are changed; whether or not
@@ -189,11 +191,12 @@ lf-bridge set-current
   st[ stat-size  st[ stat-changed mix-hash mix-hash
   st[ stat-modified mix-hash mix-hash  1 rshift ;
 : ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
-: file-noted ( name-addr name-u xt -- )
-  {: a u xt :}  a u fn-new? 0= if exit then  ?fn-open
-  s" w " fn-put  a u fn fn-lines field-append ?room
+: file-noted-as ( name-addr name-u xt as-addr as-u -- )
+  {: a u xt b v :}  b v fn-new? 0= if exit then  ?fn-open
+  s" w " fn-put  b v fn fn-lines field-append ?room
   s"  " fn-put  a u file-mark u>decimal fn-put
   s"  " fn-put  a u xt execute fn-put  s\" \n" fn-put ;
+: file-noted ( name-addr name-u xt -- ) {: a u xt :}  a u xt a u file-noted-as ;
 : file-opened ( name-addr name-u -- ) [: 2drop s" -" ;] file-noted ;
 : files-opened$ ( -- c-addr u )
   fn fn-lines slab-live? if fn fn-lines slab-data else s" " then ;
@@ -333,7 +336,7 @@ lf-bridge-private set-current
   0 box {: l :} begin dup while
     number dup handed# 1- u< 0= ?bad box l list-cons to l repeat 2drop l ;
 : unit-read ( c-addr u -- )
-  un un-units unit-zeroed {: h :}
+  un un-units slab-claim-zeroed ?room {: h :}
   flag h handed-mutual !  flag h handed-final !
   number dup state-dropped u> ?bad h handed-state !  uses-read h handed-uses ! ;
 \ The lines of a unit lie one after another, each beginning where the last ended.

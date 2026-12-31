@@ -118,7 +118,8 @@ lf-rt set-current
 : held! ( x a-addr -- ) dup held-go ! ;
 : held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
 \ The same on a cell that may hold nothing yet: the Array is made first.
-: held-more ( x a-addr -- ) dup @ 0= if mk-empty-array over ! then held+ ;
+: held-array ( a-addr -- a-addr ) dup @ 0= if mk-empty-array over ! then ;
+: held-more ( x a-addr -- ) held-array held+ ;
 \ xt ( i*x v -- j*x ) on each of that Array, borrowed; on nothing for 0.
 : held-each ( i*x a-addr xt -- j*x ) swap @ ?dup if swap array-each else drop then ;
 \ Every cell of a range (BOUNDS' order): its object let go; a new empty Array put there.

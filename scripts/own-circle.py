@@ -19,13 +19,16 @@ with one file there has all its parts there. Lean's shipped files are read by th
 
 A run goes on where one was stopped. OUT/steps.jsonl has a line a step. A step is not run again when its line, made again from
 the disk (LeanForth's files, Gforth's program, images and library, the source texts, seeds, options, --leans, every file that the
-step wrote), is the same; but what must come out is asked again each time. Exit status: 0 all as wanted, 1 not, 2 something is
-missing. Run it from a checkout that nobody edits, and that holds no .tools: the steps see all of it, and Lean's files are there.
+step wrote or said), is the same; but what must come out is asked again each time. Exit status: 0 all as wanted, 1 not, 2 not
+run: something is missing, or Lean's shipped files lie where a step could see them. Run it from a checkout that nobody edits: of
+that the steps see src, bin and scripts, and these three are summed whole.
 """
 import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+OURS = ("src", "bin", "scripts")   # what a step is shown of LeanForth, and what its line has the sum of
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.dont_write_bytecode = True     # (else this program itself could change that sum)
 from seed_compare import seeds_compared  # noqa: E402
 
 PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
@@ -76,13 +79,21 @@ class Circle:
         self.log = self.out / "steps.jsonl"
         for name in ("cache", "home"):
             (self.out / name).mkdir(parents=True, exist_ok=True)
-        self.lines = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+        self.lines = [json.loads(line) for line in self.whole_lines()]
         self.leans = {}
         for path in sorted(pathlib.Path(options.leans).iterdir()) if options.leans else ():
             module, part = next((path.name[:-len(end) - 1], end) for end in sorted(PARTS + ("ilean",), key=len, reverse=True)
                                 if path.name.endswith("." + end))
             if part != "ilean":
                 self.leans[f"{module.replace('.', '/')}.{part}"] = digest(path)
+
+    def whole_lines(self):
+        """Those of an earlier run; one that was cut while it was written is taken away: its step is run again."""
+        text = self.log.read_text() if self.log.exists() else ""
+        whole = text[:text.rfind("\n") + 1]
+        if whole != text:
+            self.log.write_text(whole)
+        return whole.splitlines()
 
     # ---- What each step runs, and starts from.
     def step(self, name):
@@ -102,11 +113,19 @@ class Circle:
             return ["seeds", *chosen, "--json", "--from", str(built), "--out", str(self.out / name)], seeds, [built]
         return ["check", "--olean", "Lean", "--lean-path", str(built), "--session"], seeds, [built]
 
+    def always_shown(self):
+        return [*(path for path in map(pathlib.Path, SYSTEM) if path.exists()), self.gforth.parent.parent, *(ROOT / top for top in OURS)]
+
+    def leans_files_in_reach(self):
+        """The folder that a step would be shown and that holds Lean's shipped files, or lies among them; else None."""
+        there = self.shipped_in.resolve()
+        shown = [path.resolve() for path in (*self.always_shown(), self.sources, self.known, self.out)]
+        return next((path for path in shown if path == there or path in there.parents or there in path.parents), None)
+
     def shut_in(self, writes, shows):
         if self.options.open:
             return []
-        seen = [path for path in SYSTEM if pathlib.Path(path).exists()]
-        shown = [*seen, *map(str, (self.gforth.parent.parent, ROOT, *shows))]
+        shown = list(map(str, (*self.always_shown(), *shows)))
         wrote = [str(path) for path in (*writes, self.out / "cache", self.out / "home")]
         return ["bwrap", "--unshare-net", "--die-with-parent", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
                 *(word for path in shown for word in ("--ro-bind", path, path)),
@@ -119,7 +138,7 @@ class Circle:
         start = digests(self.sources, self.texts()) if name[0] == "b" else self.written(f"b{name[1]}")
         engine = [path.relative_to(gforth) for path in (self.gforth, *sorted((gforth / "lib").glob("libgforth*.so*")))]
         return {"step": name, "words": words, "shutIn": not self.options.open,
-                "leanforth": one_sum(digests(ROOT, [*files_below(ROOT, ("src", "bin")), pathlib.Path("scripts/dump_ir.lean")])),
+                "leanforth": one_sum(digests(ROOT, files_below(ROOT, OURS))),
                 "gforth": one_sum(digests(gforth, [*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))])),
                 "seeds": digests(seeds, SEEDS), "from": one_sum(start),
                 "leans": one_sum(self.leans) if name in ("b2", "s2") else ""}
@@ -169,16 +188,39 @@ class Circle:
     # ---- What must come out: a list of what did not.
     def shipped(self):
         """The sums of Lean's own module files, taken once."""
-        file = self.out / "shipped.json"
+        file, begun = self.out / "shipped.json", self.out / "shipped.json.begun"
         if not file.exists():
-            file.write_text(json.dumps(digests(self.shipped_in, module_files(self.shipped_in)), indent=0))
+            begun.write_text(json.dumps(digests(self.shipped_in, module_files(self.shipped_in)), indent=0))
+            begun.replace(file)
         return json.loads(file.read_text())
 
     @staticmethod
     def differing(ours, wanted):
         return sorted(name for name in {*ours, *wanted} if ours.get(name) != wanted.get(name))
 
+    def told(self, name):
+        """The last line of JSON that a step said; {} for none."""
+        lines = [line for line in (self.out / f"{name}.txt").read_text().splitlines() if line.startswith("{")]
+        try:
+            return json.loads(lines[-1]) if lines else {}
+        except ValueError:
+            return {}
+
+    def seeds_told(self, name):
+        """The sums cannot tell our files from Lean's, which are the same: the report of `seeds` must say whose they were."""
+        told, all_of = self.told(name), len([file for file in self.written(f"b{name[1]}") if file.endswith(".olean")])
+        wanted = {"modules": all_of, "builtHere": all_of, "asStage0": all_of if name == "s1" else 0,
+                  "withOwnSeeds": all_of if name == "s3" else 0}
+        return [f"{word}: {told.get(word)}, not {count}" for word, count in wanted.items() if told.get(word) != count]
+
     def wrong(self, name, sums):
+        """What is not as wanted: what the step said of itself first, then the files."""
+        said = self.seeds_told(name) if name[0] == "s" else []
+        if name[0] == "b" and (self.told(name).get("format") != "leanforth-build" or "noRecords" in self.told(name)):
+            said = ["no records of its modules, or no whole report"]
+        return said + self.wrong_files(name, sums)
+
+    def wrong_files(self, name, sums):
         if name == "b1":
             return self.differing(sums, self.shipped())
         if name == "b2":
@@ -206,7 +248,12 @@ class Circle:
         if line is None or line["status"] or line["key"] != self.key(name):
             return False
         sums = self.written(name)
-        return line["wrote"] == one_sum(sums) and not self.wrong(name, sums)
+        same = line["wrote"] == one_sum(sums) and line["said"] == self.said(name)
+        return same and not self.wrong(name, sums)
+
+    def said(self, name):
+        file = self.out / f"{name}.txt"
+        return digest(file) if file.exists() else ""
 
     def go(self):
         if not self.options.open and not shutil.which("bwrap"):
@@ -214,6 +261,10 @@ class Circle:
             return 2
         if not self.options.open and (ROOT / ".tools").exists():
             print(f"NOT RUN: {ROOT} holds .tools, and so Lean's own files, which the steps must not see; use a checkout without it", file=sys.stderr)
+            return 2
+        if not self.options.open and (place := self.leans_files_in_reach()):
+            print(f"NOT RUN: Lean's own files, {self.shipped_in}, would be in reach of the steps, which are shown {place}",
+                  file=sys.stderr)
             return 2
         self.shipped()
         for name in STEPS:
@@ -232,7 +283,9 @@ class Circle:
         wrong = [f"status {line['status']}"] if line["status"] else self.wrong(name, sums)
         if key != self.key(name):
             wrong = ["what the step rests on changed while it ran"] + wrong
-        line |= {"files": len(sums), "wrote": one_sum(sums), "wrong": wrong, "asWanted": not wrong}
+        line |= {"files": len(sums), "wrote": one_sum(sums), "said": self.said(name), "wrong": wrong, "asWanted": not wrong}
+        if name == "b1":
+            line["shipped"] = one_sum(self.shipped())   # the list that it was judged by, taken once
         if self.modules is not None:
             line["differs"] = self.modules
         self.lines.append(line)

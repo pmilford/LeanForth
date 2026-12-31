@@ -116,8 +116,6 @@ end-structure
 : lean-quoted ( c-addr u -- )
   true jl jw-lean !  ['] byte+ jl jw-start  jl jw-string  false jl jw-lean !
   jl jw-end ?room ;
-texts-begin texts+ Init Std Lean
-texts-end constant seed-roots
 : dump-command+ ( k -- )
   s\" \n#eval show IO Unit from do\n  let r ← dumpRoots " byte+
   dup ss ss-new @ seed-file dup string-text lean-quoted dec

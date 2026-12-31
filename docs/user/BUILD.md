@@ -98,7 +98,8 @@ The whole list for Mathlib is [mathlib-packages.json](mathlib-packages.json) (sc
 - The report names the list by its SHA-256, the workspace, and each package that was used with its folder and options.
 - `DIR` may not lie in the folder of any package, so not in Mathlib's own.
 - **A file that Mathlib's checks read is part of what made each module.** They open `Mathlib.lean`: whoever adds a file to Mathlib and to that list has nearly all of it made again. That a file was *looked for* and was not there is in no record.
-- The environment is in no record either. Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
+- **Another `workspace`, another file.** A name that a file's code gives relatively is recorded as one of the workspace. A later run asks for it in *its* workspace, and makes the module again when the file there is another one, or when the run has none (`--source`).
+- The environment is in no record either, nor what the code learns by asking for its current folder. Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
 - All of Mathlib has not been built this way yet.
 
 **Files that are used ready-made.** Some sources take in other files, as ProofWidgets does with JavaScript that draws pictures in an editor. They are not made here and no proof rests on them. The report names each one, once: `read besides the sources, used as they are, not made here:`, and the JSON has them as `readBesides`.

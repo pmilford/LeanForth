@@ -43,7 +43,7 @@ lf-text-private set-current
   {: o :}  rd rd-hidden @ o op-hidden !  rd rd-patterned @ o op-patterned ! ;
 \ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
-  rd rd-opened slab-claim-one ?room {: piece names takes style o :}  o /opened erase
+  rd rd-opened slab-claim-zeroed ?room {: piece names takes style o :}
   style o op-style !  takes rd rd-optional @ 0= and o op-takes !  piece o op-piece !
   locals# names - o op-locals !  rd rd-running @ o op-at !
   o scope-kept  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;

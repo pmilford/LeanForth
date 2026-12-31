@@ -181,7 +181,7 @@ end-structure
 : one-waited ( -- ) ah ah-copies copies-next ?dup if copy-back then ready-published ;
 : room-waited ( -- ) begin ah ah-copies copies-room? 0= while one-waited repeat ;
 : chunk-new ( -- k )   \ of the steps in none
-  ah ah-chunks unit-zeroed {: c :}
+  ah ah-chunks slab-claim-zeroed ?room {: c :}
   1 c ac-text slab-open ?room  ah ah-chunks slab-count 1- dup chunk-seed c ac-seed !
   ah ah-cut @ c ac-from !  written# dup c ac-to ! ah ah-cut ! ;
 \ (No copy: the steps are checked here when it is their turn.)

@@ -245,9 +245,9 @@ reason = "imports in a circle are no error"
 [[fault]]
 id = "build-into-sources"
 file = "src/cli/build.fs"
-old = '''  source-folder dir-parent string-text rot in-that?
+old = '''  dir-parent false ['] or-inside packages-each swap dec
   if s"'''
-new = '''  source-folder dir-parent string-text rot in-that? drop false
+new = '''  dir-parent false ['] or-inside packages-each swap dec drop false
   if s"'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the module files go among the sources"
