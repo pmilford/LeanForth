@@ -215,12 +215,15 @@ T{ ' natively? in-context -> false }T
 
 \ ---- The text that is run: the dumper's, then a command for each seed; the path as a
 \ literal of Lean's, whatever is in it.
-: literal ( c-addr u -- c-addr' u' ) bytes-new lean-quoted bytes$ save-mem ;
+: literal ( c-addr u -- c-addr' u' ) json-tools-made bytes-new lean-quoted bytes$ save-mem ;
 T{ :noname s" a b" literal s\" \"a b\"" compare ; in-context -> 0 }T
-T{ :noname s\" q\"b\\n\n\x7F\u00e9" literal s\" \"q\\\"b\\\\n\\x0a\\x7f\u00e9\"" compare ; in-context -> 0 }T
+T{ :noname s\" q\"b\\n\n\t\x7F\u00e9" literal s\" \"q\\\"b\\\\n\\n\\u0009\x7F\u00e9\"" compare ; in-context -> 0 }T
+\ A name that is no UTF-8 cannot be written there: said at once.
+T{ both-gone s" --from" with lib arg+ s" --out" arg+ out s\" \xff" s+ arg+ s" has to be UTF-8" line-says  left? -> 4 true false false }T
+T{ s\" --from x\xff --out x" with s" has to be UTF-8" line-says -> 4 true }T
 2variable text-run
 : text-kept ( -- )
-  s" /x/y.new" msg-new ss ss-new held!  dump-text string-text save-mem text-run 2! ;
+  s" /x/y.new" msg-new ss ss-new held!  json-tools-made dump-text string-text save-mem text-run 2! ;
 ' text-kept in-context
 : text? ( c-addr u -- flag ) text-run 2@ 2swap holds ;
 : dumper$ ( -- c-addr u ) s" scripts/dump_ir.lean" slurp-file ;

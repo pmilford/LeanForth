@@ -662,12 +662,13 @@ defer walk ( name -- )
     ." stopped by --limit: " bd bd-library 2@ .text ."  itself was not built" cr then ;
 : .on-others ( -- )
   cli-not-proved @ ?dup if ." constants resting on another axiom: " .decimal cr then ;
-: t-end ( -- )
-  bd bd-changed @ ['] .changed array-each  .unrecorded  .what  .on-others
+: .module-counts ( -- )
   ." modules: " items# .decimal ." ; " accepted-text type
   ."  and written: " accepted# .decimal
-  ." ; not accepted: " items# accepted# - .decimal cr  .where-from
-  cli-not-proved-noted .way-line ;
+  ." ; not accepted: " items# accepted# - .decimal cr ;
+: t-end ( -- )
+  bd bd-changed @ ['] .changed array-each  .unrecorded  .what  .on-others
+  .module-counts .where-from  cli-not-proved-noted .way-line ;
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
   seeds-word s" seeds" j-text ;

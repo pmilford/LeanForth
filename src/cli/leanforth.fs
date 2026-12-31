@@ -1692,14 +1692,14 @@ defer cli-convert-run ( -- code )
   ."   build: Lean's module files made from the sources of a library alone, each" cr
   ."     constant checked before a file is written; today the first files of Init" cr
   ."     (docs/user/BUILD.md)" cr ;
+: cli-own-what. ( -- ) cli-warm-what. cli-build-what. cli-seeds-what. ;
 \ elab is bin/leanforth's too: scripts/leanforth-run.sh starts its own entry
 \ (src/load/elab.fs), as it does run's.
 : cli-elab-what. ( -- )
   ."   elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to" cr
   ."     Forth, each declaration checked by this checker's rules with the imported" cr
   ."     constants it rests on; needs the seeds and Lean's module files" cr
-  ."     (docs/user/ELAB.md)" cr  cli-warm-what. cli-build-what.
-  cli-seeds-what. ;
+  ."     (docs/user/ELAB.md)" cr  cli-own-what. ;
 : cli-other-commands. ( -- )
   ."   check --record, replay: run records 0.3 and their replay (plan task 2.2.5)" cr
   ."   print: a readable proof outline of each accepted declaration, from the" cr

@@ -79,6 +79,9 @@ end-structure
 : out-named ( -- )
   out-folder s" /" msg+ ss ss-out 2@ no-last-slash file-part msg+ ss ss-place held!
   ss ss-place @ string-text msg-new s" .new" msg+ ss ss-new held! ;
+: ?nameable ( a-addr -- )   \ that name goes through Lean's Strings
+  dup 2@ utf8-valid? if drop exit then
+  s" a folder's name has to be UTF-8, not '" rot cannot-use ;
 : ?out-free ( -- )
   ss ss-place @ string-text file-status nip 0= if
     s" --out: something has that name already: '" ss ss-out cannot-use then ;
@@ -103,11 +106,11 @@ end-structure
   dumper-name dup string-text file-slurped 0= if
     s" cannot read LeanForth's own file '" rot string-text exit-malformed cannot then
   rot dec  2dup sum-of-text ss ss-dumper held!  2dup msg-new -rot drop free drop ;
-: lean-byte ( c-addr -- )   \ of a string literal of Lean's
-  dup c@ {: a c :}
-  c bl < c 127 = or if s" \x" byte+  c pad hex-byte!  pad 2 byte+ exit then
-  c [char] " = c [char] \ = or if s" \" byte+ then  a 1 byte+ ;
-: lean-quoted ( c-addr u -- ) s\" \"" byte+ bounds ?do i lean-byte loop s\" \"" byte+ ;
+\ As a string literal of Lean's: what Lean's JSON writes for a string is one. (It is
+\ UTF-8: a String made here is.)
+: lean-quoted ( c-addr u -- )
+  true jl jw-lean !  ['] byte+ jl jw-start  jl jw-string  false jl jw-lean !
+  jl jw-end ?room ;
 texts-begin texts+ Init Std Lean
 texts-end constant seed-roots
 : dump-command+ ( k -- )
@@ -191,11 +194,13 @@ texts-end constant seed-roots
 : hex$ ( digest -- c-addr u ) rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 : made-known? ( k -- flag ) dup made-sum rot seed-pin hex$ compare 0= ;
 : all-known? ( -- flag ) true seeds# 0 do i made-known? and loop ;
+: ?indexed ( outcome -- )
+  dup ok? if drop exit then
+  s" the index was not made: " msg-new over outcome-text msg+
+  swap outcome>code status-fail ;
 : index-added ( -- )   \ (only for the known seeds: ADR 0040 takes no other)
   all-known? 0= if exit then
-  ss ss-new @ string-text index-folder dup ok? if drop else
-    s" the index was not made: " msg-new over outcome-text msg+
-    swap outcome>code status-fail then
+  ss ss-new @ string-text index-folder ?indexed
   made-digest hex$ msg-new ss ss-made held+ ;
 292 constant read-only   \ r--r--r--, as nothing has to write a seed again
 : seed-closed ( k -- )
@@ -259,13 +264,15 @@ texts-end constant seed-roots
 : from-only ( -- list ) ss ss-folder @ string-text mk-string 0 box list-cons ;
 : .which-seeds ( -- ) json? 0= seeds-strange? and if .own-seeds cr then ;
 : seeds-begun ( -- )
-  seeds-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made
+  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made
+  ss ss-from ?nameable  ss ss-out ?nameable
   from-found out-named ?out-free  ['] seeds-loaded part-seeds during
   s" no seeds are made" ?seeds-named  .which-seeds ;
 \ (Whatever ends the work, a copy that is still at it is ended first.)
 : made-or-gone ( -- )
   new-made  ['] seeds-made catch ?dup if al al-copies copies-stop new-dropped throw then ;
-: seeds-command ( -- ) seeds-begun made-or-gone  ['] j-seeds ['] t-seeds reported ;
+: seeds-command ( -- )
+  seeds-line seeds-begun  made-or-gone  ['] j-seeds ['] t-seeds reported ;
 lf-bridge set-current
 : seeds-run ( -- n )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2!  cli-start

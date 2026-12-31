@@ -165,8 +165,9 @@ reason = "a module that was refused is taken over"
 [[fault]]
 id = "record-files-any"
 file = "src/cli/build-record.fs"
-old = '''  r rc-sums @ array-size whole-number? 0= ?bad ;'''
-new = '''  ;'''
+old = '''  dup rc-sums @ array-size whole-number? 0= ?bad
+'''
+new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record with more files than a module has fits, and they are written past the end of its table"
 

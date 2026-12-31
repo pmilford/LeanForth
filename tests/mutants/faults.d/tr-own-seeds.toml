@@ -44,8 +44,8 @@ reason = "another module's record stands for this one"
 [[fault]]
 id = "record-alone-any-version"
 file = "src/cli/build-record.fs"
-old = '''c" version" member-is? 0= ?bad'''
-new = '''c" version" member-is? drop'''
+old = '''c" version" member-is? and 0= ?bad'''
+new = '''c" version" member-is? drop 0= ?bad'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record of a version that this LeanForth cannot read is read"
 
@@ -172,25 +172,25 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "a dumper that says it failed counts as one that did not"
 
 [[fault]]
-id = "seeds-path-unescaped"
-file = "src/cli/seeds.fs"
-old = '''= or if s" \" byte+ then  a 1'''
-new = '''= or drop  a 1'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
-reason = "a quote in the path ends the literal, and the rest of the path is Lean code"
-
-[[fault]]
-id = "seeds-control-unescaped"
-file = "src/cli/seeds.fs"
-old = '''c bl < c 127 = or if'''
-new = '''false if'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
-reason = "a control character stands in a Lean text as it is"
-
-[[fault]]
 id = "seeds-prefer-native"
 file = "src/cli/seeds.fs"
 old = '''s" interpreter.prefer_native=false" define+  1 al'''
 new = '''1 al'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "code of the running seeds stands for that of a module of the same name"
+
+[[fault]]
+id = "seeds-path-as-json"
+file = "src/cli/seeds.fs"
+old = '''true jl jw-lean !  ['''
+new = '''false jl jw-lean !  ['''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a form feed in the path is written as JSON does, \\f, which is no escape of Lean's"
+
+[[fault]]
+id = "seeds-path-not-utf8"
+file = "src/cli/seeds.fs"
+old = '''ss ss-out ?nameable'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the seeds are put into a folder with another name than the one asked for"

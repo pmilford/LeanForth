@@ -134,9 +134,9 @@ end-structure
 : opened-said ( r object -- r )
   2dup c" name" swap at-least-text rot rc-opened held-text  over rc-opened sum-held ;
 : member-is? ( c-addr u key -- flag ) 0 at-least-text compare 0= ;
-: whose-read ( r -- )   \ (always so when it begins as this run's would)
-  s" leanforth-module" c" format" member-is? 0= ?bad
-  s" 0.1" c" version" member-is? 0= ?bad
+: format-read ( -- )   \ (always so when it begins as this run's would)
+  s" leanforth-module" c" format" member-is? s" 0.1" c" version" member-is? and 0= ?bad ;
+: whose-read ( r -- )
   dup rc-name @ string-text c" module" member-is? 0= ?bad
   s" own" c" seeds" member-is?  dup s" known" c" seeds" member-is? or 0= ?bad
   swap rc-own-seeds ! ;
@@ -144,12 +144,13 @@ end-structure
   c" status" 0 at-least-u dup whole-status? 0= ?bad over rc-status !
   c" examples" 0 at-least-u over rc-examples !
   c" examplesOnOtherAxioms" 0 at-least-u swap rc-on-others ! ;
+: files-read ( r -- )
+  ['] part-said c" files" array-at seen-json json-each
+  dup rc-sums @ array-size whole-number? 0= ?bad
+  ['] opened-said c" opened" array-at seen-json json-each drop ;
 : record-read ( r -- )
-  {: r :}  r rc-found @ string-text seen-json json-parse ok? 0= ?bad
-  r whose-read  r verdict-read
-  r ['] part-said c" files" array-at seen-json json-each
-  ['] opened-said c" opened" array-at seen-json json-each drop
-  r rc-sums @ array-size whole-number? 0= ?bad ;
+  dup rc-found @ string-text seen-json json-parse ok? 0= ?bad  format-read
+  dup whose-read  dup verdict-read  files-read ;
 : lists-new ( r -- )
   mk-empty-array over rc-sums held!  mk-empty-array over rc-lengths held!
   mk-empty-array swap rc-opened held! ;
