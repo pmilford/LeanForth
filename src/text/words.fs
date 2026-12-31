@@ -221,7 +221,7 @@ defer term-out ( stx -- )
   binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
 : signs-of ( kind-addr kind-u -- c-addr u ) levels-of if drop then binding-word ;
 : notation-word ( kind-addr kind-u -- c-addr u )
-  2dup kind-word dup if 2swap 2drop in-its-signs else 2drop signs-of then ;
+  {: a u :}  a u kind-word dup if in-its-signs else 2drop a u signs-of then ;
 \ A word of rows.fs stands for one kind of node. If it is a sign, ∘ₗ, or Lean named the
 \ kind by its signs, term_On_, it is these signs, whoever made them; else if_then_else_ is
 \ a form of Lean's or a library.
