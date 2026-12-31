@@ -69,6 +69,32 @@ T{ s" Nat explicit: a a →" s" term_→_[ typeAscription[ '( a ': null[ Nat ] '
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
+\ Where Lean kept two readings of a value, each must be the words' one: the same groups, and
+\ no form of a file beside one of Lean's own. (Both trees are made over the same text.)
+: with-child ( stx i new -- stx' )   \ stx with new for its child i
+  {: s n new :}  0 box  s 1 ctor-get dup inc  mk-empty-array
+  s children# 0 ?do i n = if new else s i child-of then dup inc array-push loop
+  1 ctor-3 ;
+: said-type ( stx -- stx' ) 1 child-of 1 child-of 1 child-of 0 child-of 1 child-of ;
+: with-type ( stx new -- stx' )
+  {: s new :}  s 1 child-of dup 1 child-of dup 1 child-of dup 0 child-of {: e o l t :}
+  s 1  e 1  o 1  l 0  t 1 new  5 0 ?do with-child loop ;
+: both-read ( stx1 stx2 -- stx )   \ a choice of the two
+  2dup inc inc  2>r 0 box s" choice" dotted mk-empty-array r> r> swap >r array-push r> array-push
+  1 ctor-3 ;
+: round2 ( v-addr v-u tree1-addr tree1-u tree2-addr tree2-u -- place | -1 )
+  2rot example-text 0 command-read text-command <> throw
+  example-tree tree-of >r example-tree tree-of r>   \ the second, the first
+  swap over said-type over said-type both-read nip with-type
+  dup tree-told comes-round ;
+T{ s" x y two" s" app[ two null[ x y ] ]" s" other[ two args[ x more[ null[ ] y ] ] none[ ] ]" round2
+   s" x y + z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" s" term_+_[ x '+ term_=_[ y '= z ] ]" round2 -1 =
+   s" x y + z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" s" term_=_[ term_+_[ x '+ y ] '= z ]" round2 -1 =
+   -> -1 false false }T
+\ The tokens must be the same, too: xy z and x yz.
+: grouped-as? ( tree1-addr tree1-u tree2-addr tree2-u -- flag )
+  ['] noop is gap+  tree-of >r tree-of r> grouped-alike?  ['] blanks-as-made is gap+ ;
+T{ s" k[ xy z ]" s" k[ x yz ]" grouped-as?  s" k[ x j[ yz e[ ] ] ]" s" k[ i[ x ] yz ]" grouped-as? -> false true }T
 \ A node that has no words: its Lean text stands there.
 T{ s" x y two" s" other[ two x y ]" round  words-again s" lean[ two x y ]lean" search nip nip -> 2 true }T
 T{ s" f x $ y $" s" app[ f null[ comma[ x y ] ] ]" round -1 = -> false }T

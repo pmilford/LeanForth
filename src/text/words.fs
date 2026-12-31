@@ -56,6 +56,8 @@ end-structure
 \ ---- Places in the Lean file.
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
+: count-leaf ( n leaf -- n' ) drop 1+ ;
+: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
 \ (A part that stands nowhere in the file has no text.)
 : lean-between ( from to -- c-addr u )
   2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
@@ -341,7 +343,32 @@ term-forms ' vector-out has-words vecNotation
 : chosen-reading ( stx -- stx' )
   dup children# 0 ?do dup i child-of worded? if i child-of unloop exit then loop
   0 child-of ;
-: choice-out ( stx -- ) chosen-reading form-out ;
+\ Which of them Lean takes is known only when it has the types. So where the words of a
+\ text are written again, all must have the same tokens in the same groups; and where the
+\ words tell of a form of Lean's own, none may be a form that a file made.
+: full-child ( stx i -- i' )   \ the next child with a token, else children#
+  begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
+: sole-part ( stx -- stx' | 0 )   \ the only child with a token
+  dup 0 full-child 2dup 1+ full-child {: s i j :}
+  i s children# <  j s children# = and if s i child-of else 0 then ;
+: ungrouped ( stx -- stx' ) ['] sole-part outermost ;
+defer grouped-alike? ( stx1 stx2 -- flag )
+: alike-from? ( stx1 i stx2 j -- flag )   \ their children from i and j on
+  recursive  {: s i t j :}  s i full-child t j full-child {: k m :}
+  k s children# = m t children# = 2dup or if and exit then  2drop
+  s k child-of t m child-of grouped-alike? 0= if false exit then
+  s k 1+ t m 1+ alike-from? ;
+:noname ( stx1 stx2 -- flag )
+  ungrouped swap ungrouped {: s t :}
+  s span-of t span-of d= if s 0 t 0 alike-from? else false then ; is grouped-alike?
+: fits-reading? ( chosen stx -- flag )
+  2dup grouped-alike? 0= if 2drop false exit then
+  swap term-forms kind-value if 1 ctor-get own-kind? else drop true then ;
+: ?readings-alike ( stx chosen -- )
+  {: stx chosen :}  stx children# 0 ?do
+    chosen stx i child-of fits-reading? 0= ?words loop ;
+: choice-out ( stx -- )
+  dup chosen-reading  ww ww-again @ if 2dup ?readings-alike then  nip form-out ;
 term-forms ' choice-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
@@ -390,8 +417,6 @@ term-forms ' sort-out has-words type
 term-forms ' sort-out has-words sort
 
 \ ---- Variables. one, all: the words for a variable and for some of one type.
-: count-leaf ( n leaf -- n' ) drop 1+ ;
-: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
 : variable-out ( leaf -- ) leaf-text ?one-name 2dup local+ word-out ;
 : names-out ( names one all -- )
   {: names one all :}

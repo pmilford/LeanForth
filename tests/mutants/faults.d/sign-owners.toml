@@ -294,3 +294,27 @@ old = '''continuation? over 0<> and while 1- repeat ;'''
 new = '''drop ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "half a character is printed"
+
+[[fault]]
+id = "round-one-reading"
+file = "src/text/words.fs"
+old = '''ww ww-again @ if 2dup ?readings-alike then'''
+new = '''ww ww-again @ if then'''
+test = "$GFORTH tests/text/round.fs"
+reason = "of two readings one is the words' own, and Lean takes the other by its types"
+
+[[fault]]
+id = "round-reading-spans"
+file = "src/text/words.fs"
+old = '''s span-of t span-of d= if'''
+new = '''true if'''
+test = "$GFORTH tests/text/round.fs"
+reason = "two readings with other groups are alike"
+
+[[fault]]
+id = "round-reading-own"
+file = "src/text/words.fs"
+old = '''if 1 ctor-get own-kind? else drop true then ;'''
+new = '''2drop true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"

@@ -415,6 +415,15 @@ T{ context ' own-nameless asking -> false false }T   \ no name, and a number
 T{ s" Mine.fun" own? -> true }T   \ nothing to ask
 : own-asked-once ( -- ) s" Matrix.vecNotation" own-here? drop s" Mine.fun" own-here? drop s" null" own-here? drop ;
 T{ ' own-asked-once leaked-by -> 0 }T
+\ Beside a reading that has words by its kind, no form of this file; beside one that is written
+\ by its sign, any.
+: bare-node ( c-addr u -- stx ) name mk-empty-array 0 box -rot 1 ctor-3 ;
+: beside-fits? ( kind1-addr kind1-u kind2-addr kind2-u -- flag )
+  bare-node >r bare-node r> 2dup fits-reading? -rot dec dec ;
+: three-beside ( -- flag flag flag )
+  s" Matrix.vecNotation" s" null" beside-fits?  s" Matrix.vecNotation" s" Mine.fun" beside-fits?
+  s" Mine.fun" s" Matrix.vecNotation" beside-fits? ;
+T{ context ' three-beside asking -> true false true }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has
