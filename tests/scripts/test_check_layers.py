@@ -346,7 +346,7 @@ class Tracing(unittest.TestCase):
             code, out = self.lookup("test-core")
             self.assertEqual(code, 1, f"{name}: {out}")
 
-    def test_a_listing_of_proc_keeps_the_digest(self):
+    def test_a_listing_of_proc_keeps_the_pass(self):
         """scripts/start-limit.sh's count of the user's threads (/proc/*/status) is no input of
         the checkout: a target whose test runs such a script is reused when nothing it reads
         changed (31 targets that run bin/leanforth had no digest from 2026-11-18 to 11-19)."""
@@ -358,7 +358,7 @@ class Tracing(unittest.TestCase):
         self.change("scripts/check.py", "print('unrelated')\n")
         code, out = self.lookup("reference-front")
         self.assertEqual(code, 0, out)
-        self.assertIn("inputs unchanged", out)
+        self.assertIn("nothing it opened changed", out)
         self.change("scripts/limit.sh", "n=0\nfor f in /proc/[0-9]*/status; do n=$((n+2)); done\n")
         self.assertEqual(self.lookup("reference-front")[0], 1, "the script itself is still an input")
 
