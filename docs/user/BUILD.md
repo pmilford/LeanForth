@@ -4,8 +4,8 @@
 elaborator, translated to Forth, reads the sources; LeanForth's kernel checks every constant; then the files are written. No module file made
 by Lean is read. The files are meant to be Lean's own, byte for byte, and for the part tried so far they are (below).
 
-**What it does today:** all of Lean's `Init`, 653 files: each of the 3,265 module files is Lean's own, byte for byte (run on 2026-12-30; 17 minutes with
-two jobs, at most 1.9 GB in one process). `Std`, `Lean` and Mathlib have not been tried: they are the [next slices](../design/OWN_BUILD.md#6-slices).
+**What it does today:** all of Lean's `Init`, 653 files: each of the 3,265 module files is Lean's own, byte for byte (M 2026-12-30: 17 minutes with
+two jobs, at most 1.9 GB in one process, on a PC that did other work too). `Std`, `Lean` and Mathlib have not been tried: they are the [next slices](../design/OWN_BUILD.md#6-slices).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there
 later, in another process and from nothing: `bin/leanforth check --olean MODULE --lean-path DIR --session`.
 
@@ -91,7 +91,8 @@ file written, the options, and a sum for each import that changes with anything 
 still so, Lean's code does not run again for the module: its files are read, held against their sums, and **every constant in them is checked by the kernel
 as if they were new**. The line of the module then ends with `; its parts are of an earlier run`, and the end says how many there were.
 
-- So after Ctrl-C, a crash or a power cut the same command goes on. A module without a whole record, or with a file that is not the one recorded, is made again.
+- So after Ctrl-C, a crash or a power cut the same command goes on. (M: all of `Init`, ended by `kill -9` after 329 of 653 modules; the same command made the other 324 in
+  11 minutes, with the same report and files as a build in one go. Once more, with nothing to make: 8 minutes, all of it the checks.) A module without a whole record, or with a file that is not the one recorded, is made again.
 - After a change in a source, that file is elaborated again, and what imports it only when its module came out different.
 - Of a module taken over, the earlier run's word is believed for two things: that these files are what the source gives, and that its examples were
   right. Its messages are not shown again. `--final` believes nothing. Nobody can make a *wrong* constant accepted by changing a record; but someone who can write to `DIR` can put another right module there.
