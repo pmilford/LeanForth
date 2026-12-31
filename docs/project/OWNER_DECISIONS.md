@@ -2754,3 +2754,13 @@ What the owner had been told of it:
 - A yes to the merge and the push under the condition that was asked: the full tests are clean.
 - Not covered: the mapping of module files and the list of the good ones ([ADR 0038](../adr/0038-mapped-module-files.md), [ADR 0039](../adr/0039-checked-module-files.md)). Their code is in the batch, switched off; the coordinating agent
   has it deleted in the next batch. Nor anything else that was not named in the question.
+
+## Gforth 1.0.0 is dropped, 1.0.2 is the one (2026-12-30)
+
+Written down by the agent that joins the branches; the coordinating agent passed on the owner's words.
+
+**The owner's words** (2026-12-30, between 22:00 and 22:20): "I think we can drop gforth1.0 support and switch completely to 1.0.2".
+
+- Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
+- Gforth 0.7.3 stays as it is.
+- Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
