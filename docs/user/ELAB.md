@@ -107,7 +107,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
     false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
     `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
   - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
-  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
+  - It needs `gforth-fast` 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
   - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
   - Give the switch to compare the two, or for a fault's full backtrace.
@@ -254,7 +254,7 @@ development run: 1 kept proofs were believed. For the final check: elab --final 
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
 
-**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is and is used again only by 1.0.0. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
+**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is; nothing uses it any more, as Gforth 1.0.0 is no longer supported. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
 

@@ -2175,13 +2175,13 @@ class Engines(unittest.TestCase):
         any other engine or processor."""
         option = "--ss-number=0"
         with tempfile.TemporaryDirectory() as folder:
-            for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth", "myforth"):
+            for name in ("gforth-fast", "gforth-fast-1.0.2", "gforth", "myforth"):
                 stub = Path(folder) / name
                 stub.write_text('#!/bin/sh\nfor a; do echo "<$a>"; done\nexit 100\n')
                 stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
             for name, machine, command, given in [
                     ("gforth-fast", "x86_64", "elab", 1), ("gforth-fast", "x86_64", "run", 1),
-                    ("gforth-fast", "x86_64", "convert", 1), ("gforth-fast-1.0.0", "x86_64", "elab", 1),
+                    ("gforth-fast", "x86_64", "convert", 1), ("gforth-fast-1.0.2", "x86_64", "elab", 1),
                     ("gforth-fast", "x86_64", "check", 0), ("gforth-fast", "aarch64", "elab", 0),
                     ("gforth", "x86_64", "elab", 0), ("myforth", "x86_64", "run", 0)]:
                 case = (name, machine, command)
@@ -2199,13 +2199,13 @@ class Engines(unittest.TestCase):
         gforth-fast and x86-64; a final run too, but not with --no-machine-code wherever it stands, nor
         run or check. The arguments reach the command as they are."""
         with tempfile.TemporaryDirectory() as folder:
-            for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth"):
+            for name in ("gforth-fast", "gforth-fast-1.0.2", "gforth"):
                 stub = Path(folder) / name
                 stub.write_text('#!/bin/sh\nfor a; do echo "<$a>"; done\nexit 100\n')
                 stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
             for name, machine, args, entry in [
                     ("gforth-fast", "x86_64", ["elab", "T.lean"], "elab-native"),
-                    ("gforth-fast-1.0.0", "x86_64", ["convert", "T.lean"], "elab-native"),
+                    ("gforth-fast-1.0.2", "x86_64", ["convert", "T.lean"], "elab-native"),
                     ("gforth-fast", "x86_64", ["elab", "--kept", "--all", "T.lean"], "elab-native"),
                     ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab-native"),
                     ("gforth-fast", "x86_64", ["elab", "--final", "--no-machine-code", "T.lean"], "elab"),

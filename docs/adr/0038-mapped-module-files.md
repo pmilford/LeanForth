@@ -1,6 +1,6 @@
 # ADR 0038: module files mapped, not copied, in runs that are not final
 
-Approval status: proposed 2026-12-30, **tried and rejected** the same day; never offered for approval and never in `main`. Every run reads each module file once into its own memory, as before. The code was built on `tr-speed-8`, switched off in batch 6 and taken out on `tr-load`; the last commit that has it is 9d346a54a. K14 of [ADR 0029](0029-kept-results.md) stands unchanged.
+Approval status: proposed 2026-12-30, **tried and rejected** the same day; never approved. *Why, in short:* a change on the disk can go unseen (two holes were found, one gave a false theorem as accepted), and no question to the system closes the second. Every run reads each module file once into its own memory, as before. The code was built on `tr-speed-8`, switched off in batch 6, with which it came to `main` unused (2026-12-31), and taken out on `tr-load`, for batch 7; the last commit in which it is at work is a38d1c7e1. K14 of [ADR 0029](0029-kept-results.md) stands unchanged.
 
 ## Why it was rejected
 A mapped file is read again from the disk whenever the system has dropped a page. So every use rests on the promise that a change on the disk is noticed (point 3 below). It is not, in two ways:

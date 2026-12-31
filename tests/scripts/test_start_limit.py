@@ -141,20 +141,20 @@ class Options(unittest.TestCase):
 
 class MakeSeeds(unittest.TestCase):
     def test_the_pinned_gforth_is_found(self):
-        """scripts/make-seeds.sh without GFORTH: 1.0.2 of .tools, else 1.0.0, as bin/leanforth takes them (made-up engines)."""
+        """scripts/make-seeds.sh without GFORTH: 1.0.2 of .tools, also beside 1.0.0 (made-up engines)."""
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / "scripts").mkdir()
             for script in ("make-seeds.sh", "start-limit.sh"):
                 shutil.copy(ROOT / "scripts" / script, root / "scripts")
             env = {k: v for k, v in os.environ.items() if k != "GFORTH"}
-            for version in ("gforth", "gforth-1.0.2"):   # the older one alone, then both
+            for version in ("gforth", "gforth-1.0.2"):
                 engine = root / ".tools" / version / "bin" / "gforth"
                 engine.parent.mkdir(parents=True)
                 engine.write_text(f"#!/bin/sh\necho {version}\n")
                 engine.chmod(0o755)
-                run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
-                self.assertEqual((run.returncode, run.stdout, run.stderr), (0, version + "\n", ""))
+            run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
+            self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "gforth-1.0.2\n", ""))
 
 
 class RefusedFork(unittest.TestCase):

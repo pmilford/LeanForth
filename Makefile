@@ -11,9 +11,8 @@ TOOLS_DIRS := $(CURDIR)/.tools $(LEANFORTH_TOOLS)
 find_tool = $(firstword $(wildcard $(addsuffix /$(1),$(TOOLS_DIRS))))
 # A program's absolute path: a path made absolute, a bare name looked up on PATH.
 tool_path = $(if $(findstring /,$(1)),$(abspath $(1)),$(or $(shell command -v $(1) 2>/dev/null),$(1)))
-# The pinned Gforth's engine $(1): 1.0.2's folder, else gforth, from before it (1.0.0);
-# the rule of scripts/gforth_pin.py and scripts/start-limit.sh.
-find_gforth = $(firstword $(wildcard $(foreach dir,$(TOOLS_DIRS),$(dir)/gforth-1.0.2/bin/$(1) $(dir)/gforth/bin/$(1))))
+# The pinned Gforth's engine $(1); the rule of scripts/gforth_pin.py and scripts/start-limit.sh.
+find_gforth = $(call find_tool,gforth-1.0.2/bin/$(1))
 LOCAL_GFORTH := $(call find_gforth,gforth)
 LOCAL_LEAN := $(call find_tool,elan/toolchains/leanprover--lean4---v4.35.0/bin/lean)
 GFORTH ?= $(or $(LOCAL_GFORTH),gforth)

@@ -159,11 +159,11 @@ The same as today. Lean's functions run in the same process as the checker, with
 
 *ARM64* would need an assembler first: Gforth's file for it holds only the licence text. It has a disassembler.
 
-## The engine facts it rests on (gforth-fast 1.0.0 and 1.0.2, amd64)
+## The engine facts it rests on (gforth-fast 1.0.2, amd64)
 
 - `rbx` is the instruction pointer, `r8` the top of the data stack, `r13` the data stack, `r14` the return stack, `rbp` the locals; `next` is `mov rax,[rbx]; jmp rax`. A colon word's body holds addresses of machine code.
 - In our code `rsp` is Forth's return stack, so `call` and `ret` use it. `CATCH`, `THROW` and a change of task work unchanged.
-- **Another build is recognised** by its version, 1.0.0 or 1.0.2, and by the bytes of every primitive that we replace and of one for each role (one hash, the same for both). The version is asked for because Gforth's compiler, which lays down the bodies that we read, is Forth and not in the hash; between these two its files do not differ. Then twenty small words run both ways. Only builds with GCC 13.3 were looked at; another gets threaded code until its hash is recorded.
+- **Another build is recognised** by its version, 1.0.2, and by the bytes of every primitive that we replace and of one for each role (one hash). The version is asked for because Gforth's compiler, which lays down the bodies that we read, is Forth and not in the hash. Then twenty small words run both ways. Only builds with GCC 13.3 were looked at; another gets threaded code until its hash is recorded.
 - **Otherwise** all runs as today. The report says once `machine code not used:` and why: another Gforth, test words that gave other results, or no room. With plain `gforth`, 0.7.3, another processor or `--no-machine-code` the launcher does not load the generator, and nothing is said.
 
 ## How a wrong generator is caught

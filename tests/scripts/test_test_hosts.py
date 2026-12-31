@@ -59,7 +59,7 @@ case "%(name)s $*" in *"${STUB_SLEEP_ON:-never}"*) sleep 30 ;; esac
 case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exit 1 ;; esac
 exit 0
 """
-PROGRAMS = {"gforth10": ".tools/gforth/bin/gforth", "gforthfast": ".tools/gforth/bin/gforth-fast",
+PROGRAMS = {"gforth10": ".tools/gforth-1.0.2/bin/gforth", "gforthfast": ".tools/gforth-1.0.2/bin/gforth-fast",
             "machine": "tests/support/gforth-native.sh",
             "gforth073": ".tools/gforth073"}
 

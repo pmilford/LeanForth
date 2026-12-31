@@ -76,7 +76,7 @@ accepted or rejected a single proof. Nothing in the code is trusted.
   thousands of model-versus-Forth comparisons agree. Nothing connects the
   Forth source text to its model, and no program proof has been checked by
   LeanForth.
-- **Engineering.** Pinned Gforth 1.0.0 and Lean 4.35.0, CI on two Gforth
+- **Engineering.** Pinned Gforth 1.0.2 and Lean 4.35.0, CI on two Gforth
   versions, Lean tests that fail on `sorry`, timeouts on every test, a
   documentation link check, Forth style metrics. The coverage review measured
   92.5% block coverage of the theorem-path Forth; of deliberately planted

@@ -9,8 +9,6 @@
 \ own, which the sum does not see. (Of a primitive with two ends, such as ?branch, the
 \ second is not compared; the small words of small-words.fs take both.)
 \ A new build is added when the tests have passed with it: engine-sum gives the number.
-\ (1.0.0 and 1.0.2 have the same sum, and the same files that compile: compared
-\ 2026-12-29.)
 
 base @ decimal
 require ./prims.fs
@@ -31,12 +29,10 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   0  ['] op-sum ops memo-each
   roles# 0 do i cells roles + @ code-sum loop
   dup 32 rshift xor 2147483647 and ;
-create engines-known 561263324 ,   \ sums: gforth-fast 1.0.0 and 1.0.2, GCC 13.3
+create engines-known 561263324 ,   \ sums: gforth-fast 1.0.2, GCC 13.3
 1 constant engines#
-: known-version? ( c-addr u -- flag )
-  {: a u :}  a u s" 1.0.0" str=  a u s" 1.0.2" str= or ;
 : known-build? ( c-addr u sum -- flag )   \ the version, and the sum of its engine
-  {: a u sum :}  a u known-version?  sum engines-known engines# cells-has? and ;
+  {: sum :}  s" 1.0.2" str=  sum engines-known engines# cells-has? and ;
 lf-lib set-current
 : native-engine? ( -- flag ) version-string engine-sum known-build? ;
 module-close

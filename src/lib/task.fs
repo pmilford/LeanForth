@@ -385,7 +385,7 @@ task-host task-threads = [if]
 : worker-start ( task -- errno ) (spawn) up! thread-init worker-life ;
 : least-stack ( cells -- u ) task-slack-cells + least-cells max cells ;
 \ (Gforth's manual gives newtask4's and stacksize4's sizes as data, return,
-\ floating-point, locals; in 1.0.0 and 1.0.2 the second is the floating-point stack's,
+\ floating-point, locals; in 1.0.2 the second is the floating-point stack's,
 \ the third the return stack's.)
 : least-stacks ( -- u-data u-fp u-return u-locals )
   context-needs least-stack swap least-stack swap  stacksize4 2drop nip swap dup ;

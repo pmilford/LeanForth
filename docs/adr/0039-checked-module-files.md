@@ -1,6 +1,6 @@
 # ADR 0039: module files that an earlier run found good are not looked at again
 
-Approval status: proposed 2026-12-30, **tried and rejected** the same day; never offered for approval and never in `main`. Every run looks at each object of each module file. The code was built on `tr-checked-files`, switched off in batch 6 and taken out on `tr-load`; the last commit that has it is 9d346a54a.
+Approval status: proposed 2026-12-30, **tried and rejected** the same day; never approved. *Why, in short:* it needs the mapped files, which are rejected ([ADR 0038](0038-mapped-module-files.md)); without them it saves a third of the instructions but at most 2 seconds. Every run looks at each object of each module file. The code was built on `tr-checked-files`, switched off in batch 6, with which it came to `main` unused (2026-12-31), and taken out on `tr-load`, for batch 7; the last commit in which it is at work is a38d1c7e1.
 
 ## Why it was rejected
 - It held for mapped files alone, and those are rejected ([ADR 0038](0038-mapped-module-files.md), with the two holes).

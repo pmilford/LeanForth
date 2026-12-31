@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 TODAY = "2026-11-13"
 
 MAKEFILE = """\
-GFORTH ?= .tools/gforth/bin/gforth
+GFORTH ?= .tools/gforth-1.0.2/bin/gforth
 NOTE = echo $@ >> $${STUB_LOG:-/dev/null}
 COVERAGE_ENGINE_DIFFERS := test-cli
 test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' tests/ratchets/test-classes.ratchet)
@@ -182,12 +182,12 @@ class Repo:
         self.path.mkdir()
         self.env = make_env(HOME=self.top, LF_TESTED_DIR=str(self.records), LF_TESTED_NOW=f"{TODAY} 12:00:00",
                             LF_GFORTH073=str(self.path / ".tools/gforth073"),
-                            LF_GFORTH_FAST=str(self.path / ".tools/gforth/bin/gforth-fast"), STUB_LOG=str(self.log))
+                            LF_GFORTH_FAST=str(self.path / ".tools/gforth-1.0.2/bin/gforth-fast"), STUB_LOG=str(self.log))
         for name, text in (files or FILES).items():
             self.write(name, text)
-        self.stub(".tools/gforth/bin/gforth", GFORTH_STUB % ("gforth 1.0.0 stub", "gforth10"))
-        self.stub(".tools/gforth/bin/gforth-fast", GFORTH_STUB % ("gforth 1.0.0 stub", "gforthfast"))
-        self.stub("tests/support/gforth-native.sh", GFORTH_STUB % ("gforth 1.0.0 stub", "machinecode"))
+        self.stub(".tools/gforth-1.0.2/bin/gforth", GFORTH_STUB % ("gforth 1.0.2 stub", "gforth10"))
+        self.stub(".tools/gforth-1.0.2/bin/gforth-fast", GFORTH_STUB % ("gforth 1.0.2 stub", "gforthfast"))
+        self.stub("tests/support/gforth-native.sh", GFORTH_STUB % ("gforth 1.0.2 stub", "machinecode"))
         self.stub(".tools/gforth073", GFORTH_STUB % ("gforth 0.7.3", "gforth073"))
         self.stub(".tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean", LEAN_STUB)
         self.git("init", "-q", "-b", "main")

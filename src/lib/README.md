@@ -6,7 +6,7 @@ written for the LeanForth checker, but nothing in this directory knows
 about Lean or about LeanForth. They are meant to be used in other Forth
 programs.
 
-- **Standard:** Forth-2012. Tested on Gforth 1.0.0 and Gforth 0.7.3, on
+- **Standard:** Forth-2012. Tested on Gforth 1.0.2 and Gforth 0.7.3, on
   64-bit Linux. Words a host may lack (`-rot`, `>=`, the structure words)
   come from `portability.fs`.
 - **Licence:** MIT, as for the whole project (`LICENSE` at the root).

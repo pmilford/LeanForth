@@ -15,7 +15,7 @@
 \
 \ The list, a text of lines:
 \   # leanforth-rested-on 0.1
-\   # Gforth 1.0.0; Lean 4.35.0 GITHASH
+\   # Gforth 1.0.2; Lean 4.35.0 GITHASH
 \   # options: ...            what can change a verdict or the report's form
 \   # files N
 \   # ...                     the report, a line each

@@ -89,7 +89,7 @@ class Records(Base):
         self.assertEqual(record["tree"], self.repo.git("rev-parse", "HEAD^{tree}"))
         self.assertEqual(record["commit"], self.repo.git("rev-parse", "HEAD"))
         self.assertEqual((record["suite"], record["exit"], record["gforth"], record["lean_cache"]),
-                         ("test-lib", 0, "gforth 1.0.0 stub", "1"))
+                         ("test-lib", 0, "gforth 1.0.2 stub", "1"))
         self.assertEqual(record["lean"], "Lean (version 4.35.0, stub)")
         self.assertEqual(record["date"], f"{TODAY} 12:00:00")
         self.assertEqual(record["command"], "make test-lib JOBS=2")
@@ -414,7 +414,7 @@ class Tier(Base):
             self.assertRan(self.records_tool("lookup", "--", *lib))
 
     def fast(self):
-        return str(self.repo.path / ".tools/gforth/bin/gforth-fast")
+        return str(self.repo.path / ".tools/gforth-1.0.2/bin/gforth-fast")
 
     def test_daily_command_runs_the_full_tier_without_the_cache(self):
         """Owner, 2026-11-17: the daily full run is its own command, never forced by a tier."""
@@ -534,7 +534,7 @@ class Tier(Base):
         """gforth-fast prints Gforth 1.0's version; its records name the engine."""
         self.assertRan(self.records_tool("record", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
         [record] = self.records()
-        self.assertEqual(record["gforth"], "gforth 1.0.0 stub (gforth-fast)")
+        self.assertEqual(record["gforth"], "gforth 1.0.2 stub (gforth-fast)")
         self.assertEqual(self.repo.logged(), ["gforthfast tests/lib/a.fs"])
         self.assertRan(self.records_tool("lookup", "--", "make", "test-lib"), 1)
         self.assertRan(self.records_tool("lookup", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
@@ -822,7 +822,7 @@ class Push(Base):
         self.assertIn("--base origin/main\n", out)
         for text in ("progress 0; forth-quality 0; verdict-version 0; suites exit 0", "tier docs", "targets ran: exit 0",
                      "not run (tier docs does not reach them): test, testfast, check-rest",
-                     "daily run: none recorded", "gforth 1.0.0 stub"):
+                     "daily run: none recorded", "gforth 1.0.2 stub"):
             self.assertIn(text, line)
         self.assertEqual([r["suite"] for r in self.records()], ["check-docs"])
         # A code change: its full tier, once, with the cache; the daily run stays its own command.

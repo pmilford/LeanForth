@@ -192,7 +192,7 @@ check-small-intervals
   loop ;
 check-range-frames
 
-\ Host observation, not a LeanForth guarantee: on Gforth 1.0.0, 1.0.2 and the
+\ Host observation, not a LeanForth guarantee: on Gforth 1.0.2 and the
 \ Ubuntu Gforth 0.7.3 package, each word run on an otherwise empty data stack
 \ with one input missing throws -4 (stack underflow), which CATCH reports.
 \ If the caller's own cells were present, a word would consume them silently
