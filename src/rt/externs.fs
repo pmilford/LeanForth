@@ -23,9 +23,13 @@
 \ mix-hash),
 \ int64-to-int-sint ( u -- x ), strict-or and strict-and ( b1 b2 -- b ), is-scalar and
 \ is-exclusive-obj ( x -- u8 ), ptr-addr ( o -- usize ), void-mk ( x -- box0 ) (x let
-\ go), runtime-mark-persistent ( o -- o ), runtime-first-marked ( -- o | 0 ) (the first
-\ object so marked, borrowed: in a run of Lean's front end the Environment that the file
-\ imported, Environment.lean 2403, marked before any code of the file runs),
+\ go), runtime-mark-persistent ( o -- o ) (nothing is marked: in Lean the mark only saves
+\ later counting, and no program sees it. Here the walk over all that an imported
+\ Environment reaches cost more than it saved: 3.7 G of 117 G instructions for a file over
+\ Mathlib, 2026-12-30), runtime-first-marked ( -- o | 0 ) (the first object given to it,
+\ borrowed: in a run of Lean's front end the Environment that the file imported,
+\ Environment.lean 2403, given before any code of the file runs. It has a count of its
+\ own, never given back: so it stays, and nothing that it reaches is changed in place),
 \ runtime-forget ( o -- box0 ) (o kept, never freed),
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
 \ the UInt64 after its object fields; e borrowed), state-sharecommon ( tc s a -- p )
@@ -110,7 +114,7 @@ lf-rt set-current
 : ptr-addr ( o -- usize ) ;
 : void-mk ( x -- box0 ) dec 0 box ;
 : runtime-mark-persistent ( o -- o )
-  dup mark-persistent  first-marked @ 0= if dup first-marked ! then ;
+  first-marked @ 0= if dup inc dup first-marked ! then ;
 : runtime-first-marked ( -- o | 0 ) first-marked @ ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;

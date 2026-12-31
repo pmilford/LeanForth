@@ -1,7 +1,7 @@
 \ The index beside the seeds (docs/adr/0036-seed-index.md): where each function's text is
 \ in the seed files, so that a run reads of a function only when it needs it, and the
 \ other records of the seeds, which every run reads. A run takes one index only, the one
-\ whose header has the SHA-256 that LeanForth itself has, index-pinned: no other can
+\ whose header has the SHA-256 that LeanForth itself has (seed-pins.fs): no other can
 \ change what Lean's code does. index-make.fs writes it; load-indexed.fs loads by it and
 \ only reads it.
 \
@@ -17,7 +17,6 @@
 \ names it); and the seed's number. Cells are as the machine has them: on one with another
 \ order of bytes or size of cells the marks fit no seed, and the index is not used.
 \
-\ seed-texts ( -- texts ) the names of the seeds and, as number seeds#, of the index.
 \ Words, on a /seed-index record of the caller's:
 \   index-open ( c-addr u digest ix -- why | 0 )  the file read into memory: first its
 \       header, which must have the SHA-256 digest and fixes the sizes of all sections,
@@ -33,17 +32,15 @@
 \   index-free ( ix -- )
 \   header-digest ( sf digest -- )  the SHA-256 of a sectioned file's header, which has
 \       that of every section
-\   index-pinned ( -- digest )  that of the one index that LeanForth knows
 \ Example: how many functions an index has.
 \   create ix /seed-index allot
 \   s" seeds.index" index-pinned ix index-open 0= [if] ix index-rows# . [then]
-\ State: the caller's record. (index-pinned is written once, while this file loads.)
+\ State: the caller's record.
 
 base @ decimal
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
-require ../lib/fields.fs
 require ../lib/find.fs
 require ../lib/hash64.fs
 require ../lib/outcome.fs
@@ -53,13 +50,10 @@ require ../lib/sections.fs
 require ../lib/span-sha256.fs
 require ../lib/texts.fs
 require ./il.fs
+require ./seed-pins.fs
 
 lf-il-private module-open
 lf-il set-current
-3 constant seeds#
-\ In the folder of the seeds: theirs, in the order in which they are loaded, and its own.
-texts-begin texts+ /init.seed /std.seed /lean.seed /seeds.index
-texts-end constant seed-texts
 begin-structure /seed-mark
   2 cells +field mark-size  sha-digest-bytes +field mark-sum
 end-structure
@@ -72,11 +66,6 @@ end-structure
 : place-offset ( x -- ud ) 3 rshift 0 ;
 : name-key ( c-addr u -- h ) 0 murmur64a ;
 
-\ The index of pinned Lean's three seeds (docs/development/SEED.md): the SHA-256 of its
-\ header. scripts/make-seeds.sh --index makes that index again, byte for byte.
-align here sha-digest-bytes allot constant index-pinned
-s" 04a191f5bef66cff9c9985c3ed06b0e8fb7994c8871fd3f87c0ee0a13946b54d"
-sha-digest-bytes 2* = 0= throw  index-pinned sha-digest-bytes hex>bytes 0= throw
 : header-digest ( sf digest -- ) >r sections-header r> span-sha256 ;
 
 lf-il-private set-current
@@ -114,7 +103,7 @@ texts-end constant index-whys
     outcome-unsupported of why-other-form endof  why-damaged swap endcase ;
 : header-right? ( digest ix -- flag )
   dup ix-file over ix-digest header-digest
-  ix-digest sha-digest-bytes tuck compare 0= ;
+  ix-digest sha-digest= ;
 : opened-right ( digest c-addr u ix -- why | 0 )
   {: d a u ix :}  a u ix ix-file sections-open outcome-why ?dup if exit then
   d ix header-right? if 0 else why-unknown then ;
@@ -159,7 +148,7 @@ lf-il set-current
 : index-rows# ( ix -- n ) ix-rows# @ ;
 : index-size? ( ud k ix -- flag ) index-mark mark-size 2@ d= ;
 : index-sum? ( digest k ix -- flag )
-  index-mark mark-sum sha-digest-bytes tuck compare 0= ;
+  index-mark mark-sum sha-digest= ;
 : index-row ( c-addr u ix -- row | 0 )
   {: ix :}  name-key  ix 0 over index-rows# ['] row-below? lower-bound nip {: h n :}
   n ix index-rows# = if 0 exit then

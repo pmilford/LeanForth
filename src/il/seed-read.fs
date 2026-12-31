@@ -32,6 +32,8 @@
 \ deep, only a reading without it finds.
 \ seed-open-text ( a-addr u arena seed -- outcome ) reads a seed of u bytes from memory:
 \ the caller's ALLOCATEd block, which is the seed's from now on, also when it is refused.
+\ seed-open-copy ( c-addr u arena seed -- outcome ) the same from a copy of these bytes,
+\ which stay the caller's: reading a record undoes the escapes of its fields in place.
 \ seed-head ( ud arena seed -- decl true | outcome false ) the F record at offset ud, its
 \ first line alone, into another arena, emptied: what the seed's own arena holds stays;
 \ only a seed-seek says where the next seed-record reads. (Not of a record that
@@ -375,6 +377,9 @@ lf-il set-current
 : seed-open-text ( a-addr u arena seed -- outcome )
   {: b n arena seed :}  arena seed seed-init dup ok? 0= if b free throw exit then drop
   b n seed text-read  seed header-read ;
+: seed-open-copy ( c-addr u arena seed -- outcome )
+  {: a u arena seed :}  u 1 max heap-claim 0= if outcome-full exit then {: b :}
+  a b u move  b u arena seed seed-open-text ;
 \ Whether seed-record passes over the bodies of F records (see the header).
 : seed-skim! ( flag seed -- ) seed-skims ! ;
 \ The next record's letter, 0 at the end line.

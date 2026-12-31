@@ -479,11 +479,14 @@ s" LEANFORTH_KEPT" store$ 1 setenv drop
 ' settled is before-run
 \ With a copy that checks the import beside the process that gives the verdict.
 T{ s" t.lean" final{ s" --jobs" arg+ s" 2" arg+ using$ checked-now? -> 0 true }T
-\ A file that needs no proof of an import leaves nothing for the next run.
-T{ s" good.lean" kept{ ran$
-   s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? -> 0 true }T
+\ A file that needs no proof of an import leaves no proof for the next run: the list of good
+\ module files at most, when they were mapped here. (elab-kept.fs has both texts.)
+: no-proof-kept? ( -- flag )
+  s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told?
+  s\" \nthe list of good module files is kept for the next run in " told? or ;
+T{ s" good.lean" kept{ ran$ no-proof-kept?  written? -> 0 true false }T
 T{ s" good.lean" kept{ s" --json" arg+ ran$
-   s\" \"notKept\":\"no proof of an imported theorem was checked\"}" told? -> 0 true }T
+   s\" \"notKept\":" told? s\" \"notKept\":\"no proof of an imported theorem was checked\"}" told? = -> 0 true }T
 T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
 T{ t{ using$  checked-now?  believed?  written? -> 0 false true true }T
 T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab --final" told? -> true }T
@@ -610,14 +613,14 @@ T{ s" LeanForth's own source was changed while" nothing-kept -> true true false 
 ' unread-own is before-run
 T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false }T
 ' moved-module is before-run
-T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+T{ s" a module file was refused, or changed while it was read" nothing-kept -> true true false }T
 \ The same when that is seen only by the keys: what was read of the store is let go before
 \ a check begins.
 : store-held? ( -- flag ) false [: slab-live? or ;] parts-each ;
 : held-dies ( -- ) s" t.lean" in-check? store-held? and if signalled then ;
 : refused-keys ( -- ) settled [: drop false ;] ['] kept-keys replace-word ;
 ' refused-keys is before-run   ' held-dies is header-read'
-T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+T{ s" a module file was refused, or changed while it was read" nothing-kept -> true true false }T
 ' noop is header-read'
 ' no-room is before-run
 T{ s" no memory" nothing-kept -> true true false }T
@@ -628,7 +631,7 @@ T{ s" no memory" nothing-kept -> true true false }T
 T{ t{ using$ 0<>  s" accepted" told? -> true false }T
 : no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
 ' no-rows is before-run   store$ delete-file throw
-T{ s" no proof of an imported theorem was checked" nothing-kept -> true true false }T
+T{ t{ using$ checked-now? no-proof-kept? written? -> 0 true true false }T
 \ A proof believed of which no row is found when the report is made: its axioms are not known,
 \ so there is no verdict, and never "no axioms". (Found by its slot it cannot happen.)
 : no-row ( -- ) settled [: drop 0 ;] ['] slot-row replace-word ;

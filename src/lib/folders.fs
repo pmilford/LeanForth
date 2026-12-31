@@ -7,6 +7,8 @@
 \   folders-made ( c-addr u -- ior )    every folder on the way to the file c-addr u, from
 \       the first on; 0 when all are there now, else the system's answer for the first
 \       that cannot be, and nothing is made below it
+\   folder-new ( c-addr u -- ior )  this one folder, made now by this process: one that is
+\       there already, even if just made by another, is an error
 \   folder-of ( c-addr u -- c-addr' u' )  the folder of a file's name, with the / at its
 \       end; "." for a name without one
 \   same-place? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file, there or
@@ -42,6 +44,7 @@ lf-lib set-current
 : folders-made ( c-addr u -- ior )
   0 ?do dup i + c@ [char] / = i 0<> and if   \ (the root is there)
     dup i folder-made ?dup if nip unloop exit then then loop drop 0 ;
+: folder-new ( c-addr u -- ior ) folder-rights =mkdir ;
 : folder-of ( c-addr u -- c-addr' u' )
   2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last-char 1+ then ;
 lf-lib-private set-current

@@ -165,7 +165,7 @@ lf-bridge-private set-current
   over name-str? if s" s" put number+ name-last string-text text+
   else s" n" put number+ name-last nat>decimal text+ then line. ;
 : name-numbered ( name -- u )
-  1 un un-name# +!  un un-name# @ tuck box swap un un-names nmap! ;
+  1 un un-name# +!  un un-name# @ tuck swap un un-names nmap-number! ;
 : name>number ( name -- u ) recursive
   dup scalar? if drop 0 exit then  dup un un-names nmap@ if nip unbox exit then
   dup dup name-pre name>number name-put name-numbered ;

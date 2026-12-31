@@ -200,8 +200,8 @@ reason = "a file that was refused gets its module file"
 [[fault]]
 id = "list-refused-left"
 file = "src/cli/elab-all.fs"
-old = '''    output-drop  s" not everything'''
-new = '''    s" not everything'''
+old = '''    output-drop  st unwhole-why'''
+new = '''    st unwhole-why'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "the partials of a refused file stay beside its place"
 
@@ -467,8 +467,8 @@ reason = "the old FILE.olean stands without its parts while they are put aside"
 [[fault]]
 id = "write-throw-leaves-partials"
 file = "src/cli/elab-output.fs"
-old = '''['] parts-filled or-dropped output-place'''
-new = '''parts-filled output-place'''
+old = '''['] parts-filled or-dropped  regions-same?'''
+new = '''parts-filled  regions-same?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a run that is interrupted while it writes leaves partials behind"
 
@@ -491,8 +491,8 @@ reason = "bytes of the file's own code are called the module file that Lean writ
 [[fault]]
 id = "write-left-again"
 file = "src/cli/elab-output.fs"
-old = '''own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then'''
-new = '''['] parts-filled or-dropped ?failure'''
+old = '''own-saves? if own-saves-told else'''
+new = '''false if own-saves-told else'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the same, in a list"
 
@@ -765,8 +765,8 @@ reason = "a run that is refused deletes a file that was there before it"
 [[fault]]
 id = "made-gone-link"
 file = "src/cli/elab-all.fs"
-old = '''st[ stat-mode stat-plain? if a u delete-file'''
-new = '''true if a u delete-file'''
+old = '''  2dup false name-mode stat-plain? if delete-file'''
+new = '''  true if delete-file'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a run that is refused deletes the user's link"
 

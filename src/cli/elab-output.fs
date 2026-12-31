@@ -37,6 +37,12 @@
 \   output-place ( -- 0 | s code )  as output-placed, of them;  output-drop ( -- )  or
 \       none is kept
 \
+\ For a module whose bytes this process has (bridge/built.fs):
+\   output-names ( -- names )  the parts' names for -o's file, an Array (borrowed), in the
+\       order in which Lean writes them
+\   output-expect ( n -- )  n parts will come;  output-part ( fname c-addr u -- )  one of
+\       them, written as a partial;  then output-place
+\
 \ The parts of a file with a `module` header belong together (a later one points into an
 \ earlier one). All are written as partials and closed first, so that a full disk shows
 \ before any is in place, and nothing is placed unless they are a set that Lean writes, as
@@ -59,6 +65,7 @@ require ../lib/exit-code.fs
 require ../lib/find.fs
 require ../lib/process.fs
 require ../rt/array.fs
+require ../rt/region-map.fs
 require ../rt/io.fs
 require ../rt/region.fs
 require ../rt/region-write.fs
@@ -250,8 +257,7 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   part part-fname @ ior part-failed
   part part-fname @ string-text part part-partial partial-named drop ;
 : odd-file? ( s -- flag )   \ neither a file nor a folder, which can be opened
-  {: | st[ /stat ] :}  string-text st[ true name-stat if false exit then
-  st[ stat-mode dup stat-plain? swap stat-folder? or 0= ;
+  string-text true name-mode dup if dup stat-plain? swap stat-folder? or 0= then ;
 \ (A pipe is never opened: that would wait for its other end. When the name has no room
 \ it is empty, which names no file; partial-adopt then says so.)
 : odd-partial? ( fname part -- flag )
@@ -274,6 +280,9 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   output out-count !  parts-new  output out-names @ ['] part-adopted array-each
   parts# 0<> failed? or ;
 lf-bridge set-current
+: output-names ( -- names ) part-names output out-names @ ;
+: output-expect ( n -- ) part-names  output out-count ! parts-new ;
+: output-part ( fname c-addr u -- ) part-filled ;
 : output-parts# ( -- n ) parts# ;
 : output-none? ( -- flag ) parts# 0= failed? 0= and ;
 : output-olds ( -- a-addr ) output out-olds ;
@@ -283,12 +292,17 @@ lf-bridge set-current
   failed? if ?failure exit then  whole-set? 0= if not-whole exit then
   ['] parts-placed or-dropped  failed? if ?placed-gone then  ?failure ;
 : output-drop ( -- ) partials-dropped ;
+\ (What was written may come from pages of a module file that changed: ADR 0038.)
+: files-moved ( -- s code )
+  partials-dropped s" a module file changed while it was in use" msg-new exit-undecided ;
+: parts-right? ( -- flag ) ['] parts-filled or-dropped  regions-same? ;
 : output-placed ( -- 0 | s code )
-  own-saves? if own-saves-told exit then  ['] parts-filled or-dropped output-place ;
+  own-saves? if own-saves-told exit then
+  parts-right? if output-place else files-moved then ;
 \ (What this prints is all that the process that adopts the parts can tell of it.)
 : output-left ( -- )
   output-adopt output-drop  parts-new
-  own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then
+  own-saves? if own-saves-told else parts-right? if ?failure else files-moved then then
   if dup string-text type cr dec then
   [: part-partial partial-leave ;] output out-parts slab-each ;
 lf-bridge-private set-current

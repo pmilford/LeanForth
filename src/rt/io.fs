@@ -177,17 +177,27 @@ lf-rt-private set-current
 \   io-closed! ( xt | 0 -- )  xt ( c-addr u -- flag ) says it of a name; 0: none
 \   io-closed? ( c-addr u -- flag )  asked before each such act; when true it is noted,
 \   io-closed-tried? ( -- flag ), and the act ends as Lean's does for a file that the
-\       user may not write
+\       user may not write;
+\   io-answers! ( xt | 0 -- )  xt ( c-addr u -- n ) says what is there under a name for
+\       such code, and the disk is not asked: 1 nothing, 2 a file, 3 a folder; 4 what may
+\       not be asked; 0 for a name that the disk answers. No name that has an answer is
+\       opened for reading either. They are answer-disk (0), answer-none, answer-file,
+\       answer-folder and answer-refused
 begin-structure /io-state
   field: io-way-out         \ the command's own way out, or 0
   field: io-refused         \ the operations refused, a bit for each
   field: io-closed          \ xt, or 0
+  field: io-answers         \ xt, or 0
 end-structure
 /io-state context-record: io-state
 : op-note ( op -- ) 1 swap lshift io-state io-refused dup @ rot or swap ! ;
 cell-bits 2 - constant noted-closed   \ its bit, far above those of the operations
 lf-rt set-current
 : io-closed! ( xt | 0 -- ) io-state io-closed ! ;
+0 constant answer-disk  1 constant answer-none  2 constant answer-file
+3 constant answer-folder  4 constant answer-refused
+: io-answers! ( xt | 0 -- ) io-state io-answers ! ;
+: io-answer ( c-addr u -- n ) io-state io-answers @ ?dup if execute else 2drop 0 then ;
 : io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
 : io-closed? ( c-addr u -- flag )
   io-state io-closed @ ?dup 0= if 2drop false exit then
@@ -237,8 +247,9 @@ stdin std-handle constant stdin-handle
 stdout std-handle constant stdout-handle
 stderr std-handle constant stderr-handle
 lf-rt-private set-current
+: answered? ( c-addr u -- flag ) io-answer 0<> dup if noted-closed op-note then ;
 : shut? ( c-addr u mode -- flag )   \ (mode 0 only reads)
-  if io-closed? else 2drop false then ;
+  if io-closed? else answered? then ;
 : file-opened ( c-addr u mode -- fid ior )
   {: mode :}  2dup mode shut? if 2drop 0 ior-closed exit then
   2dup bytes-wanted  mode cells open-modes + @ execute ;
@@ -341,10 +352,15 @@ lf-rt-private set-current
 : file-type ( mode -- u8 )
   dup stat-folder? if drop 0 exit then  dup stat-plain? if drop 1 exit then
   stat-link? if 2 else 3 then ;
+: metadata-new ( size links type -- m )   \ without the times
+  {: size links type :}
+  0 2 17 alloc-ctor  size swap 16 u64-field!  links swap 24 u64-field!
+  dup 32 type ctor-set-uint8 ;
+: metadata-times ( m read-sec read-nsec written-sec written-nsec -- m )
+  {: m rs rn ws wn :}  rs rn system-time m 0 field!  ws wn system-time swap 1 field! ;
 : metadata-of ( stat -- m ) {: st :}
-  0 2 17 alloc-ctor  st stat-size swap 16 u64-field!  st stat-links swap 24 u64-field!
-  dup 32 st stat-mode file-type ctor-set-uint8
-  st stat-accessed system-time swap 0 field!  st stat-modified system-time swap 1 field! ;
+  st stat-size st stat-links st stat-mode file-type metadata-new
+  st stat-accessed st stat-modified metadata-times ;
 \ (A Lean String ends in a 0; one with another inside names no file.)
 : nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
 : nul-error ( fname -- r )
@@ -352,8 +368,16 @@ lf-rt-private set-current
 : stat-result ( fname follow? st -- r ) {: name follow? st :}
   name string-text drop st follow? file-stat ?dup
   if name decode-io-error io-result-mk-error else st metadata-of io-result-mk-ok then ;
+\ The answers of io-answers!: a file or a folder, of no size and time, or an error.
+: answer-made ( type -- r ) 0 1 rot metadata-new 0 0 0 0 metadata-times io-result-mk-ok ;
+: answer-given ( fname n -- r )
+  case answer-file of drop 1 answer-made endof
+    answer-folder of drop 0 answer-made endof
+    answer-none = if errno-none else errno-denied then
+    swap decode-io-error io-result-mk-error 0 endcase ;
 : asked-metadata ( fname follow? -- r )
   over string-text nul-inside? if drop nul-error exit then
+  over string-text io-answer ?dup if nip answer-given exit then
   /stat allocate throw {: st :}  st stat-result  st free drop ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;

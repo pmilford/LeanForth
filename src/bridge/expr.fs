@@ -77,6 +77,8 @@ lf-bridge set-current
 \ The name with one more part, a Lean String (taken) or a text: T and s" rec" give T.rec.
 : name-child ( name s -- name' ) swap counted swap name-mk-str ;
 : name-dot ( name c-addr u -- name' ) mk-string name-child ;
+\ The type Prop, a new object.
+: prop-type ( -- e ) 0 box expr-mk-sort ;
 \ ---- kinds
 0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi

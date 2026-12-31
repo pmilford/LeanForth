@@ -1,0 +1,33 @@
+prelude
+import Init.Tactics
+/-! Lean's words for files, declared by hand over `Init.Tactics` alone, so that the macro of a small file can
+use them without the rest of `Init` (tests/elab/elab_build.py; first made by the trust review of 2026-12-30). -/
+inductive EOut (α : Type) where
+  | ok : α → EOut α
+  | error : PUnit.{1} → EOut α
+inductive EMode where | read | write | writeNew | readWrite | append
+opaque HP : NonemptyType.{0}
+def EHandle : Type := HP.type
+instance : Nonempty EHandle := HP.property
+instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
+@[extern "lean_io_rename"] opaque IO.FS.rename (a b : @& String) (w : True) : EOut PUnit.{1}
+@[extern "lean_io_remove_file"] opaque IO.FS.removeFile (a : @& String) (w : True) : EOut PUnit.{1}
+@[extern "lean_io_prim_handle_mk"] opaque IO.FS.Handle.mk (a : @& String) (m : EMode) (w : True) : EOut EHandle
+@[extern "lean_io_prim_handle_put_str"] opaque IO.FS.Handle.putStr (h : @& EHandle) (s : @& String) (w : True) : EOut PUnit.{1}
+@[extern "lean_io_prim_handle_flush"] opaque IO.FS.Handle.flush (h : @& EHandle) (w : True) : EOut PUnit.{1}
+@[noinline] def written (path text : String) (m : EMode) : String :=
+  match IO.FS.Handle.mk path m True.intro with
+  | .ok h => match IO.FS.Handle.putStr h text True.intro with
+    | .ok _ => match IO.FS.Handle.flush h True.intro with | .ok _ => "written\n" | _ => "flush refused\n"
+    | _ => "put refused\n"
+  | _ => "open refused\n"
+@[noinline] def opened (path : String) : String :=
+  match IO.FS.Handle.mk path .read True.intro with | .ok _ => "opened\n" | _ => "read refused\n"
+@[noinline] def moved (a b : String) : String :=
+  match IO.FS.rename a b True.intro with | .ok _ => "moved\n" | _ => "move refused\n"
+@[noinline] def removed (a : String) : String :=
+  match IO.FS.removeFile a True.intro with | .ok _ => "removed\n" | _ => "remove refused\n"
+/-- Told on the output. -/
+@[noinline] def told (text : String) : String := written "/dev/stdout" text .write
+@[noinline] def then' (a b : String) : String :=
+  match String.decEq a "" with | .isTrue _ => a | .isFalse _ => b

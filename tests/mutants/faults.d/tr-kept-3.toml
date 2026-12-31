@@ -5,8 +5,8 @@
 [[fault]]
 id = "list-kept-write-believed"
 file = "src/bridge/kept-store.fs"
-old = '''keys-known  2dup digest file-read 2drop'''
-new = '''2dup digest rows-joined 2drop'''
+old = '''keys-known  2dup digest file-read nip'''
+new = '''keys-known  2dup digest kept-read 2drop  2dup digest file-read nip'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "what a file's code wrote into the store while a list ran is believed for the list's next file"
 
@@ -189,8 +189,8 @@ reason = "files that the run writes later are for this user alone"
 [[fault]]
 id = "kept-short-is-damage"
 file = "src/bridge/kept-store.fs"
-old = '''if true ksf st-short ! false exit then'''
-new = '''if false exit then'''
+old = '''if drop true ksf st-short ! false exit then'''
+new = '''if drop false exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "for want of memory a store is taken for damaged, and the rows of other files are lost"
 
@@ -521,7 +521,7 @@ reason = "a report over a proof whose row is not found says that it uses no axio
 [[fault]]
 id = "kept-old-format"
 file = "src/bridge/kept-store.fs"
-old = '''3 constant kept-format'''
+old = '''4 constant kept-format'''
 new = '''2 constant kept-format'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "rows written before X1 was repaired, which lack axioms, are believed"
@@ -667,8 +667,8 @@ reason = "a pipe with a name is refused, or replaced by a file"
 [[fault]]
 id = "stream-by-link-unseen"
 file = "src/lib/partial.fs"
-old = '''  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;'''
-new = '''  a u st[ false name-stat if false else st[ stat-mode stat-stream? then ;'''
+old = '''  true name-mode stat-stream? ;'''
+new = '''  false name-mode stat-stream? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "/dev/stdout, which is a link, is refused"
 
@@ -749,8 +749,8 @@ reason = "check --json ends with status 0 when memory was damaged while the repo
 [[fault]]
 id = "text-stream-by-link-refused"
 file = "src/cli/text-out.fs"
-old = '''  a u stream? if false exit then'''
-new = ''''''
+old = '''  2dup stream? if 2drop false else false name-mode'''
+new = '''  false if 2drop false else false name-mode'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "convert -o refuses a name that leads to /dev/null or a pipe"
 

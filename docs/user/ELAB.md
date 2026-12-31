@@ -81,10 +81,9 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
   run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
-  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. **The seeds themselves are not protected so.** When the
-  run says that they are not the ones the index was made from, they are not those of pinned Lean, and a theorem's statement may then
-  not be what your file says: make them again. Without the index nothing says so; compare their SHA-256s with those in
-  [SEED.md](../development/SEED.md) ([what a file's code can write](#what-a-files-code-can-do)).
+  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. Each run compares the seeds with the ones that LeanForth was made for:
+  [below](#other-seeds).
+- `--own-seeds DIR`: the same for seeds that you made or changed yourself; of several of the two options the last one counts. Not with `--final`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
@@ -199,13 +198,43 @@ $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing
 
 - *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
 - *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
-- *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
+- *Of a module file and the Lean file the hash is of the very bytes that the run used.* Of a seed too. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
 - *The list has no hash of what the theorems say.* Under a declaration of a [LeanForth text](LF_TEXT.md) the report prints it, in the words of the process that ran the file's code. `--compare` with a module file from Lean compares that.
 
 Gforth's program and its image are named beside the number and are not in it, since they differ from
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
 
 `make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
+
+## Other seeds
+
+The seeds are Lean's own code. It reads your file and tells the kernel what each theorem says; the kernel checks the proof of what it is told. One word changed in `init.seed` was enough for `(1 : Nat) ≠ 1` to reach the kernel as `1 = 1`, with a right proof.
+So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0040](../adr/0040-pinned-seeds.md)). With the right seeds nothing is said. With others:
+
+- **`--final` refuses them**: status 4, `error: --final: a final run takes only the seeds that this LeanForth was made for, and DIR/init.seed is another file`.
+- **Every other run goes on and says so.** Its report begins with `OTHER SEEDS`, and no line says a bare `accepted`:
+
+```
+---- LeanForth's report ----
+OTHER SEEDS: the files with Lean's code, which reads the file, are not those that this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says that they are your own): what is accepted below may be another statement than the one in the file
+t: accepted with other seeds; axioms: none; uses 13 imported constants, all checked in this run
+accepted with other seeds: 1 declarations; refused: 0
+```
+
+- **With `--own-seeds DIR`** it says `OWN SEEDS` and `accepted with own seeds`. That is for whoever works on another version of Lean or on the script that makes the seeds. `--final` is refused with this option, whatever the seeds are.
+- **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false; in the last object `"accepted"` is 0 and `"acceptedWithSeeds"` has the count. `warm` answers `accepted-own-seeds` or `accepted-other-seeds`, never `accepted`.
+
+**The exit status** is 6 at best with other seeds, as with `--trust-imports`, and `-o FILE.olean` then writes nothing and says why (a `.lf` file is written). With `--own-seeds` it is that of the same run with the right seeds, 0 when all is accepted, and `-o` writes.
+If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh`, in a new folder.
+
+The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. What it does not protect against:
+
+- a LeanForth that was changed itself: whoever can write its source can write other hashes into it;
+- changed module files (`.olean`): the kernel checks what they declare, but their notations and macros can change what a text means (`--rested-on` lists their hashes);
+- [the file's own code](#what-a-files-code-can-do), which can change what its own text means;
+- a `.lf` or `.olean` file written in a run with other seeds: the file itself does not say so, only the run's report does.
+
+`make test-elab-seeds SEED=DIR` runs all of this (`tests/elab/elab_seeds.py`).
 
 ## Kept proofs
 
@@ -277,7 +306,7 @@ The reason: the file with the kept proofs is an ordinary file of yours, and a ru
 No check inside the file could tell, since whoever can write it can make the check fit.
 
 The code of the Lean files that you run cannot write it: `IO.FS.writeFile`, `Handle.mk`, `rename`, `removeFile` and the writer of module files refuse the file, an unfinished one beside it, everything in the folder `leanforth` of your cache, and the folders and links that lead there, by whatever path or link they are named.
-The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below, and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
+The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below (`a change to the kept proofs or in the folder that this run writes to` in a run over a list with `-o`), and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
 
 ```
 a change to the kept proofs: refused: no code of a file may write, rename or remove them; the run may differ from Lean's
@@ -286,7 +315,7 @@ a change to the kept proofs: refused: no code of a file may write, rename or rem
 **What that does not stop:** any program that runs with your rights, and anybody who can write your files. A file's code cannot start a program in LeanForth, but it can write your other files: your shell's start file, a script of yours, LeanForth's own source. What you start later from there can write the kept proofs too.
 Nor does it stop the same Lean file when Lean itself, an editor or `lake` runs it: there its code can start programs and write everything. After you ran a file that you do not trust in any of these ways, believe `--final` only, and delete the file with the kept proofs.
 
-**When kept proofs are not used.** Then the run checks everything, as one with `--no-kept`, and says why in one line, `kept proofs not used: ...`:
+**When kept proofs are not used.** Then the run checks everything, as one with `--no-kept`, and says why in one line, `kept proofs not used: ...` (for a list `kept proofs of earlier runs not used: ...`, as its files can use what the same run checked before them; `keptNotUsed` with `--json`):
 
 - there is a file, but it is damaged, or another version of LeanForth or other seeds wrote it (each change of LeanForth's source or of the seeds forgets all kept proofs);
 - LeanForth's own source was changed while the run was starting;
@@ -592,7 +621,7 @@ seeds are read into memory before the file's code starts, and with `--all` so ar
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
 through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). The text of the Lean file is read once, before any of its code runs. When a pipe's file would have to be run a second time by a process of its own (the run without kept proofs that follows one that could not answer), there is no verdict: status 2. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
-files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
+files of others may not write. A later run with changed seeds says so, and `--final` refuses them ([other seeds](#other-seeds)).
 
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
@@ -842,8 +871,9 @@ A function in an extension's state cannot be written: the run ends as `lean` doe
 what it likes into the module's data, as in Lean: entries of extensions, constants past the kernel (those are found and give status 2, so nothing is
 written), or a theorem that no kernel has seen. When it saves a module file or a part under the same name itself, nothing is written, status 2 (3 in a list): `the
 file's own code saved a module file of this name`. That stops the simplest ways, not every way: code that changes the data before Lean saves it is not
-noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status, and with `--all`
-the parts of *another* file of the list before they are put into place. So a written module file is data, like one that Lean made, and proves nothing: whoever
+noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status.
+With `--all LIST -o DIR` (and `convert --all LIST -o FOLDER`) it cannot reach the folder of the run, where the module files of *other* files of the list lie, nor, when both kinds of `-o` are given, the folder of the texts: Lean's words for files refuse everything
+in them, and to move or replace a folder or a link that leads to one of them, by whatever name (`permission denied`, status 2). So for every file of the list, also one that has a process of its own (`--separate`, `--final`, a file set apart). So a written module file is data, like one that Lean made, and proves nothing: whoever
 imports it with LeanForth has every constant that is used checked again by the kernel.
 **Lean believes such a file without a check. If you did not write the source, check what the module file holds with
 [`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**
@@ -1050,7 +1080,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a seed with a malformed line (of a function's body: found when it is first needed), a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
+| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust; with [other seeds](#other-seeds) that `--own-seeds` did not name: accepted, but perhaps another statement |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

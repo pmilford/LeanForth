@@ -78,6 +78,7 @@ end-structure
 : warm-begun ( status-addr status-u -- )
   bytes-new ['] byte+ jl jw-start jl jw-open-object
   s" leanforth-warm" s" format" jl-text  s" 0.1" s" version" jl-text
+  seeds-word s" seeds" jl-text
   rq rq-id @ ?dup if string-text s" id" jl-text then  s" status" jl-text ;
 : warm-ended ( -- flag )   \ false: nobody reads, or it is no JSON text
   jl jw-close-object jl jw-end ok? if bytes$ line-out else false then ;
@@ -100,9 +101,12 @@ end-structure
   seen-json json-find if seen-json json-u 0= if 0 then else 0 then ;
 : said-text ( key line a-addr -- )
   >r seen-json json-find if seen-json json-string-of 0= if 0 0 then else 0 0 then r> 2! ;
+: declared-read ( line -- )
+  {: line :}  c" accepted" line said-u  c" acceptedWithSeeds" line said-u +
+  wm wm-declared ! ;
 : report-read ( index -- )
   last-line {: line :}  c" stopped" line seen-json json-has? 0= wm wm-judged !
-  c" notProved" line said-u wm wm-unproved !  c" accepted" line said-u wm wm-declared !
+  c" notProved" line said-u wm wm-unproved !  line declared-read
   c" importedKept" line said-u wm wm-kept !  c" keptFrom" line wm wm-from said-text
   c" importedChecked" line said-u wm wm-checked !  c" keptTo" line wm wm-to said-text ;
 
@@ -111,7 +115,16 @@ end-structure
 texts-begin
 texts+ accepted rejected undecided limit malformed fault not-proved
 texts-end constant warm-words
+\ All of it accepted and proved, but Lean's code was not the known one (ADR 0040): words
+\ of their own, as the statement may be another one than the text's.
+: taken-status? ( status -- flag ) dup 0= swap exit-not-proved = or ;
+: seeds-yes? ( status -- flag )
+  taken-status? seeds-strange? and  wm wm-unproved @ 0= and ;
+: strange-word ( -- c-addr u )
+  el el-seeds-are @ seeds-own = if s" accepted-own-seeds"
+  else s" accepted-other-seeds" then ;
 : warm-word ( code -- c-addr u )
+  dup seeds-yes? if drop strange-word exit then
   dup 0= wm wm-unproved @ 0<> and if drop exit-not-proved then
   dup exit-not-proved > if drop exit-fault then  warm-words texts-at ;
 \ (A start file that comes to its end here has failed, whatever its status.)
@@ -182,7 +195,7 @@ texts-end constant warm-words
 \ (A text without any is accepted, as by Lean: who tries a proof has to see that.)
 : declared-told ( -- )
   wm wm-judged @ 0= if exit then  wm wm-declared @ dup s" declarations" jl-n
-  this it-status @ or 0= if nothing-text s" note" jl-text then ;
+  0= this it-status @ taken-status? and if nothing-text s" note" jl-text then ;
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
   wm wm-hex 64 ;
@@ -193,7 +206,8 @@ texts-end constant warm-words
   this it-spent @ wm wm-first-spent @ + 1000 / s" cpu" jl-n
   attempt-ms s" all" jl-n  jl jw-close-object ;
 \ No attempt that went on from another is accepted: nothing says that its text alone is.
-: quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;
+\ (With status 6 too: seeds that nobody named.)
+: quick-yes? ( status -- flag ) taken-status?  wm wm-steps @ 0<> and ;
 : answer-code ( status -- code ) dup quick-yes? if drop exit-undecided then ;
 : answer-word ( status -- c-addr u )
   dup this-word  rot quick-yes? wm wm-unproved @ 0= and
@@ -342,7 +356,7 @@ texts-end constant warm-words
 : warm-options ( -- )
   true el el-warm !  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
   cli-start command-line  whole-snapshots  packed? if usage then  ?warm-options
-  true dup el el-json ! el el-kept !  most-given
+  false regions-map  true dup el el-json ! el el-kept !  most-given
   al al-seconds @ al al-megabytes @ requests-begin ;
 \ The start file is item 0, the attempts are item 1, one after the other.
 : start-listed ( -- )

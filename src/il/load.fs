@@ -26,12 +26,12 @@
 \ file's text, which the loader keeps in memory (a /source). A malformed line in it, found
 \ then, is said on standard error, and that use and every later one THROWs as the reader
 \ does (il.fs's seed-fail): an X record so refuses the seed, and a program that runs ends.
-\ No file stays open: the
+\ The file is read once, whole, and closed: the
 \ programs that run could write to it, and what becomes of the file later changes nothing.
-\ A body whose record is not the same text again (its hash is kept; the file was written
-\ over between the two readings) is said on standard error, as is any body that does not
-\ compile when a run needs it, and a call of it THROWs. A pipe cannot be read again:
-\ refused, unsupported.
+\ Its records are read from a copy of that text, as reading one changes the text.
+\ A body whose record is not the same text again (its hash is kept, or the index has it)
+\ is said on standard error, as is any body that does not
+\ compile when a run needs it, and a call of it THROWs. A pipe is refused, unsupported.
 \ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on
 \ all of them (run.fs's --stats, --missing, --trace-stop and --no-init); load-verbose
 \ compiles each as it is read; load-free compiles what is left first, since a stub could
@@ -66,6 +66,11 @@
 \ constant whose initialisation THROWs, which ends that initialisation: the declarations
 \ after it are not initialised, as EmitC's emitDeclInit returns at the first error. Both
 \ refuse a sealed program (decls.fs's lean-code-seal): invalid, nothing read or run.
+\ Its two halves, for who asks what the text is before a record is read (cli/elab.fs):
+\ load-text ( c-addr u loader -- outcome ) the file's bytes in memory; load-records (
+\ loader -- outcome ) the records of the text that load-text read last. Between them
+\ load-sum ( loader -- digest ) the SHA-256 of these bytes: a listener's
+\ (lib/bytes-used.fs), else made here; valid while no other file is told of.
 \ load-emitter ( loader -- em
 \ ) for emit-stats and emit-count; load-inits ( loader -- ok failed ) the
 \ initialisations; load-failed ( loader -- info | 0 ) the first declaration
@@ -95,8 +100,10 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/outcome.fs
+require ../lib/bytes-used.fs
 require ../lib/fields.fs
 require ../lib/slab.fs
+require ../lib/span-sha256.fs
 require ../lib/xt-table.fs
 require ./il.fs
 require ./seed-read.fs
@@ -109,6 +116,7 @@ lf-il-private module-open
 \ arena and emitter.
 begin-structure /source
   /seed +field src-seed
+  sha-digest-bytes +field src-sum   \ load-sum's, when it made one
   field: src-next
   field: src-em
 end-structure
@@ -387,22 +395,25 @@ lf-il-private set-current
 \ The records of the seed open in ld read, a THROW of the reader caught; the seed closed.
 : read-records ( ld -- outcome )
   dup ['] records catch ?dup if nip seed-caught then swap ld-seed seed-close ;
-\ Whether the file c-addr u can be read at any place, as its bodies need: a pipe cannot. A
-\ file that does not open is left to seed-open to refuse.
-: placeable? ( c-addr u -- flag ) r/o open-file if drop true exit then
-  >r 0 0 r@ reposition-file 0= r> close-file drop ;
-\ The seed file c-addr u read twice: for its records, and as the source of its bodies;
-\ unsupported, nothing read, when it is a pipe.
-: seed-files ( c-addr u ld -- outcome ) {: ld :}
-  2dup placeable? 0= if 2drop outcome-unsupported exit then
-  2dup ld ld-arena @ ld ld-seed seed-open dup ok? 0= if nip nip exit then drop
-  ld ld-verbose @ 0= ld ld-seed seed-skim!
-  ld source-open dup ok? 0= if ld ld-seed seed-close then ;
+\ Whether the file c-addr u is one that a seed can be: it opens, and it is no pipe.
+: file-outcome ( c-addr u -- outcome )
+  r/o open-file if drop outcome-invalid exit then
+  >r 0 0 r@ reposition-file if outcome-unsupported else outcome-ok then
+  r> close-file drop ;
 lf-il set-current
+: load-text ( c-addr u loader -- outcome )
+  {: ld :}  lean-code-sealed? if 2drop outcome-invalid exit then
+  2dup file-outcome dup ok? if drop ld source-open else nip nip then ;
+: load-sum ( loader -- digest )
+  bytes-sum@ ?dup if nip exit then
+  ld-sources @ {: src :}  src src-seed seed-text@ src src-sum span-sha256  src src-sum ;
+: load-records ( loader -- outcome )
+  {: ld :}  0 ld ld-lazy-open !
+  ld ld-sources @ src-seed seed-text@ ld ld-arena @ ld ld-seed seed-open-copy
+  dup ok? if drop  ld ld-verbose @ 0= ld ld-seed seed-skim!  ld read-records then ;
 : load-seed ( c-addr u init? loader -- outcome )
-  lean-code-sealed? if 2drop 2drop outcome-invalid exit then
-  tuck ld-init? ! 0 over ld-lazy-open ! >r r@ seed-files
-  dup ok? if drop r@ read-records then
+  tuck ld-init? !  >r r@ load-text
+  dup ok? if drop r@ load-records then
   dup ok? r@ ld-init? @ and if drop r@ load-init then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;
 : load-emitter ( loader -- em ) ld-em @ ;

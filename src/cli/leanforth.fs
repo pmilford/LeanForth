@@ -1685,13 +1685,17 @@ defer cli-convert-run ( -- code )
 : cli-warm-what. ( -- )
   ."   warm: the same for one attempt after the other, the imports loaded once" cr
   ."     (docs/user/WARM.md)" cr ;
+: cli-build-what. ( -- )
+  ."   build: Lean's module files made from the sources of a library alone, each" cr
+  ."     constant checked before a file is written; today the first files of Init" cr
+  ."     (docs/user/BUILD.md)" cr ;
 \ elab is bin/leanforth's too: scripts/leanforth-run.sh starts its own entry
 \ (src/load/elab.fs), as it does run's.
 : cli-elab-what. ( -- )
   ."   elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to" cr
   ."     Forth, each declaration checked by this checker's rules with the imported" cr
   ."     constants it rests on; needs the seeds and Lean's module files" cr
-  ."     (docs/user/ELAB.md)" cr  cli-warm-what. ;
+  ."     (docs/user/ELAB.md)" cr  cli-warm-what. cli-build-what. ;
 : cli-other-commands. ( -- )
   ."   check --record, replay: run records 0.3 and their replay (plan task 2.2.5)" cr
   ."   print: a readable proof outline of each accepted declaration, from the" cr
@@ -1824,9 +1828,10 @@ defer cli-convert-run ( -- code )
   ."       write each theorem as LeanForth text; a theorem it cannot convert is a" cr
   ."       comment line saying why (and a line on stderr), and the exit status 2" cr ;
 : cli-elab-form. ( -- )
-  ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
-  ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr ;
+  ."   elab [--seeds DIR | --own-seeds DIR] [--lean-path DIR] [-D NAME=VALUE]" cr
+  ."         [--strict-axioms] [--trust-imports] [--json] [--times]" cr
+  ."         [--compare FILE.olean] [-o FILE.olean] [--package NAME]" cr
+  ."         [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
   ."         [--no-machine-code] FILE.lean" cr ;
@@ -1853,11 +1858,18 @@ defer cli-convert-run ( -- code )
   ."       the imports of START.lean loaded once; then each line that comes in, a" cr
   ."       file's name or a request in JSON, is an attempt, judged as by elab --kept" cr
   ."       and answered by a line of JSON (docs/user/WARM.md)" cr ;
+: cli-build-form. ( -- )
+  ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
+  ."         [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms]" cr
+  ."         [--json] [--no-machine-code] --source DIR -o NEW-DIR MODULE" cr ;
+: cli-build-usage. ( -- ) cli-build-form.
+  ."       the module files of MODULE and of all that it imports, elaborated from" cr
+  ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;
 : cli-elab-usage. ( -- ) cli-elab-form. cli-elab-ways.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
   cli-elab-kept. cli-elab-trust. cli-elab-final. cli-elab-all.
-  cli-warm-usage. cli-lf-text. ;
+  cli-warm-usage. cli-build-usage. cli-lf-text. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr

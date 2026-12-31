@@ -109,11 +109,11 @@ lf-bridge-private set-current
   swap cl-refuse ;
 \ A ConstantInfo that stands for declaration d.
 : sorry-type ( -- e )
-  s" sorryAx" dotted 0 box expr-mk-const  0 box expr-mk-sort expr-mk-app
+  s" sorryAx" dotted 0 box expr-mk-const  prop-type expr-mk-app
   s" Bool.true" dotted 0 box expr-mk-const expr-mk-app ;
 : stand-for ( d -- cinfo )
   dup staged-name 0 box rot dup {: d :}
-  staged-sorry? if sorry-type else 0 box expr-mk-sort then
+  staged-sorry? if sorry-type else prop-type then
   cval-new  d staged-kind {: k :}  k kind-axiom = if axiom-new else 0 ctor-1 then
   dup k cinfo-new swap dec ;
 : stands-in ( d -- )

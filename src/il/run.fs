@@ -245,6 +245,12 @@ end-structure
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
+\ The same with a look at the file's bytes before a record of them is read: xt ( digest --
+\ ) gets their SHA-256.
+: ?taken ( outcome rn -- ) over ok? if 2drop else seed-failed then ;
+: load-looked ( xt c-addr u rn -- ) {: rn :}
+  rn rn-ld @ load-text rn ?taken  rn rn-ld @ load-sum swap execute
+  rn rn-ld @ load-records rn ?taken  1 rn rn-seeds +! ;
 \ The seeds whose names xt ( k -- c-addr u ) gives, by their index c-addr u
 \ (load-indexed.fs): why not, and nothing is loaded, or 0.
 : load-by-index ( xt c-addr u rn -- why | 0 )

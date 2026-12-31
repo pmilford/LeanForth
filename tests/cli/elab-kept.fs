@@ -125,10 +125,18 @@ T{ 1 40 lshift late changed-after? nip -> true }T
 \ So right after a change of the source nothing is kept, and only then.
 : ready ( -- flag ) fresh keeping-begun keeping-ready keeping? ;
 T{ ready  process-second source-unsure? xor -> true }T
-\ Off: nothing is read or written, and both words say why.
+\ Off: nothing is read or written, and all three words say why.
 T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-text
-   unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
-   -> false true true true }T
+   unread-why s" a reason" is-text  unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
+   -> false true true true true }T
+
+\ Nor when a module file changed while it was mapped (ADR 0038).
+lf-rt order+
+: files-moved-now ( -- ) [: false ;] ['] regions-same? replace-word ;
+: files-still ( -- ) [: true ;] ['] regions-same? replace-word ;
+previous
+T{ s" a seed" own keeping? files-moved-now keeping-ended files-still keeping?
+   unwritten-why s" a module file changed while it was in use" is-text -> true false true }T
 
 \ The rows of a run that goes on are written once a minute; never when nothing is kept.
 : saved-ago ( seconds -- ) s" a seed" own  1000000 * steady-us swap - kr kr-saved ! ;
@@ -138,7 +146,7 @@ T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off 
 T{ 70 saved-ago keeping-ended saving-due? -> false }T
 \ And the first of them a minute after the modules are read.
 : since-saved ( -- us ) steady-us kr kr-saved @ - ;
-T{ 70 saved-ago keeping-begun modules-begun  0 kr kr-saved !  modules-ended  since-saved save-every < -> true }T
+T{ 70 saved-ago keeping-begun kept-placed true modules-begun  0 kr kr-saved !  modules-ended drop  since-saved save-every < -> true }T
 
 \ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
 T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
@@ -202,7 +210,7 @@ T{ 5 with-bits 2drop ' axioms' shown s" propext, Quot.sound" is-text  ' also' sh
 \ Proofs that the kernel asked for, checked again; as text and as JSON.
 : asked-one' ( -- ) kept-gone  1 box s" t" dotted kp kp-whole nmap! ;
 : j-kept' ( -- ) json-tools-made j-open j-kept j-close ;
-T{ asked-one' ' t-not-kept shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
+T{ asked-one' ' t-asked-for shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
    s" a reason" kept-off ' j-kept' shown s\" {\"keptNotUsed\":\"a reason\",\"proofsAskedFor\":1}\n" is-text
    -> true true }T
 kept-gone
@@ -210,6 +218,87 @@ kept-gone
 T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an imported" holds -> true }T
 T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
    s\" no checked proof is kept: its file could not be written\n" is-text -> true }T
+fresh kr-free
+\ Module files that an earlier run found good (ADR 0039): what the report says of them, and
+\ what a run does that went by them and may not.
+create a-key sha-digest-bytes allot   s" x" a-key forth-sha256
+: gone-by ( n day -- )   \ n modules believed, one part of that day
+  pn-free  a-key swap 0 0 parts-good good-put  pn pn-modules ! ;
+: j-parts' ( -- ) json-tools-made j-open j-parts j-close ;
+T{ pn-free ' t-parts shown nip ' j-parts' shown s\" {}\n" is-text -> 0 true }T
+T{ 7 20814 gone-by ' t-parts shown
+   s" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final FILE"
+   holds  ' j-parts' shown s\" {\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" is-text
+   -> true true }T
+\ A list says it of all its files.
+T{ 7 20814 gone-by ' .parts-believed shown
+   s\" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final --all LIST\n" is-text
+   pn-free ' .parts-believed shown nip -> true 0 }T
+: j-believed' ( -- ) json-tools-made j-open j-believed j-close ;
+T{ 7 20814 gone-by  s" a reason" rows-unread ' j-believed' shown
+   s\" \"keptNotUsed\":\"a reason\",\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" holds
+   ' t-all shown 2dup s" kept proofs of earlier runs not used: a reason" holds
+   -rot s" and not looked at again. For the final check: elab --final --all LIST" holds -> true true true }T
+\ (With kept proofs too a line for each.)
+T{ s" a reason" kept-off ' t-kept shown 2dup s" kept proofs not used" holds
+   -rot s" not looked at again" holds -> true true }T
+kept-gone pn-free
+\ Also when a list goes on with rows of its own, whose files then say nothing of it; and
+\ a run whose file was good says nothing.
+: own-rows ( -- )   \ one, as the check of the list's library makes them
+  1 /row kp kp-rows units-zeroed  1 kp kp-rows slab-data drop c!  ?kept-on ;
+T{ fresh s" its file is damaged" rows-unread own-rows  kept-on? kept-why nip
+   ' t-all shown s\" \nkept proofs of earlier runs not used: its file is damaged\n" holds
+   ' j-believed' shown s\" {\"keptNotUsed\":\"its file is damaged\"}\n" is-text -> true 0 true true }T
+T{ kept-gone kr-free own-rows ' .unread shown nip  ' j-believed' shown s\" {}\n" is-text -> 0 true }T
+kept-gone
+\ Parts alone are something to keep.
+T{ fresh kr-free 1 20814 gone-by ' t-keeping shown s" the list of good module files is kept for the next run in " holds -> true }T
+pn-free
+lf-rt-private order+
+\ Whoever must look at all and did not says nothing about the file.
+: with-believed ( xt -- )   \ xt sets the run's way
+  fresh execute  1 kn kn-believed !  ['] ?all-looked-at catch  0 kn kn-believed !  throw ;
+previous
+: kept-way ( -- ) ;
+: final-way ( -- ) false el el-kept !  true el el-final ! ;
+: warm-way ( -- ) true el el-warm ! ;
+0 value way
+: looked? ( xt -- n flag )
+  to way  [: way with-believed ;] s" a module file was not looked at: nothing counts" says ;
+T{ ' kept-way with-believed -> }T
+T{ ' final-way looked? ' warm-way looked? -> exit-fault true exit-fault true }T
+T{ fresh ' ?all-looked-at refused-with -> 0 0 0 }T
+\ A file of a file's own code, read over one that was not looked at: not supported.
+: read-over ( -- ) region-unlooked throw ;
+T{ fresh ' read-over s" a file read over a module file that was not looked at" says -> exit-undecided true }T
+\ The list was wrong: no verdict, the file is named and is out of its place.
+: list-file ( -- c-addr u ) s" wrong.bin" scratch-file ;
+: wrong-list ( -- )
+  s" a seed" own  list-file msg-new kr kr-path held!  s" A.olean" msg-new pn pn-doubted ! ;
+: list-put ( -- ) s" x" list-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+\ (Why, is told by the file: here one that no LeanForth wrote.)
+: damaged-taken ( -- ) fresh list-put  list-file kr kr-own kept-fetch rows-taken-in ;
+T{ damaged-taken  unread-why nip 0>  kept-why unread-why compare -> true 0 }T
+kept-gone kr-free
+T{ fresh list-put wrong-list ' ?list-right s" wrong about A.olean: nothing counts. The list is now " says
+   list-file file-status nip 0=  list-file s" .doubted" s+ delete-file -> exit-fault true false 0 }T
+T{ fresh wrong-list ' ?list-right s" nothing counts. Delete " says -> exit-fault true }T
+pn-free
+T{ fresh s" a seed" own ' ?list-right refused-with -> 0 0 0 }T
+\ Whether the list may be believed is the caller's word: warm's is no.
+: in-list-file ( -- ) s" a seed" own  list-file msg-new kr kr-path held! ;
+: believes? ( believe? -- flag )
+  in-list-file modules-begun  pn pn-believes @  modules-ended drop kept-dropped ;
+T{ false believes? true believes? -> false true }T
+\ The parts found good go into the file at the end of a run, and the next one finds them.
+: listed-day ( -- day | 0 ) a-key kept-part dup if row-found then ;
+: next-list ( -- day | 0 )
+  pn-free in-list-file true modules-begun  listed-day  modules-ended drop kept-dropped ;
+T{ list-file delete-file drop  pn-free in-list-file  a-key 20814 0 0 parts-good good-put
+   keeping-ended unwritten-why nip  next-list -> 0 20814 }T
+T{ list-file delete-file -> 0 }T
+pn-free
 fresh kr-free
 [defined] replace-word [if]
 \ A copy whose rows cannot be made says that it has none; Ctrl-C there ends it.

@@ -34,15 +34,16 @@ T{ a2 1 ' array-uget-borrowed rs-checked a2 1 box ' array-fget-borrowed rs-check
    -> 9 box 9 box }T
 
 \ Objects: is-scalar and is-exclusive-obj as 0/1, ptr-addr the address, void-mk lets x
-\ go, runtime-mark-persistent marks (count 0, never freed), runtime-forget keeps o.
+\ go, runtime-forget keeps o. runtime-mark-persistent marks nothing: the first object given
+\ to it is held by one count more, a later one is as it was.
 T{ 7 box is-scalar leaf is-scalar -> 1 0 }T
 T{ leaf dup is-exclusive-obj swap dup inc is-exclusive-obj -> 1 0 }T
 T{ leaf dup ptr-addr = -> true }T
 T{ heartbeats@ leaf void-mk heartbeats@ rot - -> 0 box 1 }T
 T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
-T{ runtime-first-marked leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 0 }T
-\ The first object so marked is kept.
-T{ runtime-first-marked dup rc@ leaf runtime-mark-persistent over = rot runtime-first-marked = -> 0 false true }T
+T{ runtime-first-marked leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 2 1 }T
+T{ runtime-first-marked rc@ leaf runtime-mark-persistent dup rc@ swap runtime-first-marked =
+   -> 1 1 false }T
 \ Refused until part P6 (externs.fs): no such runtime word, so a seed's call of it is
 \ the loader's not-yet word, which names it (review tr-s1 L3).
 T{ s" runtime-mark-multi-threaded" lf-rt search-wordlist -> 0 }T

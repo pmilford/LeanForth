@@ -23,8 +23,8 @@ printf 'Try.lean\n' | bin/leanforth warm --lean-path "$LEAN_PATHS" Start.lean
 It writes two lines, the second when `Try.lean` is judged (shortened here; each is one line):
 
 ```text
-{"format":"leanforth-warm","version":"0.1","status":"ready","start":"Start.lean","attempts":0,...}
-{"format":"leanforth-warm","version":"0.1","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"ready","start":"Start.lean","attempts":0,...}
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
  "restsOn":{...},"report":[{"declaration":"t","verdict":"accepted","proved":true,"axioms":[...]},...],"messages":[],"ms":{...}}
 ```
 
@@ -92,7 +92,7 @@ It is written by the process that checked, from the kernel's own memory, and cos
 
 ## Usage
 
-`bin/leanforth warm [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
+`bin/leanforth warm [--lean-path DIR]... [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
 
 - `--max-seconds N` (60 when not given) and `--max-memory MB` (4096): the most that one attempt may take. A request can ask for less. The
   time is that by the clock and that of the processor, whichever ends first; the check gets what the elaboration left, a second at least. The memory is what a
@@ -157,6 +157,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 |---|---|---|
 | `ready` | | the first line, when attempts can begin; also the answer to `status` |
 | `accepted` | 0 | Lean reported no error, and every declaration is accepted and proved |
+| `accepted-own-seeds`, `accepted-other-seeds` | 0; 6 | the same, but Lean's own code, which reads the text, is not the one that this LeanForth was made for: from `--own-seeds DIR`, or from a folder that nobody called his own ([other seeds](ELAB.md#other-seeds)). What was accepted may be another statement than the one in the text. |
 | `accepted-after` | 2 | only with `quick`: accepted in a run that went on from an earlier attempt; whether the text alone is, is not known |
 | `not-proved` | 0, or 6 with `--strict-axioms`; 2 when `judged` `after` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
 | `rejected` | 1 | Lean reported an error, or the kernel refused a declaration |
@@ -170,7 +171,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 | `stopped` | as `elab`'s | the command ends, for the `reason` given |
 | `ending` | | the answer to `end` |
 
-**Read `status`, and take only `accepted` for a success, with `declarations` not 0.** `declarations` is how many declarations and examples of the text the kernel accepted. A text that has none, such as an empty one, is `accepted`, as Lean accepts it: `declarations` is 0 then, and a `note` says that nothing is proved. `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
+**Read `status`, and take only `accepted` for a success, with `declarations` not 0.** No other word that begins with `accepted` is one: compare the whole word. Every answer has `seeds` too (`known`, `own`, `other`), and `accepted` comes with `known` alone. `declarations` is how many declarations and examples of the text the kernel accepted. A text that has none, such as an empty one, is `accepted`, as Lean accepts it: `declarations` is 0 then, and a `note` says that nothing is proved. `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
 
 An answer to an attempt has, beside these, `file`, `textSha256` (of the text that was tried), `report` (the lines of [`elab --json`](ELAB.md)),
 `messages` (Lean's, with `severity`, `line` from 1, `column` from 0, `text`), `printed` (what else the attempt printed) and `ms` (milliseconds: by the clock for the

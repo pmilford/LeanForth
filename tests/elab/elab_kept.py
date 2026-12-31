@@ -164,6 +164,11 @@ def with_default(program, kept):
     return program
 
 
+def counted_out(report):
+    """A report without how many modules were not looked at again: one in a hundred is, picked by the clock (ADR 0039)."""
+    return re.sub(r"development run: \d+ of ", "development run: some of ", report)
+
+
 def not_by_default(expect, tree):
     """The other default: a run without a switch is that with --no-kept, and --kept is there by name."""
     tree.filled("Good.lean")
@@ -188,7 +193,7 @@ def default(expect, tree):
     expect(f"the first run keeps proofs {first.returncode}", first.returncode == 0 and "the checked proofs are kept for the next run in " in first.stdout)
     second, asked = tree.run(DEFAULT, "Good.lean"), tree.run("--kept", "Good.lean")
     expect("the second believes them, and is the run with --kept",
-           second.returncode == 0 and "development run: " in second.stdout and second.stdout == asked.stdout)
+           second.returncode == 0 and "development run: " in second.stdout and counted_out(second.stdout) == counted_out(asked.stdout))
     (tree.folder / "LIST").write_text("Good.lean\n")
     run = tree.run(DEFAULT, "--all", "LIST")
     expect("so does a list", run.returncode == 0 and "proofs checked before were believed for 1 files" in run.stdout)
@@ -319,6 +324,26 @@ def modules(expect, tree):
     expect("it says so in the second run too", told["over"][1] == ("sorryAx",))
 
 
+def taken_over(expect, other, foreign):
+    """The file of another LeanForth lies where this one keeps its proofs, and this one writes its own there. What the first
+    checked is believed neither in that run nor in the next, which needs proofs that this one has not checked; the one after
+    that believes this one's own."""
+    other.write("Sure.lean", SURE)
+
+    def believed(data):
+        """The status of each of three runs, and how many proofs it believed."""
+        other.store.unlink(missing_ok=True)
+        if data:
+            other.store.write_bytes(data)
+        runs = [other.kept(file) for file in ("Sure.lean", "Good.lean", "Good.lean")]
+        return [(status, summary.get("importedKept", 0)) for _, status, summary, _ in runs]
+
+    alone = believed(b"")
+    over = believed(foreign)
+    expect(f"over another LeanForth's file: its proofs are believed neither at once nor in the next run {over}, without it {alone}",
+           over == alone and alone[:2] == [(0, 0), (0, 0)] and alone[2][0] == 0 and alone[2][1] > 0)
+
+
 def store(expect, tree, options, away):
     tree.write("Sure.lean", SURE)
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
@@ -358,9 +383,9 @@ def store(expect, tree, options, away):
     for part in ("bin", "scripts", "src"):
         shutil.copytree(ROOT / part, program / part, symlinks=True)
     source = program / "src/kernel/whnf.fs"
-    elab_final.one_byte(source, b"\\ ", b"\\\t")
     other = Kept(away / "there", options, program)
     other.store.write_bytes(whole)
+    elab_final.one_byte(source, b"\\ ", b"\\\t")   # (last: it counts for some seconds only)
     summary = other.kept("Good.lean")[2]
     expect(f"LeanForth's source changed just now: nothing is read, nothing is kept {summary.get('keptNotUsed')}",
            "its own" in summary.get("keptNotUsed", "").replace("LeanForth's own", "its own") and "importedKept" not in summary)
@@ -369,6 +394,7 @@ def store(expect, tree, options, away):
     expect(f"another LeanForth's proofs are not believed {summary.get('keptNotUsed')}",
            "another LeanForth" in summary.get("keptNotUsed", "") and "importedKept" not in summary)
     expect("its own are, in the next run", other.kept("Good.lean")[2].get("importedKept", 0) > 0)
+    taken_over(expect, other, whole)
     # Where it is: a folder of the user's cache, made when it is not there; no place, no keeping.
     tree.environment = {"XDG_CACHE_HOME": str(tree.folder / "cache")}
     lines, status, _, _ = tree.kept("Sure.lean")
@@ -550,6 +576,19 @@ def lists(expect, tree, schemas):
            now == 2 and last.get("filesOverKept", 0) >= 2 and said["A1.lean"] == wanted["A1.lean"])
     expect("and the next list believes the proofs", tree.store.read_bytes()[:8] == whole[:8]
            and files_of(tree, "--kept", "--all", "LIST")[1].get("libraryKept", 0) > 0)
+    tree.store.write_bytes(whole)
+    # Over a damaged store a list says why nothing of it is believed, also when it goes on with proofs of its own; the next one has them.
+    middle = whole.find(b"\x80", 12000)
+    damaged = whole[:middle] + b"\x81" + whole[middle + 1:]
+    tree.store.write_bytes(damaged)
+    _, last, now, said = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"over a damaged store: status {status} ({now}), the same verdicts, and the list says why {last}", now == status and said == wanted
+           and "libraryKept" not in last and "damaged" in last.get("keptNotUsed", ""))
+    _, last, _, _ = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"and the next list believes proofs and says nothing of it {last}", last.get("libraryKept", 0) > 0 and "keptNotUsed" not in last)
+    tree.store.write_bytes(damaged)
+    text = tree.run("--kept", "--all", "LIST").stdout
+    expect("as text too", text.count("kept proofs of earlier runs not used: its file is damaged") == 1)
     tree.store.write_bytes(whole)
     # Two lists at once, over an empty store: both right, the store sound and of use.
     tree.store.unlink()

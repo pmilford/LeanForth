@@ -36,7 +36,7 @@
       "required": ["declaration", "verdict", "proved", "axioms", "importedConstants"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"enum": ["accepted", "not proved"], "description": "not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
+        "verdict": {"enum": ["accepted", "accepted with own seeds", "accepted with other seeds", "not proved"], "description": "with own or other seeds (see seeds): the kernel accepted what other code of Lean's than the known one made of the file, which may be another statement; proved is then false. not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
         "proved": {"type": "boolean"},
         "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean with the notations of the file's imports alone, whole"},
         "statementHandedOver": {"type": "boolean", "description": "with statement: true when the process that ran the file's code printed it and this report is by another one, as with --final and --all: the kernel did not see the text"},
@@ -104,7 +104,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "final", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
+      "required": ["format", "version", "final", "seeds", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
       "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
       "if": {"required": ["stopped"]},
       "then": {"required": ["leanErrorsShown"]},
@@ -112,11 +112,15 @@
       "allOf": [
         {
           "if": {"properties": {"final": {"const": true}}},
-          "then": {"not": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptNotUsed"]}, {"required": ["proofsAskedFor"]}]}}
+          "then": {"not": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptNotUsed"]}, {"required": ["proofsAskedFor"]}, {"required": ["modulesBelieved"]}, {"required": ["modulesFrom"]}]}}
         },
         {
           "if": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptFrom"]}, {"required": ["keptTo"]}]},
           "then": {"required": ["importedKept", "keptFrom", "keptTo"]}
+        },
+        {
+          "if": {"anyOf": [{"required": ["modulesBelieved"]}, {"required": ["modulesFrom"]}]},
+          "then": {"required": ["modulesBelieved", "modulesFrom"]}
         },
         {
           "if": {"required": ["importsTrusted"], "properties": {"importsTrusted": {"const": true}}},
@@ -125,12 +129,25 @@
             "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}, "status": {"minimum": 1}}
           },
           "else": {"not": {"anyOf": [{"required": ["acceptedOnTrust"]}, {"required": ["acceptedOnTrustAuxiliary"]}, {"required": ["importedBelieved"]}]}}
+        },
+        {
+          "if": {"properties": {"seeds": {"enum": ["own", "other"]}, "importsTrusted": {"const": false}}},
+          "then": {
+            "required": ["acceptedWithSeeds", "acceptedWithSeedsAuxiliary"],
+            "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}}
+          },
+          "else": {"not": {"anyOf": [{"required": ["acceptedWithSeeds"]}, {"required": ["acceptedWithSeedsAuxiliary"]}]}}
+        },
+        {
+          "if": {"properties": {"seeds": {"const": "other"}}},
+          "then": {"properties": {"status": {"minimum": 1}}}
         }
       ],
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
         "final": {"type": "boolean", "description": "true: --final: a process that ran none of the file's code checked it with all that it uses of its imports, nothing on trust"},
+        "seeds": {"enum": ["not read", "known", "own", "other"], "description": "whether the files with Lean's code, which reads the Lean file and says what its theorems are, are those that this LeanForth was made for (by their SHA-256, ADR 0040). other: they are not, so what was accepted may be another statement than the one in the file; own: the same, and --own-seeds named them; not read: the run stopped before all of them were compared. Always there since 2026-12-30"},
         "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the report does not know it: the run stopped before its header was read, or its process was ended from outside"},
         "machineCode": {"type": "boolean", "description": "true: LeanForth's own words, and Lean's functions, ran as machine code, the checker's words only if checkerMachineCode says so; false: as Forth, as with --no-machine-code and another Gforth than gforth-fast on x86-64, or as this Gforth is not the one that the machine code is made for, its test words gave other results or there was no room: the answers are the same, the run is slower. Always there since 2026-12-29"},
         "checkerMachineCode": {"type": "boolean", "description": "with machineCode true: whether the checker's words, which gave the verdicts, ran as machine code too; false: as Forth. Without this member the checker ran as Forth"},
@@ -144,6 +161,8 @@
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
         "acceptedOnTrust": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of accepted"},
         "acceptedOnTrustAuxiliary": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of acceptedAuxiliary"},
+        "acceptedWithSeeds": {"type": "integer", "minimum": 0, "description": "with seeds own or other, in place of accepted"},
+        "acceptedWithSeedsAuxiliary": {"type": "integer", "minimum": 0, "description": "with seeds own or other, in place of acceptedAuxiliary"},
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},
@@ -159,6 +178,8 @@
         "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked for this file and the proof earlier: in an earlier run or, with --all, earlier in this one; not among importedChecked"},
         "keptFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the first of the days (UTC) on which these proofs were checked"},
         "keptTo": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the last of them"},
+        "modulesBelieved": {"type": "integer", "minimum": 1, "description": "never there today, as the list is switched off (ADR 0038). elab --kept: how many modules of the imports were not looked at in this run, as an earlier one had found the very same files good (ADR 0039); their files were hashed in this run. Left out when there are none; never there with final true. Added on 2026-12-30"},
+        "modulesFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with modulesBelieved: the oldest of the days (UTC) on which these files were looked at"},
         "keptNotUsed": {"type": "string", "description": "elab --kept: why no kept proof was believed for this file"},
         "proofsAskedFor": {"type": "integer", "minimum": 1, "description": "elab --kept: how many kept proofs were checked again because the kernel asked for one"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}

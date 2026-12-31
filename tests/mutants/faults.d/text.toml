@@ -152,7 +152,7 @@ reason = "a statement that rests on an axiom outside the allowlist is called pro
 [[fault]]
 id = "text-proved-on-trust"
 file = "src/cli/statement.fs"
-old = '''proved? trusting? cut-short? or 0= and ;'''
+old = '''proved? vouched? cut-short? 0= and and ;'''
 new = '''proved? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement is called proved though the imports were believed, or the run stopped early"

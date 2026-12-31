@@ -237,10 +237,10 @@ def main():
         failures.extend([] if passed else [what])
 
     def run(command, folder, *arguments):
-        """The exit status and all that is printed."""
+        """The exit status and all that is printed, but for the word that these seeds have no index (elab_index.py looks at it)."""
         done = subprocess.run([ROOT / "bin" / "leanforth", command, "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
                               *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        return done.returncode, done.stdout
+        return done.returncode, re.sub("(?m)^leanforth: the seeds are read whole, .*\n", "", done.stdout)
 
     def elab(folder, *arguments):
         return run("elab", folder, "--no-kept", *arguments)

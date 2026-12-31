@@ -345,7 +345,7 @@ reason = "the second check begins while a task could still add a declaration"
 [[fault]]
 id = "wait-crowd-is-fault"
 file = "src/cli/elab.fs"
-old = '''dup crowded? if drop crowded exit then'''
+old = '''dup crowded? if drop crowded true exit then'''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a limit of LeanForth is told as a fault"

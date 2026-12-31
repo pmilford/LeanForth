@@ -102,6 +102,7 @@ begin-structure /kp
   field: kp-asked-more      \ true: there are others
   field: kp-day
   field: kp-cell            \ one read from a text
+  2 cells +field kp-digest  \ digest-cells'
 end-structure
 /kp context-record: kp
 lf-bridge set-current
@@ -135,6 +136,8 @@ lf-bridge set-current
   {: k m row :}  m mp-modules u< 0= if false exit then
   k m module-rows# u<  row row-good? and  m kept-key 0<> and
   dup if row k m row-at u32! then ;
+\ The first two cells of a digest, which find it in a table.
+: digest-cells ( digest -- x1 x2 ) kp kp-digest 2 cells move  kp kp-digest 2@ ;
 lf-bridge-private set-current
 : place-row ( place -- row ) place-parts kept-row@ ;
 
@@ -204,7 +207,7 @@ lf-bridge set-current
 \ ---- The proofs wanted.
 lf-bridge-private set-current
 : want-proof ( cinfo -- )
-  dup thm? if 1 box swap info-name kp kp-whole nmap! else drop then ;
+  dup thm? if 1 swap info-name kp kp-whole nmap-number! else drop then ;
 : wanted-below ( cinfo -- true ) dup cl-hold dup want-proof gone-below true ;
 lf-bridge set-current
 : kept-whole ( place -- )

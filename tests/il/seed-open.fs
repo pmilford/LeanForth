@@ -83,6 +83,14 @@ T{ at-d 0 sd seed-seek sd seed-record  sd seed-decl @ s" d%" name= -> outcome-ok
 \ Not at an F record, in the middle of a line, behind the end; no room for it.
 T{ at-c head-at at-d 2 + head-at 100000 head-at
    -> outcome-invalid false outcome-invalid false outcome-invalid false }T
+\ seed-open-copy: the same from a copy: reading its records leaves the caller's bytes.
+two-seeds a-text 2constant own-text
+: copied ( k -- outcome ) heap-refusals ! own-text ar sd seed-open-copy ;
+T{ sd seed-close  live-blocks @  0 copied  sd seed-record sd seed-decl @ s" a b" name=
+   own-text two-seeds compare  sd seed-close  live-blocks @ 6 pick =
+   -> live-blocks @ outcome-ok char F outcome-ok true 0 true }T
+T{ live-blocks @  1 copied  0 heap-refusals !  live-blocks @ 2 pick = -> live-blocks @ outcome-full true }T
+two-seeds 0 texted throw
 8 il-arena-new drop constant ar-small
 T{ at-d 0 ar-small sd seed-head  sd seed-arena @ ar =  sd seed-close -> outcome-full false true }T
 cr .( tests/il/seed-open.fs: all tests passed) cr

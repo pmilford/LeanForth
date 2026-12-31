@@ -50,6 +50,12 @@ create right-hex 64 allot   right-digest right-hex sha256-hex
 T{ folder commanded 2dup made$ string-prefix? -rot s" not the index that LeanForth knows" search nip nip
    3 folder-seed slurped right-index compare -> 0 true true 0 }T
 T{ folder commanded right-hex 64 search nip nip -> 0 true }T
+\ (A seed that is not the known one: its name and hash too, and nothing of the others.)
+create std-hex 64 allot   1 seed-pin std-hex sha256-hex
+: std-said ( -- status f1 f2 f3 )
+  folder commanded 2dup s" std.seed is not the known one; its SHA-256: " search nip nip -rot
+  2dup std-hex 64 search nip nip -rot  s" init.seed" search nip nip ;
+T{ std-said 1 ' std-said strangely -> 0 false false false 0 true true false }T
 create pinned-before sha-digest-bytes allot   index-pinned pinned-before sha-digest-bytes move
 pin
 T{ folder commanded made$ compare -> 0 0 }T
@@ -115,7 +121,11 @@ T{ s" mkfifo" sh refused s" rm" sh -> why-no-file outcome-ok true }T
 \ listener or here.
 : digest-told ( name-addr name-u c-addr u -- ) pad span-sha256 pad bytes-sum! 2drop ;
 : hashing ( xt -- ) ['] digest-told bytes-used! execute 0 bytes-used! ;
+\ (The known index, and a seed that is not the known one: each of the three counts.)
 right-index with-index
+: refused-with ( k -- why outcome untouched? ) ['] refused strangely ;
+T{ 0 refused-with 1 refused-with 2 refused-with
+   -> why-other-seeds outcome-ok true why-other-seeds outcome-ok true why-other-seeds outcome-ok true }T
 T{ s" 15" seed-c refused -> why-other-seeds outcome-ok true }T
 T{ s" 6" seed-c ' refused hashing  refused -> why-other-seeds outcome-ok true why-other-seeds outcome-ok true }T
 s" 5" seed-c

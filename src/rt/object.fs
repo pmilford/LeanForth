@@ -56,6 +56,7 @@ require ./heap.fs
 require ../lib/slab.fs
 require ../lib/outcome.fs
 require ../lib/bounds.fs
+require ../lib/blocks.fs
 require ../lib/xt-table.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
@@ -182,6 +183,7 @@ page-bytes negate constant page-mask
 ' classes-init context-setup
 \ ALLOCATE's memory, or out of memory as lean_alloc_object's malloc.
 : allocated ( u -- addr ) allocate if drop out-of-memory then ;
+: zeroed ( u -- addr ) allocate0 if drop out-of-memory then ;
 : new-chunk ( -- )
   chunk-pages 1+ page-bytes * allocated page-bytes + page-mask and
   dup page-next ! chunk-pages page-bytes * + page-limit ! ;

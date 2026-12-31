@@ -1234,17 +1234,22 @@ class Behaviour(unittest.TestCase):
         self.assertIn("needs Python 3 and the\n      pinned Lean 4.35.0 (V1 only)", out)
 
     def test_elab_listed(self):
-        """capabilities and help name elab, with every option its own usage line has."""
+        """capabilities and help name elab, and help names every option that the usage lines of elab and of build have."""
         status, out, _ = run("capabilities")
         self.assertEqual(status, 0)
         self.assertIn("  elab: a Lean file elaborated by Lean 4.35.0's own front end", out.split("Mathlib: ")[0])
         status, out, _ = run("help")
         self.assertEqual(status, 0)
-        shown = out[out.index("  elab ["):out.index("run Lean's own front end")]
-        usage = (ROOT / "src/cli/elab.fs").read_text().split(": usage-options ( -- )")[1].split(": usage ( -- )")[0]
-        options, told = (set(re.findall(r"(?<=\[)--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
-        self.assertEqual(options, told)
-        self.assertIn("--compare", options)
+        source = (ROOT / "src/cli/elab.fs").read_text()
+        for first, last, begin, end, one in ((": usage-options ( -- )", ": build-usage ( -- s )", "  elab [", "run Lean's own front end", "--compare"),
+                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of MODULE", "--own-seeds")):
+            usage, shown = source.split(first)[1].split(last)[0], out[out.index(begin):out.index(end)]
+            options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
+            self.assertEqual(options, told)
+            self.assertIn(one, options)
+            if one == "--own-seeds":   # (what build cannot do without stands in no brackets)
+                for text in (usage, shown):
+                    self.assertIn("--source DIR -o NEW-DIR MODULE", text)
 
     def help_codes_match_tally(self, out):
         """help's exit codes are src/lib/exit-code.fs's and tally.fs's, their order of severity

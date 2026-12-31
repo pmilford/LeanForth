@@ -5,12 +5,12 @@
 include ../bridge/world-parts.fs
 create told /slab allot  told /slab erase   \ what the first half hands over
 : told-new ( -- ) told slab-free 1 1 28 lshift told slab-init throw ;
-create told-copy 1000000 allot   \ (reading changes the bytes)
+1000000 allocate throw constant told-copy   \ (reading changes the bytes)
 : told$ ( -- c-addr u ) told slab-data tuck told-copy swap move told-copy swap ;
 \ (Nothing of the first half is left but the text.)
 : second-begins ( -- )
   unpin  ks-close recheck-free units-check-free units-let-go refusals-free compare-free
-  io-refused-clear  el /el erase cli-start  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
+  io-refused-clear  el /el erase cli-start  seeds-known seeds-noted  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
 : no-modules ( -- ) mk-empty-array mp-imports ;
 : json-on ( -- ) true el el-json ! ;
 defer half-imports ( -- )  ' no-modules is half-imports

@@ -173,11 +173,15 @@ end-structure
 : ?trust-apart ( -- )
   el el-trust @ al al-separate @ 0= and 0= if exit then
   s" --all takes --trust-imports only with --separate" exit-malformed fail ;
+: ?final-seeds ( -- )
+  el el-own-seeds @
+  s" --final is not given with --own-seeds: it takes only the seeds that LeanForth knows"
+  ?malformed ;
 \ --final checks everything, and whatever the way each file by a process of its own.
 : ?final ( -- )
-  final-run? 0= if exit then  el el-trust @ if
-    s" --final is not given with --trust-imports: a final run takes nothing on trust"
-    exit-malformed fail then
+  final-run? 0= if exit then  el el-trust @
+  s" --final is not given with --trust-imports: a final run takes nothing on trust"
+  ?malformed  ?final-seeds
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
 \ -o FOLDER is the list's: each file gets a name of its own from it.
@@ -270,9 +274,13 @@ end-structure
 : uncoded-told ( -- )   \ what the line says of Lean's functions without machine code
   c" machineCodeRefused" 0 seen-json json-find if
     seen-json json-u if al al-refused +! then then ;
+: seeds-heard ( -- )     \ and of the seeds, for the list's own report
+  c" seeds" 0 seen-json json-find if
+    seen-json json-string-of if seeds-told then then ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
-  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told  tells-same? or
+  seen-json json-parse ok? if
+    0 seen-json jl jw-copy  uncoded-told seeds-heard  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
@@ -378,8 +386,7 @@ end-structure
 : absent? ( c-addr u -- flag ) file-status nip 0<> ;
 \ A run that is refused leaves no file that it made, by either name; a link stays.
 : plain-gone ( c-addr u -- )
-  {: a u | st[ /stat ] :}  a u st[ false name-stat if exit then
-  st[ stat-mode stat-plain? if a u delete-file drop then ;
+  2dup false name-mode stat-plain? if delete-file drop else 2drop then ;
 : made-gone ( made? c-addr u s -- )
   string-text {: made? a u b v :}  made? if a u plain-gone b v plain-gone then ;
 \ Whether a file that the run writes is one that it has already, by any path: a part of a
@@ -414,6 +421,10 @@ end-structure
   outputs? 0= if exit then
   imports-found  al al-output 2@ ?apart-from-imports
   ['] output-ready al al-items slab-each  0 0 output! ;
+\ What this run writes, module files or texts, is closed to the files' code.
+: ?folder-held ( -- )
+  outputs? if al al-output 2@ folder-held drop then
+  texts? if al al-texts 2@ folder-held drop then ;
 : t-placed ( -- )
   ."   module file written: " output-file .text
   ."  (" output-parts# .decimal ."  parts)" cr  t-olds ;
@@ -425,12 +436,16 @@ end-structure
   {: a u it :}  a u ['] j-unwritten printed-text msg-new it it-written held!
   a u ['] t-unplaced printed-text msg-new it it-told held! ;
 : whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
+\ Whether a report says all that another check could: seeds that nobody named give 6 at
+\ best.
+: at-best? ( n -- flag )
+  dup whole-status? swap exit-not-proved = seeds-unnamed? and or ;
 : output-kept ( status item -- status' )
   {: st it :}  output-place ?dup 0= if it placed-told st exit then
   {: s code :}  s string-text it unplaced-told  s dec code ;
 : output-judged ( status item -- status' )
   {: st it :}  st whole-status? 0= if
-    output-drop  s" not everything was accepted" it unplaced-told  st exit then
+    output-drop  st unwhole-why it unplaced-told  st exit then
   output-none? 0= if st it output-kept exit then
   s" its process left none (what that printed can say why)" it unplaced-told  exit-limit ;
 \ This process, which ran no code of the file, decides; the status is worse when nothing
@@ -478,8 +493,9 @@ end-structure
     10 after-char repeat 2drop after last ;
 \ The last line: the mark, the status and the report in a few words.
 : end-read ( c-addr u mark-addr mark-u -- flag )
-  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after >r
-  pk part-status !  pk part-short 2!  l lu ma mu string-prefix? r> and ;
+  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after {: whole? :}
+  pk part-status !  pk part-short 2!  l lu ma mu string-prefix? whole? and
+  pk part-status @ exit-code? and ;
 \ The text cut at its two marks: what was printed before, the report between them.
 : parts-cut ( c-addr at after last -- )
   {: a at after last :}  a at 1- 0 max pk part-printed 2!
@@ -644,7 +660,7 @@ end-structure
 \ A report over the library's constants is one only when all of the file was accepted
 \ (and, if it was asked for, compared); else the file is checked again without them.
 \ (So does any that was checked with all its imports.)
-: may-stand? ( item -- flag ) session-its-own?  pk part-status @ whole-status? or ;
+: may-stand? ( item -- flag ) session-its-own?  pk part-status @ at-best? or ;
 : doubted ( item -- )
   s" over the constants checked before it: " msg-new pk part-short 2@ msg+
   swap again-begun ;
@@ -676,7 +692,7 @@ end-structure
   asked-all? it it-looks @ looks-most < and if it places-added
   else true it it-rowless ! then  it-declared it it-state ! ;
 : asked-for? ( item -- flag )
-  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;
+  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ at-best? 0= and ;
 \ A checking copy's report, without what --kept has before it; false: no whole message.
 : checker-said ( copy -- c-addr u true | false )
   copy-message drop keeps? if rows-heard ?kept-on else true then ;
@@ -763,12 +779,17 @@ end-structure
 \ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
   ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
+:noname ( -- n day ) modules-believed dup if believed-from else 0 then ; is not-walked
+\ (A wrong list of good module files: other verdicts of today may rest on it too.)
+: ?list-right ( -- )
+  modules-ended ?exit  doubted-text string-text exit-fault fail ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep  keeps? if modules-begun then  keeping? if ?kept-place then
+  true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
+  keeps? if may-believe? modules-begun then
   modules-kept
-  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
+  keeps? if ?list-right then  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
 \ begun, and what the checks need is made beside them.
@@ -804,8 +825,11 @@ end-structure
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
   el el-over @ s" --write-over " option+ ;
+: seeds-option$ ( -- c-addr u )
+  el el-own-seeds @ if s" --own-seeds " else s" --seeds " then ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  way+ flags+
+  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then  way+ flags+
+  shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )
@@ -906,6 +930,12 @@ end-structure
 : .over-kept ( -- )
   over-kept# ?dup if ." development run: proofs checked before were believed for "
     .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
+\ What the run did not look at itself, as an earlier one found it good (ADR 0039, C13):
+\ of the whole list. (So is why no kept proof was used: the planning process knows both.)
+: .parts-believed ( -- )
+  not-walked over 0= if 2drop exit then
+  ." development run: " .modules-good
+  ." . For the final check: elab --final --all LIST" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-checked# .decimal
@@ -925,15 +955,22 @@ end-structure
   al al-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
     ."  of Lean's functions, over all files" cr then ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode
+  final-run? if .final-run then ;
+\ Why no proof of an earlier run was used; those of this run may have been all the same.
+: .unread ( -- )
+  unread-why dup if ." kept proofs of earlier runs not used: " type cr else 2drop then ;
+: .all-checked ( -- )
+  .library .stated .handed  .unread .over-kept .parts-believed ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept .refused-code .way-line ;
+  .checked .texts .placed .all-checked .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
-  over-kept# ?dup if s" filesOverKept" j-n then ;
+  over-kept# ?dup if s" filesOverKept" j-n then
+  unread-why j-why-unused  j-parts ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
@@ -950,7 +987,8 @@ end-structure
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)
 : j-way ( -- )
-  al al-separate @ 0= way-of s" way" j-text  s" final" jw jw-key final-run? jw jw-bool ;
+  al al-separate @ 0= way-of s" way" j-text  s" final" jw jw-key final-run? jw jw-bool
+  seeds-word s" seeds" j-text ;
 : j-all ( -- )
   cr cr  [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
@@ -970,7 +1008,7 @@ end-structure
 : list-begun ( -- )
   run-numbered json-tools-made  list-read ?outputs-named lf-names ?results ;
 : (elab-all) ( -- )
-  ?options list-begun ?copies built-found ?outputs
+  ?options list-begun ?copies built-found ?outputs ?folder-held
   al al-separate @ if index-told with-file else in-this-run ?rest-alone then
   all-told all-ended ;
 ' (elab-all) is elab-all

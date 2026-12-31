@@ -22,6 +22,15 @@ require ../../src/lib/span-sha256.fs
 include ../support/scratch.fs
 lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 include ./region-forms.fs
+\ (Files are mapped only for tests/rt/region-all-mapped.fs, on a host that can.)
+[defined] files-mapped [if] true regions-map process-copies? [else] false [then]
+constant mapped?
+\ The files still mapped let go, so that the next one finds its address free.
+lf-lib order+ lf-lib-private order+
+: one-gone ( k -- ) {: k :}
+  k maps maps-files memo-value-at mapped-bits @ if k maps maps-files memo-entry @ map-end drop then ;
+: left-gone ( -- ) maps maps-files memo-count 0 ?do i one-gone loop ;
+order- order-
 
 \ IO.userError (constructor 18 of IO.Error), as a seed's export sets the hook.
 : user-error ( s -- e ) 18 ctor-1 ;
@@ -56,7 +65,7 @@ variable reader   \ ( -- r ) the read of the variant made
   scratch-folder r/o open-file throw >r pad 1 r@ read-file nip r> close-file drop -37 = ;
 : this-host ( c-addr u -- c-addr' u' ) path 2@ scratch-folder compare if exit then
   errno-lost? if 2drop s" failed to read file 'F': Input/output error" then ;
-: lean-says ( c-addr u -- ) this-host path 2@ pattern reader @ execute answer 2swap 2over compare
+: lean-says ( c-addr u -- ) left-gone this-host path 2@ pattern reader @ execute answer 2swap 2over compare
   if type s" : LeanForth's answer, not pinned Lean's: " lf-test-fail then 2drop
   ['] path-read reader ! ;
 
@@ -96,7 +105,7 @@ T{ main-read region-of dup 2 ctor-get-usize swap 3 ctor-get-usize -> main-part n
 \ bufferOffset: the root's offset in the file (its saved address less the base).
 T{ main-read region-of 4 ctor-get-usize main-part drop olean-header + @ main-part header-base -
    = -> true }T
-T{ main-read region-of 5 cells ctor-get-uint8 -> 0 }T
+T{ left-gone main-read region-of 5 cells ctor-get-uint8 0<> -> mapped? }T
 \ The server part alone: its root is in the main part, a dependency it was not given.
 T{ server-path read-alone answer 1 refusals texts-at search nip nip -> true }T
 \ The whole module read, then freed: the region's root made a scalar.
@@ -137,15 +146,16 @@ T{ private-part copy swap move private-part walk-file 2! copy walk-prepare a-wal
   2dup buffers-differ -rot maps-same? ;
 : earlier-parts ( -- deps ) main-path read-alone mk-empty-array swap deps+
   server-path 2 pick read-with deps+ ;
-T{ main-path mk-empty-array both-ways -> 0 true }T
+T{ left-gone main-path mk-empty-array both-ways -> 0 true }T
 T{ private-path earlier-parts both-ways -> 0 true }T
 
 \ ---- Made regions: a header, the root's slot, then objects, each at a saved address
 $3c8b3000000 constant img-base
 create img 4096 allot  variable img#
-: img-reset ( -- ) img 4096 erase objects-start img# ! s" olean" img swap move
+: img-clear ( -- ) img 4096 erase objects-start img# ! s" olean" img swap move
   olean-version img hdr-version c! olean-flags img hdr-flags c!
   lean-githash img hdr-githash swap move img-base img hdr-base ! ;
+: img-reset ( -- ) left-gone img-clear ;
 : saved ( -- p ) img hdr-base @ img# @ + ;
 : cell, ( x -- ) img img# @ + ! cell img# +! ;
 : root! ( p -- ) img olean-header + ! ;
@@ -308,7 +318,7 @@ s" rt-region-b.olean" scratch-file 2constant scratch-b
 0 value leaf-a
 : part-a ( -- r ) img-reset leaf, dup to leaf-a root! img img# @ scratch-b put-file
   scratch-b read-alone ;
-: part-b ( img-base -- ) img-reset img hdr-base ! ;
+: part-b ( img-base -- ) img-clear img hdr-base ! ;
 : read-b ( r-a -- r ) mk-empty-array swap deps+ img img# @ put path 2@ rot read-with ;
 T{ part-a img-base img# @ part-base part-b leaf-a points read-b dup io-result-is-ok swap
    io-result-get-value 0 ctor-get 0 ctor-get ptr-tag -> true 0 }T
@@ -333,7 +343,7 @@ T{ part-s img-base img# @ part-base part-b leaf-a 4 + points read-b 1 answer-ref
   img-base 4096 part-base part-b img-base + points strings-part dup inc read-b ;
 : all-alike? ( xt -- flag ) {: xt :}
   true  objects-start 328 + objects-start 8 - do i xt execute i taken-alike? and 2 +loop ;
-T{ strings-read ' own-taken all-alike? ' part-taken all-alike? -> true true }T
+T{ ' own-taken all-alike? strings-read ' part-taken all-alike? -> true true }T
 \ The reviewer's file: an odd base and the root in the earlier part, where it is found; a
 \ constructor of the own part has an odd field, a scalar.
 T{ part-a img-base img# @ part-base 1+ part-b leaf-a root! 0 1 ctor-start drop saved 1- cell,
@@ -396,6 +406,46 @@ T{ context-new throw constant apart apart context-use only-kept
    s" failed to read file 'F': it was not there when this run began to read" compare
    context-main context-use apart context-free -> true 0 0 }T
 
+\ ---- A file's bytes given from memory (region-from): read as from the disk, the file not
+\ looked at, the bytes not changed; kept only when all are, in one act.
+s" rt-region-given.olean" scratch-file 2constant given-a   \ (neither is ever made)
+s" rt-region-two.olean" scratch-file 2constant given-b
+2variable given
+img-reset s" given" str-obj, root!  img img# @ put   path 2@ slurp-file given 2!
+: given-as ( name-addr name-u -- r )
+  mk-string mk-empty-array {: name none :}
+  name none given 2@ region-from  name dec none dec ;
+: name-kept ( c-addr u -- region | 0 ) mk-string dup region-kept swap dec ;
+: kept-as? ( r c-addr u -- flag ) name-kept dup 0<> -rot swap region-in = and ;
+: regions2 ( r1 r2 -- regions )
+  mk-empty-array rot region-in array-push swap region-in array-push ;
+: by-itself ( xt -- ... )   \ run in a context of its own, with nothing kept
+  context-new throw {: xt own :}  own context-use  xt execute  context-main context-use
+  own context-free throw ;
+: alike ( -- text? changed kept )
+  given 2@ save-mem {: a u :}  true regions-keep
+  given-a given-as root-of string-text s" given" compare
+  given 2@ a u compare  given-a name-kept  a free throw ;
+T{ ' alike by-itself -> 0 0 0 }T
+\ Both are under their names in one act, and are what is read by these from then on.
+: one-act ( -- flags )
+  given-a given-as given-b given-as {: r1 r2 :}
+  r1 r2 regions2 regions-kept-all  r1 given-a kept-as?  r2 given-b kept-as?
+  regions-only-kept  given-a read-alone root-of r1 root-of = ;
+T{ ' one-act by-itself -> true true true true }T
+\ With one name taken neither is, and the one that has it stays.
+: name-taken ( -- flags )
+  given-a given-as {: r1 :}  mk-empty-array r1 region-in array-push regions-kept-all
+  given-b given-as given-a given-as regions2 regions-kept-all
+  given-b name-kept  r1 given-a kept-as? ;
+T{ ' name-taken by-itself -> true false 0 true }T
+\ Bytes that are no module file: the error names the file as if it were there.
+: cut-short ( -- c-addr u kept )
+  given 2@ 2dup 8 min given 2!  given-a pattern given-a given-as answer 2swap given 2!
+  given-a name-kept ;
+T{ cut-short -rot s" failed to read file 'F', invalid header" compare -> 0 0 }T
+given 2@ drop free throw
+
 \ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
 T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
    s" failed to stat file 'F': No such file or directory" compare -> 0 }T
@@ -409,7 +459,8 @@ variable sweep-bad
 : sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 .( the INTERNAL PANIC lines that follow on stderr are expected) cr
-T{ sweep 3 > sweep-bad @ -> true 0 }T
+\ (Where files are mapped its address is taken first, so that this one is read.)
+T{ main-read drop  sweep 3 > sweep-bad @ -> true 0 }T
 \ The same of a region that is kept, with nothing kept before.
 : main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
 : sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
@@ -418,6 +469,19 @@ T{ sweep 3 > sweep-bad @ -> true 0 }T
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 T{ sweep 5 > sweep-bad @ -> true 0 }T
 kept-free
+\ The same of a file that is mapped, with no record of any yet. (Where the map's own record
+\ finds no room the file stays there, for a process that ends.)
+[defined] files-mapped [if]
+: main-read ( -- r )
+  main-part header-base main-part nip file-unmapped  maps-free true regions-map  main-path read-alone ;
+: sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
+  0 refuse-at ! ;
+: sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
+  rt-internal-panic <> 1 and sweep-bad +! repeat ;
+: least ( -- n ) mapped? if 4 else 3 then ;   \ (read as ever where nothing is mapped)
+T{ false regions-keep left-gone sweep least > sweep-bad @ -> true 0 }T
+: main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
+[then]
 \ ---- What the reader tells of a file: its path and its bytes as they are on the disk,
 \ before a pointer in them is changed; nothing of one that is refused.
 create told-hash 32 allot  create disk-hash 32 allot  variable tellings
@@ -432,5 +496,6 @@ T{ s" cut" put path 2@ read-alone io-result-is-ok tellings @ -> false 1 }T
 T{ 0 box 7 ctor-1 dup region-head swap dec  mk-empty-array dup region-head swap dec
    -> /ctor /array }T
 0 bytes-used!
+[defined] files-mapped [if] T{ files-mapped @ 200 > -> mapped? }T [then]
 cr .( src/rt/region.fs: all tests passed) cr
 bye

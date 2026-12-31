@@ -20,8 +20,8 @@ reason = "the second proof is counted as judged and never given to the kernel"
 [[fault]]
 id = "second-by-statement"
 file = "src/bridge/second-proofs.fs"
-old = '''mp-found one-constant?'''
-new = '''mp-found same-theorem?'''
+old = '''first-one one-constant?'''
+new = '''first-one same-theorem?'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "another proof counts as the first one's, as the statement is the same"
 
@@ -36,8 +36,8 @@ reason = "the axioms of the first proof are given for the second"
 [[fault]]
 id = "second-way-not-asked"
 file = "src/bridge/second-proofs.fs"
-old = '''dup ?comes-back told ;'''
-new = '''told ;'''
+old = '''dup ?comes-back sd-told ;'''
+new = '''sd-told ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a proof that rests on its own name is accepted"
 

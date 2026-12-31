@@ -93,6 +93,8 @@ T{ cli-worst @ skipped verdict-name s" skipped" compare -> 1 0 }T
 create stated  0 , 6 , 2 , 3 , 1 , 4 , 5 ,
 : stated-rank ( code -- n )
   7 0 do dup i cells stated + @ = if drop i unloop exit then loop drop 99 ;
+\ (What is no code has no place in the table.)
+T{ 0 exit-code? 7 exit-code? 8 exit-code? -1 exit-code? -> true true false false }T
 : later? ( a b w -- flag ) stated-rank >r stated-rank swap stated-rank max r> = ;
 : pair-ok? ( a b -- flag )
   2dup 2dup worse-code >r swap worse-code r@ = -rot r> later? and ;

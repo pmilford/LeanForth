@@ -8,9 +8,10 @@
 \      reads each file a second time, so the system is asked about the file before the
 \      caller opens it and again when that program is done: the same file, of the same
 \      size, written and changed at the same times, and that time some seconds before the
-\      sums were begun, as two changes in one tick of the system's clock look like one. No
-\      program can set the time of the last change. A file that does not pass before goes
-\      way 3; one that does not pass after has no sum;
+\      sums were begun, as two changes in one tick of the system's clock look like one.
+\      (No program can set the time of the last change, but on ext4 one can exchange
+\      blocks without it: plan 9.4.9zzzu.) A file that does not pass before goes way 3;
+\      one that does not pass after has no sum;
 \   3. of the bytes in memory, by sha256.fs: 65 to 75 MB a second.
 \
 \ Interface (lf-lib):
@@ -22,6 +23,10 @@
 \   sums-end ( sums -- flag )  true: every file has its sum
 \   sums# ( sums -- n ), sum@ ( k sums -- digest ), sum-file ( k sums -- c-addr u )  the
 \       files, in the order of sums+: the sum and the name of the k-th
+\   sum-now ( sums -- digest | 0 )  after sums+: the sum of that file, 0 when it is not
+\       made yet (way 2) or cannot be
+\   sums-cut ( k sums -- )  the files from the k-th on are not counted: they will be read
+\       again. Fewer than k is a fault (a THROW, slab.fs's)
 \   sums-free ( sums -- )
 \
 \ Example:
@@ -118,6 +123,15 @@ lf-lib-private set-current
   over sum-name-at @ swap sums-names slab-at swap sum-name-u @ ;
 lf-lib set-current
 : sum-file ( k sums -- c-addr u ) {: sums :} sums sums-files slab-at sums sum-name ;
+lf-lib-private set-current
+
+\ ---- The last file; fewer files.
+: last-sum ( sums -- sum ) sums-files slab-last ;
+lf-lib set-current
+: sum-now ( sums -- digest | 0 )
+  dup sums-fault @ 0<> over sums# 0= or if drop 0 exit then
+  last-sum dup sum-state @ sum-known = if sum-digest else drop 0 then ;
+: sums-cut ( k sums -- ) sums-files slab-cut ;
 lf-lib-private set-current
 
 \ ---- The program asked: one command for many files.
