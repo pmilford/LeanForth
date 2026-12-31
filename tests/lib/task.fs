@@ -335,7 +335,7 @@ variable n-down
 : nested ( n -- ior )   \ in a job of a pool made now
   pool-stop pool-start throw  n-down !  c3 [: n-down @ down ;] job-submit throw job-wait ;
 least-cells 2* constant beyond
-T{ 100000 to task-return-cells  beyond nested  true stacks-least!  beyond nested 0=
+T{ 400000 to task-return-cells  300000 nested  true stacks-least!  beyond nested 0=
    context-needs nip nested -> 0 false 0 }T
 false stacks-least!  normal-return to task-return-cells
 pool-stop

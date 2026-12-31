@@ -261,6 +261,12 @@ create beside /copies allot
 T{ 1 9 beside copies-init  pool-start throw copy-tried  pool-stop  1000 pools-over
    beside copies-free -> outcome-ok outcome-invalid 0 }T
 [then]
+\ Counted for longer than the first look: asked again.
+variable looks
+: gone-late ( -- flag ) 1 looks +!  looks @ 3 > ;
+' gone-late ' no-other-thread? replace-word
+T{ 0 looks !  1 9 cs copies-init  7 ' square start next-is 2drop drop  looks @  cs copies-free
+   -> outcome-ok 4 }T
 \ A process closed before is not opened for a moment, also not by a copy that makes copies:
 \ what opens a process counts how often it did.
 variable opened#   0 opened# !

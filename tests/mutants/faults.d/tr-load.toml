@@ -23,7 +23,7 @@ file = "src/rt/region-ahead.fs"
 old = '''deps array-size k first - <> if false exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
-reason = "a later part is handed over though Lean gave fewer earlier parts"
+reason = "a later part is handed over though Lean gave another number of earlier parts"
 
 [[fault]]
 id = "ahead-unhashed"

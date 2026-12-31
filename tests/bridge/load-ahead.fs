@@ -61,6 +61,11 @@ T{ s" x" mk-string false 2 loaded-by -> 0 }T
 : lines-by ( c-addr u n -- ready ) loaded# >r lines-ahead loaded# r> - ;
 T{ s\" 5A\n,P\n5D\n" 3 lines-by  s\" 5A\n" 0 lines-by -> 17 0 }T
 ahead-left
+\ A module that is met again and then needs more, before its own imports are known and long
+\ after: what it needs in all goes on to them. (Q's and P's .ir files too.)
+T{ s\" (Q\n&Q\n" 1 lines-by  s\" &Q\n(Q\n" 1 lines-by  s\" &Q\n&W\n" 1 lines-by
+   s\" %Q\n&W\n" 1 lines-by -> 10 10 19 19 }T   \ (% has all of Q read, but not P's .ir)
+ahead-left
 
 \ ---- Handed over only with the parts that it was walked with, only once hashed when a hash
 \ is wanted, and with the bytes that were read, whatever became of the file since.
@@ -70,6 +75,11 @@ T{ just-P true 1 loaded-by  [: none s" P.olean.server" got drop ;] used -> 3 0 }
   ahead-left  none s" P.olean" got  just-P true 1 loaded-by drop
   none swap array-push s" P.olean.server" got drop ;
 T{ ' other-first used -> 0 }T
+ahead-left
+: one-more ( -- )   \ more of them than it was walked with
+  none s" P.olean" got none swap array-push  s" D.olean" none -rot got array-push
+  s" P.olean.server" got drop ;
+T{ just-P true 1 loaded-by  ' one-more used -> 3 1 }T
 ahead-left
 \ A path whose hash alone is that of a file that lies ready gets its own file.
 : hash-of ( c-addr u -- n ) path dup string-hash swap dec ;

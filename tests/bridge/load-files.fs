@@ -54,5 +54,9 @@ s" B" plainly s" C" plainly 2 exprs s" A" plain-saved
 mk-empty-array s" P" header-saved
 s" P" nm s" e" flagged 1 exprs s" Q" header-saved
 s" Q" plainly 1 exprs s" R" header-saved
+\ And a longer way to Q, by `public meta` at its end.
+s" Q" nm s" em" flagged 1 exprs s" U" header-saved
+s" U" nm s" e" flagged 1 exprs s" V" header-saved
+s" V" nm s" e" flagged 1 exprs s" W" header-saved
 
 : path ( c-addr u -- fname ) scratch-folder s" /" s+ 2swap s+ mk-string ;
