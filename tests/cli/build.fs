@@ -189,9 +189,13 @@ T{ s" One --strict-axioms" built -> 6 }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
 s\" - Base\nsends Free" s" Free" source   s\" - Base\nsends Marked" s" Marked" source
+s\" - Base\nsends Sorry" s" Sorry" source
 s\" - Base\nsends Other" s" Other" source   s\" - One Other\n1 ends last" s" Twice" source
 T{ s" Free" built  s\" Free: accepted: 1 constants\nbuilt: Free\n" said? -> 0 true }T
-T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true }T
+T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"onSorry\":0,\"axioms\":[]" said? -> 0 true }T
+T{ s" Sorry" built  s\" one of Lean's three: 3 (on sorryAx: 2); such axioms declared here: sorryAx\n" said?
+   s\" one of Lean's three: 4; such axioms declared here: P, Q, p, q\n" said? -> 0 true true }T
+T{ s" Sorry --json" built  s\" \"onOtherAxioms\":3,\"onSorry\":2,\"axioms\":[\"sorryAx\"]" said? -> 0 true }T
 T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T

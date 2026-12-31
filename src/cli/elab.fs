@@ -616,14 +616,15 @@ defer text-line ( -- )  ' noop is text-line
 : believed-reached# ( -- n )
   [: ( d -- flag ) dup reached? swap believed? and ;] library# ;
 
-\ ---- The axioms of a slot, each xt ( d -- ) once, in slot order; an accepted slot's are
-\ always readable. (Not the kernel's lf-env-axiom-deps, which makes a table of all slots:
-\ a process that goes on in a library's session has hundreds of thousands, and uses few.)
-: axiom-given ( xt a-addr -- xt ) @ over execute ;
-: axioms-under ( d xt -- outcome )
+\ ---- The axioms of a slot, each xt ( i*x d -- j*x ) once, in slot order; an accepted
+\ slot's are always readable. (Not the kernel's lf-env-axiom-deps, which makes a table of
+\ all slots: a process that goes on in a library's session has hundreds of thousands, and
+\ uses few.)
+: axiom-given ( i*x xt a-addr -- j*x xt ) @ swap dup >r execute r> ;
+: axioms-under ( i*x d xt -- j*x outcome )
   over lf-env-accepted nip ok? 0= if 2drop outcome-invalid exit then
   swap slots-walked  ['] axiom-given el el-axioms slab-each drop  outcome-ok ;
-: axioms-each ( d xt -- ) axioms-under ?listed ;
+: axioms-each ( i*x d xt -- j*x ) axioms-under ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
 \ must be those of the same bits: a list that says otherwise is a fault, no verdict. With
 \ --trust-imports an axiom that hides an import's proof is not counted (believed.fs), and

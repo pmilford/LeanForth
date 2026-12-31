@@ -571,7 +571,7 @@ last the record, written to the disk, and later files given the module, which th
 - W8, after the trust review of the code (2026-12-30, H1): `DIR` was closed to a file's code by comparing names, so one with `..` from above `DIR` got in, and the folder above `DIR` could be moved away. Now it is known by its identity (device and inode), as the kept proofs are (`src/cli/folder-closed.fs`): closed is every name that goes by it, and each folder and link through which it is reached. Before and after each module is written, and at the end, `-o`'s name and the real path must still lead to it; else the build stops, status 4. `elab --all -o` and `convert --all -o`, which had no such closing, use the same word.
 - Each file's process begins with no status and no count of the files before it (H2): before, a refused file could make files that do not import it be refused.
 - In the text report each line that a file printed stands behind `| ` (M1), and the end names `MODULE`, the options, and whether `--limit` left `MODULE` out (M3).
-- W12: the constants on `sorryAx` are not told apart from those on another such axiom; a module's own axioms are named.
+- W12: a module's own axioms are named. (The constants on `sorryAx` are told apart since slice 3b-3.)
 - `Eq` and the quotient's four come as steps of `Init.Prelude` like any other constant (ADR 0037 Q8).
 
 **As built in slices 3b-2 and 3b-3** (`src/lib/work-order.fs`, `src/cli/build-lock.fs`, `src/cli/build-record.fs`). Where it differs from the rules, or they were not exact:

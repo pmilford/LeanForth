@@ -10,6 +10,7 @@ src/bridge/built.fs as if a file's process had sent them
 - TwoBad proves `tw` and then `h` by q, as Wrong does the one. Clash proves another `tw`, by q : Q. Prefixed has the one name `pre.tw`.
 - N1 and N2 have each a definition `n`, not the same. Loose has an unsafe axiom, and a theorem over it.
 - Two: `tw`, twice. Free has a definition that rests on no axiom; Marked that and an unsafe one that uses itself.
+- Sorry has the axiom `sorryAx`, a theorem by it and one by p.
 - Numbered has the names `pre.1` and `pre.tw`. OddName's one name is the number 7, NoImports' imports are, and SigShape's
   names of constants in `.ir.sig`: no Lean code that is not unsafe makes such.
 - IrName has a constant's name in `.ir`, and no constant.
@@ -66,6 +67,7 @@ unsafe def main (args : List String) : IO Unit := do
   let marked : ConstantInfo := .defnInfo
     { name := `marked, levelParams := [], type := prop, value := mkConst `marked, hints := .opaque, safety := .unsafe }
   save `Marked #[free, marked]
+  save `Sorry #[ax `sorryAx P, thm `open `sorryAx, thm `shut `p]
   save `Numbered #[thm (.num `pre 1) `p, thm `pre.tw `p]
   save `OddName #[thm seven `p]
   saveModuleData (file `NoImports "olean") `NoImports { (data #[] #[thm `z `p]) with imports := seven }

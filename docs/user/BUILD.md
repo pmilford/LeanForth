@@ -72,9 +72,9 @@ when Gforth itself cannot start, for want of memory say, the status is 1 and the
 Lean's three, a module declares and how many constants rest on such an axiom.
 
 - Two modules may have one theorem. When the proofs differ, the second one is checked by itself (`second proofs: N`), and its axioms are told with its module.
-- `example`s are in no module file. The file's process hands over all that it declared when the module does not hold it all, and a second process, over the
+- `example`s are in no module file. The file's process hands over all that it declared when there is an `example` among it, and a second process, over the
   modules accepted so far, has the kernel check it, as `elab` does: a file whose example is refused is refused. The report gives their number.
-- A theorem by `sorry` rests on the axiom `sorryAx` and is counted with those on another axiom, not apart.
+- A theorem by `sorry` rests on the axiom `sorryAx`: it is counted with those on another axiom, and again apart (`on sorryAx: N`, `onSorry`).
 - The kernel computes with `Nat.add` and the like by their names, as Lean's does. All of a build comes from your sources, so a library that defines a
   `Nat.add` of its own gets the answers of Lean's, there as here ([ADR 0015](../adr/0015-inductive-types.md)).
 - When two modules prove one theorem and a file imports only the second, the report gives the axioms of the first one's proof.

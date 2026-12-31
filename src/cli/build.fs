@@ -68,6 +68,7 @@ begin-structure /bd
   field: bd-constants          \ of the module judged last: how many safe constants,
   field: bd-unlisted           \ how many of them rest on an
                                \ axiom that is not one of Lean's three,
+  field: bd-on-sorry           \ how many on Lean's sorryAx,
   field: bd-axioms             \ and which such axioms it declares, an Array of Strings
   /slab +field bd-mods         \ /mod each, beside elab-all.fs's items
 end-structure
@@ -407,13 +408,16 @@ defer walk ( name -- )
 
 \ ---- What the module judged last has: how many constants, and which axioms.
 : axiom+ ( name -- ) spelled msg-new bd bd-axioms held+ ;
+: sorry-slot? ( d -- flag ) slot-lean-name dup s" sorryAx" name-is? swap dec ;
+: on-sorry? ( d -- flag )
+  false swap [: ( f d' -- f' ) sorry-slot? or ;] axioms-each ;
 : axiom-rest ( name d -- )
   dup lf-env-unlisted? 0= if 2drop exit then
-  1 bd bd-unlisted +!
+  1 bd bd-unlisted +!  dup on-sorry? 1 and bd bd-on-sorry +!
   lf-axd-axiom? if axiom+ else drop then ;
 : one-counted ( n name d -- n+1 ) axiom-rest 1+ ;
 : constants-counted ( -- )   \ of the module judged last; and its axioms
-  0 bd bd-unlisted !  mk-empty-array bd bd-axioms held!
+  0 bd bd-unlisted !  0 bd bd-on-sorry !  mk-empty-array bd bd-axioms held!
   lf-env-view ok? 0= if axioms-unread throw then
   0 ['] one-counted built-each bd bd-constants !  lf-env-clear ;
 \ ---- A module judged, written and given out; or refused, and nothing of it left.
@@ -461,6 +465,7 @@ defer walk ( name -- )
 : j-what-it-has ( -- )
   bd bd-constants @ s" constants" j-n  built-relaxed# s" relaxed" j-n
   built-seconds# s" secondProofs" j-n  bd bd-unlisted @ s" onOtherAxioms" j-n
+  bd bd-on-sorry @ s" onSorry" j-n
   bd bd-axioms @ s" axioms" j-strings ;
 : unwritable ( ior -- s code )
   ior-errno {: e :}  s" cannot write its record: " msg-new
@@ -565,6 +570,7 @@ defer walk ( name -- )
 : .rests-on ( -- )
   bd bd-unlisted @ ?dup 0= if exit then
   ."   resting on an axiom that is not one of Lean's three: " .decimal
+  bd bd-on-sorry @ ?dup if ."  (on sorryAx: " .decimal ." )" then
   bd bd-axioms @ array-size if ." ; such axioms declared here: " .axiom-names then cr ;
 : .other-counts ( k -- )
   built-relaxed# ?dup if ." ; passed Lean's relaxed check: " .decimal then

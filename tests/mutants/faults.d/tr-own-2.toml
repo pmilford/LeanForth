@@ -577,9 +577,8 @@ reason = "meta import becomes public import"
 [[fault]]
 id = "build-axioms-uncounted"
 file = "src/cli/build.fs"
-old = '''  1 bd bd-unlisted +!
-'''
-new = ''''''
+old = '''  1 bd bd-unlisted +!  dup'''
+new = '''  dup'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "how many constants of a module rest on another axiom is not told"
 

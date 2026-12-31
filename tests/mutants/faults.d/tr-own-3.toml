@@ -119,3 +119,11 @@ old = '''ks-own-base? if true else 0 step-may? then ;'''
 new = '''0 step-may? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/taken.fs"
 reason = "a file of a build that has an example is refused, as its session began without Eq"
+
+[[fault]]
+id = "sorry-not-apart"
+file = "src/cli/build.fs"
+old = '''[: ( f d' -- f' ) sorry-slot? or ;] axioms-each'''
+new = '''[: ( f d' -- f' ) 0<> or ;] axioms-each'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a theorem on any other axiom is told as one by sorry"

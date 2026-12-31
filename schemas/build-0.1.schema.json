@@ -15,6 +15,7 @@
     "relaxed",
     "secondProofs",
     "onOtherAxioms",
+    "onSorry",
     "axioms",
     "examples",
     "parts",
@@ -60,6 +61,11 @@
      "type": "integer",
      "minimum": 0,
      "description": "of these, those that rest on an axiom other than propext, Classical.choice and Quot.sound, such axioms included: not proved"
+    },
+    "onSorry": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "of these again, those that rest on sorryAx, the axiom of `sorry`, itself included"
     },
     "axioms": {
      "type": "array",
