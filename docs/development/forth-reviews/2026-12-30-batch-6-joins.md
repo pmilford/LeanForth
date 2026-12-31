@@ -220,3 +220,36 @@ out=run.communicate()[0]; print(out[-1500:]); print('status',run.returncode)
 d=open(v,'rb').read(); g=open(P+'A.good','rb').read()
 print('record same',st(v)==s,'| bytes changed',sum(x!=y for x,y in zip(d,g)))
 ```
+
+# Third look (tr-batch-6, 73be63ee1..8672033e1: 7b8aec56b, a38d1c7e1, 8672033e1)
+
+**Verdict: GO.** No wrong answer found. Findings open: 0 high, 0 medium, 3 low (13 to 15). Finding 10 is closed. 11 and 12 cannot occur any more: no file is mapped, so `maps-changed` is never set and `regions-same?` is always true; `convert` writes what it read.
+
+### 13. LOW. ADR 0038 names a remedy that does not hold
+Line 12: "What would hold: ... a hash of the pages after the last use". A clean mapped page can be thrown out and read again: blocks exchanged, used, exchanged back give the right hash of bytes that were not used. Line 83 ("the times say the same") is wrong since finding 10. By reasoning, not run. Repair: leave only bytes in our own memory as what holds, and strike "the times say the same". The next design would start from this.
+
+### 14. LOW, also on `main`. Way 2 of `src/lib/file-sums.fs` rests on the same times
+Where the system has no hash of its own, `sha256sum` reads each file a second time, and `stat-unchanged?` (line 163) alone says that it was the same file. An exchange of blocks between the two reads would put a kept proof under the sum of other bytes. `--final` believes no kept proof. By reading, not run; this machine takes way 1. ADR 0039, line 82, knows that the sentence in lines 13 and 14 is to be corrected, but only for remembered sums. Repair: a plan row; way 3 in place of way 2 for `--kept`, or the limit written down; correct the sentence.
+
+### 15. LOW. `exchanged` in `tests/elab/elab_mapped.py` can pass without testing
+When no block was exchanged it prints "SKIPPED, not possible on this file system" and passes, for all ways too (a TMPDIR that is not ext4). With mapping planted on, `--kept` and `--final` were skipped with that text on ext4, where the reason was pages in the cache. Repair: say the true reason, and fail on ext4 when no way at all was exchanged.
+
+## 1. Can a file still be mapped, or go without a look?
+No way found.
+- By reading: `file-mapped` is called by `region-map.fs` alone, `map-made` by `region.fs` after `maps?`; `maps-wanted` is 0 in a new context and set by `regions-map` alone, which only `elab.fs` and `warm.fs` name, after `false`. No option or variable is read for it. `known?` needs `placed?`, that is a mapped file, before the list is asked.
+- Ran in a copy that counts both (with `true` planted: 3265 mapped, 1935 not looked at, so the counter works). **0 and 0** in: `elab`, `--no-kept`, `--kept`, `--kept --all --jobs 2`, `--kept --json --all`, `--no-kept --all`, `--separate --all`, `--trust-imports`, `-o`, `--final`, `convert`, `warm`, and with an invented `LEANFORTH_MAP=1`. The kept file given held a list made by a mapping copy with the same digest (planted). `build` and `check --session` were 0 at the first look and name none of the words.
+- Finding 10 again, by `exchanged` alone: as the branch is, refused in all five ways, blocks exchanged each time. With `true regions-map` planted in `elab.fs` it **fails** for `--no-kept`, `--no-kept --json` and `--no-kept --all` (`big: accepted`).
+
+## 2. The guard and the unit tests
+Good enough. Planted `true` in `elab.fs` and in `warm.fs`: `check_believing.py` and `tests/cli/elab.fs` (`with-maps`, `no-file`) each catch both. `maps?` made to ignore the flag in `region-map.fs`: the guard does not see it (that file is left out, as its text says), `tests/cli/elab.fs` fails. The guard's own test passes. It runs in the Makefile and in `pre-tier.sh`.
+
+## 3. The documents
+ELAB, WARM, MODULE_FILES, PROJECT_PROGRESS, PLAN_DRAFT, the schemas, ADR 0039 and docs/README are right and promise no gain; the measured gains in the ADRs are marked as not had. ADR 0038 but for finding 13.
+
+## 4. What is left of it in a run
+An older list in a kept file is not used, not said and not harmful: the second run believed its 42 kept proofs, the report had no word of modules, and the file stayed the same byte for byte. (It stays in the file; a real older file has another digest and is refused whole.) Cost, by reading: two fetches for each part, and with `--kept` a list of the big numbers' places; not measured.
+
+## Reuse and Forth style
+No new word in `src`; no new module-level state. check-duplicates, check-lib-callers, check-layers and `lib-index.py --check` pass. `?room` in place of the same phrase by hand in `region.fs`: right.
+
+**Run on:** gforth-fast 1.0.2. `tests/cli/elab.fs` as it is (passes) and with three faults. **Not run:** plain gforth, 0.7.3, the tier, `elab_checked.py`, the rest of `elab_mapped.py`, Mathlib.

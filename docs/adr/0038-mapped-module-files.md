@@ -9,7 +9,7 @@ Point 3 below, that a change on the disk is found before a verdict, does not hol
 - Pages of the mapped file that are not in memory at that moment are read from the new blocks. `elab --no-kept` then said `accepted`, `"proved":true`, status 0, of a theorem that is false of the module that was opened, and that pinned Lean refuses. `False` itself was not reached; that it cannot be is not shown.
 - It takes intent, no accident does it; but a file's own code can start such a program where it can start any. `--final`, which never mapped, refused the theorem.
 
-No question about the times of a file can find this, so asking more often is no repair. What would hold: bytes that are read once into memory of our own, as now; or a hash of the pages after the last use, which costs what the mapping saves (Alternatives). **How it stays off:** `elab`, `convert` and `warm` say `false regions-map`, and nothing else names the word; no option, environment variable or file is asked. `tests/core/check_believing.py` refuses a source in which that is otherwise, `tests/cli/elab.fs` asks each command, and `make test-elab-mapped` exchanges the blocks in whole runs.
+No question about the times of a file can find this, so asking more often is no repair. What holds: bytes that are read once into memory of our own, as now. A hash of the pages after the last use would not do either: a page can be dropped and read again between two exchanges, and the hash sees only the bytes of its own moment. **How it stays off:** `elab`, `convert` and `warm` say `false regions-map`, and nothing else names the word; no option, environment variable or file is asked. `tests/core/check_believing.py` refuses a source in which that is otherwise, `tests/cli/elab.fs` asks each command, and `make test-elab-mapped` exchanges the blocks in whole runs.
 
 What follows is the design as it was built.
 
@@ -80,6 +80,6 @@ The tests of whole runs below are those of 73be63ee1; since it is switched off `
 `tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped; open for writing or mapped so by another; one on a file system in memory. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, or beside which another program spoils it, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. Planted faults: `tests/mutants/faults.d/tr-speed-8.toml`.
 
 ## Alternatives
-- *Hash the pages after use.* 1 to 6 s for Mathlib; the times say the same for a file system that keeps them.
+- *Hash the pages after use.* 1 to 6 s for Mathlib, and no proof of what was read before (above).
 - *Map and touch every page for writing.* That is the copy we want to save.
 - *Ask only at the end of the import*, as `--kept` does today: the pages are read all through the run.

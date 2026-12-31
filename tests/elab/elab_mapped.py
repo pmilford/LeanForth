@@ -88,6 +88,7 @@ def exchanged(runs):
     data = runs.compiled(big)
     reached, done, donor = (runs.folder / name for name in ("reached", "done", "donor"))
     wait = f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n    unless (\u2190 System.FilePath.pathExists "{done}") do IO.sleep 100'
+    tested, refused = [], []
     for way in WAYS[:2] + WAYS[4:]:
         runs.put(data)
         before, told, over = runs.olean.stat(), [], threading.Event()
@@ -119,9 +120,14 @@ def exchanged(runs):
         now = runs.olean.stat()
         same = (before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (now.st_ino, now.st_size, now.st_mtime_ns, now.st_ctime_ns)
         if told or not same or runs.olean.read_bytes() == data:
-            print(f"blocks exchanged, {' '.join(way)}: SKIPPED, not possible on this file system: {told}", flush=True)
+            refused += told
+            print(f"blocks exchanged, {' '.join(way)}: SKIPPED: "
+                  + (told[0] if told else "the file's record changed" if not same else "the system kept the old bytes in its memory"), flush=True)
             continue
+        tested.append(way)
         runs.want(f"blocks exchanged, {' '.join(way)}", status not in (0, 6) and not LIE.search(said), said)
+    # (On another file system than ext4 there is no such call; there each way is refused.)
+    runs.want("blocks were exchanged in one way at least, or the file system cannot", bool(tested) or len(refused) == 5)
 
 
 def main():
