@@ -80,7 +80,7 @@ def strangers(lean, mathlib=""):
         env["LEAN_PATH"] = ":".join(map(str, [built / "build/lib/lean", *sorted(built.glob("packages/*/.lake/build/lib/lean"))]))
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "Asked.lean").write_text(text)
-        done = subprocess.run([lean, "Asked.lean"], cwd=folder, env=env, capture_output=True, text=True)
+        done = subprocess.run([lean, "-DwarningAsError=true", "Asked.lean"], cwd=folder, env=env, capture_output=True, text=True)
     own = {f"{n} form=true declared=false" for n in NOBODYS}
     found = [line for line in done.stdout.splitlines() if line not in own]
     return found + ([done.stderr or "Lean ended with an error"] if done.returncode else [])

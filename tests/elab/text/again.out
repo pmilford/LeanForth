@@ -1,3 +1,9 @@
+again.lf:9:42: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
 
 ---- LeanForth's report ----
 term_Foo_: accepted; axioms: none; uses 372 imported constants, all checked in this run
@@ -10,7 +16,9 @@ unindexed: accepted; axioms: none; uses 26 imported constants, all checked in th
   proved: (Nat.add 3 4).succ = 8
 marked: accepted; axioms: none; uses 13 imported constants, all checked in this run
   proved: 2 = 2
-Can change what the words after it mean: lean[ (5); the first at 3:0
-accepted: 5 declarations and 3 more the elaborator made for them; refused: 0
+within: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ (x y : Nat), x = x
+Can change what the words after it mean: lean[ (7); the first at 3:0
+accepted: 6 declarations and 3 more the elaborator made for them; refused: 0
 imported constants: 809 reached and checked in this run; the other 65163 were not reached and not checked
 status 0

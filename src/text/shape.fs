@@ -54,9 +54,11 @@ end-structure
 : only-names? ( p -- flag )   \ x y, no f x
   dup piece piece-applied @ if drop false exit then
   first-part begin dup while dup bare-name? while next-part repeat then 0= ;
-: wraps-one ( p -- p' | 0 )   \ the piece that `apart` puts a piece around; not x y
+: row? ( p -- flag )   \ x y, as a piece of its own
+  dup first-part if only-names? else drop false then ;
+: wraps-one ( p -- p' | 0 )   \ what `apart` puts a piece around, a Lean text too; not x y
   first-part dup 0= if exit then
-  dup first-part 0= over next-part or over only-names? or if drop 0 then ;
+  dup next-part over row? or if drop 0 then ;
 : plain ( p -- p' )
   dup in-pair  dup 0= if drop dup wraps-one then  ?dup if nip recurse then ;
 
