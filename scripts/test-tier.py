@@ -108,6 +108,7 @@ COVERAGE_BASELINE = "tests/ratchets/coverage-baseline.ratchet"
 SOURCE_RULE_TARGETS = ("smoke", "check-portable-forth", "check-forth-quality")
 FRONT_TARGETS = ("test-front", "test-front-e2e", "reference-front", "reference-mathlib-slice")
 FORTH_LOAD = re.compile(r"\b(?:require|include|needs)\s+(\S+\.fs)\b", re.IGNORECASE)
+NAMES_NOTHING = "its recipe names no file of the tree, so what it reads is unknown"
 TARGET_VARIABLE = changed_tests.TARGET_VARIABLE
 # The engines unit tests run on besides Gforth 1.0 (owner, 2026-11-14): gforth-fast, the
 # users' default, and Gforth 0.7.3, CI's portability host (only at the push and in the daily
@@ -471,7 +472,7 @@ class Inputs:
                 files, reasons = self.files(named)
                 reasons = [f"its recipe {why}" for rule, why in changed_tests.UNRESOLVED if rule.search(text)] + reasons
                 if not named & set(self.tracked):
-                    reasons.append("its recipe names no file of the tree, so what it reads is unknown")
+                    reasons.append(NAMES_NOTHING)
             self.reasons[name] = reasons
             self.digests[name] = None if reasons else digest_of(DIGEST_VERSION, "target", text, self.global_text,
                                                                  self.blobs(files))
@@ -505,6 +506,8 @@ class Inputs:
         and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)"""
         text, reached = self.recipe(name) or "", self.might_read(name)
         why = [f"its recipe {w}" for rule, w in changed_tests.UNRESOLVED if rule.search(text)]
+        if not changed_tests.named_files(text) & set(self.tracked):
+            why.append(NAMES_NOTHING)
         why += [r for r in reached[1] if r.split(" ", 1)[0] in opened]
         for path in opened - reached[0]:
             if path in self.tracked and changed_tests.kind(path) in changed_tests.COMMENT:
@@ -686,7 +689,7 @@ def full_result(result, changed, base_rev):
 
 def changed_since(rev):
     """[(status, path)] between commit REV and HEAD (committed changes only)."""
-    lines = git("diff", "--name-status", "--no-renames", rev, "HEAD").splitlines()
+    lines = git("-c", "core.quotePath=off", "diff", "--name-status", "--no-renames", rev, "HEAD").splitlines()
     return sorted((line.split("\t", 1)[0][0], line.split("\t", 1)[1]) for line in lines)
 
 

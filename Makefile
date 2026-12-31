@@ -2402,7 +2402,13 @@ once:
 tier:
 	@python3 scripts/tested-tree.py tier --make $(MAKE) --base $(BASE) --jobs $(JOBS) \
 	--lean-cache $(LEAN_CACHE) --gforth $(LEANFORTH_GFORTH) --lean $(LEAN_BINARY) $(if $(DRY_RUN),--dry-run)
+# The cheap checks of the whole repository: a gate of scripts/test-run.py, which records the pass.
+pre-tier-cheap:
+	BASE=$(BASE) JOBS=$(JOBS) GFORTH=$(LEANFORTH_GFORTH) LEAN=$(LEAN_BINARY) scripts/pre-tier.sh --cheap
+.PHONY: pre-tier-cheap
 test-tiers:
+	$(RUN) python3 tests/scripts/test_reads.py
+	$(RUN) python3 tests/scripts/test_test_run.py
 	$(RUN) python3 tests/scripts/test_test_tier.py
 	$(RUN) python3 tests/scripts/test_tested_tree.py
 	$(RUN) python3 tests/scripts/test_check_tactic_plugins.py
