@@ -33,6 +33,7 @@ def main():
         parser.add_argument(option, required=True)
     options = parser.parse_args()
     seeds, library = pathlib.Path(options.seeds).resolve(), toolchain(options.lean) / "lib" / "lean"
+    program = library.parents[1] / "bin" / "lean"   # (--lean can be scripts/lean-cache.py, which starts this one)
     gforth = pathlib.Path(shutil.which(options.gforth)).resolve()
     validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "seeds-0.1.schema.json").read_text()))
     bad = []
@@ -71,8 +72,8 @@ def main():
         if not walls:
             print("NOT RUN: that no program of Lean's is in reach; there is no bwrap that works here", flush=True)
         else:
-            inside = subprocess.run([*shut_in(), "sh", "-c", f"test ! -e '{options.lean}' && test -d '{library}'"])
-            want("Lean's program is out of reach, its module files are there", inside.returncode == 0)
+            inside = subprocess.run([*shut_in(), "sh", "-c", f"test ! -e '{program}' && test -d '{library}'"])
+            want("Lean's program is out of reach, its module files are there", program.exists() and inside.returncode == 0)
         before = shut_in() if walls else []
 
         # What stops it, the short runs first.
