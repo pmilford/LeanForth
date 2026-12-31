@@ -1,6 +1,6 @@
 # Programs in LeanForth text: `do` blocks, quotations, commands that define grammar (design, 2026-12-30)
 
-Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built ([what it does](#11-what-branch-a-built-2026-12-30)), not yet reviewed. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
+Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built ([what it does](#11-what-branch-a-built-2026-12-30)) and reviewed, in batch 7, approved by the owner on 2026-12-31. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
 values stand before the word that takes them, a word may read the next name, structure words are closed, and a sign of Lean's or Mathlib's is its own word with `_` for each value.
 Numbers are marked M (measured, [section 7](#7-how-it-was-measured)), R (read in Lean's source), T (a text search, so only a size) or E (estimated).
 

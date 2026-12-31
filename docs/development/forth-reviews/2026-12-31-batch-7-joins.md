@@ -110,3 +110,45 @@ Run at nice 15, at most two at a time, on a private copy (`review-joins/t2`): th
 the tier, pinned Lean, Mathlib. The recorded runs at this head (`focus-27a2e8388`) were not through when I finished. The owner's yes for ADR 0041 is still needed, and this review does not replace it.
 
 **`27a2e8388..d2f6a7937`, src/text/words.fs (2026-12-31, by reading alone, nothing run): GO.** `lean-again` (`2r> 2drop` for `2rdrop`) and `notation-word` (the kind in locals, no `2nip`) leave the same results on both branches, call the same words with the same arguments in the same order, and so THROW the same; CATCH puts the new locals frame back.
+
+## Tests added during the run (2026-12-31)
+
+`d48b28898..be6292f99`. Findings: 0 high, 1 medium, 3 low. **Verdict: GO; T1 changes one test and no source.** Nothing in `src/` differs.
+
+**T1 (medium), tests/bridge/load-ahead.fs:60-63: the test of "a file whose root is no module" runs the guards and does not check them.** Three faults of mine pass: `root-imports` without
+`md-shaped?` (load-ahead.fs:165), `data-read` without it (:103), and `data-read` that takes every such file to have parts. The root is a String, whose first field is no array, so `imports-met` passes over it
+anyway; and no `S.olean.server` exists, so "no other part" is true whatever the code does. With a root that is a module's data in all but its tag, and a second part on disk, the
+same expectations `1 1` hold and all three faults are caught (run):
+
+    : no-data ( -- root )   \ a module's data in all but its tag: imports D, says it has a header
+      s" D" plainly 1 exprs  mk-empty-array mk-empty-array mk-empty-array mk-empty-array  1 5 1 alloc-ctor
+      4 field! 3 field! 2 field! 1 field! 0 field!  5 cells true flag-at ;
+    no-data 0 box s" S" s" .olean" saved  s" text" mk-string swap s" S" s" .olean.server" saved drop
+
+These guards stand before unchecked reads of a file's bytes, so one of the faults belongs in `tests/mutants/faults.d/tr-load.toml` (none is there; the diff plants none at all).
+
+**T2 (low), the same file, :243.** The comment says "or on one processor"; only the unsafe threads are tested. `loaders-most` without `task-cores 1 >` passes. Drop the words, or test it.
+
+**T3 (low, reuse), tests/text/round.fs.** `command-round` repeats the body of `round`. Move it above `round`, which becomes `2>r example-text 2r> example-tree command-round ;` (run: all pass).
+
+**T4 (low, reuse), tests/text/lean.fs.** `of-kind-too` (:1101) is `kind-set` (:412) again, and `of-kind`, `eoi`, `split-at`, `sign-kind`, `doc-noted`, `end-noted` have its phrase inline.
+Older than this diff, which itself replaced one such copy; for the next change of the file.
+
+**The other tests check the answer.** 22 faults planted one at a time, 18 caught, the 4 others are T1 and T2. Caught: the wait inside a job (two), unsafe threads, a variable that hides a name,
+the two messages of an unmet word, sepBy1, unary, `node-inside?` going on after a find, the three dots (two), the last way of reading, "the run ended before it", `token-back`,
+Lean text again as a step and as a value, a kind that ends in a number, and a made-up name's statement (fails at the new line of tests/cli/elab.fs). Some of these an older test catches first.
+
+**"Unreachable" is true (met.fs:86).** `form-leaf-noted` is the only caller of `tells-of-itself?`. That is false in two cases. `hidden-sign?` needs the leaf's text equal to `own-word` and `one-name?`
+of it, and `one-name?` of an empty text is false (read.fs:192). The other needs `own-word` to begin with `by-`. `own-word` is empty whenever `own-place` is false, so behind both `own-place` is true.
+With a THROW in that exit `tests/text/lean.fs` passes. The counts 99 and 1 were not measured again.
+
+**The pages are right.** A Lean file with `| some dbl => dbl 5` beside a function `dbl`: `convert` writes `| ' dbl some => 5 dbl` ("translated in full"); `elab` of that text gives status "accepted", and proves
+`f (some fun x => x + 1) = 6` and that it is not `dbl 5`, so the name is the variable; no line of the report warns. "These four" are four, and the anchor `#by-cases` exists.
+
+**Reuse.** Searched: `check-duplicates.py` (192 groups, none new; it does not look at tests), `check-lib-callers.py` (holds), `grep` over `tests/` for the new helpers' names and shapes: T3 and T4, nothing else.
+**Style.** `forth-metrics.py` on the six test files: 1,091 words, 83 % of 1-2 lines, 15 % of 3-5; no new word is longer than three lines. New globals are in tests only.
+**Run:** the six changed test files, all pass; faults against all but `tests/text/read.fs`; on `gforth` 1.0.2, one process at nice 15, in `review-tests/t`; one `convert` and two `elab` (of its text, and of one I wrote by hand, refused for my own spelling mistakes). **Not run:** coverage (so "34 branches" is
+the author's figure), gforth-fast, 0.7.3, the tier, pinned Lean itself. This review does not replace the owner's.
+
+**What became of the findings (`0896cc020`).** T1: the test has the reviewer's file, a module in all but its tag; the faults `load-imports-of-no-module` and `load-parts-of-no-module` are planted and caught.
+T2: the words "or on one processor" are gone from the comment; `task-cores` is a constant, which this test cannot change. T3: `round` uses `command-round`. T4: plan row 9.4.10n.

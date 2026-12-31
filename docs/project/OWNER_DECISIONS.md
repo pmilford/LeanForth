@@ -2764,3 +2764,17 @@ Written down by the agent that joins the branches; the coordinating agent passed
 - Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
 - Gforth 0.7.3 stays as it is.
 - Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
+
+## Batch seven: loading with four threads, all of `Init`, the check of the texts, Gforth 1.0.0 out (2026-12-31)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-31): "May I merge this batch (loading with four threads by default, `leanforth build` for all of `Init` including going on from an earlier build, the check of LeanForth texts with the first words for programs, and the removal of Gforth 1.0.0) into `main` and push it to GitHub once its closing checks are clean?"
+
+**Answered** (2026-12-31, about 11:37): "ok, i'm back at the keyboard for abit. yest to the merge."
+
+- A yes to the merge and the push under the condition that was asked: the closing checks are clean.
+- With it: up to four threads read the module files without a switch ([ADR 0041](../adr/0041-loading-with-workers.md)); `build` goes on from an earlier build's records ([ADR 0025](../adr/0025-library-checked-once.md), its amendment on `build`).
+- Known limits, which stay and are named in the pages: a variable that a pattern binds, with the name of a function, reads as that function (plan 9.4.10m), and the four things that the check of the texts does not compare
+  ([LF_TEXT.md](../user/LF_TEXT.md): which variable or constant a name is; the grouping inside `lean[ ... ]lean`; what a sign means; `macro_rules` and `elab_rules`).
+- Not covered: anything that the question does not name. The module files of `Std`, `Lean` and Mathlib by `build`, seeds of our own and the next words for programs are not in the batch.
