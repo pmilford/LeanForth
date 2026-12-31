@@ -316,7 +316,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ Behind these a dot goes on with no token: "abc".length, 'a'.toNat, 0xFF.succ.
 : ends-itself? ( c-addr u -- flag )
   2dup s" 0x" string-prefix? if 2drop true exit then
-  over c@ {: c :}  2drop  c [char] " = c [char] ' = or ;
+  2dup s\" \"" string-prefix? if 2drop true exit then  s" '" string-prefix? ;
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false exit then
   dup first-part if drop false exit then

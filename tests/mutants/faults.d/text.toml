@@ -2315,8 +2315,8 @@ reason = "x <| a |>.f gets parentheses that the Lean file has not, and (x <| a) 
 [[fault]]
 id = "field-behind-universes"
 file = "src/text/read.fs"
-old = '''2dup with-universes? if 2drop false else s" ·"'''
-new = '''false if 2drop false else s" ·"'''
+old = '''  piece-text 2dup with-universes? if 2drop false exit then'''
+new = '''  piece-text false if 2drop false exit then'''
 test = "$GFORTH tests/text/read.fs"
 reason = "x.{u}.f gets parentheses that the Lean file has not"
 
