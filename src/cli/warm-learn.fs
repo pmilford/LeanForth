@@ -12,7 +12,8 @@
 \ (ks-apart), which leaves nothing else behind; another name does nothing. One thing a
 \ text can tell: it makes an Environment of its own, with another constant under such a
 \ name, and the session refuses that. Then misled? is true, and cli/warm.fs has it run
-\ again by a process that learned nothing.
+\ again by a process that learned nothing, and has none learn a constant from then on
+\ (never-taught): so that happens once in a run at most.
 \
 \ The names are the last part of the attempt's message, which is the text for the
 \ checking process else: a line feed, a line each, "f NAME" a function and "c NAME" a
@@ -25,6 +26,8 @@
 \       misled? ( -- flag ), misled-text ( -- c-addr u ) in the place of all that it has
 \   learned-none ( -- )  in the waiting process, before each question: nothing to learn,
 \       and nothing met yet that would make misled? true
+\   never-taught ( -- ), never-taught? ( -- flag )  in the process that makes the waiting
+\       one, before it does: that one learns functions alone; was it so?
 \   learned-cut ( c-addr u -- c-addr u' )  a message without the names, which are kept
 \   learn ( -- )  what they name made ready: this process answers nobody meanwhile. It
 \       stops after a second, asked before each function and after each constant that the
@@ -53,6 +56,7 @@ begin-structure /wl
   field: wl-until               \ when to stop, by steady-us
   field: wl-others              \ ks-others-met# before the question
   field: wl-taught              \ true: this process, or one before it, learned a constant
+  field: wl-never               \ true: no constant is learned
 end-structure
 /wl context-record: wl
 :noname ( -- ) wl wl-bodies slab-free  wl wl-text slab-free ; context-teardown
@@ -96,6 +100,8 @@ order-
 : bytes-said ( c-addr u -- n | -1 )   \ in the last line
   2dup learned-word string-prefix? 0= if 2drop -1 exit then
   learned-word nip /string field-number 0= if -1 then ;
+: never-taught ( -- ) true wl wl-never ! ;
+: never-taught? ( -- flag ) wl wl-never @ ;
 : learned-none ( -- ) 1 wl wl-text units-anew  ks-others-met# wl wl-others ! ;
 : learned-cut ( c-addr u -- c-addr u' )
   learned-none  2dup 10 after-last-char {: a u last last# :}
@@ -123,6 +129,7 @@ order-
 : kind-each ( kind xt -- ) wl wl-text slab-data ['] learned-line lines-each 2drop ;
 : names-asked ( -- ) [char] c ['] learn-constant kind-each ;
 : constants-learned ( -- )
+  never-taught? if exit then
   file-kenv ?dup 0= if exit then  dup ks-enter ok? 0= if drop exit then
   ['] ?enough ks-after!  ['] names-asked ks-apart  0 ks-after!  ks-leave ;
 : learn ( -- )

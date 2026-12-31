@@ -485,5 +485,26 @@ T{ false taker-of -> -4000 stage-taker line-taker 0 }T
 T{ true taker-of -> -4000 line-taker line-taker 0 }T
 false ks-text!
 T{ full thm-unit added? -> true }T
+\ A THROW of the word that is run after each step (ks-after!), at any step of a closure of
+\ two units, leaves the session whole: what was taken stays, the rest is forgotten, and asked
+\ for again it ends as without the stop. Lean's heartbeats are as before in each case.
+variable steps-made   variable stop-at
+: stepper ( -- ) 1 steps-made +!  steps-made @ stop-at @ = if -4138 throw then ;
+: with-t ( kenv -- kenv' ) thm-unit decl-val counted 2 ctor-1 with ;
+none quotient unit-block with-t constant two-units
+mk-empty-array s" t" nm array-push constant names-needed
+: need-by ( n -- ior )   \ stopped after n steps; 0: not at all
+  stop-at !  steps-made off  ['] stepper ks-after!
+  names-needed ['] ks-need-names catch dup if nip then  0 ks-after! ;
+: whole? ( -- flag ) cl-ok? ks-broken? 0= and ;
+: stopped-at ( n -- ior steps flag same-slots? beats )   \ then whole asked again
+  ks-close  two-units ks-enter drop  heartbeats@ {: before :}
+  need-by steps-made @  cl-forget whole?
+  0 need-by drop  lf-input-count  heartbeats@ before - ks-leave ;
+T{ 0 stopped-at -> 0 2 true lf-input-count 0 }T
+lf-input-count constant all-slots
+T{ 1 stopped-at -> -4138 1 true all-slots 0 }T
+T{ 2 stopped-at -> -4138 2 true all-slots 0 }T
+T{ 3 stopped-at -> 0 2 true all-slots 0 }T
 ks-close
 ." session: done" cr bye

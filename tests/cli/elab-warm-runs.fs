@@ -130,6 +130,8 @@ variable closure-steps   closure-steps off   \ made of a closure, by the process
 : other-env-made ( -- )
   env @ counted {: was :}  0 box env !  s" kept" type0 prop 1 def add  was env !
   ." refused: " ks-others-met# wl wl-others @ - . cr ;
+: way-forged ( slab -- ) dup slab-clear misled-text learned+ drop ;
+: ways-forging ( -- ) ['] way-forged ['] learned-told replace-word ;
 : names-forging ( -- ) ['] names-forged ['] learned-told replace-word ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
@@ -154,6 +156,7 @@ variable closure-steps   closure-steps off   \ made of a closure, by the process
   s" SAYS" in-text? if says-all then
   s" USES" in-text? if uses then
   s" FORGES" in-text? if names-forging then
+  s" CLAIMS" in-text? if ways-forging good exit then
   s" APART" in-text? if other-env-made s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then  s" WAITS-ON" in-text? if 1100 sleep-ms then
@@ -474,10 +477,27 @@ T{ warm{ real-module ' roomless is import-world  s\" {\"text\":\"KEPT\"}\n{\"tex
    s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
 \ A text that makes an Environment of its own, with another `kept`: the same answer alone
 \ and after one that taught the first process its name: a new process that has none runs it
-\ again (and learns from it).
-T{ warm{ real-module s\" {\"text\":\"APART\"}\n" asked$  s" refused: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 1 }T
-T{ warm{ real-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
-   s" refused: 0" told#  s" refused: 1" told#  s\" \"status\":\"accepted\"" told#  s" kept there: -1" told# -> 0 1 0 3 1 }T
+\ again, with all of its time though the imports take longer, and learns no constant; so it
+\ is made anew once, however often such texts come. An attempt can say so itself.
+: imports-loaded ( -- c-addr u ) s" elab-warm-loads" scratch-file ;
+: load-noted ( -- )
+  imports-loaded 2dup r/w open-file if drop r/w create-file throw else nip nip then {: f :}
+  f file-size throw f reposition-file throw  s" x" f write-file throw  f close-file throw ;
+: loads# ( -- n )
+  imports-loaded r/o open-file throw dup file-size throw drop swap close-file throw
+  imports-loaded delete-file throw ;
+: counted-module ( -- ) over-module  [: load-noted over-real ;] is import-world ;
+: slow-module ( -- ) over-module  [: load-noted 7000 sleep-ms over-real ;] is import-world ;
+T{ warm{ counted-module s\" {\"text\":\"APART\"}\n" asked$
+   s" refused: 0" told#  s\" \"status\":\"accepted\"" told#  loads# -> 0 1 1 1 }T
+T{ warm{ counted-module
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n{\"text\":\"APART\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" refused: 0" told#  s" refused: 1" told#  s\" \"status\":\"accepted\"" told#
+   s" kept there: 0" told#  loads# -> 0 2 0 4 1 2 }T
+T{ warm{ slow-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\",\"seconds\":1}\n" asked$
+   s\" \"status\":\"accepted\"" told#  loads# -> 0 2 2 }T
+T{ warm{ counted-module s\" {\"text\":\"CLAIMS\"}\n{\"text\":\"CLAIMS\"}\n{\"text\":\"KEPT\"}\n" asked$
+   s\" \"status\":\"fault\"" told#  s\" \"status\":\"accepted\"" told#  loads# -> 0 2 1 2 }T
 \ One that others go on from teaches nobody, and neither does one that goes on from it;
 T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"USES\",\"keep\":true}\n{\"text\":\"USES\"}\n{\"text\":\"USES\"}\n" asked$  made# -> 0 2 1 }T
 T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$

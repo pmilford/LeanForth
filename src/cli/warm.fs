@@ -300,13 +300,14 @@ texts-end constant warm-words
   question!  ms-asked attempt-asked ok? 0= if false exit then
   ms-asked attempt-heard if heard-parts else false then ;
 \ A text that what earlier attempts needed stood in the way of (cli/warm-learn.fs) is run
-\ again, alone, by a waiting process that learned nothing, with all of its time.
+\ again, alone, by a waiting process that learned nothing, with all of its time: the clock
+\ of the attempt starts when the imports are there again.
 : in-its-way? ( -- flag ) ap ap-status @ 0=  ap-units misled-text compare 0= and ;
 : heard-anew? ( -- flag )
-  ms-of-item wm wm-earlier +!  item-anew drop  0 wm wm-steps !  0 bases-cut
-  attempts-end start-begun start-waits? if 0 heard-once? else false then ;
+  never-taught  0 wm wm-steps !  0 bases-cut  attempts-end start-begun  start-waits?
+  ms-of-item wm wm-earlier +!  item-anew drop  if 0 heard-once? else false then ;
 : heard? ( alone -- flag )
-  heard-once? dup if in-its-way? if drop heard-anew? then then ;
+  heard-once? dup if in-its-way? never-taught? 0= and if drop heard-anew? then then ;
 : no-base? ( -- flag ) ap ap-status @ 0=  ap-units no-base compare 0= and ;
 \ An attempt that goes on from another, and is to be answered by a run of its own.
 : went-quickly? ( -- flag ) wm wm-steps @ 0<>  rq rq-quick @ 0= and ;

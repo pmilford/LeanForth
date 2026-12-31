@@ -123,7 +123,7 @@ reason = "one constant with a large closure keeps the waiting process for longer
 [[fault]]
 id = "misled-not-anew"
 file = "src/cli/warm.fs"
-old = '''if in-its-way? if drop heard-anew? then then ;'''
+old = '''if in-its-way? never-taught? 0= and if drop heard-anew? then then ;'''
 new = '''if in-its-way? drop then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "an attempt that what others needed stood in the way of is answered as it is"
@@ -143,3 +143,29 @@ old = '''units-anew  ks-others-met# wl wl-others ! ;'''
 new = '''units-anew ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "what was met before counts against each later attempt, which is then run twice"
+
+[[fault]]
+id = "misled-each-time"
+file = "src/cli/warm.fs"
+old = '''never-taught  0 wm wm-steps !'''
+new = '''0 wm wm-steps !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one text sent again and again has the imports loaded each time"
+
+[[fault]]
+id = "misled-clock-early"
+file = "src/cli/warm.fs"
+old = '''start-waits?
+  ms-of-item wm wm-earlier +!  item-anew drop  if'''
+new = '''ms-of-item wm wm-earlier +!  item-anew drop
+  start-waits? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "loading the imports again is taken from the attempt's time, which then ends in a limit"
+
+[[fault]]
+id = "imports-count-as-lean"
+file = "src/bridge/session.fs"
+old = '''true cl-asking! heartbeats@ ['] names-met ['] heartbeats! finally ;'''
+new = '''true cl-asking! 0 names-met ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/session.fs"
+reason = "checking what the file imports uses up the file's heartbeats"
