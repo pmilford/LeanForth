@@ -631,3 +631,12 @@ old = '''term-forms ' itself-out has-words prioLow'''
 new = ''''''
 test = "$GFORTH tests/text/words.fs"
 reason = "eval_prio low has no words"
+
+[[fault]]
+id = "quote-as-a-character"
+file = "src/text/read.fs"
+old = '''  2dup s" '" string-prefix? if 2drop false exit then
+  begin s" «" search'''
+new = '''  begin s" «" search'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the character '«' is taken for the beginning of a name up to »"

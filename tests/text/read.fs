@@ -290,6 +290,7 @@ T{ s" def f := .symm end f" s" a value is missing" refuses  s" def f := x .+ end
 \ A universe is a name that nothing else has.
 T{ s" x ⟮ x double ⟯" s" x ⟮ double x ⟯" valued  s" x double ⟮ 1 x ⟯ double" s" double ( double x ) ⟮ 1 , x ⟯" valued
    s" ![ 1 x ] double" s" double ![ 1 , x ]" valued -> true true true }T
+T{ s" '«' double" s" double '«'" valued  s" «a b» double" s" double «a b»" valued -> true true }T
 T{ s" @double.{u + 1} x $" s" @double.{u + 1} x" valued  s" def f := @1.{u} end f" s" '@1.{u}' is no word" refuses nip
    s" decl_name% .symm" s" decl_name%.symm" valued -> true true true }T
 T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" valued -> true true }T

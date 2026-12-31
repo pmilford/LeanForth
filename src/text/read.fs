@@ -185,8 +185,9 @@ lf-text-private set-current
 : here-place ( -- from to ) rd rd-from cell-pair@ ;   \ of the last token
 : the-token ( -- c-addr u ) here-place span ;
 \ A token that is not closed goes on over blanks: a name between « and » to the last »,
-\ and NAME.{u, v} to its }.
+\ and NAME.{u, v} to its }. (In '«' the sign is a character.)
 : quote-open? ( c-addr u -- flag )
+  2dup s" '" string-prefix? if 2drop false exit then
   begin s" «" search while 2 /string s" »" search 0= if 2drop true exit then 2 /string
   repeat 2drop false ;
 : universes-open? ( c-addr u -- flag )
