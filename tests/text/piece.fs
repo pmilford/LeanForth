@@ -114,19 +114,21 @@ T{ true summed node[ 0 1 part 2 3 part 6 7 part 0 ]node  wrong-sign -> 6 }T   \ 
 T{ true summed node[ 0 3 part 4 5 part 6 7 part 0 ]node  wrong-sign -> 6 }T
 \ ---- Nodes that are a form of Lean's own, as a pair of parentheses.
 : formed ( from to -- )   \ such a node: its first token and its last are signs
-  {: from to :}  from to true form-told  from from to ['] spans? sign-told  to 1- from to ['] spans? sign-told ;
+  {: from to :}  from to false true form-told  from from to ['] spans? sign-told  to 1- from to ['] spans? sign-told ;
 \ ---- Signs that no one wrote: x w p, where a word made the w.
 : conditioned ( -- )
   pieces-clear s" x p w" pieces-text!  0 closed whole s" x" 0 1 token part+
   s" w" 4 5 lean-sign part+ s" p" 2 3 token part+  made-text 2drop ;
-: another ( from to -- ) false form-told ;   \ a node that is no form of Lean's own
+: another ( from to -- ) false false form-told ;   \ a node that is no form of Lean's own
+: taking-on ( from to -- ) true true form-told ;   \ one of Lean's, with whatever follows
 : signed-by ( form? from to -- )   \ one that has the w
-  {: form? from to :}  from to form? form-told  2 from to ['] spans? sign-told ;
+  {: form? from to :}  from to false form? form-told  2 from to ['] spans? sign-told ;
 T{ conditioned  wrong-sign -> -1 }T
 T{ conditioned 0 5 another  wrong-sign -> 4 }T          \ x w p is a value of something else
 T{ conditioned 0 3 another  wrong-sign -> 4 }T
 T{ conditioned 0 1 another 2 5 another 4 5 another 5 0 another  wrong-sign -> -1 }T   \ not over it
-T{ conditioned 0 5 true form-told  wrong-sign -> -1 }T
+T{ conditioned 0 5 false true form-told  wrong-sign -> -1 }T
+T{ conditioned 0 5 taking-on  wrong-sign -> 4 }T
 T{ conditioned 0 5 another true 2 5 signed-by  wrong-sign -> -1 }T   \ the w itself is Lean's
 T{ conditioned 0 5 another true 2 5 signed-by false 2 5 signed-by  wrong-sign -> 4 }T   \ not in each reading
 T{ conditioned 0 5 another false 2 5 signed-by true 2 5 signed-by  wrong-sign -> 4 }T
@@ -149,7 +151,7 @@ T{ :noname as-sign as-head ; b-w-c  wrong-sign -> -1 }T
   pieces-clear s" f n x" pieces-text!  0 closed whole s" f" 0 1 token part+
   s" n" 2 3 token as-name part+ s" x" 4 5 token part+  made-text 2drop ;
 : in-node ( form? name? from to -- )   \ one with the n
-  {: form? name? from to :}  2 3 name? token-met  from to form? form-told  2 from to ['] argument? sign-told ;
+  {: form? name? from to :}  2 3 name? token-met  from to false form? form-told  2 from to ['] argument? sign-told ;
 T{ named-n  wrong-sign -> -1 }T
 T{ named-n false true 0 5 in-node  wrong-sign -> -1 }T
 T{ named-n false false 0 5 in-node  wrong-sign -> 2 }T
@@ -162,7 +164,7 @@ T{ named-n false true 0 5 in-node false false 0 5 in-node  wrong-sign -> 2 }T
   s" a" 0 1 token as-line part+ s" b" 2 3 token as-line part+  made-text 2drop ;
 T{ two-lines  wrong-sign -> -1 }T
 T{ two-lines 4 8 another  wrong-sign -> 2 }T
-T{ two-lines 4 8 true form-told  wrong-sign -> -1 }T
+T{ two-lines 4 8 false true form-told  wrong-sign -> -1 }T
 \ A node of the sign alone says nothing of its values. A sign without values is a node by
 \ itself; if it is in another, Lean gave it values.
 T{ anew node[ 2 3 part 2 ]node a+b (a+b)*c  wrong-sign -> -1 }T
