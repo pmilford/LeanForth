@@ -1,0 +1,26 @@
+# Planted faults of branch tr-own-seeds: the seeds made by LeanForth (docs/design/OWN_SEEDS.md, slice 4b-1).
+
+[[fault]]
+id = "chmod-closed-unasked"
+file = "src/rt/io.fs"
+old = '''a u io-closed? if errno-denied else a u mode name-mode! then ;'''
+new = '''a u mode name-mode! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file's code changes the rights of a file that is closed to it"
+
+[[fault]]
+id = "chmod-nul-unasked"
+file = "src/rt/io.fs"
+old = '''  over string-text nul-inside? if drop nul-error exit then
+  over io-own-name {: mode own :}'''
+new = '''  over io-own-name {: mode own :}'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the rights of another file are changed: the one whose name ends at the zero byte"
+
+[[fault]]
+id = "chmod-error-lost"
+file = "src/rt/io.fs"
+old = '''own string-text mode rights-put  own dec'''
+new = '''own string-text mode rights-put drop 0  own dec'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "rights that could not be changed are reported as changed"

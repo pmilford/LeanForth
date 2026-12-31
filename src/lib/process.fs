@@ -16,6 +16,7 @@
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat name-mode same-file? plain-file? file-slurped
 \ fid-stat fd-stat fid-system ext4-system nobody-writes? name-claimed name-placed
+\ name-mode! folder-gone
 \ file-locked lock-stands? file-mapped file-unmapped zero-pages
 \ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
 \ file-opens? process-user file-rights! process-dumpable! process-dumpable?
@@ -104,6 +105,9 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   name-mode! ( c-addr u mode -- errno | 0 )  the rights of that file (through a link:
+\       of what it leads to), the lowest bits as 444 in octal
+\   folder-gone ( c-addr u -- errno | 0 )  that folder removed when nothing is in it
 \   file-locked ( c-addr u -- fd 0 | errno )  that file open, made when it is not there
 \       (never through a link), and locked by the system for this process: errno-busy when
 \       another one has it. It ends with the process, however that ends, or by fd-close; a
@@ -216,6 +220,7 @@ end-code
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
+84 constant nr-rmdir  90 constant nr-chmod
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  62 constant nr-kill
@@ -455,6 +460,9 @@ lf-lib-private set-current
   {: z z2 :}  working-folder z working-folder z2 replace-nothing 0 nr-renameat2
   system-call negate ;
 : both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
+: z-asked ( c-addr u x xt -- errno | 0 )   \ xt ( z-addr x -- errno | 0 )
+  {: x xt :}  z-new {: z :}
+  z if z x xt execute else errno-no-room then  z free drop ;
 lf-lib set-current
 : name-stat ( c-addr u a-addr follow? -- errno | 0 )
   {: a u st follow? :}  a u z-new {: z :}
@@ -463,8 +471,9 @@ lf-lib set-current
 : link-text ( c-addr u b-addr n -- n' )
   {: a u b n :}  a u z-new {: z :}
   z if z b n nr-readlink call-3 else errno-no-room negate then  z free drop ;
-: name-claimed ( c-addr u -- errno | 0 )
-  z-new {: z :}  z if z file-claimed else errno-no-room then  z free drop ;
+: name-claimed ( c-addr u -- errno | 0 ) 0 [: drop file-claimed ;] z-asked ;
+: name-mode! ( c-addr u mode -- errno | 0 ) [: nr-chmod call-2 negate ;] z-asked ;
+: folder-gone ( c-addr u -- errno | 0 ) 0 [: drop nr-rmdir call-1 negate ;] z-asked ;
 : file-locked ( c-addr u -- fd 0 | errno )
   z-new dup 0= if drop errno-no-room exit then
   dup file-to-lock swap free drop

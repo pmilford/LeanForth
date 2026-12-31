@@ -247,7 +247,7 @@ compiled callers.
   unchanged without a message); `Array`'s print Lean's message.
 - Tasks follow Lean's task manager on one thread ([below](#tasks-on-one-thread)). A thunk
   forced while another task computes it is waited for, as in Lean; one that forces itself is a deadlock (Lean's never ends).
-- IO: `isTty` is false; `lock` does nothing; `metadata` and `symlinkMetadata` ask the system's `stat`, as Lean does, and never open
+- IO: `isTty` is false; `lock` does nothing; `setAccessRights` is the system's `chmod`; `metadata` and `symlinkMetadata` ask the system's `stat`, as Lean does, and never open
   the file (refused and noted on a host that is not x86-64 Linux); `IO.sleep` waits by the system's `poll` and its monotonic clock (`sleep-until`), since Gforth's
   `ms` executes what stands in its event pipe; `IO.monoMsNow` and `IO.monoNanosNow` read the same clock, in microseconds; `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
