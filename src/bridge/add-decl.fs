@@ -806,13 +806,11 @@ defer step-shown ( infos -- )  ' drop is step-shown
 \ two names of the block share a node of Lean's map (as in Grind/Arith/Cutsat/Types).
 : recs-from ( -- i ) own-types# ib-ctors array-size + ;
 : ctors-of# ( k -- n ) ib-types swap array-uget-borrowed ind-ctors list-length ;
-: puts ( kenv i n -- kenv' ) bounds ?do i ks-put loop ;
-: type-put ( kenv c k -- kenv' c' )   \ c: the constructors before it
-  {: c k :}  k ks-put  own-types# c + k ctors-of# puts  recs-from k + ks-put
-  c k ctors-of# + ;
+: type-put ( kenv c k -- kenv' c' )   \ c: its first constructor's index in the step
+  dup ctors-of# {: c k n :}  k 1 ks-puts  c n ks-puts  recs-from k + 1 ks-puts  c n + ;
 : nested-put ( kenv -- kenv' )
-  ks-keep  0 own-types# 0 ?do i type-put loop drop
-  recs-from own-types# +  ib-recs array-size own-types# - puts ;
+  ks-keep  own-types# dup 0 ?do i type-put loop drop
+  recs-from own-types# +  ib-recs array-size own-types# - ks-puts ;
 : block-put ( kenv -- kenv' )
   ib-recs array-size own-types# > if nested-put else ks-insert then ;
 : block-judged ( outcome -- r flag ) ['] block-put judged-by ;
@@ -899,8 +897,8 @@ lf-bridge-private set-current
   {: cancel :} call-start  cancel cancelled? if interrupted exit then
   kd kd-decl @ entered ;
 \ The add, a THROW of the stacks' overflow (the audit's and the writer's walks recurse; kd
-\ holds what is owned until ks-insert, which does not recurse) as deepRecursion: the
-\ constants met and not written then failed too.
+\ holds what is owned until `accepted` puts it into Lean's map, which does not recurse) as
+\ deepRecursion: the constants met and not written then failed too.
 : closure-stopped ( -- )
   kss-open? if
     s" its walk recursed too deep" msg-new outcome-full cl-refuse cl-again then ;
