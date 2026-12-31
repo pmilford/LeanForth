@@ -35,7 +35,7 @@ name-table: own-forms
 : forms: ( "prefix" "names" -- )
   parse-name begin parse-name dup while own-forms name-entry 2dup counted, repeat
   2drop 2drop ;
-forms: - term__[_] term[_] term{_} term{_:_//_} termDepIfThenElse termIfThenElse
+forms: - term#[_,] term__[_] term[_] term{_} term{_:_//_} termDepIfThenElse termIfThenElse
 forms: - termExists_,_ termΣ'_,_ termΣ_,_ term∃_,_
 forms: AddMonoidAlgebra term__[_]
 forms: Lean term∀__,_ term∃__,_
@@ -45,6 +45,7 @@ forms: Mathlib.Notation term∃!_,_ term∃!__,_
 forms: MonoidAlgebra term__[_]
 forms: PiNotation termΠ__,_
 forms: ProbabilityTheory term__[_]
+forms: Qq termQ(__) termQ(__)_1
 \ (Not Mathlib's term{_|_}: its { ( a , b ) | a < b } is the set of these pairs for some
 \ a < b, not that of the pairs with a < b. Our words say term{_|_}_1.)
 \ (R[M] is said by several of the same last name.)

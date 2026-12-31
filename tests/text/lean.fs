@@ -859,7 +859,7 @@ s" out.lf" el el-out 2!  writing-begun
 : tallies ( -- worded lean ended? ) wt wt-translated @ wt wt-lean @ wt wt-ended @ ;
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 \ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
-T{ s" a b ." 0 s" a[[ b . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
 ' 0<> is holds-lean?
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
