@@ -4,8 +4,6 @@
 elaborator, translated to Forth, reads the sources; LeanForth's kernel checks every constant; then the files are written. No module file made
 by Lean is read. The files are meant to be Lean's own, byte for byte, and for the part tried so far they are (below).
 
-*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
-
 **What it does today:** the first files of Lean's `Init`, as many as you say with `--limit`. Tried are the first 50 of 653. Nothing else is
 promised yet: a whole library, going on after a stop, and Mathlib are the [next slices](../design/OWN_BUILD.md#6-slices).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there

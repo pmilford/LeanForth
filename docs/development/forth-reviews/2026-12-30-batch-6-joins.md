@@ -300,3 +300,16 @@ My faults on `tests/cli/elab-kept.fs` (as it is: passes): list's text by `t-not-
 
 **Reuse:** searched `kept-off`, `kept-why` and the reasons' texts in `src`; check-duplicates fails (16), check-lib-callers, check-layers and check-forth-quality pass. **Metrics** (kept-run.fs, elab-all.fs): 319 words, 1 over five lines (`planning-ended`, not of this commit), none without a stack comment.
 **Run on:** gforth-fast 1.0.2. **Not run:** 0.7.3, the tier, `elab_kept.py`, a store on a full disk, no HOME with `--kept`.
+
+# Fifth look (71fb82c99..5db8359b6, src and the tests that belong to it)
+
+**Verdict: GO.** Open: 0 high, 0 medium, 1 low (20). Findings 16, 17 and 19 are closed; 18 is told in plan row 9.4.9zzzt.
+
+### 20. LOW. `test_elab_listed` does not compare the options that must be given
+It finds options after `[` or `| ` only, so `--source DIR -o NEW-DIR` of `build` is not seen: `--source` taken out of the usage line or of the help, the test passes (both tried). Repair: compare them too, for example `self.assertIn("--source DIR -o NEW-DIR MODULE", text)` for both texts of `build`. It need not hold up the full run.
+
+**The test otherwise.** As it is: passes. An option taken out on one side is caught, for both commands and both sides: `--free`, `--own-seeds` (after `| `), `--times`, `--no-kept`; a misspelt `--limit` in the help too. It compares two texts, not what the options' words take; by reading, every option in `build`'s usage has its word, and COMMAND_LINE.md and BUILD.md name the same ones.
+**The code.** `j-why-unused` is the factoring proposed, used in both places; `kr-why` is gone and was named nowhere. `cli-build-form.` and `cli-build-usage.` are plain and like `cli-elab-form.`. Nothing that is believed changes.
+**The planted fault** keeping-off-unread-unsaid: `tests/cli/elab-kept.fs` passes without it and fails with it. All 4871 faults of `faults.toml` and `faults.d/tr-*.toml` find their text exactly once.
+**Reuse:** check-duplicates, check-lib-callers, check-layers, check-forth-quality and `lib-index.py --check` pass.
+**Run on:** gforth-fast 1.0.2 (the help test: the GFORTH of env.sh). **Not run:** 0.7.3, the tier, `elab_kept.py`.

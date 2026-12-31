@@ -209,8 +209,6 @@ machine to machine as they were built there; of Gforth the list has the version.
 
 ## Other seeds
 
-*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
-
 The seeds are Lean's own code. It reads your file and tells the kernel what each theorem says; the kernel checks the proof of what it is told. One word changed in `init.seed` was enough for `(1 : Nat) ≠ 1` to reach the kernel as `1 = 1`, with a right proof.
 So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0040](../adr/0040-pinned-seeds.md)). With the right seeds nothing is said. With others:
 

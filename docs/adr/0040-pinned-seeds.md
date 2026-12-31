@@ -1,6 +1,6 @@
 # ADR 0040: the seeds that LeanForth knows
 
-Approval status: proposed 2026-12-30 (in batch 6, `tr-batch-6`: waits for the owner's approval). The owner approved building it on a branch of its own (tr-seed-pin) on 2026-12-30: the hashes are always compared, `--final` refuses other seeds, other runs go on and say so in the text report and the JSON, own seeds are named by an option. Whether it goes into `main` is a question of its own, after the reviews.
+Approval status: accepted 2026-12-30, gate: compiler assumptions (whose compiled code of Lean reads the text), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch six: the protection of the start files, `leanforth build`, the repair of the kept proofs, the faster code generator (2026-12-30)": the merge once the full tests of the batch are clean. Building it on a branch of its own (tr-seed-pin) was the owner's yes of the same morning: the hashes are always compared, `--final` refuses other seeds, other runs go on and say so in the text report and the JSON, own seeds are named by an option.
 
 ## Context
 Lean's own code reads the Lean file and tells the kernel what each theorem says. That code is in three files, the seeds ([SEED.md](../development/SEED.md)). The kernel checks what it is told and nothing else. With ONE word of `init.seed` changed (`str Ne` to `str Eq`, line 50163, the same size) the file
