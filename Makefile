@@ -1488,6 +1488,7 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) -d 1M -r 1M -l 1M tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/every-word.fs
+	$(RUN) $(GFORTH) tests/text/scopes.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
 	$(RUN) $(GFORTH) tests/text/steps.fs

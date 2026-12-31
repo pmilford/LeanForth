@@ -558,6 +558,7 @@ lines of the other slices as up to twice as many.
 | `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 166 (M) |
 | `src/text/rows.fs` | the one table of spellings (`lib/name-table.fs`) that the reader runs; the writer has its own three, by the kind of a node, in `words.fs` | 63 (M) | 141 (M) |
 | `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 262 (M) | 280 (M) |
+| `src/text/scopes.fs`, `scope-tree.fs` | the names that `variable` leaves in scope for the commands behind it, up to the end of its section; taken from Lean's tree of each command |
 | `src/text/open.fs` | what stands open: variables and the words that close them, brackets, braces, `:`, `named:` | - | 139 (M) |
 | `src/text/command.fs` | the commands: modifiers, attributes, declarations, those of one line | - | 55 (M) |
 | `src/text/notation.fs` | any notation by its pattern, `_` for each operand, asked of the grammar | - | 55 (M) |

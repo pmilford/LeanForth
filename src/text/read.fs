@@ -38,6 +38,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
+require ./scopes.fs
 require ../lib/decimal.fs
 require ../lib/name-table.fs
 require ../lib/sort.fs
@@ -95,6 +96,7 @@ begin-structure /reading
   field: rd-explicit            \ how many explicit variables its header has
   field: rd-optional            \ true: another one has a value of its own
   /slab +field rd-locals        \ the variables that can be named here in order, texts
+  field: rd-outer               \ how many of them, the oldest, stand before the command
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
   field: rd-patterned           \ true: in a pattern, whose own names take no values
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
@@ -322,6 +324,9 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 :noname ( c-addr u -- flag )
   dotted-first unquoted  2dup s" _" lfa-token= if 2drop false exit then
   rd rd-locals dup slab-count ['] visible-at? any? nip nip nip ; is variable?
+: local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
+\ What is bound so far belongs to the commands behind this one.
+: locals-outer ( -- ) rd rd-locals slab-count rd rd-outer ! ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
 : name-part ( c-addr u -- c-addr u' )   \ without the universes
   2dup s" .{" search if nip - else 2drop then ;
@@ -410,7 +415,8 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : none-taken ( -- )
   0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  rd rd-optional off
   false rd rd-record !  rd rd-valueless off
-  0 rd rd-hidden !  rd rd-patterned off  rd rd-locals slab-clear rd rd-opened slab-clear ;
+  0 rd rd-hidden !  rd rd-patterned off
+  rd rd-outer @ rd rd-locals slab-cut  rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
   between? if exit then
@@ -438,10 +444,6 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   s" no " why+ a u why+ s"  ends this Lean text" why+ from refuse-at ;
 : command-done ( -- ) true rd rd-done ! ;
 : whole-command ( p -- ) command-new command+ command-done ;
-\ A command of Lean's where none is open, else a value.
-: lean-text ( "text" c-addr u -- | v )
-  lean-begun  in-header? if true rd rd-lean-header ! then
-  between? if none-taken lean-to whole-command else lean-to then ;
 : line-skipped ( -- ) rest text-line-end drop rd rd-at +! ;
 \ A comment's end, the comments inside it passed over: the text after it.
 : comment-sign ( c-addr u -- n )   \ 1 where one begins, -1 where one ends, else 0
@@ -555,8 +557,11 @@ defer general-command ( "tokens ]]" c-addr u -- true | c-addr u false )   \ sign
 \ `in` behind a finished command: it stands before the next, which is still to be read.
 : ahead? ( c-addr u -- flag )   \ whether this word comes next; then it is read
   rest lfa-token-of lfa-token= dup if next-token 2drop then ;
+\ The names of `variable .. in`, and those that a Lean text there may give.
+: names-behind-in ( -- )
+  rd rd-phase @ in-variables =  rd rd-lean @ 0<> or if locals-outer then ;
 : before-next? ( -- flag )
-  s" in" ahead? 0= if false exit then
+  s" in" ahead? 0= if false exit then  names-behind-in
   rd rd-command @ here-token part+ before+
   between rd rd-phase !  rd rd-done off  rd rd-closing off  true ;
 : command-made ( -- flag )   \ false: the text has ended
@@ -598,9 +603,13 @@ defer passed-over? ( "text" c-addr u -- flag )
 : signs-ready ( -- )
   cell rd rd-levels slab-ready
   1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
+\ The names that the file has in scope come first, then the command's own.
+: locals-ready ( -- )
+  2 cells rd rd-locals slab-ready  rd rd-locals slab-clear
+  ['] local+ scope-names-each  locals-outer ;
 : slabs-ready ( -- )
   act-sorter-ready  cell rd rd-attributes slab-ready
-  2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
+  locals-ready  2 cells rd rd-acts slab-ready
   2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
   openings-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
@@ -630,7 +639,9 @@ lf-text set-current
 : read-to ( -- offset ) rd rd-at @ ;
 : refusal ( -- c-addr u from ) rd rd-why slab-data rd rd-why-from @ ;
 : command-place ( -- from ) rd rd-name 2@ drop offset ;
-: variables-each ( i*x xt -- j*x ) rd rd-locals slab-each ;
+: variables-each ( i*x xt -- j*x )   \ on each that the command itself has bound
+  {: xt :}  rd rd-locals slab-count rd rd-outer @ ?do
+    i rd rd-locals slab-at xt execute loop ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;
 \ Where the k-th attribute in words begins, -1 behind the last one.

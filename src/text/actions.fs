@@ -191,7 +191,7 @@ bracket: fits-signs matches[ ]
   2>r ?act-value if-head 2r> fit-signs fitted
   locals# swap pattern-bound  locals# swap - then-opened ;
 : names-kept ( -- n )   \ those of the conditions; the branch's own end with it
-  newest op-names @  dup newest op-locals +! ;
+  newest op-names @  dup names-stay ;
 : otherwise ( -- )   \ else
   ?open choice-signs ?its-own  names-kept >r part-done r> {: first names :}
   s" else" stands-for wrapped names otherwise-signs first part-of

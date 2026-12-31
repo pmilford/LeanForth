@@ -180,7 +180,8 @@ below its opener. `f x $` with long arguments begins with `f` and has a line for
 
 **Open variables.** From `Nat explicit: n` on, n can be named, until a word closes it; those that are still open at `:=` are the declaration's own. What stands on the stack
 below an open variable or bracket cannot be taken before it is closed. Words that close stand together: `var: x  var: y  x y =  ∀ ∀` is `∀ x y, x = y`. A variable hides a library
-name while it is open.
+name while it is open. So does a name of `variable`, up to the end of its section or namespace, and one of `variable .. in` for the one command behind it: behind
+`variable Nat Nat → explicit: dbl end variable` the text `5 dbl` is refused, whatever else is called dbl, and `dbl 5 $` applies the variable.
 
 Inside its own declaration a name takes as many values as its header has explicit variables. `import`, `module` and `prelude` stand before
 everything else and are Lean's; before them only `/- -/` comments may stand.
@@ -307,7 +308,7 @@ end first_or
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
-A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives, or in a `~q( )` in it, count too: behind `| y Nat List : some =>` stands `List Nat $`, and `Nat List` is refused.
+A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives are none of them, and of a `~q( )` only what `$` takes in is one: behind `| y List Nat $ : some =>` stands `Nat List` as elsewhere. (In the pattern itself no name but a constructor takes a value.)
 
 ```text
 def halvings

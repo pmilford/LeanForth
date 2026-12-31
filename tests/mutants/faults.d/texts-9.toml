@@ -1,0 +1,159 @@
+# The names that the commands before one leave in scope, and those of patterns and Lean texts.
+
+[[fault]]
+id = "scope-names-taken"
+file = "src/text/read.fs"
+old = '''  ['] local+ scope-names-each  locals-outer ;'''
+new = '''  locals-outer ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind `variable (dbl : ..)`, 5 dbl reads as the library's function and means the variable"
+
+[[fault]]
+id = "scope-names-lost"
+file = "src/text/read.fs"
+old = '''rd rd-outer @ rd rd-locals slab-cut'''
+new = '''0 rd rd-locals slab-cut'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the names of `variable` are forgotten where a declaration begins"
+
+[[fault]]
+id = "scope-names-own"
+file = "src/text/read.fs"
+old = '''rd rd-locals slab-count rd rd-outer @ ?do'''
+new = '''rd rd-locals slab-count 0 ?do'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "a theorem's record names the variables of the file as bound by its header"
+
+[[fault]]
+id = "scope-behind-in"
+file = "src/text/read.fs"
+old = '''  rd rd-phase @ in-variables =  rd rd-lean @ 0<> or if locals-outer then ;'''
+new = '''  rd rd-lean @ 0<> if locals-outer then ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "the name of `variable .. in` takes values in the command behind it"
+
+[[fault]]
+id = "scope-behind-lean-in"
+file = "src/text/read.fs"
+old = '''in-variables =  rd rd-lean @ 0<> or if'''
+new = '''in-variables = if'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the same where that variable stands as Lean text"
+
+[[fault]]
+id = "scope-any-in"
+file = "src/text/read.fs"
+old = '''in-variables =  rd rd-lean @ 0<> or if locals-outer'''
+new = '''in-variables =  drop true if locals-outer'''
+test = "$GFORTH tests/text/command.fs"
+reason = "behind `open Foo in` a function called Foo takes no value"
+
+[[fault]]
+id = "scope-section-end"
+file = "src/text/scopes.fs"
+old = '''sc sc-names slab-cut ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "a variable is in scope behind the end of its section"
+
+[[fault]]
+id = "scope-end-one"
+file = "src/text/scope-tree.fs"
+old = '''dup s" end" kind-is? if scopes-of scopes-'''
+new = '''dup s" end" kind-is? if drop 1 scopes-'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "`end A.B` ends one section of the two"
+
+[[fault]]
+id = "scope-open-one"
+file = "src/text/scope-tree.fs"
+old = '''if scopes-of scopes+ exit'''
+new = '''if drop 1 scopes+ exit'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "`namespace A.B` opens one, and `end B` ends what stood in A"
+
+[[fault]]
+id = "scope-names-type"
+file = "src/text/scope-tree.fs"
+old = '''1 child-of ['] ident-told swap leaves-each ;'''
+new = '''['] ident-told swap leaves-each ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the type of a variable is taken for a name: List takes no value then"
+
+[[fault]]
+id = "scope-too-many-ends"
+file = "src/text/scopes.fs"
+old = '''sc sc-open slab-count min 0 ?do'''
+new = '''0 ?do'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "an `end` too many ends the reader, where Lean tells the error"
+
+[[fault]]
+id = "scope-new-text"
+file = "src/text/scopes.fs"
+old = '''sc sc-letters sc sc-names sc sc-open 3 slabs-clear ;'''
+new = ''';'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "a second text begins with the first one's variables"
+
+[[fault]]
+id = "scope-writer-in"
+file = "src/text/command-words.fs"
+old = '''  dup 0 child-of names-before-in  2 child-of'''
+new = '''  none-taken  2 child-of'''
+test = "$GFORTH tests/text/words.fs"
+reason = "convert writes 5 dbl for a variable dbl of `variable .. in`"
+
+[[fault]]
+id = "pattern-type-binds"
+file = "src/text/open.fs"
+old = '''  dup piece-text s" :" lfa-token= 0= if exit then
+'''
+new = '''  exit
+'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind | y T : .. => the functions in T take no values"
+
+[[fault]]
+id = "pattern-quote-binds"
+file = "src/text/open.fs"
+old = '''  dup pattern-quote? if dollar-names else'''
+new = '''  false if dollar-names else'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind | ~q( f .. ) => the library's f takes no value"
+
+[[fault]]
+id = "pattern-quote-dollar"
+file = "src/text/open.fs"
+old = '''if pattern-names+ else 2drop then ;
+: pattern-quote?'''
+new = '''if 2drop else 2drop then ;
+: pattern-quote?'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "$x of ~q( ) with the name of a function reads as that function"
+
+[[fault]]
+id = "pattern-type-writer"
+file = "src/text/words.fs"
+old = '''  dup s" typeAscription" kind-is? if 1 child-of pattern-known exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the writer takes the names of a pattern's type for variables, and the reader does not"
+
+[[fault]]
+id = "pattern-quote-writer"
+file = "src/text/words.fs"
+old = '''  dup s" matcher" kind-is? if dollar-names-known exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the writer takes the names in ~q( ) for variables, and the reader does not"
+
+[[fault]]
+id = "lean-act-colon"
+file = "src/text/open.fs"
+old = '''over if over - s" :" search nip nip 0= else drop then'''
+new = '''over if 2drop true else drop then'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind do-lean[ have := succ n ]lean, n succ is refused"

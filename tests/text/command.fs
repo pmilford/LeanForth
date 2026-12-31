@@ -72,8 +72,11 @@ T{ s" open A" acts 2drop  s" theorem t := 1 end t" s" " acts-are -> true }T
 T{ s" open A in theorem t := 1 end t" s" open A in theorem t := 1" reads -> true }T
 T{ s" set_option a.b true in variable c explicit: x end variable in @[ simp ] theorem t := 1 end t"
    s" set_option a.b true in variable ( x : c ) in @[ simp ] theorem t := 1" reads command-name s" t" is= -> true true }T
-T{ s" variable c explicit: double end variable in theorem t a double := 1 end t"
-   s" variable ( double : c ) in theorem t : double a := 1" reads -> true }T
+\ But those of `variable .. in` are its variables, and take no values.
+T{ s" variable c explicit: double end variable in theorem t double a $ := 1 end t"
+   s" variable ( double : c ) in theorem t : double a := 1" reads
+   s" variable c explicit: double end variable in theorem t a double := 1 end t" s" this value is left over" refused-with nip
+   s" open[ double ] in theorem t a double := 1 end t" s" open double in theorem t : double a := 1" reads -> true true true }T
 T{ s" lean[ omit [A] ]lean in theorem t := 1 end t" s" omit [A] in theorem t := 1" reads lean-parts -> true 1 }T
 T{ s" open A in" s" the text ends inside" refused-with nip -> true }T
 T{ s" in theorem t := 1 end t" result nip nip -> text-refused }T

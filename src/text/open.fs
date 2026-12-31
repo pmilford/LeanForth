@@ -63,6 +63,8 @@ lf-text-private set-current
 : refuse-open ( c-addr u -- )
   why+  opened# if newest still-open+ then  s" " refuse ;
 : ?refuse-open ( flag c-addr u -- ) {: flag a u :} flag if a u refuse-open then ;
+\ (Those of a pattern or a condition hold on in the block that it opens, and end with it.)
+: names-stay ( n -- ) newest op-locals +! ;   \ the newest n are not its own
 \ What is opened now is a text of its own: the names before it are none in it.
 : names-hidden ( -- ) locals# rd rd-hidden !  rd rd-patterned off ;
 
@@ -84,24 +86,43 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
-: local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
-\ The names of a pattern, once it is over: of its text, or of all tokens of a piece.
+\ The names of a pattern, once it is over.
 : ?pattern-local ( c-addr u -- ) 2dup pattern-name? if local+ else 2drop then ;
 : pattern-names+ ( c-addr u -- ) ['] ?pattern-local names-in ;
-: pattern-bound ( p -- ) recursive
-  dup first-part dup 0= if drop piece-text pattern-names+ exit then
-  nip begin dup while dup pattern-bound next-part repeat drop ;
-\ A Lean text among actions may give names to what stands behind it, if one of these is in
-\ it. Which they are only Lean can tell, so each of its names is taken for one; and that
-\ directly behind these is one whatever it is: let succ := .. hides Nat.succ.
+\ A Lean text may give names to what stands behind it, if one of these is in it. Which
+\ they are only Lean can tell, so each of its names is taken for one; and the first behind
+\ these is one whatever it is, unless a colon comes before it: let succ := .. hides
+\ Nat.succ, have := succ n does not.
 name-table: naming-words   naming-words these-names let have mut rec erased
+s" variable" naming-words name-entry
 : gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
-: ?text-local ( behind? c-addr u -- behind?' )
-  {: behind? a u :}  a u gives-name? if true exit then
-  a u behind? if local+ else ?pattern-local then  false ;
+: named-behind? ( end c-addr -- flag )   \ end: that of a naming word, or 0
+  over if over - s" :" search nip nip 0= else drop then ;
+: ?text-local ( end c-addr u -- end' )
+  {: end a u :}  a u gives-name? if a u + exit then
+  a u  end a named-behind? if local+ else ?pattern-local then  0 ;
 : lean-names-bound ( c-addr u -- )
   {: a u :}  false a u [: gives-name? or ;] names-in
-  if false a u ['] ?text-local names-in drop then ;
+  if 0 a u ['] ?text-local names-in drop then ;
+\ A command of Lean's where none is open, else a value.
+: lean-text ( "text" c-addr u -- | v )
+  lean-begun  in-header? if true rd rd-lean-header ! then
+  between? if none-taken lean-to dup piece-text lean-names-bound whole-command
+  else lean-to then ;
+\ The names of a pattern that is a piece. A type behind a colon binds none, and in ~q( )
+\ only what $ takes in is one: the others are the library's.
+: behind-type ( part -- part' | 0 )   \ the next one but a colon and its type
+  next-part dup 0= if exit then  dup piece-text s" :" lfa-token= 0= if exit then
+  next-part dup if next-part then ;
+: patterns-in ( p xt -- )   \ xt ( part -- )
+  {: xt :} first-part begin dup while dup xt execute behind-type repeat drop ;
+: dollar-names ( p -- ) recursive
+  dup first-part if ['] dollar-names patterns-in exit then
+  piece-text 2dup [char] $ byte-scan nip if pattern-names+ else 2drop then ;
+: pattern-quote? ( p -- flag ) first-part piece-text s" ~q(" lfa-token= ;
+: pattern-bound ( p -- ) recursive
+  dup first-part 0= if piece-text pattern-names+ exit then
+  dup pattern-quote? if dollar-names else ['] pattern-bound patterns-in then ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;

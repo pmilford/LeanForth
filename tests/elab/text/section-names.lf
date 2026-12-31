@@ -1,0 +1,26 @@
+\ A name of `variable` is the variable's in each command behind it, up to the section's end:
+\ there 5 dbl is no value, and dbl 5 $ applies the variable.
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+section Own
+variable
+  Nat Nat → explicit: dbl
+end variable
+theorem of_variable
+  dbl 5 $ 7 = explicit: h
+  dbl 5 $ 7 =
+:= h
+end of_variable
+theorem refused
+  5 dbl 7 = explicit: h
+  5 dbl 7 =
+:= h
+end refused
+end Own
+theorem of_function
+  5 dbl 10 =
+:= rfl
+end of_function

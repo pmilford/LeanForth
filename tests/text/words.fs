@@ -193,9 +193,9 @@ T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\"
    rd rd-openings slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
    s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
-\ The names of the first are not the second's; a string of two words is no word.
+\ The names of `variable .. in` are the second's: one takes nothing there. A string of two words is no word.
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
-   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
+   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
 \ The arguments of one have blanks where the file has them.
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"

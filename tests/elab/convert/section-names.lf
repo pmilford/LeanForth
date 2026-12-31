@@ -1,0 +1,58 @@
+/-! Names of `variable` that are functions of the library or of the file too. -/
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+section _
+variable
+  Nat Nat → explicit: dbl
+  Nat Nat → implicit: succ
+end variable
+theorem of_variable
+  dbl 5 $ succ 7 $ = explicit: h
+  dbl 5 $ succ 7 $ =
+:= h
+end of_variable
+namespace Inner.Deep
+variable
+  Nat Nat → explicit: pred
+end variable
+theorem of_both
+  dbl 5 $ pred 7 $ = explicit: h
+  dbl 5 $ pred 7 $ =
+:= h
+end of_both
+end Deep
+theorem of_function
+  5 Nat.pred 1 _root_.dbl + 6 =
+:= rfl
+end of_function
+end Inner
+end _
+theorem of_file
+  5 dbl 10 =
+:= rfl
+end of_file
+variable
+  Nat Nat → explicit: dbl
+end variable in
+theorem of_one_command
+  dbl 5 $ 7 = explicit: h
+  dbl 5 $ 7 =
+:= h
+end of_one_command
+theorem of_file_again
+  5 dbl 10 =
+:= rfl
+end of_file_again
+def first
+  Nat List Option explicit: x
+  Nat List
+:=
+  match[ x
+    | y List Nat $ : some => y Nat List :
+    | none => [ ]
+  ]
+end first
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 20b35e8fc3fc7e652b529ec9605dda72112a31645f67da4fb2db8b46b33ea5d8

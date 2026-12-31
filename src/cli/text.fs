@@ -31,6 +31,7 @@ require ./lean-tables.fs
 require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
+require ../text/scope-tree.fs
 require ../text/met.fs
 require ../text/round.fs
 
@@ -167,7 +168,8 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   ictx r good? if r hd known? whole? else false then
   if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
-: imports-noted ( -- ) asked-env counted tx tx-imports ! ;   \ before the first command
+: imports-noted ( -- )   \ before the first command; and no name is in scope
+  asked-env counted tx tx-imports !  scopes-new ;
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
   mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
@@ -255,7 +257,7 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   asked-env tables-of {: now :}
   tx tx-tables @ ?dup if now table-changed if changed-told then then
   now tx tx-tables held! ;
-: tree-kept ( stx -- ) dup suspect tx tx-suspect !  declared+ ;
+: tree-kept ( stx -- ) dup suspect tx tx-suspect !  dup scope-noted  declared+ ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then  tables-asked

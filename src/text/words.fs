@@ -111,7 +111,15 @@ lf-text-private set-current
 \ ---- Patterns, whose names are variables of what stands behind them (read.fs).
 \ xt ( stx -- ) writes one; pattern-known names what is in it.
 : as-pattern ( stx xt -- ) true rd rd-patterned cell-with ;
-: pattern-known ( stx -- ) stx-text pattern-names+ ;
+\ As open.fs's pattern-bound: a type binds none, and ~q( ) only what $ takes in.
+: dollar-names-known ( stx -- )
+  [: dup s" antiquot" kind-is? 0= if drop true exit then
+     2 child-of stx-text pattern-names+ false ;] swap nodes-each ;
+: pattern-known ( stx -- ) recursive
+  dup ident? if leaf-text pattern-names+ exit then
+  dup s" matcher" kind-is? if dollar-names-known exit then
+  dup s" typeAscription" kind-is? if 1 child-of pattern-known exit then
+  ['] pattern-known children-each ;
 
 \ ---- Lines for a term's parts.
 : indent ( -- n ) wr wr-indent @ ;

@@ -112,7 +112,7 @@ reason = "a value before the pattern of a let is lost"
 [[fault]]
 id = "act-no-else-names"
 file = "src/text/actions.fs"
-old = '''newest op-names @  dup newest op-locals +! ;'''
+old = '''newest op-names @  dup names-stay ;'''
 new = '''newest op-names @ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the h of if h : c takes values in the else part"
@@ -523,7 +523,7 @@ reason = "behind => every function is taken for a variable"
 [[fault]]
 id = "pattern-case-names"
 file = "src/text/arms.fs"
-old = '''locals# newest op-locals @ -  locals# newest op-locals !'''
+old = '''locals# newest op-locals @ -  dup names-stay'''
 new = '''0'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the names of an alternative of steps are gone behind its =>"
@@ -571,8 +571,8 @@ reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
 [[fault]]
 id = "lean-act-names-any"
 file = "src/text/open.fs"
-old = '''  if false a u ['] ?text-local names-in drop then ;'''
-new = '''  drop false a u ['] ?text-local names-in drop ;'''
+old = '''  if 0 a u ['] ?text-local names-in drop then ;'''
+new = '''  drop 0 a u ['] ?text-local names-in drop ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind any Lean text the names in it are no functions"
 
@@ -595,8 +595,8 @@ reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
 [[fault]]
 id = "lean-act-first-name"
 file = "src/text/open.fs"
-old = '''  if false a u ['] ?text-local names-in drop then ;'''
-new = '''  if true a u ['] ?text-local names-in drop then ;'''
+old = '''  if 0 a u ['] ?text-local names-in drop then ;'''
+new = '''  if a a u ['] ?text-local names-in drop then ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
 
@@ -758,8 +758,8 @@ reason = "inside ~q( ) of a pattern a word of the library is written as a variab
 [[fault]]
 id = "lean-let-constructor"
 file = "src/text/open.fs"
-old = '''  a u behind? if local+ else ?pattern-local then  false ;'''
-new = '''  a u ?pattern-local  false ;'''
+old = '''  a u  end a named-behind? if local+ else ?pattern-local then  0 ;'''
+new = '''  a u ?pattern-local  0 ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
 

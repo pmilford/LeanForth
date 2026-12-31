@@ -43,7 +43,7 @@ bracket: struct-signs { }
   values 0= s" a pattern is missing before this word" ?refuse
   values 0 closed whole listed  dup pattern-bound head+ ;
 : case-opened ( -- )   \ steps behind the => of a match that is a step
-  newest op-head @  locals# newest op-locals @ -  locals# newest op-locals !
+  newest op-head @  locals# newest op-locals @ -  dup names-stay
   newest-forgotten  match-acts-signs newest-is? {: acts? :}
   case-signs block-opened  acts? newest op-acts ! ;
 : of-block? ( -- flag )   \ the alternative that is open has steps, or actions

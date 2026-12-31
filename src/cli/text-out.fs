@@ -159,7 +159,8 @@ end-structure
 : tree-out ( stx -- )
   dup s" eoi" kind-is? if drop end-out exit then
   dup s" exit" kind-is? if exit-out exit then
-  dup command-from dup gap-out over command-to command-out ;
+  {: stx :}  stx command-from dup gap-out  stx swap stx command-to command-out
+  stx scope-noted ;
 : writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
 : ?shown-all ( -- )   \ before the first command
   wt wt-at @ if exit then  imports-noted

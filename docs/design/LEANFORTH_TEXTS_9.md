@@ -14,11 +14,11 @@ Kept today: names of headers, `var:`, `let:`, `do-let`, patterns, and of Lean te
 | | Today | With the rule |
 | --- | --- | --- |
 | A name of `variable` | <code>variable Nat Nat → explicit: dbl end variable</code>, then `5 dbl` reads as the library's function and means the variable: *accepted, with another meaning* | `5 dbl` is refused; `convert` writes `dbl 5 $` |
-| A name in the *type* of a pattern | behind <code>&#124; y Nat List : some =></code> the usual `Nat List` is refused: a false refusal | the type binds nothing |
+| A name in the *type* of a pattern | behind <code>&#124; y List Nat $ : some =></code> the usual `Nat List` is refused: a false refusal | the type binds nothing |
 | `have := succ n` in Lean text among actions | `n succ` behind it is refused, though nothing is called succ: a false refusal | what stands behind `:=` is no name that `have` gives |
 
-*How.* `variable?` (`read.fs`) is the one question that reader and writer ask, and the comparison reads with the same reader. It looks into two lists now: the command's names, as today, and below them the file's.
-The file's list is made from **Lean's tree** of each command, not from our words: a `variable` adds the names of its binders, `section` and `namespace` begin a level, `end` drops one for each part of its name. So it is right also when that command is Lean text, and `convert` and `elab` have the same list.
+*How.* `variable?` (`read.fs`) is the one question that reader and writer ask, and the comparison reads with the same reader. The file's names now stand in its list below the command's own (`src/text/scopes.fs`), so what hides those hides these.
+They are taken from **Lean's tree** of each command, not from our words: a `variable` adds the names of its binders, `section` and `namespace` begin a level, `end` drops one for each part of its name. So it is right also when that command is Lean text, and `convert` and `elab` have the same list.
 *What stays:* a macro of the file whose result is a `variable` command is not seen; the report of `elab` names a variable that a statement uses and its header does not declare, as today.
 Tests: each row above in reader and writer, sections in sections, `end A.B`, a variable declared again, `variable` in Lean text, `variable .. in`; planted faults for the level, the type and the `:=`.
 
@@ -52,7 +52,7 @@ Of the 449 matched commands with a quotation, 304 have something in it for which
 **What it brings (E, from the same matched commands).** All of the *yes* rows together put 731 more commands in words, and 294 in words with a picture. That would be 7,950 of 8,551 (93 %) in words, about 20 of them with a `let rec` that is left out here, and 3.4 % beside it with a picture. I expect **91 to 93 % in words**: some commands will stay Lean text though all their parts have words, as 105 do now, and repairs bring others back. (Pieces A and B ended 3 and 4 points above their figure, through repairs.) `mutual`, `match_expr`, JSX, JSON and `leading_parser` would add 93 more, about 1 %.
 
 **The mathematics.** 1,471 texts of the finished sections still have Lean text, 3,970 parts (M; converted before the words for programs, so some of it is gone). By their first words, a text search and so only a size: 945 steps of tactics; 161 with `do`; 161 quotations; 112 commands of grammar; 54 `irreducible_def`; 53 `grind_pattern`; some 300 uses of signs that stand directly behind a value, `X⟦a⟧`.
-Every fifth of these files is being converted again with batch 8's code. Its figures go here and decide which steps get words; their spelling follows the rule of today, `by-NAME`, so they bring no question.
+A sample of these files is being converted again with batch 8's code; the first 40 gave 2,405 commands translated, 86 mixed and 12 still Lean (M). The rest goes here and decides which steps get words; their spelling follows the rule of today, `by-NAME`, so they bring no question.
 
 ### The words
 
