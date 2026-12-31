@@ -4,6 +4,8 @@
 elaborator, translated to Forth, reads the sources; LeanForth's kernel checks every constant; then the files are written. No module file made
 by Lean is read. The files are meant to be Lean's own, byte for byte, and for the part tried so far they are (below).
 
+*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
+
 **What it does today:** the first files of Lean's `Init`, as many as you say with `--limit`. Tried are the first 50 of 653. Nothing else is
 promised yet: a whole library, going on after a stop, and Mathlib are the [next slices](../design/OWN_BUILD.md#6-slices).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there
@@ -23,14 +25,14 @@ bin/leanforth build Init --source "$T/src/lean" -o built --limit 50 --jobs 4 \
 cmp built/Init/Core.olean "$T/lib/lean/Init/Core.olean" && echo the same file
 ```
 
-It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) with
+It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) with (the last lines on machine code and on the way of the run left out)
 
 ```text
 Init.Prelude: accepted: 2287 constants; passed Lean's relaxed check: 53
   resting on an axiom that is not one of Lean's three: 1; such axioms declared here: sorryAx
 Init.Coe: accepted: 158 constants
 ...
-built: Init, with -D interpreter.prefer_native=false -D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true
+asked for: Init, with -D interpreter.prefer_native=false -D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true
 stopped by --limit: Init itself was not built
 constants resting on another axiom: 1
 modules: 50; accepted and written: 50; not accepted: 0
@@ -60,7 +62,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `--no-machine-code` | the checker runs as Forth |
 
 **Status:** 0 when every module was accepted and written; else the worst that happened: 1 refused by Lean or by the kernel, 2 not supported or not tried,
-3 a limit reached or no room on the disk, 4 a wrong command line, a file that cannot be read or written, or one that at the end is not what was checked, 5 an internal fault, 6 only with `--strict-axioms`.
+3 a limit reached or no room on the disk, 4 a wrong command line, seeds that LeanForth does not know (`--own-seeds` goes on with them, and its status is 0 when all went well), a file that cannot be read or written, or one that at the end is not what was checked, 5 an internal fault, 6 only with `--strict-axioms`.
 Ctrl-C ends the build with status 2 and says so; the modules reported before stay. The end of the command's process (SIGTERM too) is the end of all its
 processes, and the shell then gives the signal's own status, 128 and more. Only a status that comes with the report's last line is this program's answer:
 when Gforth itself cannot start, for want of memory say, the status is 1 and there is no such line.

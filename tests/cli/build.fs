@@ -178,20 +178,27 @@ T{ s" One --limit 1 --json" built
    s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
-T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" built: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
+T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
    s" constants resting on another axiom: 4" said?
    s\" one of Lean's three: 4; such axioms declared here: P, Q, p, q\n" said? -> 0 true true true }T
-T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" built: One\n" said? -> 0 false true }T
+T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" asked for: One\n" said? -> 0 false true }T
 T{ s" One --strict-axioms" built -> 6 }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
 s\" - Base\nsends Free" s" Free" source   s\" - Base\n2 examples-said ! sends Marked" s" Marked" source
 s\" - Base\nsends Other" s" Other" source   s\" - One Other\n1 ends last" s" Twice" source
-T{ s" Free" built  s\" Free: accepted: 1 constants\nbuilt: Free\n" said? -> 0 true }T
+T{ s" Free" built  s\" Free: accepted: 1 constants\nasked for: Free\n" said? -> 0 true }T
 T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true }T
 T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1; examples, by its own process's word: 2" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
+
+\ No module is given out in a run that did not look at each part (ADR 0039; none does so).
+lf-rt-private order+
+: believing ( -- n ) 1 kn kn-believed ! build-said ;
+previous
+T{ out-gone s" Free" line-for ' believing in-context
+   s" internal fault: a module file was not looked at: nothing counts" said?  s" accepted: " said? -> 5 true false }T
 
 \ Which seeds: the known ones are named in the JSON alone; own ones are said first, and no
 \ `accepted` stands without them; with others no file is run and nothing written.
@@ -209,6 +216,8 @@ seeds-other seeds-kind !
 T{ s" One" built  s" error: the seeds are not those that this LeanForth was made for: no module file is made " said?
    s" accepted" said?  s" Base.olean" there? -> 4 true false false }T
 T{ s" One --json" built  s\" \"seeds\":\"other\",\"stopped\":\"the seeds are not" said? -> 4 true }T
+\ (Nor is the folder made, which would be in the way of the next try.)
+T{ s" One" built  s" ." there? -> 4 false }T
 seeds-unread seeds-kind !
 T{ s" One" built  s" error: internal fault: the seeds were not compared" said?  s" Base.olean" there? -> 5 true false }T
 seeds-known seeds-kind !

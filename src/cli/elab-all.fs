@@ -930,6 +930,12 @@ end-structure
 : .over-kept ( -- )
   over-kept# ?dup if ." development run: proofs checked before were believed for "
     .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
+\ What the run did not look at itself, as an earlier one found it good (ADR 0039, C13):
+\ of the whole list. (So is why no kept proof was used: the planning process knows both.)
+: .parts-believed ( -- )
+  not-walked over 0= if 2drop exit then
+  ." development run: " .modules-good
+  ." . For the final check: elab --final --all LIST" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-checked# .decimal
@@ -951,14 +957,16 @@ end-structure
 : .report-begins ( -- )
   cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode
   final-run? if .final-run then ;
+: .all-checked ( -- )
+  .library .stated .handed  t-not-kept .over-kept .parts-believed ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept .refused-code .way-line ;
+  .checked .texts .placed .all-checked .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
-  over-kept# ?dup if s" filesOverKept" j-n then ;
+  over-kept# ?dup if s" filesOverKept" j-n then  j-not-kept  j-parts ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n

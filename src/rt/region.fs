@@ -506,6 +506,8 @@ lf-rt-private set-current
 : believed-it ( rd a-addr n -- rd )
   u32s bounds ?do i number-step 1 u32s +loop  root-there
   dup rd-buffer @ map-believed!  1 kn kn-believed +! ;
+\ (A part taken from memory, as build gives its modules, has no such map: it is walked
+\ whatever a list says, and never told as good.)
 : placed? ( rd -- flag ) rd-buffer @ map-bits 0<> ;
 : known? ( rd -- rd a-addr n true | rd false )
   kn kn-ask @ 0= over placed? 0= or if false exit then

@@ -74,6 +74,13 @@ def ordinary(runs):
     status, said = runs.elab("--kept", "--json", "plain.lean")
     report = next((json.loads(line) for line in said.splitlines() if line.startswith('{"format":"leanforth-elab-report"')), {})
     runs.want("--json says it", status == 0 and report.get("modulesBelieved", 0) > 0 and "modulesFrom" in report, said)
+    # A list says it of all its files, as text and as JSON, and why no kept proof was used.
+    runs.put("list", "plain.lean\n")
+    status, said = runs.elab("--kept", "--all", "list")
+    runs.want("a list says it", status == 0 and not_looked_at(said) > 0 and "elab --final --all LIST" in said, said)
+    status, said = runs.elab("--kept", "--json", "--all", "list")
+    last = next((json.loads(line) for line in said.splitlines() if line.startswith('{"format":"leanforth-elab-all"')), {})
+    runs.want("a list's --json says it", status == 0 and last.get("modulesBelieved", 0) > 0 and "modulesFrom" in last, said)
     for way in ("--no-kept", "--final"):
         status, said = runs.elab(way, "plain.lean")
         runs.want(f"{way} looks at all", status == 0 and not_looked_at(said) == 0, said)

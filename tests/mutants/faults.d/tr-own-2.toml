@@ -620,8 +620,8 @@ reason = "a refused module's place of a name stays, and refuses the next right o
 [[fault]]
 id = "built-last-refusal"
 file = "src/bridge/built.fs"
-old = '''mj mj-why @ 0= if refusal-text mj mj-why !'''
-new = '''true if refusal-text mj mj-why held!'''
+old = '''mj mj-why @ 0= if first-refusal mj mj-why !'''
+new = '''true if first-refusal mj mj-why held!'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
 reason = "of several refusals the last is told, which may only follow from the first"
 

@@ -205,6 +205,7 @@ begin-structure /el
   field: el-bare            \ answers told as lacking binder names
   field: el-why             \ why the run stopped early, a String, or 0
   field: el-ended           \ true: the summary was given
+  field: el-moved           \ true, for good: a mapped module file changed (files-moved?)
   /marks +field el-marks    \ the slots reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
   2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
@@ -1197,8 +1198,9 @@ texts-end constant cmp-texts
 : kept-days ( -- first last ) max-n 0 ['] day-of ks-slots-each ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
+: j-not-kept ( -- ) kept-why dup if s" keptNotUsed" j-text else 2drop then ;
 : j-kept ( -- )
-  kept-why dup if s" keptNotUsed" j-text else 2drop then
+  j-not-kept
   kept-whole# ?dup if s" proofsAskedFor" j-n then
   kept# ?dup 0= if exit then  s" importedKept" j-n
   kept-days swap day>text s" keptFrom" j-text  day>text s" keptTo" j-text ;
@@ -1278,18 +1280,20 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
   ."  checked in this run; of " .decimal ."  theorems the statement was checked now and "
   ." the proof in earlier checks, " kept-days .days t-relaxed# cr ;
 : t-not-kept ( -- )
-  kept-why dup if ." kept proofs not used: " type cr else 2drop then
+  kept-why dup if ." kept proofs not used: " type cr else 2drop then ;
+: t-asked-for ( -- )
   kept-whole# ?dup if
     ." kept proofs that the kernel asked for, checked again: " .decimal cr then ;
 : t-development ( -- ) ." development run: " ;
 : t-to-final ( -- ) ." . For the final check: elab --final FILE" cr ;
-: t-parts ( -- )
-  not-walked over 0= if 2drop exit then
-  t-development swap .decimal ."  of " mp-modules .decimal
+: .modules-good ( n day -- )
+  swap .decimal ."  of " mp-modules .decimal
   ."  modules were found good by an earlier run (oldest: " day>text type
-  ." ) and not looked at again" t-to-final ;
+  ." ) and not looked at again" ;
+: t-parts ( -- )
+  not-walked over 0= if 2drop exit then  t-development .modules-good t-to-final ;
 : t-kept ( -- )   \ after the counts
-  t-not-kept  kept# ?dup if
+  t-not-kept  t-asked-for  kept# ?dup if
     t-development .decimal ."  kept proofs were believed" t-to-final then  t-parts ;
 : t-handed ( -- )
   kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept ;
@@ -1319,8 +1323,12 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
 \ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
 \ with the file. So before a verdict, and again after the last use of one, the files are
 \ asked for: one that changed since it was opened, and nothing counts.
+\ Once it was so it stays so, and it is so when the question cannot be asked any more.
+: files-moved? ( -- flag )
+  el el-moved @ if true exit then
+  ['] regions-same? catch if false then 0= dup el el-moved ! ;
 : ?files-unchanged ( -- )
-  regions-same? ?exit
+  files-moved? 0= ?exit
   s" a module file changed on the disk while it was in use: nothing counts, run again"
   exit-undecided fail ;
 : j-errors ( -- ) true j-summary ;
@@ -1495,8 +1503,9 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 \ first check then, which gives no verdict; one stopped when it was done (?own-header,
 \ ?text-imports) counts for nothing. (Nor is a slot of a stopped session read:
 \ ?session-stopped.)
+: still-counts? ( n -- flag ) exit-undecided = el el-moved @ 0= and ;
 : partial? ( n -- flag )
-  exit-undecided = kss-open? and  el el-module @ no-errors? or 0= and ;
+  still-counts? kss-open? and  el el-module @ no-errors? or 0= and ;
 \ A name that was refused and then added otherwise (not an example's: they share one):
 \ in a run cut short only the refusal is told, as the file's last word on the name is not
 \ known.
@@ -1525,15 +1534,27 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   el el-why @ ?dup if ." error: " string-text type cr then ;
 \ (Of a file that trusts its imports: what rests on them has no verdict before its end.)
 : ?trust-stopped ( n -- )
-  exit-undecided <> trusting? 0= or json? or if exit then
+  still-counts? 0= trusting? 0= or json? or if exit then
   ." stopped early: only what was refused until then is told" cr  t-untold t-declared ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
 : stopped-ones ( -- ) lf-env-view drop ['] stopped-one ks-each ;
 : stop-unwritten ( -- ) s" the run stopped early" ?no-output ;
+\ However a run ends early, it comes through .stop (run-ended), and nothing of it counts
+\ when a mapped module file changed (ADR 0038): asked before a word is said of what the
+\ kernel took, and again after it.
+: ?files-said ( -- )   \ the change is a reason too, beside the one that there is
+  el el-moved @ files-moved? 0= or ?exit
+  stop-text msg-new
+  s" ; and a module file changed on the disk while it was in use: nothing counts" msg+
+  why! ;
+: told-until-then ( -- flag )   \ false: a file changed while it was told
+  stopped-ones ?files-said  el el-moved @ 0= dup ?exit  uncounted .why ;
+: ?uncounted ( n -- ) still-counts? 0= if uncounted then ;
+: stop-refused ( n -- )
+  dup still-counts? if all-refused then  exit-undecided = if stop-uncompared then ;
 : .stop ( n -- )
-  dup exit-undecided <> if uncounted then  dup cli-code!  .why
-  dup exit-undecided = if all-refused stop-uncompared then  stop-unwritten
-  dup ?trust-stopped  partial? dup if stopped-ones then
+  ?files-said  dup ?uncounted  dup cli-code!  .why  dup stop-refused  stop-unwritten
+  dup ?trust-stopped  partial? if told-until-then else false then
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )

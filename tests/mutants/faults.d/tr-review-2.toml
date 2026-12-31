@@ -242,8 +242,8 @@ reason = "a theorem that rests on Classical.choice alone is not proved for elab"
 [[fault]]
 id = "elab-limit-still-counted"
 file = "src/cli/elab.fs"
-old = '''  dup exit-undecided <> if uncounted then'''
-new = '''  dup exit-fault = if uncounted then'''
+old = '''still-counts? 0= if uncounted'''
+new = '''exit-fault = if uncounted'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run that ends for want of memory still counts declarations as accepted in its JSON summary"
 

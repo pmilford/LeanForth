@@ -192,14 +192,14 @@ end-structure
   {: c n k :}  c n twin-here? if n k twin-met exit then
   n c left-out? ks-dump-for  cl-ok? if c must-be-written then ;
 \ The first refusal, told once; then the closure goes on.
-: refusal-text ( -- s )
+: first-refusal ( -- s )
   s" " msg-new  cl-culprit ?dup if msg-name+ s" : " msg+ then
   cl-reason ?dup if string-text msg+ exit then
   cl-outcome outcome-text msg+
   ks-code ?dup if swap s"  (" msg+ swap lf-diag-name msg+ s" )" msg+ then ;
 : ?noted ( -- )
   cl-ok? if exit then
-  mj mj-why @ 0= if refusal-text mj mj-why !  cl-outcome mj mj-outcome ! then
+  mj mj-why @ 0= if first-refusal mj mj-why !  cl-outcome mj mj-outcome ! then
   kss-ready? if cl-again then ;
 : proof-told ( name flag -- ) if drop else blame ?noted then ;
 : fine? ( -- flag ) cl-ok? mj mj-why @ 0= and ;

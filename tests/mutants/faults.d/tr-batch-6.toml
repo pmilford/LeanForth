@@ -4,8 +4,8 @@
 [[fault]]
 id = "build-seeds-unasked"
 file = "src/cli/build.fs"
-old = '''during  ?build-seeds  search-path'''
-new = '''during  search-path'''
+old = '''during  ?build-seeds  dir-made'''
+new = '''during  dir-made'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "module files are made with seeds that nobody named, and the report does not say so"
 
@@ -48,3 +48,77 @@ old = '''  seeds-option if true exit then'''
 new = '''  s" --seeds" option-is if value-arg el el-seeds 2! true exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "build does not know --own-seeds"
+
+# What the review of the joins found.
+[[fault]]
+id = "stop-unasked"
+file = "src/cli/elab.fs"
+old = '''  ?files-said  dup ?uncounted'''
+new = '''  dup ?uncounted'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file that ends its own process has a theorem accepted over a module file that it changed"
+
+[[fault]]
+id = "stop-unasked-after"
+file = "src/cli/elab.fs"
+old = '''  stopped-ones ?files-said  el'''
+new = '''  stopped-ones  el'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a change while the declarations are told is not found"
+
+[[fault]]
+id = "moved-still-counts"
+file = "src/cli/elab.fs"
+old = ''': still-counts? ( n -- flag ) exit-undecided = el el-moved @ 0= and ;'''
+new = ''': still-counts? ( n -- flag ) exit-undecided = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the change is said, and the declarations are counted all the same"
+
+[[fault]]
+id = "moved-unasked-is-same"
+file = "src/cli/elab.fs"
+old = '''regions-same? catch if false then'''
+new = '''regions-same? catch if true then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a question that could not be asked passes for a good answer"
+
+[[fault]]
+id = "warm-unmapped"
+file = "src/cli/warm.fs"
+old = '''  true regions-map  true dup'''
+new = '''  true dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm copies its module files, unseen"
+
+[[fault]]
+id = "list-parts-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''t-not-kept .over-kept .parts-believed'''
+new = '''t-not-kept .over-kept'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the report of a list does not say that modules were not looked at"
+
+[[fault]]
+id = "list-kept-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''t-not-kept .over-kept .parts-believed'''
+new = '''.over-kept .parts-believed'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the report of a list does not say why no kept proof was used"
+
+[[fault]]
+id = "build-folder-early"
+file = "src/cli/build.fs"
+old = '''  ?build-seeds  dir-made'''
+new = '''  dir-made  ?build-seeds'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build refused for its seeds leaves a folder that refuses the next one"
+
+[[fault]]
+id = "build-unlooked"
+file = "src/cli/build.fs"
+old = '''  ?all-looked-at
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "build gives out a module over one that was not looked at"

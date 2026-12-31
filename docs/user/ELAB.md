@@ -208,6 +208,8 @@ machine to machine as they were built there; of Gforth the list has the version.
 
 ## Other seeds
 
+*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
+
 The seeds are Lean's own code. It reads your file and tells the kernel what each theorem says; the kernel checks the proof of what it is told. One word changed in `init.seed` was enough for `(1 : Nat) ≠ 1` to reach the kernel as `1 = 1`, with a right proof.
 So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0040](../adr/0040-pinned-seeds.md)). With the right seeds nothing is said. With others:
 
@@ -454,6 +456,8 @@ file imports an equal one: `it uses 'Claim', which was not this file's import wh
 
 ### Module files that were found good before
 
+*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
+
 A run looks at every object of every module file it reads, 7.7 GB for all of Mathlib, before it uses one. `elab --kept` also remembers, in the file with the kept proofs, which module files it
 found good, by the SHA-256 of their bytes; the next `--kept` run still hashes each file, but does not look at the objects of the ones it knows again. That saves about a third of the instructions and a tenth of the time
 of a small file over Mathlib (one `ring` proof, 2026-12-30: 92.5 to 63.7 thousand million instructions, 23 to 21 seconds of the processor). The report says so:
@@ -476,10 +480,13 @@ Two rare messages belong to it. Both give no verdict:
 
 ### When a module file changes during the run
 
+*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
+
 Without `--final`, LeanForth does as Lean does and lets the system lay the module files into memory instead of copying them. That saves time and memory, but what
 changes in such a file on the disk can then change in memory too. So a run asks, before it says a word of a verdict and again at the end, whether each module file is still
 the one it opened. If one was written, replaced or deleted, also with the same content, nothing counts: status 2, `a module file changed on the disk while it was in use: nothing
-counts, run again`, and no proof is kept. This happens when `lake build` runs beside it. A file cut short can also stop the run with an internal fault; that is no verdict either.
+counts, run again`, and no proof is kept. It is the same when the run stops early, and when the file was put back, bytes and times, before the end: the system's
+own time of the change stays. This happens when `lake build` runs beside it. A file cut short can also stop the run with an internal fault; that is no verdict either.
 
 The question rests on the times that the file system keeps, so this is done only for module files on ext4 (and ext2, ext3), the usual file system of Linux and WSL, that belong to you and that no
 program has open for writing at that moment. Any other module file, on a network or Windows drive or installed by another user, is read as a whole, which takes longer and gives the same

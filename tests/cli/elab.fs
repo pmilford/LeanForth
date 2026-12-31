@@ -1057,6 +1057,7 @@ T{ ' by-import-stops status-of -> 1 }T
 : interprets-late ( -- ) ['] interprets truth-then ;
 : faults-late ( -- ) ['] faults truth-then ;
 : raises-late ( -- ) ['] raises truth-then ;
+: spoiled-late ( -- ) ['] spoiled truth-then ;
 T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
    ' interprets-late s\" \np: accepted" says  ' faults-late s\" p: accepted" says
    ' raises-late s\" p: accepted" says -> 2 true 2 true 2 true 5 false 5 false }T
@@ -1098,6 +1099,38 @@ T{ 2 changed-at-n ' pqr -rot says  asked-same @ -> 0 false 2 }T
 \ (So it is when Lean reported errors: asked twice, and before that is said.)
 T{ 1 changed-at-n ' errors-only -rot says  asked-same @ -> 2 true 2 }T
 T{ 1 changed-at-n 2drop ' errors-only s" Lean reported errors" says -> 2 false }T
+\ However the file ends: no declaration is told or counted, and the change is, beside the
+\ reason that there is. (needs-word has one of each kind, and refusals.)
+: moved-text ( -- c-addr u )
+  s" ; and a module file changed on the disk while it was in use: nothing counts" ;
+: none-counted ( -- c-addr u )
+  s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":" ;
+: silent? ( xt -- flag )   \ a file that ends early, over a file that changed before that
+  {: xt :}  0 changed-at-n 2drop  xt s" p: " says nip 0=
+  0 changed-at-n 2drop  xt moved-text says nip and
+  0 changed-at-n 2drop  xt moved-text by-json nip and
+  0 changed-at-n 2drop  xt none-counted by-json nip and ;
+T{ ' needs-word silent?  ' ends-late silent?  ' deadlocks-late silent?  ' interprets-late silent?
+   -> true true true true }T
+T{ ' faults-late silent?  ' raises-late silent? -> true true }T
+: crowds-late ( -- ) ['] crowds truth-then ;
+: refuses-late ( -- ) ['] refuses-ir truth-then ;
+: deeper ( -- ) recurse 1 drop ;
+: overflows ( -- ) truth add deeper ;
+: hits-bad-memory ( -- ) truth add 0 @ drop ;
+T{ ' crowds-late silent?  ' refuses-late silent?  ' spoiled-late silent? -> true true true }T
+T{ ' overflows silent?  ' hits-bad-memory silent? -> true true }T
+\ What was told before the change is taken back: said, and counted 0; asked twice.
+T{ 1 changed-at-n 2drop ' ends-late moved-text says  asked-same @ -> 2 true 2 }T
+T{ 1 changed-at-n 2drop ' ends-late none-counted by-json -> 2 true }T
+T{ 2 changed-at-n 2drop ' ends-late moved-text says  asked-same @ -> 2 false 2 }T
+\ A question that cannot be asked is answered by no.
+: cannot-ask ( -- flag ) -9 throw ;
+lf-rt order+ lf-lib order+
+: none-asked ( -- ) ['] cannot-ask ['] regions-same? replace-word ;
+T{ none-asked ' ends-late s" p: " says -> 2 false }T
+T{ none-asked ' pqr s" p: " says -> 2 false }T
+previous previous
 : always-same ( -- flag ) true ;
 lf-rt order+ lf-lib order+  ' always-same ' regions-same? replace-word  previous previous
 
@@ -2139,7 +2172,7 @@ include elab-warm-runs.fs   \ (the same)
 include elab-seed-runs.fs   \ (the same)
 \ (Last, as it leaves warm's own settings behind.)
 lf-rt order+
-T{ arguments{ false el el-no-kept !  s" no-such.lean" arg+ ' warm-run maps-by  false regions-map
+T{ false regions-map  arguments{ false el el-no-kept !  s" no-such.lean" arg+ ' warm-run maps-by  false regions-map
    -> process-copies? }T
 previous
 \ Three seeds without a declaration, then the file.

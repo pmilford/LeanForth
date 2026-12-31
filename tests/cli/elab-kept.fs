@@ -210,7 +210,7 @@ T{ 5 with-bits 2drop ' axioms' shown s" propext, Quot.sound" is-text  ' also' sh
 \ Proofs that the kernel asked for, checked again; as text and as JSON.
 : asked-one' ( -- ) kept-gone  1 box s" t" dotted kp kp-whole nmap! ;
 : j-kept' ( -- ) json-tools-made j-open j-kept j-close ;
-T{ asked-one' ' t-not-kept shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
+T{ asked-one' ' t-asked-for shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
    s" a reason" kept-off ' j-kept' shown s\" {\"keptNotUsed\":\"a reason\",\"proofsAskedFor\":1}\n" is-text
    -> true true }T
 kept-gone
@@ -230,6 +230,15 @@ T{ 7 20814 gone-by ' t-parts shown
    s" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final FILE"
    holds  ' j-parts' shown s\" {\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" is-text
    -> true true }T
+\ A list says it of all its files.
+T{ 7 20814 gone-by ' .parts-believed shown
+   s\" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final --all LIST\n" is-text
+   pn-free ' .parts-believed shown nip -> true 0 }T
+: j-believed' ( -- ) json-tools-made j-open j-believed j-close ;
+T{ 7 20814 gone-by  s" a reason" kept-off ' j-believed' shown
+   s\" \"keptNotUsed\":\"a reason\",\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" holds
+   ' t-all shown 2dup s" kept proofs not used: a reason" holds
+   -rot s" and not looked at again. For the final check: elab --final --all LIST" holds -> true true true }T
 \ (With kept proofs too a line for each.)
 T{ s" a reason" kept-off ' t-kept shown 2dup s" kept proofs not used" holds
    -rot s" not looked at again" holds -> true true }T

@@ -327,7 +327,9 @@ defer walk ( name -- )
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
+\ (Nor one while a module file was believed by an earlier run's word: ADR 0039, C2.)
 : ?given ( -- )
+  ?all-looked-at
   built-given 0= if
     s" a module file was read before it was accepted" exit-fault fail then ;
 : placed-or-back ( k -- )
@@ -413,7 +415,7 @@ defer walk ( name -- )
 : cut-by-limit? ( -- flag ) bd bd-library 2@ dotted dup met-mark swap dec 0= ;
 : .option ( s -- ) ."  -D " string-text .text ;
 : .what ( -- )
-  ." built: " bd bd-library 2@ .text
+  ." asked for: " bd bd-library 2@ .text
   el el-defines @ ?dup if ." , with" ['] .option array-each then cr
   cut-by-limit? if
     ." stopped by --limit: " bd bd-library 2@ .text ."  itself was not built" cr then ;
@@ -488,8 +490,8 @@ defer walk ( name -- )
   ?seeds-compared  seeds-unnamed? if unnamed-refused then
   json? 0= if .seeds-said then ;
 : build-lib ( -- )
-  build-line  ?can-copy  dir-made  run-numbered al al-run @ output-run!  json-tools-made
-  ['] seeds-loaded part-seeds during  ?build-seeds  search-path  headers-ready
+  build-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made
+  ['] seeds-loaded part-seeds during  ?build-seeds  dir-made  search-path  headers-ready
   made-ready all-built disk-asked  ['] j-end ['] t-end reported ;
 : build-shut ( -- ) names-shut  ['] dir-answer io-answers! ;
 : build-ways ( -- )

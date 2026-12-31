@@ -215,7 +215,31 @@
      "maximum": 7
     }
    },
-   "description": "the last line of a build that came to its end"
+   "description": "the last line of a build that came to its end",
+   "if": {
+    "properties": {
+     "seeds": {
+      "const": "own"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "acceptedWithSeeds"
+    ],
+    "properties": {
+     "accepted": {
+      "const": 0
+     }
+    }
+   },
+   "else": {
+    "not": {
+     "required": [
+      "acceptedWithSeeds"
+     ]
+    }
+   }
   },
   {
    "type": "object",

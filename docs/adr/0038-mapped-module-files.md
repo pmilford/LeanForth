@@ -17,6 +17,7 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 2. **How.** `mmap` with `MAP_PRIVATE` and `MAP_FIXED_NOREPLACE`, as Lean does (`module.cpp` 520-540). What the run writes (the 2,415 big numbers of Mathlib, brought into our layout) goes to pages of its own, never to the file. Every object is still looked at and refused by the same walk; where a pointer is right already it is not written.
    The order counts: the clock, the file's record, the lease, the mapping. At the lease all writes are over, so what is mapped is whole. A write between the record and the lease gave a time that the record does not have; a later one has to open the file anew, and its time is at least the clock's reading, 2 seconds past the record's. So each is found, also when this process is held up for seconds between two steps. The first repair, `sync_file_range` before the record, saw the old mapping but not the slow write; with the lease it has nothing left to do, and is gone.
 3. **A change on the disk is found before a verdict.** What the system says of a file (its number, size, times of writing and of change) is noted when it is opened. Each process that is about to report asks again for every file that was mapped. Is one another, or gone, nothing counts: the run says that a module file changed while it was used, and ends without a verdict (status 2). When Lean reported errors, the question is asked again before that is said. The same is asked before rows of kept proofs are written; then none is written.
+   A run that stops early gives a report too, of what the kernel took until then. All such ends lead through one word, `.stop` in `src/cli/elab.fs`: it asks before it tells or counts a declaration, and once more after it told them. When the question cannot be asked any more, the answer is that the file changed. (Until the review of the joins of batch 6 `.stop` did not ask: a file that wrote over an import and ended its own process had a theorem "accepted" that the new bytes gave, with status 2.)
 
 ## What can go wrong
 | Case | What happens |
@@ -26,11 +27,23 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | The file is written over while it is mapped | Pages not yet looked at, and those not written by us, show the new bytes. The change has set the file's time of change, which no program can set back, so the question before the report finds it. No verdict |
 | The file is replaced by another of its name (what Lake and Lean do: they write beside it and rename) | The mapped file stays whole, but the question finds another file: no verdict, run again. Today such a run went on, with the old bytes. That is stricter, not wrong |
 | The file is cut short | Touching a page past its end is a signal (SIGBUS), which Gforth makes a THROW: the run ends as an internal fault, without a verdict. If no such page is touched, the question finds the change |
+| The file is changed and put back before the question, bytes and times | Found. A program can set the time of writing back, not the time of change, which the system sets at each write and at each setting of times, and which is compared too. (`tests/elab/elab_mapped.py`, `put_back`.) Only who can set the PC's clock back, or writes to the disk behind the file system, both the administrator's right, can hide it. `--final` is not touched by this: it reads each file once into its own memory and uses those bytes |
 | The THROW falls where a THROW is caught | The question before the report is asked in any case, and finds the change: that is the guard. (The checker's own catches also make an internal fault of a code that they do not know, but nothing rests on that) |
 | A program of the same user has had the file open for writing, or mapped so, since before the run, and writes to it during the run | The lease is refused, and the file is read into memory of our own. (The trust review had `False` accepted with `--kept` through such a mapping, M1; the Forth review's second look saw one slow `write` unseen, N1: ext4 gives the new time when a write begins, and its bytes can come seconds later) |
 | A program changes the file after the last question | Not found; no verdict rests on what is read after it |
 | A device writes straight into the file's pages for a program that has closed and unmapped the file already (direct input still under way) | Not found, and not tried. Such a program must have begun it before the run |
 | Another file system than ext2 to ext4 (network and Windows drives, memory, xfs, btrfs) | Nothing is mapped: read as today |
+
+## Every way a run ends, and its test
+| End | What asks | Test |
+|---|---|---|
+| The file's own end; Lean's errors | `report`, `errors`, `accepted-all` | `tests/cli/elab.fs` (`changed-at-n`); `elab_mapped.py` |
+| The file ends its process (`IO.Process.exit`), before or after an error | `.stop` | `tests/cli/elab.fs` (`ends-late`); `elab_mapped.py`, `ends` |
+| A runtime word that is missing, code that cannot be compiled or needs the interpreter, a deadlock, too many waiting tasks, a seed that cannot be read | `.stop` | `tests/cli/elab.fs`, one case each (`silent?`) |
+| No stack left, a wrong address, an uncaught exception, an internal fault | `.stop`, which counts nothing after a fault anyway | the same; no stack left also in `elab_mapped.py` |
+| A limit of time or memory, a signal, a checking process or helper that dies | nobody: that process has no report. The one that waits for it says that it was lost, and counts nothing | `elab_mapped.py` ("no end", `--max-seconds`); lost processes: `tests/elab/elab_all.py` |
+| `--no-kept`, `--json`, `-o`, `--compare`, `--kept`, `--all` | the process that gives the verdict asks for all files mapped in it or in the one it is a copy of | `elab_mapped.py`, each with each end above |
+| The lease | is handed back before the file is mapped; nothing rests on it later | `tests/rt/region-mapped.fs` |
 
 ## What it gives (2026-12-30)
 `elab --no-kept`, gforth-fast 1.0.2 with machine code, one processor, each pair of reports the same byte for byte. The instructions stay the same: what goes is the system's work, copying and clearing pages. The machine was busy (load 11 to 18), so the seconds are rough.
