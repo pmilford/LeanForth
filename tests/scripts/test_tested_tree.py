@@ -272,15 +272,15 @@ class Tier(Base):
         self.repo.commit("Makefile")
         out = self.assertRan(self.tier("--dry-run", LEANFORTH_TOOLS=str(elsewhere), LF_GFORTH_FAST=""))
         lean = f"LEAN={elsewhere}/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
-        self.assertIn(f"test would run: make test JOBS=2 LEAN_CACHE=1 GFORTH={elsewhere}/gforth/bin/gforth {lean}",
+        self.assertIn(f"test would run: make test JOBS=2 LEAN_CACHE=1 GFORTH={elsewhere}/gforth-1.0.2/bin/gforth {lean}",
                       out)
         self.assertIn(f"testfast would run: make test-unit JOBS=2 LEAN_CACHE=1 "
-                      f"GFORTH={elsewhere}/gforth/bin/gforth-fast {lean}", out)
-        given = elsewhere / "gforth/bin/gforth"
+                      f"GFORTH={elsewhere}/gforth-1.0.2/bin/gforth-fast {lean}", out)
+        given = elsewhere / "gforth-1.0.2/bin/gforth"
         out = self.assertRan(self.tier("--dry-run", "--gforth", str(given), "--lean", "lean-stub-on-path",
                                        LF_GFORTH_FAST=""))
         self.assertIn(f"make test JOBS=2 LEAN_CACHE=1 GFORTH={given} LEAN=lean-stub-on-path", out)
-        self.assertIn(f"GFORTH={elsewhere}/gforth/bin/gforth-fast", out)
+        self.assertIn(f"GFORTH={elsewhere}/gforth-1.0.2/bin/gforth-fast", out)
 
     def test_library_tier_runs_each_suite(self):
         self.repo.write("src/lib/free.fs", ": free-word 1 ;\n")
@@ -644,7 +644,7 @@ class DataOutsideGit(unittest.TestCase):
             **{f"test-elab-modules-{part}": "SEED" for part in range(1, 5)},
             **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
             "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-index": "SEED", "test-elab-seeds": "SEED",
-            "test-elab-build": "SEED", "test-elab-mapped": "SEED", "test-elab-checked": "SEED",
+            "test-elab-build": "SEED", "test-elab-loaders": "SEED",
             "test-elab-ways": "SEED",
             "test-elab-all": "SEED",
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
