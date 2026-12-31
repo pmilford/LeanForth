@@ -43,7 +43,7 @@ bracket: discharger-signs disch[ ]
   dup newest-is? if drop true exit then
   case-signs newest-is? if outside? else drop false then ;
 : case-next ( -- ) ?open ?no-values  ?alternative-done ;
-: first-next ( -- ) case-next  here-sign wrapped 0 case-signs block-opened ;
+: first-next ( -- ) case-next  here-token wrapped 0 case-signs block-opened ;
 
 \ ---- Steps on a part of a goal.
 : conv-head ( | v c-addr u -- p )   \ conv, or conv in v

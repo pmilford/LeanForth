@@ -31,7 +31,8 @@ name-table: step-forms
 : lean-step-out ( stx -- ) step-opener lean-behind ;
 : step-out ( stx xt -- ) ['] lean-step-out in-words-or ;
 defer step-form ( stx -- xt )
-: one-step ( stx -- ) dup step-form step-out ;
+: one-step ( stx -- )
+  dup step-opener lean-again if drop exit then  dup step-form step-out ;
 : steps-lines ( items n -- )
   {: items n :} items children# 0 ?do
     items i child-of dup n line-for one-step 2 +loop ;

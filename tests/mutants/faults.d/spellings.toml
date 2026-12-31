@@ -229,8 +229,10 @@ reason = "by-exact add[ simp a ] is exact applied to a function add"
 [[fault]]
 id = "spelling-sign-is-a-name"
 file = "src/text/piece.fs"
-old = '''name? place place-sign @ and 0= and place met!'''
-new = '''place met!'''
+old = '''=  name? place place-sign @ and 0= and
+'''
+new = '''=
+'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a sign that Lean read as a name counts as read"
 
@@ -333,8 +335,8 @@ reason = "a list of rules in a value of another list is refused"
 [[fault]]
 id = "spelling-erased-unmarked"
 file = "src/text/steps.fs"
-old = '''here-name part+  rule-on ;'''
-new = '''here-name part+ ;'''
+old = '''here-token part+  rule-on ;'''
+new = '''here-token part+ ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "by-simp[ ' ax -' n $ ] is read as ax (-n), the negation"
 

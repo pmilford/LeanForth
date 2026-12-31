@@ -40,6 +40,7 @@ text-open
 begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
+  field: ww-again            \ true: the words of a text are written again
   field: ww-lines            \ true: parts have lines of their own, where they do not fit
   field: ww-split            \ true: the last operand written took several lines
   field: ww-row              \ how many closing words stand behind each other,
@@ -139,6 +140,17 @@ lf-text-private set-current
   2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
   2dup r> -rot column-of 2r> lean-words-out ;
 : lean-out ( stx -- ) lean-opener lean-behind ;
+\ Where the words of a text are written again from Lean's tree (round.fs), what stood in
+\ them as Lean text stands so again, if it is one node of the tree. The file is then
+\ the text that the reader made, and the places of its tokens are piece.fs's.
+: lean-place ( stx -- place | 0 )
+  span-of {: from to :}  from to > if 0 exit then  from place-at {: place :}
+  from place place-first @ =  to place place-last @ = and  place place-raw @ and
+  if place else 0 then ;
+: lean-again ( stx opener-addr opener-u -- flag )
+  ww ww-again @ 0= if 2drop drop false exit then
+  2>r lean-place dup 0= if 2rdrop exit then
+  2r> word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
 
 \ ---- A term: its words, or Lean's.
 name-table: term-forms
@@ -187,6 +199,7 @@ defer term-out ( stx -- )
   binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
+term-forms ' itself-out has-words sorry
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
@@ -219,6 +232,7 @@ defer bound-out ( stx -- )
   ww ww-longest-row off  locals# >r  ['] tried-alone line-alone nip
   r> names-back  ww ww-lines on ;
 :noname ( stx -- )
+  dup lean-opener lean-again if drop exit then
   dup lines? if in-one-line? else drop true then
   if false term-as exit then  dup bare term-form if line-again then  true term-as ;
 is term-out
@@ -618,11 +632,13 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
 \ `:= value`, and how Lean sees that it ends. A proof by steps ends with the declaration.
 defer proof-out ( stx -- )   \ step-words.fs
 defer suffix-out ( stx -- )   \ arm-words.fs
+: value-term-out ( stx -- )
+  dup s" byTactic" kind-is? 0= if term-out exit then
+  dup lean-opener lean-again if drop else ['] proof-out in-words-or-lean then ;
 : simple-value-out ( stx -- )
   dup 3 child-of leaves# ?words  dup 2 child-of swap
   dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
-  1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else term-out
-  then  suffix-out ;
+  1 child-of value-term-out  suffix-out ;
 name-table: value-forms   \ xt ( stx -- )
 value-forms ' simple-value-out has-words declValSimple
 : value-out ( stx -- ) dup value-forms form-in execute ;
@@ -670,11 +686,12 @@ command-forms ' lemma-out has-words lemma
 defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here has
 : general? ( stx -- flag ) command-forms kind-value 0= ;
 : command-form ( stx -- )
+  dup lean-opener lean-again if drop exit then
   dup command-forms kind-value ?dup if execute else general-out then ;
 : command-written ( stx -- )
   0 fresh-line  command-form  max-n comments-before ;
 : wording-ready ( c-addr u -- )
-  ww ww-text 2!  ww ww-lines on  -1 ww ww-closed !  slabs-ready none-taken
+  ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )

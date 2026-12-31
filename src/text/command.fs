@@ -140,7 +140,7 @@ name-table: programs
   variables-taken ?one-statement  values if rd rd-command @ swap typed drop then ;
 : assigned ( | T -- )   \ :=
   rd rd-record @ s" the fields of a structure stand behind where" ?refuse
-  ?header statement-taken here-sign command+ in-body rd rd-phase ! ;
+  ?header statement-taken here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
 : ?own-end ( c-addr u -- )
@@ -156,7 +156,7 @@ name-table: programs
 : block-named ( "name" -- ) heading name-or-none+ command-done ;
 : namespace-named ( "name" -- ) act+ block-named ;
 : names-heading ( c-addr u -- )
-  ?closed none-taken command-new stands-for as-head command+ ;
+  ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
 : opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.

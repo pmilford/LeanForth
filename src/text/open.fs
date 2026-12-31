@@ -65,7 +65,7 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
 : local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
-: name+ ( p c-addr u -- p ) local+ here-name part+ ;
+: name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
 : name-or-none ( p "name" -- p ) name-token 2dup anonymous? if 2drop else name+ then ;
@@ -78,8 +78,7 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : untyped? ( T -- flag ) piece-text anonymous? ;
 : hole-type ( -- v ) ?open level-max closed whole s" _" stands-for part+ ;
 \ (Nothing stands for the colon: it has the place of the type.)
-: typed ( p T -- p )
-  >r s" :" r@ piece-place drop dup lean-sign part+  r> alone part+ ;
+: typed ( p T -- p ) >r s" :" r@ piece-place drop dup token part+ r> alone part+ ;
 \ The type behind n names: Lean writes no colon where there is no name.
 : type+ ( p T n -- p )
   over untyped? if 2drop exit then if typed else alone part+ then ;
@@ -123,7 +122,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   ?open locals# {: before :}  level-max closed whole swap execute
   locals# before -  dup 0 opened+ ;
 : sign-here ( -- p )   \ the word without its colon
-  the-token 1- here-place 1- lean-sign ;
+  the-token 1- here-place 1- token ;
 : bounded ( s "x" -- )
   ?type sign-here level-max closed whole one-name  swap part+ swap alone part+
   1 0 0 opened+  newest op-within on ;
@@ -171,7 +170,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   newest op-piece @ piece piece-variable @
   s" no condition stands behind this variable in Lean: put it into the value" ?refuse ;
 : around ( v sep-addr sep-u -- v )
-  2>r  ?no-condition  level-lead 0 whole here-sign part+
+  2>r  ?no-condition  level-lead 0 whole here-token part+
   level-max closed whole newest op-piece @ part+ part+
   2r> stands-for part+  swap alone part+
   newest op-within @ if apart then ;
@@ -243,7 +242,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : ascribed-to-none ( e -- v )   \ ( e : )
   ?type  s" (" stands-for wrapped swap alone part+
   s" :" stands-for part+  s" )" stands-for part+ dots-closed ;
-: a-name ( p "name" -- p ) name-token 2drop here-name part+ ;
+: a-name ( p "name" -- p ) name-token 2drop here-token part+ ;
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+
   s" )" stands-for part+ ;

@@ -391,86 +391,38 @@ sum-again T{ sum-tree met -> -1 }T
 sum-again T{ 0 1 ident 2 3 atom 2 node met -> 2 }T     \ b is not in the tree
 sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all three words
 sum-again T{ 0 box met -> 0 }T
-\ And of its signs: the node that has one as its own, through lists without a kind; Lean's
-\ leaves of no length at a sign's place (hygieneInfo) are none.
-: signed-sum ( -- )   \ a + b, + a sign with operands
-  pieces-clear s" a b +" pieces-text!  0 closed whole s" a" 0 1 token part+ s" +" 4 5 token made-by part+
-  s" b" 2 3 token part+  made-text 2drop ;
-: wrong-in ( stx -- flag ) tree-told misgrouped 0<> ;
 : kind-set ( stx c-addr u -- stx ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;
-: listed-in ( stx c-addr u -- stx' ) 2>r 1 node 2r> kind-set ;
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node 2 node wrong-in -> true }T            \ + ( b ) is a node of its own
-signed-sum T{ 0 1 ident 2 3 atom s" null" listed-in 4 5 ident 3 node wrong-in -> false }T
-\ The h of h : a = b stands in the node of the sign too, behind generalize alone.
-: behind-token ( kind-addr kind-u -- )   \ h a + b in one node of that kind
-  2>r pieces-clear s" h a b +" pieces-text!  0 closed whole s" h" 0 1 token part+
-  0 closed whole s" a" 2 3 token part+ s" +" 6 7 token made-by part+ s" b" 4 5 token part+  part+ made-text 2drop
-  0 1 ident 2 3 ident 4 5 atom 6 7 ident 4 node 2r> kind-set ;
-T{ s" Lean.Parser.Tactic.generalizeArg" behind-token wrong-in  s" A.generalizeArg" behind-token wrong-in
-   s" other" behind-token wrong-in -> false true true }T
-\ In an application a sign is an argument, whatever its values would be.
-: applied-sum ( kind-addr kind-u -- stx )
-  2>r signed-sum  0 1 ident 2 3 atom s" term_+" listed-in 4 5 ident 2 node s" null" kind-set 2 node 2r> kind-set ;
-T{ s" Lean.Parser.Term.app" applied-sum wrong-in  s" A.app" applied-sum wrong-in -> true false }T
-\ One value of it, a b, is no part of the node that has a, b and the sign.
-: sum-of-two ( -- )   \ a b + c
-  pieces-clear s" a b c +" pieces-text!  0 closed whole  0 closed whole s" a" 0 1 token part+ s" b" 2 3 token part+ part+
-  s" +" 6 7 token made-by part+ s" c" 4 5 token part+  made-text 2drop ;
-T{ sum-of-two 0 1 ident 2 3 ident 2 node 4 5 atom 6 7 ident 3 node wrong-in
-   sum-of-two 0 1 ident 2 3 ident 4 5 atom 6 7 ident 4 node wrong-in -> false true }T
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" kind-set 2 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" group" kind-set 2 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom s" group" listed-in 4 5 ident 3 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in 4 5 ident 3 node wrong-in -> false }T   \ one token
-signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in s" more" listed-in 4 5 ident 3 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" listed-in s" other" listed-in 2 node wrong-in -> true }T
-signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" null" listed-in 1 node 0 node 2 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 2 ident 1 node 2 3 atom 4 5 ident 4 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 0 box 2 3 atom 4 5 ident 4 node wrong-in -> false }T   \ a part that is missing
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
-raw-made T{ 10 11 ident 12 13 ident 2 node s" null" kind-set met -> 9 }T   \ two values of a list, not one
 raw-made T{ 10 13 ident met -> -1 }T
 \ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
 : signed-again ( -- )
   pieces-clear  s" a b +" pieces-text!
   0 closed whole s" a" 0 1 token part+ s" +" 4 5 lean-sign part+ s" b" 2 3 token part+ made-text 2drop ;
 signed-again T{ sum-tree met -> -1 }T
-\ ---- Whether a kind is a form of Lean's own: its whole name, and where it was declared.
-: form? ( c-addr u -- flag ) name dup own-form? swap dec ;
-: form-here? ( c-addr u -- flag ) context [: form? ;] asking ;
-T{ s" Lean.Parser.Term.paren" form?  s" termDepIfThenElse" form?  s" Lean.term∃__,_" form? -> true true true }T
-\ A name that Lean made of a notation's signs must be in the table, with its first parts.
-T{ s" term_With_" form?  s" A.termDepIfThenElse" form?  s" term∃__,_" form?  s" Mathlib.Meta.term{_|_}" form? -> false false false false }T
-T{ 0 box own-form?  0 box 7 box 2 ctor-2 dup own-form? swap dec -> true true }T   \ no name, and a number as its last part
-: on? ( c-addr u -- flag ) name dup takes-on? swap dec ;
-T{ s" Lean.Parser.Term.app" on?  s" Lean.Parser.Term.pipeProj" on?  s" Lean.Parser.Term.paren" on?  s" A.app" on? -> true true false false }T
-\ What closes a variable; the whole name counts.
-: dependent? ( c-addr u -- flag ) name dup dependent-form? swap dec ;
-T{ s" Lean.Parser.Term.depArrow" dependent?  s" term_×__1" dependent?  s" term_×'__1" dependent? -> true true true }T
-T{ s" Lean.Parser.Term.arrow" dependent?  s" A.term_×__1" dependent?  0 box 7 box 2 ctor-2 dup dependent-form? swap dec -> false false false }T
-\ Of no declaration, and one that Lean's parser has built in; a parser made by hand is of none, and not built in.
-:noname ( kind -- flag ) name-last string-text s" byHand" str= 0= ; is built-in-kind?
-T{ s" Lean.Parser.Term.byHand" form-here? -> false }T
-\ Of no declaration (Lean's parser has it built in); of a module of Mathlib's; of another; of this file.
+\ ---- Whether Lean or a library made a kind (src/text/own-kinds.fs): of a module of Mathlib's, of
+\ another, of this file; of no declaration, and one that Lean's parser has built in or made up.
+: own? ( c-addr u -- flag ) name dup own-kind? swap dec ;
+: own-here? ( c-addr u -- flag ) context [: own? ;] asking ;
 : moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
-T{ s" Matrix.vecNotation" form-here? -> true }T
-0 s" Matrix.vecNotation" moduled  0 s" Mathlib.Meta.term{_|_}" moduled  1 s" Mathlib.Meta.setBuilder" moduled
-s" Lean.calc" nat constant-new constants' @ list-cons constants' !
-T{ s" Matrix.vecNotation" form-here?  s" Mathlib.Meta.setBuilder" form-here?  s" Lean.calc" form-here? -> true false false }T
-T{ s" Mathlib.Meta.term{_|_}" form-here? -> false }T   \ a library's notation, not in the table
-T{ s" Mathlib.Meta.setBuilder" form? -> true }T   \ nothing to ask
-: form-asked-once ( -- ) s" Matrix.vecNotation" form-here? drop s" Lean.calc" form-here? drop s" Mathlib.Meta.setBuilder" form-here? drop ;
-T{ ' form-asked-once leaked-by -> 0 }T
-\ A sign of ours in a node of another kind, and one that such a node goes over.
-: colon-sum ( -- ) signed-again ;
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" termOther" kind-set wrong-in -> true }T
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" Lean.calc" kind-set 2 node s" termOther" kind-set wrong-in -> false }T
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node wrong-in -> false }T   \ not over a: `using`
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node s" Lean.Parser.Term.app" kind-set wrong-in -> true }T
-colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" termOther" kind-set 2 node s" Lean.Parser.Term.fun" kind-set wrong-in -> false }T
+0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
+s" Mine.fun" nat constant-new constants' @ list-cons constants' !
+:noname ( kind -- flag ) name-last string-text s" byHand" str= 0= ; is built-in-kind?
+T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
+T{ s" ident" own-here?  s" null" own-here?  s" term.antiquot" own-here?  s" Mine.byHand" own-here? -> true true true false }T
+: own-nameless ( -- flag flag ) 0 box own-kind?  0 box 7 box 2 ctor-2 dup own-kind? swap dec ;
+T{ context ' own-nameless asking -> false false }T   \ no name, and a number
+T{ s" Mine.fun" own? -> true }T   \ nothing to ask
+: own-asked-once ( -- ) s" Matrix.vecNotation" own-here? drop s" Mine.fun" own-here? drop s" null" own-here? drop ;
+T{ ' own-asked-once leaked-by -> 0 }T
+\ A kind that a file made is none of the tables', whatever its last name.
+name-table: some-kinds   some-kinds these-names fun setBuilder
+: kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has
+  0 1 ident 1 node -rot kind-set  dup s" fun" kind-is?  swap dup some-kinds kind-value  swap dec ;
+: kinds-here ( c-addr u -- flag x ) context ['] kinds-of asking ;
+T{ s" Mine.fun" kinds-here  s" Mine.fun" kinds-of  s" Mine.other" kinds-here -> false 0 true 1 false 0 }T
+0 s" Matrix.setBuilder" moduled
+T{ s" Matrix.setBuilder" kinds-here -> false 1 }T
 signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
@@ -641,6 +593,7 @@ T{ hook-info info-xt @ ' parser' hook-info info-xt !  text-hook  hook-info info-
 : outcome ( r -- eoi? errors at ) dup eoi? swap dup r-errors swap r-at ;
 \ Another ending goes to Lean's parser as it stands.
 T{ 0 plain ! s" d.lean" s" abc" 0 command dup hd 0 child span rot r-at plain @ -> 0 3 3 1 }T
+:noname ( stx -- place | -1 ) drop -1 ; is held-against   \ no text is read otherwise, till below
 \ One command: its tree at its place in the text, no error, and the place behind it.
 T{ s" d.lf" s"  def f := 1 end f def" 0 command dup outcome 3 roll hd span -> false 0 17 1 11 }T
 T{ s" d.lf" s" def f := 1 end f def g := 2 end g" 16 command dup outcome 3 roll hd span -> false 0 33 17 27 }T
@@ -709,27 +662,32 @@ T{ all-listed -> false }T
   context [: 0 command-read drop command-text tree-of all-read? ;] asking ;
 T{ s" @[ A_a A_b ] def f := 1 end f" tree-read?  s" @[ A_a[[ , A_b ]] ] def f := 1 end f" tree-read?
    s" def f := SWALLOWED end f" tree-read? -> true false false }T
-T{ s" def f := A b → c → end f" tree-read?  s" def f := A b c → → end f" tree-read? -> true false }T   \ and its signs' values
 T{ no-info s" run_tac" mk-string 2 ctor-2 own-place -> false }T
-\ Which values a sign has is what the words say: where Lean gives it others, the command is
-\ read once more with parentheses around them, and refused if they do not help, or cannot
-\ stand there. The words' own values are right at once, in a row of ▸ too.
+\ Where Lean reads a command otherwise than its words say (round.fs; here a double: a text
+\ with CROSSED and no parenthesis is read so, and one with NEVER always), it is read once
+\ more with parentheses around the values, and refused if they do not help or cannot stand.
+: other-reading ( stx -- place | -1 )
+  drop  command-text s" (" found-at dup if nip then
+  command-text s" NEVER" found-at dup if nip then if drop 2 exit then
+  if -1 exit then  command-text s" CROSSED" found-at if drop 2 else -1 then ;
+' other-reading is held-against
 : said-of ( c-addr u -- n )   \ how many errors; made-text is what was read last
   s" d.lf" 2swap 0 command dup r-errors swap dec ;
 : made-is? ( c-addr u -- flag ) command-text 2swap str= ;
 T{ s" def f := A b → end f" said-of  s" def f := A → b" made-is? -> 0 true }T
-T{ s" def f := A b c → → end f" said-of  s" def f := ( A → ( b → c ) )" made-is? -> 0 true }T
-T{ s" def f := A b → c → end f" said-of  s" def f := ( A → b ) → c" made-is? -> 0 true }T
-T{ s" def f := h k c ▸ ▸ end f" said-of  s" def f := h ▸ k ▸ c" made-is? -> 0 true }T
-T{ s" def f := h k → c ▸ d ▸ end f" said-of -> 0 }T
+T{ s" def f := A CROSSED c → → end f" said-of  s" def f := ( A → ( CROSSED → c ) )" made-is? -> 0 true }T
+T{ s" def f := A CROSSED → c → end f" said-of  s" def f := ( A → CROSSED ) → c" made-is? -> 0 true }T
 : refused-at ( c-addr u -- column )
   s" d.lf" 2swap 0 command dup r-errors 1 <> throw  dup 0 r-says
-  s" this sign has a second meaning here, in which it takes other values than your words" string-prefix? 0= throw
+  s" Lean does not read this command as its words say it. The text:" string-prefix? 0= throw
   dup r-first swap dec ;
-T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A b BARE → → end f" refused-at -> 23 22 }T
+T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A CROSSED BARE → → end f" refused-at -> 6 6 }T
 \ And so is a text that Lean cannot read without them: SPLIT is an error where no parenthesis is.
 T{ s" def f := A b SPLIT → → end f" said-of  s" def f := ( A → ( b → SPLIT ) )" made-is? -> 0 true }T
 T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made-is? -> 1 true }T
+\ Both forms are in the message, a long one up to a whole character of its 400 bytes.
+: refusal-of ( c-addr u -- c-addr' u' ) s" d.lf" 2swap 0 command 0 r-says ;
+T{ s"  \ note" 2drop s" def f := A b NEVER → → end f" refusal-of s\" \ndef f := A b NEVER → → end f\n  Lean's reading, in words:" search nip nip -> true }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T

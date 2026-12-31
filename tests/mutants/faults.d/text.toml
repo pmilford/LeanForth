@@ -176,8 +176,8 @@ reason = "a comment or bracket of one Lean text goes on into the next, and hides
 [[fault]]
 id = "text-ends-early"
 file = "src/cli/text.fs"
-old = '''dup ends-reading? if drop last-told'''
-new = '''dup ends-reading? drop false if drop last-told'''
+old = '''over ends-reading? if 2drop last-told'''
+new = '''over ends-reading? drop false if 2drop last-told'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "#exit ends the reading, and what follows is never read"
 
@@ -973,8 +973,8 @@ reason = "the value of an alternative is dropped"
 [[fault]]
 id = "arms-second-pattern-new"
 file = "src/text/arms.fs"
-old = '''if arm-valued? 0= if patterns-taken here-sign head+ exit then then'''
-new = '''if false if patterns-taken here-sign head+ exit then then'''
+old = '''if arm-valued? 0= if patterns-taken here-token head+ exit then then'''
+new = '''if false if patterns-taken here-token head+ exit then then'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "| p | q => v is refused or read as two alternatives"
 
@@ -1561,9 +1561,9 @@ reason = "the word from is missing: Lean refuses the text"
 id = "steps-colon-name-unknown"
 file = "src/text/steps.fs"
 old = '''2dup ?name 2dup local+
-  2drop here-name part+ s" :"'''
+  2drop here-token part+ s" :"'''
 new = '''2dup ?name
-  2drop here-name part+ s" :"'''
+  2drop here-token part+ s" :"'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "the fact of suffices is no name for the steps behind it"
 

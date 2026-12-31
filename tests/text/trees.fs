@@ -21,8 +21,10 @@ variable left   variable left#
   left @ left# @ lfa-token-of 2dup + left @ - dup negate left# +! left +! ;
 : substring ( from to -- x ) {: from to :} file$ mk-string from box to box 0 ctor-3 ;
 : info-of ( from to -- info ) {: from to :} from from substring from box to to substring to box 0 4 0 ctor-n ;
+defer gap+ ( -- )   \ what stands before a leaf
+:noname ( -- ) s"  " file+ ; is gap+
 : placed-text ( c-addr u -- from to )   \ into the file
-  2dup s" ~" string-prefix? if 1 /string else s"  " file+ then
+  2dup s" ~" string-prefix? if 1 /string else gap+ then
   file# @ >r file+ r> file# @ ;
 : atom-of ( c-addr u -- stx )
   2dup placed-text info-of -rot 2dup s" ~" string-prefix? 1 and /string mk-string 2 ctor-2 ;

@@ -105,9 +105,12 @@ command-forms ' note-out has-words adaptationNoteCmd
   dup in-round? if drop false else ['] holds-value? any-child? then ;
 \ COMMAND[[ a 1 "b" ]]: names, numbers, texts and the command's own words. One that holds
 \ a term or a step of more than one word stays Lean text.
+\ (A text that is written again had words for it.)
 defer holds-lean? ( stx -- flag )   \ cli/text-out.fs
+: lean-inside? ( stx -- flag )
+  ww ww-again @ if drop false else dup holds-lean? swap holds-value? or then ;
 :noname ( stx -- )
-  dup holds-lean? over holds-value? or ?words
+  dup lean-inside? ?words
   dup up-to-word-out 1+ behind-word ; is general-out
 text-close
 bridge-close
