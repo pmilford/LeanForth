@@ -585,6 +585,22 @@ test = "$GFORTH tests/text/actions.fs"
 reason = "what have in a Lean text names is not seen"
 
 [[fault]]
+id = "same-action-sign"
+file = "src/text/same.fs"
+old = '''said-otherwise ' first-child has-words doSeqItem'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "actions with ; between them, `a; b`, stay Lean text"
+
+[[fault]]
+id = "same-action-other-part"
+file = "src/text/same.fs"
+old = ''': first-child ( stx -- stx' ) 0 child-of ;'''
+new = ''': first-child ( stx -- stx' ) drop 0 box ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "two different actions with ; behind one of them count as the same"
+
+[[fault]]
 id = "lean-act-mut"
 file = "src/text/open.fs"
 old = '''these-names let have mut rec'''

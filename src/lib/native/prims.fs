@@ -272,7 +272,8 @@ engine: um* um/mod sm/rem m* m+ d+ d- d= d< du< abs pick move compare fill scan 
 engine: open-file close-file create-file read-file write-file flush-file file-size
 engine: file-status file-position reposition-file resize-file delete-file rename-file
 engine: open-dir close-dir utime ntime cputime getenv strerror stdout stderr
-engine: d0= 2rot d2/ pagesize =mkdir get-dir open-pipe close-pipe (bye)
+engine: d0= 2rot
+engine: d2/ pagesize =mkdir get-dir open-pipe close-pipe (bye)
 
 \ ---- What makes a word stay threaded.
 : refuse ( -- ) true nw w-refused ! ;
