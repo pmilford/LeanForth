@@ -144,7 +144,8 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   takes newest op-takes +!  joined-signs newest op-style !  newest op-within on ;
 \ As it stands behind such a sign or in braces: x, x : T or x ∈ s, without parentheses.
 : variable-bare ( -- p )
-  newest op-piece @  newest op-style @ dup 0<> swap joined-signs <> and if inside then ;
+  newest op-piece @  newest op-style @ dup 0<> swap joined-signs <> and if inside then
+  variable-marked ;
 
 \ ---- Closing one.
 :noname ( -- p ) newest op-piece @ newest-forgotten ; is variable-taken

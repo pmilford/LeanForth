@@ -77,20 +77,20 @@ variable outer   variable node-from   variable node-to
 : (a+b)*c ( -- ) node[ 0 5 part 6 7 part 8 9 part 6 ]node ;
 : b*c ( -- ) node[ 4 5 part 6 7 part 8 9 part 6 ]node ;
 : a+(b*c) ( -- ) node[ 0 1 part 2 3 part 4 9 part 2 ]node ;
-: again ( -- ) 80 80 81 grouping made-text 2drop ;
+: anew ( -- ) 80 80 81 grouping made-text 2drop ;
 T{ a+b (a+b)*c  wrong-sign -> -1 }T
 T{ a+(b*c)  wrong-sign -> 4 }T                           \ another reading: one is enough
 T{ a+b  wrong-sign -> 4 }T                               \ and a right one after it changes nothing
-T{ again b*c a+(b*c)  wrong-sign -> 4 }T
-T{ again a+b b*c  wrong-sign -> 8 }T                     \ its end is right
-T{ again a+b node[ 0 5 part 6 7 part 6 ]node  wrong-sign -> 8 }T   \ its beginning is
-T{ again node[ 0 1 part 2 3 part 4 5 part 6 7 part 2 ]node (a+b)*c  wrong-sign -> 4 }T   \ more in it
-T{ again a+b (a+b)*c node[ 0 9 part 0 ]node  wrong-sign -> -1 }T   \ a is no sign
+T{ anew b*c a+(b*c)  wrong-sign -> 4 }T
+T{ anew a+b b*c  wrong-sign -> 8 }T                     \ its end is right
+T{ anew a+b node[ 0 5 part 6 7 part 6 ]node  wrong-sign -> 8 }T   \ its beginning is
+T{ anew node[ 0 1 part 2 3 part 4 5 part 6 7 part 2 ]node (a+b)*c  wrong-sign -> 4 }T   \ more in it
+T{ anew a+b (a+b)*c node[ 0 9 part 0 ]node  wrong-sign -> -1 }T   \ a is no sign
 \ The ends are not enough: the values are parts of the node, no more and no less of each.
-T{ again a+b node[ 0 1 part 2 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
-T{ again a+b node[ 0 3 part 4 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
+T{ anew a+b node[ 0 1 part 2 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
+T{ anew a+b node[ 0 3 part 4 5 part 6 7 part 8 9 part 6 ]node  wrong-sign -> 8 }T
 \ What was a part of another node is none of this one.
-T{ again a+b node[ 0 9 part 6 ]node  wrong-sign -> 8 }T
+T{ anew a+b node[ 0 9 part 6 ]node  wrong-sign -> 8 }T
 \ Two values side by side: ! of f x and 1, or of f and x 1, in one text.
 : side-by-side ( -- )   \ ! f x 1
   pieces-clear s" f x 1 !" pieces-text!  70 70 whole
@@ -99,9 +99,22 @@ T{ again a+b node[ 0 9 part 6 ]node  wrong-sign -> 8 }T
 T{ side-by-side node[ 0 1 part 2 5 part 6 7 part 0 ]node  wrong-sign -> -1 }T
 T{ side-by-side node[ 0 1 part 2 3 part 4 7 part 0 ]node  wrong-sign -> 6 }T
 T{ side-by-side node[ 0 1 part 2 7 part 0 ]node  wrong-sign -> 6 }T
+\ A variable with its condition can be several parts of the node, a value cannot.
+: summed ( variable? -- )   \ ! x p , y
+  pieces-clear s" x p y !" pieces-text!  70 70 whole
+  s" !" 6 7 token made-by part+  0 closed whole s" x" 0 1 token part+ s" p" 2 3 token part+
+  {: variable? p v :}  variable? if v variable-marked drop then
+  p v part+ s" y" 4 5 token part+  made-text 2drop ;
+: spread ( -- ) node[ 0 1 part 2 3 part 4 5 part 6 7 part 0 ]node ;
+T{ true summed spread  wrong-sign -> -1 }T
+T{ false summed spread  wrong-sign -> 6 }T
+T{ true summed node[ 0 1 part 2 5 part 6 7 part 0 ]node  wrong-sign -> -1 }T
+T{ true summed node[ 0 1 part 2 3 part 4 7 part 0 ]node  wrong-sign -> 6 }T   \ the condition with y
+T{ true summed node[ 0 1 part 2 3 part 6 7 part 0 ]node  wrong-sign -> 6 }T   \ no part begins at it
+T{ true summed node[ 0 3 part 4 5 part 6 7 part 0 ]node  wrong-sign -> 6 }T
 \ A node of the sign alone says nothing of its values. A sign without values is a node by
 \ itself; if it is in another, Lean gave it values.
-T{ again node[ 2 3 part 2 ]node a+b (a+b)*c  wrong-sign -> -1 }T
+T{ anew node[ 2 3 part 2 ]node a+b (a+b)*c  wrong-sign -> -1 }T
 : valueless ( -- )   \ 0 1, 0 a sign
   pieces-clear s" 0 1" pieces-text!  0 closed whole  70 70 whole s" 0" 0 1 token made-by part+ part+
   s" 1" 2 3 token part+ made-text 2drop ;
@@ -110,10 +123,10 @@ T{ valueless node[ 0 1 part 0 ]node  wrong-sign -> -1 }T
 T{ valueless node[ 0 1 part 2 3 part 0 ]node  wrong-sign -> 0 }T
 \ A sign that is a node by itself beside its values is told so; one without values is not.
 T{ valueless 0 0 3 ' spans? lone-sign-told  wrong-sign -> 0 }T
-T{ again a+b node[ 0 5 part 6 7 part 8 9 part  6 0 9 ' spans? lone-sign-told  outer @ node-closed  wrong-sign -> -1 }T
+T{ anew a+b node[ 0 5 part 6 7 part 8 9 part  6 0 9 ' spans? lone-sign-told  outer @ node-closed  wrong-sign -> -1 }T
 \ One of a row need only end where its value does, if another sign stands before that.
 : *-in-row ( -- ) node[ 4 5 part 6 7 part 8 9 part 6 ['] spans-rest? ]node-by ;
-T{ again a+b *-in-row  wrong-sign -> 8 }T
+T{ anew a+b *-in-row  wrong-sign -> 8 }T
 \ And one behind a name only where that ends: h : a = b is one node behind generalize.
 : named-sign ( n -- )   \ x a * b in one node, * of a and b; n: how many parts x a are
   pieces-clear s" x a b *" pieces-text!  0 closed whole s" x" 0 1 token part+
