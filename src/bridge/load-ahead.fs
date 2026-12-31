@@ -30,6 +30,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ../lib/bytes-used.fs
+require ../lib/process.fs   \ interrupts-held
 require ../lib/span-sha256.fs
 require ../lib/task.fs
 require ../rt/region-ahead.fs
@@ -42,24 +43,22 @@ lf-bridge-private set-current
 \ met from a file without a `module` header, for which every import is `import all`.
 1 constant need-all  2 constant need-exported  4 constant need-data  8 constant need-ir
 16 constant private-level
-: any? ( need bits -- flag ) and 0<> ;
+: of-need? ( need bits -- flag ) and 0<> ;
 : import-byte? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;
 : needs-all? ( import need -- flag )
-  dup private-level any? if 2drop true exit then
-  need-all any? swap 0 import-byte? and ;
+  dup private-level of-need? if 2drop true exit then
+  need-all of-need? swap 0 import-byte? and ;
 : exported? ( import -- flag ) 1 import-byte? ;
 : meta? ( import -- flag ) 2 import-byte? ;
 : needs-data? ( import need -- flag )
-  dup need-data any? 0= if 2drop false exit then
-  need-all any? swap exported? or ;
-: needs-ir? ( import need data? -- flag ) rot meta? and swap need-ir any? or ;
+  dup need-data of-need? 0= if 2drop false exit then
+  need-all of-need? swap exported? or ;
+: needs-ir? ( import need data? -- flag ) rot meta? and swap need-ir of-need? or ;
 \ What a module that is needed so needs of one that it imports: 0, nothing.
 : need-of ( import need -- need' )   \ (an Import is a name and three flags)
-  {: i need :}  i 0 1 3 shaped? 0= if 0 exit then  i need needs-data? {: data :}
-  data need-data and
-  i need needs-all? need-all and or
-  need need-exported any? i exported? and need-exported and or
-  i need data needs-ir? need-ir and or
+  {: i need :}  i 0 1 3 shaped? 0= if 0 exit then
+  i need needs-data? {: data :}  data need-data and  i need needs-all? need-all and or
+  i exported? need-exported and need and or  i need data needs-ir? need-ir and or
   dup if need private-level and or then ;
 : file-need ( module? -- need )
   if need-exported else private-level then need-all need-data or or ;
@@ -77,9 +76,9 @@ begin-structure /load
   field: load-parts         \ rt/region-ahead.fs's record
 end-structure
 begin-structure /worker
-  field: wk-context  field: wk-job  /load +field wk-load
+  field: wk-context  /load +field wk-load
 end-structure
-3 constant loads-each       \ given to a worker at once, so that none waits for this process
+3 constant loads-each       \ a worker has so many at once: none waits for this process
 begin-structure /la
   /memo +field la-names     \ module name -> its number + 1
   /slab +field la-mets      \ /met each
@@ -102,8 +101,8 @@ end-structure
   1 0 the-parts ahead-read if 2 0 the-parts ahead-read drop then ;
 : ir-read ( -- ) 3 3 the-parts ahead-read if 4 3 the-parts ahead-read drop then ;
 : load-run ( -- )
-  load-own load-asked @ need-data any? if data-read then
-  load-own load-asked @ need-ir any? if ir-read then ;
+  load-own load-asked @ need-data of-need? if data-read then
+  load-own load-asked @ need-ir of-need? if ir-read then ;
 
 \ ---- What is still to be read.
 texts-begin
@@ -117,7 +116,7 @@ texts-end constant part-endings
 : load+ ( k asked -- )
   la la-loads slab-claim-one ?room {: it :}  it load-asked !  it load-met ! ;
 : asked-of ( need -- asked )
-  dup need-data and  swap need-all need-ir or any? need-ir and or ;
+  dup need-data and  swap need-all need-ir or of-need? need-ir and or ;
 : ?load+ ( k -- )
   dup module@ {: k m :}  m met-path @ 0= if exit then
   m met-need @ asked-of  m met-asked @ invert and ?dup 0= if exit then
@@ -126,10 +125,11 @@ texts-end constant part-endings
 : path-of ( name -- s | 0 )
   counted 0 box module-file dup io-result-is-ok
   if io-result-take-value else dec 0 then ;
-: module+ ( name -- k )
+: module-met ( name -- k )
   dup path-of {: name path :}  la la-mets slab-claim-one ?room
-  dup /met erase  path swap met-path !  la la-mets slab-count dup name la la-names nmap-number!  1- ;
-: module# ( name -- k ) dup la la-names nmap-number ?dup if nip 1- else module+ then ;
+  dup /met erase  path swap met-path !
+  la la-mets slab-count dup name la la-names nmap-number!  1- ;
+: module# ( name -- k ) dup la la-names nmap-number ?dup if nip 1- else module-met then ;
 : name-met ( need name -- )
   over 0= if 2drop exit then  module# dup module@ {: need k m :}
   m met-need @ need or  dup m met-need @ = if drop exit then  m met-need !
@@ -166,8 +166,10 @@ texts-end constant part-endings
   dup worker wk-load {: j it :}  it load-parts @  j job-place cell-take job-wait
   if ahead-refused exit then
   it load-met @ over imports-known  ahead-ready la la-files +! ;
+\ (Ctrl-C is heard once a round, when nobody waits in the pool: process.fs says why.)
+: heard ( -- ) interrupts-passed interrupts-held ;
 : all-loaded ( -- )
-  begin looked-again loads-filled
+  begin heard looked-again loads-filled
     0 job-place la la-workers slab-count job-wait-any dup 0< 0= while load-over repeat
   drop ;
 
@@ -181,19 +183,19 @@ texts-end constant part-endings
   /load la la-loads slab-open ?room  1 cells la la-again slab-open ?room
   /worker la la-workers slab-open ?room  1 cells la la-jobs slab-open ?room ;
 : load-begin ( n -- )
-  slabs-open  pool-workers!  true to task-stacks-least  pool-start if exit then
+  slabs-open  pool-workers!  true stacks-least!  pool-start if exit then
   workers-running loads-each * 0 ?do worker+ 0= ?leave loop ;
 : load-dropped ( j -- )
   dup job-place @ 0= if drop exit then
   dup job-place cell-take job-wait drop  worker wk-load load-parts @ ahead-refused ;
-: met-gone ( met -- ) met-path @ ?dup if dec then ;
+: met-gone ( met -- ) met-path held-go ;
 : worker-gone ( j -- )
   dup load-dropped  worker wk-context @ ?dup if context-free throw then ;
 : load-end ( -- )
-  la la-workers slab-count 0 ?do i worker-gone loop
-  pool-stop  false to task-stacks-least
+  la la-workers slab-count 0 ?do i worker-gone loop  pool-stop  false stacks-least!
   la la-names nmap-free  ['] met-gone la la-mets slab-free-each
-  la la-loads slab-free  la la-again slab-free  la la-workers slab-free  la la-jobs slab-free ;
+  la la-loads slab-free  la la-again slab-free
+  la la-workers slab-free  la la-jobs slab-free ;
 
 \ Whether nothing would be hashed by sha256.fs: 7 GB at 70 MB a second.
 : hashes-quick? ( -- flag )
@@ -206,10 +208,11 @@ lf-bridge set-current
   task-host task-threads =  task-cores 1 > and if hashes-quick? else false then
   if task-cores else 0 then ;
 lf-bridge-private set-current
-: loaded-from ( i*x n xt -- ) swap load-begin execute all-loaded ;
+: loaded-from ( i*x n xt -- ) interrupts-held swap load-begin execute all-loaded ;
+: load-left ( -- ) interrupts-held load-end interrupts-passed ;
 \ xt ( i*x -- ) meets the first modules, n workers do the rest. (Whatever stops it, the
 \ user's Ctrl-C too, none of them is left behind.)
-: loading ( i*x n xt -- ) ['] loaded-from catch load-end throw ;
+: loading ( i*x n xt -- ) ['] loaded-from catch load-left throw ;
 : workers-of ( n -- n' ) loaders-most min ;
 : line-met ( c-addr u -- )
   over c@ bl - {: need :}  1 /string dotted dup need swap name-met dec ;

@@ -8,8 +8,8 @@
 \       now on; 0, as at first: nobody does. It must not throw: the reader is in the
 \       middle of its work
 \   bytes-used ( name-addr name-u c-addr u -- )  told by a reader
-\   bytes-summed ( name-addr name-u u digest -- )  told by a reader that has the SHA-256 of
-\       the u bytes, and has changed them since: xt gets 0 for their address
+\   bytes-summed ( name-addr name-u u digest -- )  told by a reader that has the SHA-256
+\       of the u bytes, and has changed them since: xt gets 0 for their address
 \   bytes-known@ ( -- digest | 0 )  asked by xt: that SHA-256; 0: it has the bytes
 \   told-sha256 ( c-addr u digest -- )  used by xt: that SHA-256, or the one of the bytes,
 \       at digest

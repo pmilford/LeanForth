@@ -66,9 +66,9 @@
 \ Stacks: each worker's data and return stacks hold task-data-cells and
 \ task-return-cells cells (at least the main task's, portability.fs's
 \ env-cells), less task-slack-cells for the worker's own
-\ words; with task-stacks-least (a VALUE, false at first; read when the pool starts, on
-\ Gforth 1.0) they and the locals' stack hold only least-cells, or the largest need stated,
-\ for a program with huge stacks of its own whose jobs need little;
+\ words; after true stacks-least! ( flag -- ) (read when the pool starts, on Gforth 1.0)
+\ they and the locals' stack hold only least-cells, or the largest need stated, for a
+\ program with huge stacks of its own whose jobs need little;
 \ job-stacks-cover? tells whether that covers a requirement, and
 \ pool-start refuses settings that do not cover the needs modules stated
 \ with context-need (lib/context.fs) while they loaded. On
@@ -93,7 +93,7 @@
 \ pool-start pool-stop pool-workers! pool-size pool-running?
 \ workers-running job-stacks-cover? spawn-limit! task-yield task+!;
 \ the settings
-\ task-data-cells task-return-cells task-stacks-least task-slack-cells task-guard-cells
+\ task-data-cells task-return-cells stacks-least! task-slack-cells task-guard-cells
 \ task-queue-jobs task-cores task-workers; the host, task-host, one of
 \ task-serial task-cooperative task-threads; and the THROW codes
 \ task-unbalanced task-overflow task-refused task-queue-full
@@ -139,7 +139,6 @@ lf-lib set-current
 \ (mixed-infer.fs); pool-start refuses settings that do not cover it.
 8192 s" STACK-CELLS" env-cells max value task-data-cells
 8192 s" RETURN-STACK-CELLS" env-cells max value task-return-cells
-false value task-stacks-least
 8192 constant least-cells
 64 constant task-slack-cells      \ cells the worker's own words use
 1024 constant task-guard-cells    \ canary cells beyond each stack (0.7.3)
@@ -182,6 +181,7 @@ begin-structure /pool
   field: pool-stack-bytes \ bytes per stack of each worker (0.7.3)
   field: pool-threads     \ worker threads to join when stopping (1.0)
   field: pool-spawn-limit \ workers running beyond which the host refuses one
+  field: pool-least       \ true: stacks as small as the stated needs allow
 end-structure
 create task-pool /pool allot  task-pool /pool erase  true task-pool pool-spawn-limit !
 create task-queue task-queue-jobs cells allot
@@ -203,6 +203,7 @@ end-structure
 \ the driving task while it starts the pool, when no worker leaves.
 lf-lib set-current
 : spawn-limit! ( n -- ) task-pool pool-spawn-limit ! ;
+: stacks-least! ( flag -- ) task-pool pool-least ! ;
 lf-lib-private set-current
 : spawn-allowed? ( -- flag ) task-pool dup pool-live @ swap pool-spawn-limit @ u< ;
 \ What pthread_create gives when the host refuses a thread (EAGAIN).
@@ -373,11 +374,16 @@ task-host task-threads = [if]
 : worker-life ( -- ) strings-own worker-run strings-free ;
 : worker-start ( task -- errno ) (spawn) up! thread-init worker-life ;
 : least-stack ( cells -- u ) task-slack-cells + least-cells max cells ;
-: least-stacks ( -- u-data u-return u-fp u-locals )
-  context-needs least-stack swap least-stack swap  stacksize4 drop nip nip over ;
-: worker-stacks ( -- u-data u-return u-fp u-locals )
-  task-stacks-least if least-stacks exit then
-  stacksize4 2>r task-return-cells cells max swap task-data-cells cells max swap 2r> ;
+\ (Gforth's manual gives newtask4's and stacksize4's sizes as data, return,
+\ floating-point, locals; in 1.0.0 and 1.0.2 the second is the floating-point stack's,
+\ the third the return stack's.)
+: least-stacks ( -- u-data u-fp u-return u-locals )
+  context-needs least-stack swap least-stack swap  stacksize4 2drop nip swap dup ;
+: usual-stacks ( -- u-data u-fp u-return u-locals )
+  stacksize4 {: d f r l :}
+  d task-data-cells cells max  f  r task-return-cells cells max  l ;
+: worker-stacks ( -- u-data u-fp u-return u-locals )
+  task-pool pool-least @ if least-stacks else usual-stacks then ;
 : task-make ( -- task ) worker-stacks newtask4 ;
 \ Worker threads are joinable (a set pthread-joinwait keeps Gforth's
 \ kill-task from detaching them); their ids are copied here, since a

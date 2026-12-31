@@ -8,18 +8,18 @@
 \       yet; hash?: with the SHA-256 of each
 \   ahead-file! ( name k parts -- )  the k-th file's path, a Lean String (consumed)
 \   ahead-parts ( -- n )  so many files a module can have
-\   ahead-read ( k first parts -- flag )  in a job, or in the process itself: the k-th
-\       file read; those from first on, read before it, are the parts that it may point
-\       into. false: it could not be, and is as if nobody had tried
-\   ahead-root ( k parts -- o | 0 )  the root of a file that was read, for a look (borrowed)
+\   ahead-read ( k first parts -- flag )  in a job, whose listener of bytes-used.fs it
+\       replaces: the k-th file read; those from first on, read before it, are the parts
+\       that it may point into. false: it could not be, and is as if nobody had tried
+\   ahead-root ( k parts -- o | 0 )  the root of a file that was read (borrowed)
 \   ahead-ready ( parts -- n )  by the process, after the job: from now on region.fs's
 \       compacted-region-read finds the files of parts that were read, n of them; parts
 \       belongs to this file from here on
 \   ahead-refused ( parts -- )  the record and what was read let go: of a job that threw
 \   ahead-taken# ( -- n )  how many files were handed over
-\   ahead-left ( -- )  whatever is ready still is let go, and nothing is found from now on;
-\       ahead-ready has it run by itself when a file's imports are made, before any code of
-\       the file (runtime-when-marked!)
+\   ahead-left ( -- )  whatever is ready still is let go, and nothing is found from now
+\       on; ahead-ready has it run by itself when a file's imports are made, before any
+\       code of the file (runtime-when-marked!)
 \
 \ On the trust boundary, as region.fs is: a file is handed over when
 \   - its walk ended without a refusal, over the bytes that were hashed;
@@ -27,7 +27,7 @@
 \   - its hash was made, or nobody wants one (lib/bytes-used.fs), who is told of it then.
 \ The disk is not looked at again.
 \
-\ State: one context record, ah. In a job a record of parts is the job's alone.
+\ State: one context record, rah. In a job a record of parts is the job's alone.
 
 base @ decimal
 require ./region.fs
@@ -53,8 +53,8 @@ begin-structure /ah
   field: ah-all                          \ the newest record
   field: ah-taken
 end-structure
-/ah context-record: ah
-/parts 8 mod [if] .( region-ahead.fs: a record's address needs three free bits) cr abort [then]
+/ah context-record: rah
+/parts 8 mod [if] .( region-ahead.fs: a record's address needs 3 zeros) cr abort [then]
 : pa-name ( k parts -- addr ) pa-names swap cells + ;
 : pa-reading ( k parts -- addr ) pa-readings swap cells + ;
 : pa-region ( k parts -- addr ) pa-regions swap cells + ;
@@ -81,7 +81,7 @@ lf-rt set-current
 : ahead-file! ( name k parts -- ) pa-name ! ;
 lf-rt-private set-current
 : reading-gone ( k parts -- ) pa-reading cell-take ?dup if discard then ;
-: name-gone ( k parts -- ) pa-name @ ?dup if dec then ;
+: name-gone ( k parts -- ) pa-name held-go ;
 : parts-each ( parts xt -- )   \ xt ( k parts -- )
   {: parts xt :}  ahead-parts 0 ?do i parts xt execute loop ;
 : region-made ( k parts -- )
@@ -90,16 +90,16 @@ lf-rt-private set-current
 : found-by ( k parts -- hash ) pa-name @ string-hash ;
 : file-ready ( n k parts -- n' )
   {: k parts :}  k parts pa-reading @ 0= if exit then
-  k parts region-made  parts k + k parts found-by 0 ah ah-files memo! ?room  1+ ;
+  k parts region-made  parts k + k parts found-by 0 rah ah-files memo! ?room  1+ ;
 lf-rt set-current
 : ahead-refused ( parts -- )
   dup ['] reading-gone parts-each  dup ['] name-gone parts-each  free throw ;
-: ahead-taken# ( -- n ) ah ah-taken @ ;
+: ahead-taken# ( -- n ) rah ah-taken @ ;
 
 \ ---- Asked for by Lean.
 lf-rt-private set-current
 : ready-for ( fname -- k parts true | false )
-  {: fname :}  fname string-hash 0 ah ah-files memo-or-0 dup 0= if exit then
+  {: fname :}  fname string-hash 0 rah ah-files memo-or-0 dup 0= if exit then
   dup 7 and swap -8 and {: k parts :}
   fname string-text k parts pa-name @ string-text compare if false exit then
   k parts true ;
@@ -117,27 +117,27 @@ lf-rt-private set-current
   {: deps k parts :}  bytes-asked? parts pa-hash? @ 0= and if false exit then
   deps k parts same-before? ;
 : handed-over ( k parts -- r )
-  {: k parts :}  0 k parts found-by 0 ah ah-files memo! drop  1 ah ah-taken +!
+  {: k parts :}  0 k parts found-by 0 rah ah-files memo! drop  1 rah ah-taken +!
   k parts told-of  k parts pa-region @ read-kept ;
 : ahead-asked ( fname deps -- r | 0 )
   {: fname deps :}  fname ready-for 0= if 0 exit then
   {: k parts :}  deps k parts may-take? if k parts handed-over else 0 then ;
 \ A region that was not handed over goes with its buffer; of the others only our count.
 : taken? ( k parts -- flag )
-  2dup + -rot found-by 0 ah ah-files memo-or-0 <> ;
+  2dup + -rot found-by 0 rah ah-files memo-or-0 <> ;
 : region-left ( k parts -- )
   2dup pa-region @ ?dup 0= if 2drop exit then
   -rot taken? if dec else compacted-region-free dec then ;
 : parts-left ( parts -- ) dup ['] region-left parts-each ahead-refused ;
 lf-rt set-current
 : ahead-left ( -- )
-  ah ah-all cell-take begin ?dup while dup pa-next @ swap parts-left repeat
-  ah ah-files memo-free  0 regions-asked! ;
+  rah ah-all cell-take begin ?dup while dup pa-next @ swap parts-left repeat
+  rah ah-files memo-free  0 regions-asked! ;
 ' ahead-left context-teardown
 : ahead-ready ( parts -- n )
-  1 1 ah ah-files memo-once ?room
+  1 1 rah ah-files memo-once ?room
   ['] ahead-asked regions-asked!  ['] ahead-left runtime-when-marked!
-  ah ah-all @ over pa-next !  dup ah ah-all !
+  rah ah-all @ over pa-next !  dup rah ah-all !
   0 swap ['] file-ready parts-each ;
 rt-close
 base !

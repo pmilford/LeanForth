@@ -396,10 +396,11 @@ lf-rt-private set-current
   dup #deps 1+ 2dup swap walk-#views !  1+ views-zeroed over walk-views ! ;
 : own-view ( rd -- rd )
   dup >r rd-buffer @ dup r@ rd-size @ rot hdr-base @ r@ own view! r> ;
-: before-view ( rd i view -- ) >r cells swap rd-before @ + @ own r> /view move ;
+: before-view ( rd i view -- )
+  {: rd i view :}  i cells rd rd-before @ + @ own view /view move ;
 : dep-view ( rd i view -- )
-  2 pick rd-deps @ 0= if before-view exit then
-  >r swap rd-deps @ swap array-get-core r> region-view ;
+  {: rd i view :}  rd rd-deps @ ?dup 0= if rd i view before-view exit then
+  i array-get-core view region-view ;
 : dep-views ( rd -- rd ) dup #deps 0 ?do dup i over i 1+ view-at dep-view loop ;
 \ Lean's checks of the ranges (sort_and_validate_dep_regions).
 : dep-clash? ( rd i -- flag ) 2dup view-at span 2swap swap 1 view-at swap 1- overlaps? ;
@@ -507,8 +508,7 @@ lf-rt-private set-current
   s" failed to read file '" mk-string swap string-append
   s" ': it was not there when this run began to read" push-chars
   mk-io-user-error io-result-mk-error ;
-: made-elsewhere ( fname deps -- r | 0 )
-  kept kept-asked @ ?dup if execute else 2drop 0 then ;
+: made-elsewhere ( fname deps -- r | 0 ) kept kept-asked @ asked-or-0 ;
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r )

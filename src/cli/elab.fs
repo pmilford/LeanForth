@@ -359,9 +359,10 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-loaders @ ?dup if 1- exit then
   s" LEANFORTH_LOADERS" getenv dup if loaders-number else 2drop loaders-usual then ;
 : loaders-arg ( -- ) value-arg loaders-number 1+ el el-loaders ! ;
+: loaders-option ( c-addr u -- true | c-addr u false )
+  s" --loaders" option-is dup if loaders-arg then ;
 : value-option ( c-addr u -- true | c-addr u false )
-  path-option if true exit then
-  s" --loaders" option-is if loaders-arg true exit then
+  path-option if true exit then  loaders-option if true exit then
   s" --closed" option-is if value-arg closed-arg true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
@@ -597,8 +598,9 @@ defer statements-handed ( -- )  ' noop is statements-handed
 defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
-\ What Lean needs before the file's text, the module files of its imports among it; done already in a process that goes on from the
-\ imports of this very header (cli/warm-attempt.fs).
+\ What Lean needs before the file's text, the module files of its imports among it; done
+\ already in a process that goes on from the imports of this very header
+\ (cli/warm-attempt.fs).
 \ (In a list's copy they lie there already, cli/elab-all.fs's modules-kept.)
 : imports-loaded ( -- )
   regions-kept# 0= if imports-of-header el el-module @ loaders load-ahead then ;

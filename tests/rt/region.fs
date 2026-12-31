@@ -388,6 +388,22 @@ T{ true regions-keep main-path read-alone root-of kept-root = main-path mk-strin
 T{ true regions-keep s" no-such.olean" read-alone io-result-is-ok s" no-such.olean" mk-string region-kept
    false regions-keep -> false 0 }T
 
+\ Another word is asked first, with the path and the parts before; what it gives is the
+\ answer, and is kept as one read here is. What it has not is read.
+variable asks   0 value ready-one
+: asked ( fname deps -- r | 0 )
+  array-size asks +! string-text path 2@ compare if 0 exit then
+  1 asks +!  ready-one dup if dup inc read-kept then ;
+context-new throw context-use
+T{ path-read region-in to ready-one  regions-kept# -> 0 }T   ' asked regions-asked!
+T{ path-read region-in ready-one =  asks @  main-path read-alone io-result-is-ok  asks @
+   regions-kept# -> true 1 true 1 0 }T
+T{ true regions-keep path-read region-in ready-one = regions-kept#  path-read region-in ready-one = asks @
+   -> true 1 true 2 }T
+context-new throw context-use   ' asked regions-asked!   0 regions-asked!
+T{ path-read region-in ready-one =  asks @ -> false 2 }T
+context-main context-use
+
 \ In a context of its own: once only the regions kept may be read, another is refused.
 : only-kept ( -- kept? text$ )
   true regions-keep path-read drop regions-only-kept

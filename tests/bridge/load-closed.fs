@@ -44,4 +44,4 @@ whole-file 2/ s" P.olean" put-file
 T{ s" P" load-closed  0 40 with-cell  12344 olean-header with-cell -> 0 2 0 2 0 2 }T
 
 pool-stop
-.( tests/bridge/load-closed.fs: all tests passed) cr
+cr .( tests/bridge/load-closed.fs: all tests passed) cr bye

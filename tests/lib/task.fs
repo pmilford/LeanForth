@@ -327,6 +327,19 @@ T{ c3 ' noop job-submit c3 context-idle? -> 0 task-stacks-small true }T
 normal-cells to task-data-cells  700 to task-return-cells
 T{ pool-start live -> task-stacks-small 0 }T
 normal-return to task-return-cells
+task-host task-threads = [if]
+\ The workers' return stacks are of task-return-cells, not of the main task's size alone.
+\ After stacks-least! the workers have room for what was stated, and not for much more.
+: down ( n -- ) ?dup if 1- recurse then ;
+variable n-down
+: nested ( n -- ior )   \ in a job of a pool made now
+  pool-stop pool-start throw  n-down !  c3 [: n-down @ down ;] job-submit throw job-wait ;
+least-cells 2* constant beyond
+T{ 100000 to task-return-cells  beyond nested  true stacks-least!  beyond nested 0=
+   context-needs nip nested -> 0 false 0 }T
+false stacks-least!  normal-return to task-return-cells
+pool-stop
+[then]
 T{ pool-start live c3 ' noop job-submit throw job-wait -> 0 pooled? task-cores and 0 }T
 c3 context-free throw
 T{ depth -> 0 }T

@@ -76,6 +76,7 @@ BYTE_MODULES = {
     "src/cli/build.fs": "the characters of a module's name that make it another file's",
     "src/cli/text-out.fs": "the slashes of a file's name, folder by folder",
     "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
+    "src/bridge/load-ahead.fs": "a line's first character says what is needed of its module",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
     "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
     "src/il/decls.fs": "a runtime word's name is made from C's a byte at a time (_ to -); the "

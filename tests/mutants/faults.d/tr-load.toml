@@ -1,0 +1,176 @@
+# Planted faults of branch tr-load (2026-12-30): the module files read by workers (ADR 0041);
+# read with faults.toml as one list.
+
+[[fault]]
+id = "ahead-refused-file-ready"
+file = "src/rt/region-ahead.fs"
+old = '''if drop rd discard false else k parts pa-reading ! true then ;'''
+new = '''if drop then k parts pa-reading ! true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a file that the header or the walk refused lies ready as if it were good"
+
+[[fault]]
+id = "ahead-other-parts"
+file = "src/rt/region-ahead.fs"
+old = '''deps k parts same-before? ;'''
+new = '''true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a part is handed over beside other earlier parts than those that it was walked with: its pointers lead elsewhere"
+
+[[fault]]
+id = "ahead-parts-uncounted"
+file = "src/rt/region-ahead.fs"
+old = '''deps array-size k first - <> if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a later part is handed over though Lean gave fewer earlier parts"
+
+[[fault]]
+id = "ahead-unhashed"
+file = "src/rt/region-ahead.fs"
+old = '''bytes-asked? parts pa-hash? @ 0= and if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "--kept and --final are told a hash that nobody made"
+
+[[fault]]
+id = "ahead-untold"
+file = "src/rt/region-ahead.fs"
+old = '''  k parts told-of  k parts pa-region'''
+new = '''  k parts pa-region'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "--kept and --final never hear of a file that the run rested on"
+
+[[fault]]
+id = "ahead-other-name"
+file = "src/rt/region-ahead.fs"
+old = '''compare if false exit then'''
+new = '''2drop 2drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a file is handed over for a path whose hash alone is the same"
+
+[[fault]]
+id = "ahead-sum-of-first"
+file = "src/rt/region-ahead.fs"
+old = '''tuck pa-sum sum-place !'''
+new = '''tuck pa-sum drop dup pa-sums sum-place !'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "every file of a module has the hash of the last one read"
+
+[[fault]]
+id = "ahead-left-behind"
+file = "src/rt/region-ahead.fs"
+old = '''  ['] ahead-asked regions-asked!  ['] ahead-left runtime-when-marked!'''
+new = '''  ['] ahead-asked regions-asked!'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "what lies ready is still found when code of the file runs"
+
+[[fault]]
+id = "ahead-buffers-leak"
+file = "src/rt/region-ahead.fs"
+old = '''if dec else compacted-region-free dec then ;'''
+new = '''drop dec ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the buffer of a file that nobody asked for is never freed"
+
+[[fault]]
+id = "load-throw-unseen"
+file = "src/bridge/load-ahead.fs"
+old = '''  if ahead-refused exit then
+  it load-met'''
+new = '''  drop
+  it load-met'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the files of a job that threw are taken as ready"
+
+[[fault]]
+id = "load-pool-running"
+file = "src/bridge/load-ahead.fs"
+old = '''loop  pool-stop  false stacks-least!'''
+new = '''loop  false stacks-least!'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the workers still run when the file's code does, and when the process is copied"
+
+[[fault]]
+id = "load-not-ended-after-throw"
+file = "src/bridge/load-ahead.fs"
+old = '''['] loaded-from catch load-left throw ;'''
+new = '''loaded-from load-left ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "after no memory, or Ctrl-C, the workers and what they read stay"
+
+[[fault]]
+id = "load-need-lost"
+file = "src/bridge/load-ahead.fs"
+old = '''m met-need @ need or'''
+new = '''need'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a module met a second time needs only what the second file asks: its .ir files are not read ahead"
+
+[[fault]]
+id = "load-not-again"
+file = "src/bridge/load-ahead.fs"
+old = '''  k ?load+  m met-imports @ if k again+ then ;'''
+new = '''  k ?load+ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "a module that is needed more than before does not pass that on to its imports"
+
+[[fault]]
+id = "load-ir-unasked"
+file = "src/bridge/load-ahead.fs"
+old = '''i need data needs-ir? need-ir and or'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "no .ir file of a `meta` import is read ahead"
+
+[[fault]]
+id = "load-every-ir"
+file = "src/bridge/load-ahead.fs"
+old = '''dup need-data and  swap need-all need-ir or of-need? need-ir and or ;'''
+new = '''need-data and need-ir or ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = ".ir files that Lean never asks for are read"
+
+[[fault]]
+id = "load-writes-shared"
+file = "src/bridge/load-ahead.fs"
+old = ''': load-run ( -- )
+'''
+new = '''variable jobs-run
+: load-run ( -- )
+  1 jobs-run +!
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-closed.fs"
+reason = "the workers count in one VARIABLE of LeanForth's, which two of them write at once"
+
+[[fault]]
+id = "summed-as-bytes"
+file = "src/lib/bytes-used.fs"
+old = '''known-sum !  0 swap bytes-used  0 known-sum ! ;'''
+new = '''known-sum !  0 swap bytes-used ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the next file is told with the hash of the one before"
+
+[[fault]]
+id = "thread-count-asked-once"
+file = "src/lib/copies.fs"
+old = '''if true unloop exit then 1 sleep-ms loop false ;'''
+new = '''if true else false then unloop exit loop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "a thread that was waited for is still counted by the system: now and then no copy is made after the workers have read the module files"
+
+[[fault]]
+id = "stacks-exchanged"
+file = "src/lib/task.fs"
+old = '''r task-return-cells cells max  l ;'''
+new = '''r l ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/task.fs"
+reason = "a worker has the main task's return stack whatever task-return-cells says, and job-stacks-cover? promises more"
+
+[[fault]]
+id = "interrupts-not-held"
+file = "src/lib/process.fs"
+old = ''': interrupts-held ( -- ) 0 signals-mask ;'''
+new = ''': interrupts-held ( -- ) 1 signals-mask ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "Ctrl-C while the workers read leaves the run waiting for ever"

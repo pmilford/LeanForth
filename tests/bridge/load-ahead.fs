@@ -71,6 +71,13 @@ T{ just-P true 1 loaded-by  [: none s" P.olean.server" got drop ;] used -> 3 0 }
   none swap array-push s" P.olean.server" got drop ;
 T{ ' other-first used -> 0 }T
 ahead-left
+\ A path whose hash alone is that of a file that lies ready gets its own file.
+: hash-of ( c-addr u -- n ) path dup string-hash swap dec ;
+: also-found-by ( c-addr u -- )   \ P.olean's entry
+  hash-of  s" P.olean" hash-of 0 rah ah-files memo-or-0  swap 0 rah ah-files memo! throw ;
+T{ just-P true 1 loaded-by  s" D.olean" also-found-by
+   [: none s" D.olean" got drop ;] used -> 3 0 }T
+ahead-left
 \ Who is told what: the names in the order in which they are asked for, and the hashes.
 2variable told   variable wrong
 create sum' sha-digest-bytes allot
@@ -158,4 +165,4 @@ T{ tree false 1 loaded-by -> 12 }T   ahead-left
 : throws ( -- ) -77 throw ;
 ' throws ' ir-read replace-word
 T{ tree false 2 loaded-by  pool-running? -> 0 false }T
-.( tests/bridge/load-ahead.fs: all tests passed) cr
+cr .( tests/bridge/load-ahead.fs: all tests passed) cr bye

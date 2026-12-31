@@ -19,8 +19,11 @@ full-at off  broken-at off  stuck-at off  cut-at off
 include ../bridge/support.fs
 \ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
 2variable shell-size   0 0 shell-size 2!
+\ And its LEANFORTH_LOADERS: shell-loaders.
+2variable shell-loaders   0 0 shell-loaders 2!
 : getenv ( c-addr u -- c-addr' u' )
-  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
+  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ exit then
+  2dup s" LEANFORTH_LOADERS" compare 0= if 2drop shell-loaders 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 require ../support/pin-seeds.fs
 require ../support/store-faults.fs
@@ -37,6 +40,7 @@ wordlist dup order+ set-current
 \ ---- The double of the front end.
 variable final   defer file ( -- )   \ env is module-double.fs's
 variable header   variable strict?
+variable header-bad   \ true: the parser reports an error in the header
 variable parsed-to   variable parsed-crlf   \ how the header was to be read
 variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
@@ -92,6 +96,7 @@ get-current lean-code set-current
 : Lean.Parser.parseHeader ( ctx w -- r )
   drop header-length {: n :}  n 2* header @ 0<> 1 and + box
   n box 0 ctor-1 0 box 0 ctor-2  0 ctor-2 0 ctor-1 ;
+: Lean.MessageLog.hasErrors ( log -- u8 ) drop header-bad @ 1 and ;
 : Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox 1 and ;
 : Lean.Language.Lean.waitForFinalCmdState? ( snap -- option ) drop final-command ;
 : Lean.Syntax.unsetTrailing ( stx -- stx ) ;
@@ -924,12 +929,16 @@ T{ cmp-placed s" a.lf" s\" ; only in Lean's: 0; equal but for the place of a pan
   dup >r ['] .names >string-execute r> dec ;
 T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
-\ The imports are asked for only to compare them: Lean's code panics at a header with an error.
+\ The imports are asked for to read their files ahead, and to compare them; never of a header
+\ with an error: Lean's code panics at it.
 variable imports-asked
 : asked-with ( xt -- n )   \ how often, in a run of xt beside a module file
   imports-asked off  [: 1 imports-asked +! ;] is header-read'
   beside 2drop drop  ['] noop is header-read'  imports-asked @ ;
-T{ ' plain asked-with  ' errors-only asked-with -> 1 0 }T
+T{ ' plain asked-with  ' errors-only asked-with -> 2 1 }T
+header-bad on
+T{ ' errors-only asked-with -> 0 }T
+header-bad off
 \ The same imports, listed otherwise: a remark in both forms, and no other status.
 : relisted ( xt -- n c-addr u ) plain-olean el el-olean 2!  tallies-new  cp cp-relisted on  >string-execute 0 -rot ;
 T{ ' t-compared relisted s\" all Lean's\n  the imports are those of Lean's file, listed otherwise (order, or one twice): a file that imports this one can find other instances first\n  equal: 0" holds -> 0 true }T
@@ -963,7 +972,9 @@ T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 \ verdict or status changes; the second check's parts only for a file with one.
 : with-times ( -- n ) times-on ['] elab-file catch ?dup if stopped else 0 then ?times ;
 : timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
+s" 0" shell-loaders 2!   \ (starting them takes time)
 T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
+0 0 shell-loaders 2!
 T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
 T{ ' good timed s"   the file's own: " holds -> 0 true }T
 T{ ' good timed s"  s (3 constants)" holds -> 0 true }T
@@ -978,7 +989,7 @@ T{ ' good s" times" says -> 0 false }T
   r> tm tm-watch [ lf-lib-private >order ] sw-charge [ previous ] cell-pair! ;
 : counts! ( -- ) 4 0 do i 5 + i cells el el-checked + ! loop ;
 : hand-times ( module? -- c-addr u )
-  el el-module !  counts!  tm /tm erase  #times-parts 0 do i part! loop
+  el el-module !  counts!  0 la la-files !  tm /tm erase  #times-parts 0 do i part! loop
   ['] t-times >string-execute  tm /tm erase  el /el erase ;
 : first-lines ( -- )
   ." times, processor and wall:" cr
@@ -2068,6 +2079,27 @@ T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.
    -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
 T{ arguments{ s" --no-machine-code" arg+ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 true }T
+\ How many workers read the module files: the option, else the environment, else four.
+: loaders-of ( c-addr u -- status n )
+  2>r arguments{ s" --loaders" arg+ 2r> arg+ s" a.lean" arg+ parsed-code
+  dup if 0 else loaders then ;
+T{ arguments{ s" a.lean" arg+ parsed-code loaders  s" 0" loaders-of  s" 7" loaders-of -> 0 4 0 0 0 7 }T
+T{ s" x" loaders-of  s" -1" loaders-of  s" " loaders-of -> 4 0 4 0 4 0 }T
+T{ arguments{ s" a.lean" arg+ s" --loaders" arg+ parsed-code -> 4 }T
+s" 2" shell-loaders 2!
+T{ arguments{ loaders  s" 7" loaders-of -> 2 0 7 }T
+s" many" shell-loaders 2!
+: loaders-code ( -- status )
+  [: ['] loaders catch ?dup if stopped else drop 0 then ;] >string-execute 2drop ;
+T{ s" 1" loaders-of  arguments{ loaders-code -> 0 1 4 }T
+0 0 shell-loaders 2!
+\ The same line, and nothing of it in the report, whether files lay ready or not.
+: ahead-said ( n -- text? json? )   \ after n files were read ahead
+  loaded# {: n was :}  n la la-files !
+  ['] t-ahead >string-execute s"   module files read by workers: 3, used: " holds
+  [: j-open j-ahead j-close ;] >string-execute s\" \"filesAhead\":{\"ready\":3,\"taken\":" holds
+  was la la-files ! ;
+T{ 3 ahead-said  0 ahead-said -> true true false false }T
 T{ arguments{ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 false }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
@@ -2215,7 +2247,7 @@ arguments{
 variable readings
 : reading ( -- s ) 1 readings +!  readings @ 1 = if s" all" else s" " then mk-string ;
 : only-read ( -- )
-  ['] reading ['] text-from-file replace-word  [: drop ;] ['] header-read! replace-word
+  ['] reading ['] text-from-file replace-word  [: drop true el el-header-wrong ! ;] ['] header-read! replace-word
   [: drop ;] ['] begin-pass replace-word  [: ;] ['] run-begun replace-word ;
 only-read  el /el erase
 T{ imports-begun  file-text string-text s" all" compare  file-text string-text nip

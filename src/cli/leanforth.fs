@@ -1834,7 +1834,7 @@ defer cli-convert-run ( -- code )
   ."         [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
-  ."         [--no-machine-code] FILE.lean" cr ;
+  ."         [--loaders N] [--no-machine-code] FILE.lean" cr ;
 : cli-elab-kept. ( -- )
   ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
   ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;

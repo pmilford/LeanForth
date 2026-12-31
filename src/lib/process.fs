@@ -22,6 +22,7 @@
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told
+\ interrupts-held interrupts-passed
 \ signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, outcome.fs, decimal.fs, macro.fs, texts.fs,
 \ module.fs and Gforth's unix/libc.fs.
@@ -129,6 +130,11 @@
 \   pipe-ends-told ( -- )  from now on a write into a pipe that nobody reads any more
 \       fails, here and in the copies made later; before, the system ends the process, or
 \       Gforth 1.0 THROWs
+\   interrupts-held ( -- )  from now on the user's Ctrl-C, and a request to end, wait for
+\       interrupts-passed ( -- ), which lets one that waited THROW as ever, and later ones
+\       at once. For the calling thread, around calls that a THROW must not leave half
+\       done: one out of pthread_cond_wait leaves the condition unusable. (Threads that
+\       Gforth makes never get them.) Not nested; without system calls nothing is held
 \
 \ Example (a copy that adds, its result read from a pipe):
 \   create sum 0 ,   pipe-open drop constant to-us constant from-it
@@ -195,7 +201,8 @@ end-code
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
-13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
+13 constant nr-sigaction  14 constant nr-sigprocmask
+33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  62 constant nr-kill
 157 constant nr-prctl  231 constant nr-exit-group
@@ -475,6 +482,14 @@ lf-lib set-current
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
 : pipe-ends-told ( -- )   \ SIGPIPE, passed over
   13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
+\ SIGHUP, SIGINT, SIGQUIT and SIGTERM, the set as the system writes it.
+lf-lib-private set-current
+1 1 1- lshift  1 2 1- lshift or  1 3 1- lshift or  1 15 1- lshift or constant interrupts
+: signals-mask ( how -- )
+  interrupts scratch-new tuck ! 0 1 cells nr-sigprocmask call-4 drop ;
+lf-lib set-current
+: interrupts-held ( -- ) 0 signals-mask ;
+: interrupts-passed ( -- ) 1 signals-mask ;
 : process-alarm! ( seconds -- flag )
   signal-alarm signal-plain  scratch-new 2 cells + !
   itimer-real scratch 0 nr-setitimer call-3 0= ;

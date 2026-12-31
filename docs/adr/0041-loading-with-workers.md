@@ -15,10 +15,13 @@ Before any proof is looked at, a run reads the module files behind the file's im
 7. **What is left over** is let go when the imports are made, before the file's own code runs.
 8. **How many.** `--loaders N`, 0 for none, else `LEANFORTH_LOADERS`, else 4, and never more than the machine has processors. None with one processor, on Gforth 0.7.3, and where Linux gives no SHA-256 of its own though hashes are wanted.
 
+9. **Ctrl-C** is held while this process waits in the pool, and heard after each module: a THROW out of `pthread_cond_wait` leaves the condition variable unusable, and the run then waited for ever (seen in 5 of 6 tries). The workers never get it (Gforth blocks it in them).
+10. **Copies afterwards.** The system counts a thread for a moment after `pthread_join` has returned (10 of 2,000 pools), and a copy is made only when no other thread is counted, so `copies.fs` asks again for up to a second.
+
 ## What a verdict rests on
 | Danger | Why it does not happen | Shown by |
 |---|---|---|
-| Two threads use one variable | each job has a context of its own; what words share is only read | the job is run with the whole dictionary closed to writing (`mprotect`): one write by a worker ends it (`tests/bridge/load-ahead.fs`) |
+| Two threads use one variable | each job has a context of its own; what words share is only read | the job is run with the whole dictionary closed to writing (`mprotect`): one write by a worker ends it (`tests/bridge/load-closed.fs`) |
 | A result is read before it is whole | it is read after `job-wait`, which goes through the pool's lock | planted fault |
 | A file that failed counts as read | only a job that ended without a THROW gives its files | damaged files, with and without workers |
 | Other bytes than those hashed | the hash is made of the buffer that is then walked and used; the disk is not looked at again | a file changed during the loading |

@@ -510,11 +510,11 @@ end-structure
 \ ---- This way: the modules read, then two copies for each file.
 \ The modules that the list's files import, a line each for lines-ahead, by Lean's parser.
 \ It is Lean's own code, but reads what the files say, so a copy does it.
+: import-line ( name module? import -- s )
+  swap need-mark s" " mk-string swap string-push  swap msg-name+ s\" \n" msg+ ;
 : import-name+ ( slab module? import -- slab module? )
-  {: slab module? import :}
-  import import-of ?dup if
-    s" " mk-string import module? need-mark string-push  swap msg-name+ s\" \n" msg+
-    dup string-text slab slab-append ?room  dec then
+  {: slab module? import :}  import import-of ?dup if
+    module? import import-line dup string-text slab slab-append ?room  dec then
   slab module? ;
 : header-names ( slab text -- slab )
   header-syntax dup counted module-syntax? 0<> swap
@@ -783,13 +783,14 @@ end-structure
 \ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
   ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
+: modules-ahead ( c-addr u -- )   \ read, by workers first, and kept
+  keeps? if modules-begun then  2dup loaders lines-ahead  modules-kept
+  keeps? if modules-ended then ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
-  keeps? if modules-begun then
-  2dup loaders lines-ahead  modules-kept
-  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
+  modules-ahead  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
 \ begun, and what the checks need is made beside them.

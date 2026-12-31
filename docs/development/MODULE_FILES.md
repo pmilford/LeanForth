@@ -199,6 +199,13 @@ About 25 of the 28.4 G in the first row are the walk's; 3.4 are from another cha
 to see what is possible, saved 37 G of the walk's 57. The Forth word gets about two thirds of that, with one source
 for every platform, so no machine code is written by hand for it.
 
+### Read by several threads
+
+(2026-12-30, [ADR 0041](../adr/0041-loading-with-workers.md).) `rt/region-ahead.fs` runs these same words, read, header, walk, in the jobs of
+the pool, a module a job, and keeps the buffers; `compacted-region-read` asks there first (`regions-asked!`) and gets a
+buffer only when the earlier parts that Lean gives are the very ones that it was walked with, and when its SHA-256 is known if
+one is wanted. Whatever is not ready is read as ever, and only that reading makes errors.
+
 ### How it is tested
 
 `tests/rt/region.fs`: each row of the table by a made file, through `read-walk`; a pointer to every

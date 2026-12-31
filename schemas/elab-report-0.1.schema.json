@@ -276,6 +276,16 @@
       "additionalProperties": false,
       "required": ["times"],
       "properties": {
+        "filesAhead": {
+          "type": "object",
+          "description": "module files that threads read before Lean asked for them (--loaders), and how many of them it asked for",
+          "additionalProperties": false,
+          "required": ["ready", "taken"],
+          "properties": {
+            "ready": {"type": "integer", "minimum": 0},
+            "taken": {"type": "integer", "minimum": 0}
+          }
+        },
         "times": {
           "type": "array",
           "items": {
