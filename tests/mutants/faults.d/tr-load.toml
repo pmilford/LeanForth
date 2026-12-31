@@ -422,3 +422,19 @@ new = '''  scratch-new {: set how new :}  set new !
   how new new cell+ 1 cells nr-sigprocmask call-4 drop  new cell+ @ ;'''
 test = "$GFORTH tests/core/contexts-main.fs"
 reason = "each step of the pool writes cells that all share"
+
+[[fault]]
+id = "load-imports-of-no-module"
+file = "src/bridge/load-ahead.fs"
+old = '''  main-root dup if dup md-shaped? if md-imports else drop 0 then then ;'''
+new = '''  main-root dup if md-imports then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the imports of a file whose root is no module are read from whatever its bytes are"
+
+[[fault]]
+id = "load-parts-of-no-module"
+file = "src/bridge/load-ahead.fs"
+old = '''  0 the-parts ahead-root dup md-shaped? if module? else drop false then 0= if exit then'''
+new = '''  0 the-parts ahead-root module? 0= if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the header's mark of a file whose root is no module is read from whatever its bytes are"

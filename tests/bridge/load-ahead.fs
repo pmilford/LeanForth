@@ -58,7 +58,10 @@ ahead-left
 T{ s" Unknown" plainly s" Missing" plainly 0 box s" D" plainly 4 exprs false 2 loaded-by -> 3 }T
 T{ s" x" mk-string false 2 loaded-by -> 0 }T
 \ A file whose root is no module: it lies ready, and names no imports and no other part.
-s" text" mk-string 0 box s" S" s" .olean" saved drop
+: no-data ( -- root )   \ a module's data in all but its tag: imports D, says it has a header
+  s" D" plainly 1 exprs  mk-empty-array mk-empty-array mk-empty-array mk-empty-array  1 5 1 alloc-ctor
+  4 field! 3 field! 2 field! 1 field! 0 field!  5 cells true flag-at ;
+no-data 0 box s" S" s" .olean" saved  s" text" mk-string swap s" S" s" .olean.server" saved drop
 T{ s" S" plainly 1 exprs false 2 loaded-by  s" S" s" " public true 2 loaded-by -> 1 1 }T
 T{ none s" S.olean" got 0<> -> true }T   ahead-left
 \ From lines, as a list's files give them.
@@ -240,7 +243,7 @@ variable begins
 : begun ( -- ior ) 1 begins +! task-no-worker ;
 ' begun ' pool-start replace-word
 T{ none true 2 loaded-by begins @  tree false 2 loaded-by begins @ -> 0 0 0 1 }T
-\ Where threads or their waits are not safe, or on one processor, no worker is proposed.
+\ Where threads or their waits are not safe no worker is proposed.
 ' none-made ' threads-safe? replace-word
 T{ loaders-most -> 0 }T
 cr .( tests/bridge/load-ahead.fs: all tests passed) cr bye

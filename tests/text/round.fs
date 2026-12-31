@@ -73,8 +73,11 @@ T{ s" x" s" x" alike -> true }T   \ and made anew
 : same-text? ( -- flag ) command-text lfa-trim file$ is= ;
 : told-tree ( tree-addr tree-u -- stx ) example-tree tree-of
   same-text? 0= 7 and throw  dup tree-told ;
+: command-round ( text-addr text-u tree-addr tree-u -- place | -1 )
+  2>r 0 command-read text-command <> throw  command-text 2drop  2r> tree-of
+  command-text lfa-trim file$ lfa-trim is= 0= 7 and throw  dup tree-told comes-round ;
 : round ( v-addr v-u tree-addr tree-u -- place | -1 )
-  2>r example-text 0 command-read text-command <> throw  2r> told-tree comes-round ;
+  2>r example-text 2r> example-tree command-round ;
 \ As the words say it.
 T{ s" x y + z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round -> -1 }T
 T{ s" x y two" s" app[ two null[ x y ] ]" round -> -1 }T
@@ -110,9 +113,6 @@ T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygien
 T{ s" lean[ · ]lean x + one" of-dot unmet-in  s" lean[ · ]lean x + parens one" of-dot unmet-in -> true false }T
 \ So is a step, a value by steps, a whole command and an attribute.
 T{ s" by by-lean[ exact x ]lean by-end" s" byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" round -> -1 }T
-: command-round ( text-addr text-u tree-addr tree-u -- place | -1 )
-  2>r 0 command-read text-command <> throw  command-text 2drop  2r> tree-of
-  command-text lfa-trim file$ lfa-trim is= 0= 7 and throw  dup tree-told comes-round ;
 T{ s" example x := lean[ by exact x ]lean end example"
    s" declaration[ declModifiers[ ] example[ 'example optDeclSig[ null[ ] null[ typeSpec[ ': x ] ] ] declValSimple[ ':= byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ] suffix[ ] null[ ] ] ] ]"
    command-round -> -1 }T
