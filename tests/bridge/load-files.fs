@@ -7,11 +7,12 @@ include ../support/scratch.fs
 require ../../src/rt/region-write.fs
 require ../../src/lib/task.fs
 : file$ ( c-addr u c-addr2 u2 -- c-addr' u' ) 2>r scratch-folder s" /" s+ 2swap s+ 2r> s+ ;
+defer path-asked ( -- )  ' noop is path-asked   \ at each question for a module's path
 get-current lean-code set-current
 : IO.Error.toString ( e -- s ) drop s" ?" mk-string ;
 : Lean.Environment.getModuleIdxFor? ( env n -- opt ) 2drop 0 box ;
 : Lean.findOLean ( mod w -- r )   \ NAME.olean; an error for the module Unknown
-  drop  s" " msg-new swap msg-name+ string-text
+  path-asked  drop  s" " msg-new swap msg-name+ string-text
   2dup s" Unknown" compare 0= if 2drop 0 box 1 ctor-1 exit then
   s" .olean" file$ mk-string 0 ctor-1 ;
 set-current

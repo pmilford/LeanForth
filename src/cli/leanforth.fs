@@ -1861,7 +1861,7 @@ defer cli-convert-run ( -- code )
 : cli-build-form. ( -- )
   ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
   ."         [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms]" cr
-  ."         [--json] [--loaders N] [--no-machine-code]" cr
+  ."         [--json] [--no-machine-code]" cr
   ."         --source DIR -o NEW-DIR MODULE" cr ;
 : cli-build-usage. ( -- ) cli-build-form.
   ."       the module files of MODULE and of all that it imports, elaborated from" cr

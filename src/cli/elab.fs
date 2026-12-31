@@ -312,7 +312,7 @@ texts-end constant seeds-words
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--limit N] [--jobs N]" msg+
   s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
-  s"  [--loaders N] [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
+  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
 : usage ( -- )
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
   string-text exit-malformed fail ;
@@ -405,7 +405,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
   el el-rested 2@ nip 0<> final-one? 0= and if usage then
-  output? if ?-o then ;
+  output? if ?-o then  loaders drop ;   \ (LEANFORTH_LOADERS is a number)
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
@@ -601,9 +601,11 @@ defer text-out ( -- )  ' noop is text-out
 \ What Lean needs before the file's text, the module files of its imports among it; done
 \ already in a process that goes on from the imports of this very header
 \ (cli/warm-attempt.fs).
-\ (In a list's copy they lie there already, cli/elab-all.fs's modules-kept.)
+\ (In a list's copy they lie there already, cli/elab-all.fs's modules-kept, and in one of
+\ `build`, which reads no other.)
 : imports-loaded ( -- )
-  regions-kept# 0= if imports-of-header el el-module @ loaders load-ahead then ;
+  regions-kept# el el-build @ or if exit then
+  imports-of-header el el-module @ loaders load-ahead ;
 : imports-begun ( -- )
   text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun
   el el-header-wrong @ 0= if ['] imports-loaded part-imports during then ;

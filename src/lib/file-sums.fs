@@ -83,7 +83,6 @@ end-structure
 : sum-program ( -- c-addr u )   \ never by PATH
   s" /usr/bin/sha256sum" 2dup file-opens? ?exit  2drop
   s" /bin/sha256sum" 2dup file-opens? ?exit  drop 0 ;
-: system-sums? ( sums -- flag ) s" abc" rot sums-path system-sha256 ;
 
 \ ---- A file more.
 : sum-fault ( outcome sums -- )
@@ -98,7 +97,7 @@ end-structure
   if sums sums-stat it sum-stat /stat move  sum-asked
   else a u it sum-digest told-sha256  sum-known then  it sum-state ! ;
 : way-chosen ( sums -- )
-  dup system-sums? if s" " else sum-program then rot sums-program 2! ;
+  system-sha256? if s" " else sum-program then rot sums-program 2! ;
 lf-lib set-current
 : sums-free ( sums -- )
   dup sums-files slab-free  dup sums-names slab-free  dup sums-command slab-free

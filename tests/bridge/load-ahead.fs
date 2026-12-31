@@ -81,6 +81,11 @@ ahead-left
   s" P.olean.server" got drop ;
 T{ just-P true 1 loaded-by  ' one-more used -> 3 1 }T
 ahead-left
+\ An .ir goes with its own first part, the .ir.sig, and not with the .olean's.
+: ir-taken ( -- )   \ of P, imported by `meta`
+  none s" P.ir.sig" got  none swap array-push s" P.ir" got drop ;
+T{ s" P" s" m" public true 1 loaded-by  ' ir-taken used -> 5 2 }T
+ahead-left
 \ A path whose hash alone is that of a file that lies ready gets its own file.
 : hash-of ( c-addr u -- n ) path dup string-hash swap dec ;
 : also-found-by ( c-addr u -- )   \ P.olean's entry
@@ -103,6 +108,12 @@ create sum' sha-digest-bytes allot
   listening just-P true 2 loaded-by drop  s" P" whole drop  none s" D.olean" got drop ;
 T{ ' all-told used  heard -rot s" P.olean P.olean.server P.olean.private D.olean " compare
    -> 3 0 0 }T
+\ And who is told of a file before it is hashed: the same names, whether it lay ready or not.
+2variable first-told   s" " first-told 2!
+: listen-first ( name-addr name-u -- )
+  [char] / after-last-char first-told 2@ 2swap s+ s"  " s+ first-told 2! ;
+T{ ' listen-first bytes-wanted!  all-told  0 bytes-wanted!
+   first-told 2@ s" P.olean P.olean.server P.olean.private D.olean " compare -> 0 }T
 \ One who asks only when all is read gets the bytes: the files are read again.
 0 bytes-used!  ahead-left
 T{ just-P true 1 loaded-by  listening  ' all-told drop  [: s" P" whole drop ;] used  heard nip nip
@@ -170,9 +181,59 @@ ahead-left
 T{ memory-swept swap 0> -> 0 true }T
 T{ tree false 1 loaded-by -> 12 }T   ahead-left
 
-\ A job that throws, whatever it had read: none of its files is taken. (The last test: the
-\ word stays replaced.)
-: throws ( -- ) -77 throw ;
+\ What a load leaves as it was: the pool's settings, for whoever starts it next.
+: settings ( -- least workers ) task-pool pool-least @ task-workers ;
+3 pool-workers!
+T{ tree false 2 loaded-by settings -> 12 0 3 }T   ahead-left
+\ Ctrl-C while a module's path is asked for, the n-th time: that step is done, and then it is
+\ heard, not when all is read; nothing that a worker read or still reads stays behind.
+variable until-struck   variable whole-steps
+: strikes ( -- )
+  -1 until-struck +!  until-struck @ if exit then
+  getpid 2 nr-kill call-2 drop  100000 0 do loop  1 whole-steps +! ;
+: struck-at ( n -- ior )
+  until-struck !  tree false 1 ['] load-ahead catch dup if nip nip nip then ;
+: struck ( n -- ior ready whole-steps least workers running? )
+  0 whole-steps !  loaded# >r struck-at loaded# r> - whole-steps @ settings pool-running? ;
+process-copies? [if]
+' strikes is path-asked
+T{ 1 struck  2 struck -> -28 0 1 0 3 false  -28 6 1 0 3 false }T
+: struck-and-left ( -- ) 2 struck-at drop ahead-left ;
+T{ ' struck-and-left more-blocks -> 0 }T
+' noop is path-asked
+[then]
+task-cores pool-workers!
+\ Where the system makes no SHA-256 nobody reads ahead what has to be hashed.
+: none-made ( -- false ) false ;
+' none-made ' system-sha256? replace-word
+T{ loaders-most  ' listen bytes-used! loaders-most  tree false 2 loaded-by  0 bytes-used! -> 6 0 0 }T
+
+\ A job that throws, whatever it had read: none of its files is taken. For want of memory it
+\ is passed over; any other fault, one of the memory first of all, ends the load. (The last
+\ tests: the words stay replaced.)
+defer in-job   : throws ( -- ) in-job ;
 ' throws ' ir-read replace-word
-T{ tree false 2 loaded-by  pool-running? -> 0 false }T
+: with-fault ( xt -- ior ready running? )
+  is in-job  loaded# >r  tree false 2 ['] load-ahead catch dup if nip nip nip then
+  loaded# r> -  pool-running?  ahead-left ;
+: no-room ( -- ) rt-internal-panic throw ;
+: refused-late ( -- ) region-throw throw ;
+: bad-write ( -- ) 1 8 ! ;
+: not-foreseen ( -- ) -77 throw ;
+: left-over ( -- 1 ) 1 ;
+T{ ' no-room with-fault  ' refused-late with-fault -> 0 0 false 0 0 false }T
+T{ ' bad-write with-fault  ' not-foreseen with-fault  ' left-over with-fault
+   -> -9 0 false -77 0 false task-unbalanced 0 false }T
+\ And the same in the reading of one file.
+' noop is in-job
+: read-badly ( rd -- rd ) 1 8 ! ;   : read-late ( rd -- rd ) region-throw throw ;
+' read-badly ' read-parts replace-word
+T{ ' noop with-fault -> -9 0 false }T
+' read-late ' read-parts replace-word
+T{ ' noop with-fault -> 0 0 false }T
+\ With nothing to be read no pool is begun.
+variable begins
+: begun ( -- ior ) 1 begins +! task-no-worker ;
+' begun ' pool-start replace-word
+T{ none true 2 loaded-by begins @  tree false 2 loaded-by begins @ -> 0 0 0 1 }T
 cr .( tests/bridge/load-ahead.fs: all tests passed) cr bye

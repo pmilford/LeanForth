@@ -765,10 +765,12 @@ they are gone when it does. Lean's own loop then asks for the files one by one a
 that could not be read ahead for whatever reason is read then, as without threads, so a damaged or missing file is
 reported in the same words and the same order.
 
-The report, the status, the kept proofs and the list of a final run are the same for every number of threads. `convert`,
-`warm` and `build` take the option too. It has no effect with one processor, on Gforth 0.7.3, and, where hashes are needed,
-on a system that makes no SHA-256 itself. With little memory give `--loaders 0`: each thread holds the files that it is
-reading. Design: [ADR 0041](../adr/0041-loading-with-workers.md).
+The report, the status, the kept proofs and the list of a final run are the same for every number of threads. `convert`
+and `warm` take the option too; `build` has none, as its files import only what it made itself. No thread is used with one
+processor, on Gforth 0.7.3, on a processor other than x86-64 (there LeanForth cannot make Ctrl-C wait for a moment, which
+the threads need), and, where hashes are needed, on a system that makes no SHA-256 itself. With little memory give
+`--loaders 0`: each thread holds the files that it is reading. `LEANFORTH_LOADERS=N` in the environment is the same for
+every run without the option; with `--all LIST --separate` each file's process gets the same number. Design: [ADR 0041](../adr/0041-loading-with-workers.md).
 
 ### The same constants as Lean's
 

@@ -2091,7 +2091,7 @@ T{ arguments{ loaders  s" 7" loaders-of -> 2 0 7 }T
 s" many" shell-loaders 2!
 : loaders-code ( -- status )
   [: ['] loaders catch ?dup if stopped else drop 0 then ;] >string-execute 2drop ;
-T{ s" 1" loaders-of  arguments{ loaders-code -> 0 1 4 }T
+T{ s" 1" loaders-of  arguments{ loaders-code  arguments{ s" a.lean" arg+ parsed-code -> 0 1 4 4 }T
 0 0 shell-loaders 2!
 \ The same line, and nothing of it in the report, whether files lay ready or not.
 : ahead-said ( n -- text? json? )   \ after n files were read ahead

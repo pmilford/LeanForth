@@ -10,19 +10,24 @@
 \   ahead-parts ( -- n )  so many files a module can have
 \   ahead-read ( k first parts -- flag )  in a job, whose listener of bytes-used.fs it
 \       replaces: the k-th file read; those from first on, read before it, are the parts
-\       that it may point into. false: it could not be, and is as if nobody had tried
+\       that it may point into. false: region.fs refused it, or there was no memory, and
+\       it is as if nobody had tried. Any other fault THROWs (ahead-passed)
 \   ahead-root ( k parts -- o | 0 )  the root of a file that was read (borrowed)
 \   ahead-ready ( parts -- n )  by the process, after the job: from now on region.fs's
 \       compacted-region-read finds the files of parts that were read, n of them; parts
 \       belongs to this file from here on
 \   ahead-refused ( parts -- )  the record and what was read let go: of a job that threw
+\   ahead-passed ( code -- )  such a refusal, or no memory: nothing; else THROWs the code.
+\       What no reading foresees, a memory fault first of all, may mean that two threads
+\       disturbed each other or that the heap is damaged: no verdict may follow
 \   ahead-taken# ( -- n )  how many files were handed over
 \   ahead-left ( -- )  whatever is ready still is let go, and nothing is found from now
 \       on; ahead-ready has it run by itself when a file's imports are made, before any
 \       code of the file (runtime-when-marked!)
 \
 \ On the trust boundary, as region.fs is: a file is handed over when
-\   - its walk ended without a refusal, over the bytes that were hashed;
+\   - its job ended without a THROW, and its walk without a refusal, over
+\     the bytes that were hashed;
 \   - it is asked for with the very regions of the parts that it was walked with;
 \   - its hash was made, or nobody wants one (lib/bytes-used.fs), who is told of it then.
 \ The disk is not looked at again.
@@ -70,10 +75,11 @@ end-structure
 : sum-wanted ( k parts -- )
   tuck pa-sum sum-place !  pa-hash? @ if ['] sum-made else 0 then bytes-used! ;
 lf-rt set-current
+: ahead-passed ( code -- ) dup ours? over rt-internal-panic = or if drop else throw then ;
 : ahead-read ( k first parts -- flag )
   {: k first parts :}  k parts sum-wanted  first k parts pa-first !
   k first parts reading-of {: rd :}  rd ['] read-parts catch 0 bytes-used!
-  if drop rd discard false else k parts pa-reading ! true then ;
+  ?dup if nip rd discard ahead-passed false else k parts pa-reading ! true then ;
 : ahead-root ( k parts -- o | 0 ) pa-reading @ dup if rd-root @ then ;
 
 \ ---- Made ready, in the process.

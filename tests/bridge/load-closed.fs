@@ -1,13 +1,16 @@
-\ That the workers of src/bridge/load-ahead.fs share nothing that is written (ADR 0041).
+\ That the workers of src/bridge/load-ahead.fs write nothing in the dictionary, where all
+\ that threads share without asking lies (ADR 0041), on the files tried here.
 \ Run through scripts/with-scratch.sh, on Gforth 1.0 and Linux.
 include load-files.fs
 : there ( c-addr u -- c-addr' u' ) scratch-folder s" /" s+ 2swap s+ ;
 : noted ( name-addr name-u c-addr u -- ) 2drop 2drop ;
 
 \ A worker writes nothing that others can see: while it reads, the whole dictionary, all
-\ VARIABLEs and tables of LeanForth and of Gforth in it, is closed to writing, so that one
-\ write, even of what was there, ends the job (-9). The process sleeps in job-wait then.
-\ (What is ALLOCATEd it reaches through its own context alone: the rule of lib/context.fs.)
+\ VARIABLEs and tables of LeanForth and of Gforth in it, and what lies above HERE (PAD, the
+\ buffers of numbers), is closed to writing, so that one write, even of what was there,
+\ ends the job (-9). The process sleeps in job-wait then.
+\ (Not closed is what is ALLOCATEd: a job reaches it through its own context alone, the
+\ rule of lib/context.fs, and that is not shown here.)
 10 constant nr-mprotect   4096 constant page-size
 : whole-pages ( addr addr' -- addr u )   \ those that lie between them
   page-size negate and swap  page-size 1- + page-size negate and  tuck - ;
@@ -27,12 +30,19 @@ defer in-closed
   parts load-own own context-in load-parts !
   ['] load-run is in-closed  own ['] closed-run job-submit throw job-wait
   own context-free throw  parts ahead-ready  ahead-left ;
-page-size allot   \ (so that all of what is defined before lies in whole pages)
-forthstart here whole-pages closable 2!
+\ A module with a big number, which the reader turns to its own layout.
+: with-number ( -- md )
+  mk-empty-array 1 data dup 1 mk-empty-array s" 1267650600228229401496703205376" cstr-to-nat
+  array-push ctor-set ;
+with-number 0 box s" N" s" .olean" saved drop
+forthstart usable-dictionary-end whole-pages closable 2!
 : writes ( -- ) 1 victim ! ;
 : writes-the-same ( -- ) victim @ victim ! ;
-T{ ' noop closed-job  ' writes closed-job  ' writes-the-same closed-job -> 0 -9 -9 }T
-T{ s" P" load-closed  s" A" load-closed  s" Missing" load-closed -> 0 5  0 3  0 0 }T
+: writes-pad ( -- ) 1 pad ! ;
+T{ ' noop closed-job  ' writes closed-job  ' writes-the-same closed-job  ' writes-pad closed-job
+   -> 0 -9 -9 -9 }T
+T{ s" P" load-closed  s" A" load-closed  s" Missing" load-closed  s" N" load-closed
+   -> 0 5  0 3  0 0  0 1 }T
 \ The same with a file that the header, or the walk, refuses.
 : put-file ( c-addr u name-addr name-u -- )
   there w/o create-file throw >r  r@ write-file throw  r> close-file throw ;

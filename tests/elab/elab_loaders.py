@@ -140,13 +140,15 @@ def interrupted(runs, delay):
             pass
     time.sleep(delay)
     os.killpg(run.pid, signal.SIGINT)
+    struck = time.time()
     try:
         output = run.communicate(timeout=60)
     except subprocess.TimeoutExpired:
         os.killpg(run.pid, signal.SIGKILL)
         output = run.communicate()
-    runs.want(f"Ctrl-C {delay} s after two workers began", threads == 3 and run.returncode > 0 and "accepted" not in output[0],
-              (threads, run.returncode, output))
+    took = time.time() - struck   # (all is read after 5 s and more; that it is heard after a file or two: tests/bridge/load-ahead.fs)
+    runs.want(f"Ctrl-C {delay} s after two workers began", threads == 3 and run.returncode > 0 and "accepted" not in output[0]
+              and took < 20, (threads, run.returncode, took, output))
 
 
 def main():

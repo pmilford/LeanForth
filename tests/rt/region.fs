@@ -404,6 +404,7 @@ context-new throw context-use   ' asked regions-asked!   0 regions-asked!
 T{ path-read region-in ready-one =  asks @ -> false 2 }T
 context-main context-use
 
+variable to-free
 \ In a context of its own: once only the regions kept may be read, another is refused.
 : only-kept ( -- kept? text$ )
   true regions-keep path-read drop regions-only-kept
@@ -411,6 +412,11 @@ context-main context-use
 T{ context-new throw constant apart apart context-use only-kept
    s" failed to read file 'F': it was not there when this run began to read" compare
    context-main context-use apart context-free -> true 0 0 }T
+\ Also when it was made elsewhere: nobody is asked for it.
+: only-kept-asked ( -- ok? asked )
+  ['] asked regions-asked!  regions-only-kept  asks @ path-read io-result-is-ok asks @ rot - ;
+T{ context-new throw to-free !  to-free @ context-use only-kept-asked
+   context-main context-use to-free @ context-free -> false 0 0 }T
 
 \ ---- A file's bytes given from memory (region-from): read as from the disk, the file not
 \ looked at, the bytes not changed; kept only when all are, in one act.

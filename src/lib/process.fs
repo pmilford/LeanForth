@@ -22,7 +22,7 @@
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told
-\ interrupts-held interrupts-passed
+\ interrupts-held interrupts-back uninterrupted
 \ signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, outcome.fs, decimal.fs, macro.fs, texts.fs,
 \ module.fs and Gforth's unix/libc.fs.
@@ -130,11 +130,15 @@
 \   pipe-ends-told ( -- )  from now on a write into a pipe that nobody reads any more
 \       fails, here and in the copies made later; before, the system ends the process, or
 \       Gforth 1.0 THROWs
-\   interrupts-held ( -- )  from now on the user's Ctrl-C, and a request to end, wait for
-\       interrupts-passed ( -- ), which lets one that waited THROW as ever, and later ones
-\       at once. For the calling thread, around calls that a THROW must not leave half
-\       done: one out of pthread_cond_wait leaves the condition unusable. (Threads that
-\       Gforth makes never get them.) Not nested; without system calls nothing is held
+\   uninterrupted ( i*x xt -- j*x )  xt executed whole: the user's Ctrl-C waits until it
+\       is over and THROWs then, in place of what xt gave or THROWs. For the calling
+\       thread, around calls that a THROW must not leave half done: one out of
+\       pthread_cond_wait leaves the condition unusable. (Threads that Gforth makes
+\       never get it.) May be nested: it comes after the outermost. Requests to end
+\       (SIGTERM, SIGHUP, SIGQUIT by Ctrl-\) are not held: at them Gforth ends the
+\       program at once. Without system calls nothing is held
+\   interrupts-held ( -- old )  its two halves: from now on it waits;
+\       interrupts-back ( old -- )  it is as it was before
 \
 \ Example (a copy that adds, its result read from a pipe):
 \   create sum 0 ,   pipe-open drop constant to-us constant from-it
@@ -482,14 +486,19 @@ lf-lib set-current
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
 : pipe-ends-told ( -- )   \ SIGPIPE, passed over
   13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
-\ SIGHUP, SIGINT, SIGQUIT and SIGTERM, the set as the system writes it.
+\ SIGINT, as a set of signals as the system writes it: one bit each, the first for 1.
 lf-lib-private set-current
-1 1 1- lshift  1 2 1- lshift or  1 3 1- lshift or  1 15 1- lshift or constant interrupts
-: signals-mask ( how -- )
-  interrupts scratch-new tuck ! 0 1 cells nr-sigprocmask call-4 drop ;
+2 constant signal-user
+1 signal-user 1- lshift constant interrupts
+0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
+: signals-mask ( set how -- old )   \ (old is 0 where there is no such call)
+  scratch-new {: set how new :}  set new !
+  how new new cell+ 1 cells nr-sigprocmask call-4 drop  new cell+ @ ;
 lf-lib set-current
-: interrupts-held ( -- ) 0 signals-mask ;
-: interrupts-passed ( -- ) 1 signals-mask ;
+: interrupts-held ( -- old ) interrupts mask-more signals-mask ;
+: interrupts-back ( old -- ) mask-this signals-mask drop ;
+: uninterrupted ( i*x xt -- j*x )
+  interrupts-held {: old :}  catch  old interrupts-back  throw ;
 : process-alarm! ( seconds -- flag )
   signal-alarm signal-plain  scratch-new 2 cells + !
   itimer-real scratch 0 nr-setitimer call-3 0= ;

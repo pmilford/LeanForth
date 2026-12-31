@@ -15,13 +15,16 @@
 \   loaded# ( -- n )  files that were made ready so far; loaded-used# ( -- n ) those of
 \       them that Lean, or bridge/module-parts.fs, asked for
 \   loaders-most ( -- n )  as many workers as make sense here: the machine's processors
-\       (as `check --jobs` counts them), 0 where there are no threads, only one processor,
-\       or a hash is wanted and the system makes none (sha256.fs would take minutes)
+\       (as `check --jobs` counts them); 0 where there are no threads, where Ctrl-C cannot
+\       be held (process.fs), with only one processor, or when a hash is wanted and the
+\       system makes none (sha256.fs would take minutes)
 \
 \ One job is one module with all its files, as a part may point into the earlier parts of
 \ its own module only (Lean's readModuleDataPartsOfMod). Which modules, and which files of
 \ each, is Lean's importModulesCore: need-of says it for one import. Asking for too much
-\ costs time, for too little too, and changes nothing else.
+\ costs time, for too little too, and changes nothing else. A file that is refused, or for
+\ which there is no memory, is passed over in silence; any other fault in a job, such as a
+\ memory fault, ends the load by its THROW.
 \
 \ Requires a runtime with Lean's code loaded (findOLean gives the paths), and that no
 \ other thread runs. State: one context record, la, live during a call but for its count;
@@ -30,7 +33,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ../lib/bytes-used.fs
-require ../lib/process.fs   \ interrupts-held
+require ../lib/process.fs   \ uninterrupted
 require ../lib/span-sha256.fs
 require ../lib/task.fs
 require ../rt/region-ahead.fs
@@ -86,6 +89,7 @@ begin-structure /la
   /slab +field la-workers   \ /worker each
   /slab +field la-jobs      \ the same's jobs, a cell each, for job-wait-any
   field: la-files
+  field: la-usual           \ task-workers as it was, while the pool is this file's
 end-structure
 /la context-record: la
 : module@ ( k -- met ) la la-mets slab-at ;
@@ -163,14 +167,11 @@ texts-end constant part-endings
   root-imports ?dup if over module@ met-imports !  again+ else drop then ;
 : load-over ( j -- )
   dup worker wk-load {: j it :}  it load-parts @  j job-place cell-take job-wait
-  if ahead-refused exit then
+  ?dup if swap ahead-refused ahead-passed exit then
   it load-met @ over imports-known  ahead-ready la la-files +! ;
-\ (Ctrl-C is heard once a round, when nobody waits in the pool: process.fs says why.)
-: heard ( -- ) interrupts-passed interrupts-held ;
-: all-loaded ( -- )
-  begin heard looked-again loads-filled
-    0 job-place la la-workers slab-count job-wait-any dup 0< 0= while load-over repeat
-  drop ;
+: load-round ( -- over? )
+  looked-again loads-filled  0 job-place la la-workers slab-count job-wait-any
+  dup 0< if drop true else load-over false then ;
 
 \ ---- Begun and ended. (A worker's stacks need not be as large as the program's.)
 : worker+ ( -- flag )   \ false: no memory for one more
@@ -181,9 +182,14 @@ texts-end constant part-endings
   1 1 la la-names memo-once ?room  /met la la-mets slab-open ?room
   /load la la-loads slab-open ?room  1 cells la la-again slab-open ?room
   /worker la la-workers slab-open ?room  1 cells la la-jobs slab-open ?room ;
-: load-begin ( n -- )
-  slabs-open  pool-workers!  true stacks-least!  pool-start if exit then
+\ (Not for a file whose imports need nothing.)
+: workers-begin ( n -- )
+  la la-loads slab-count 0= if drop exit then
+  task-workers la la-usual !  pool-workers!  true stacks-least!  pool-start if exit then
   workers-running loads-each * 0 ?do worker+ 0= ?leave loop ;
+\ The pool stopped, and its settings as they were for whoever starts it next.
+: workers-end ( -- )
+  pool-stop  false stacks-least!  la la-usual cell-take ?dup if pool-workers! then ;
 : load-dropped ( j -- )
   dup job-place @ 0= if drop exit then
   dup job-place cell-take job-wait drop  worker wk-load load-parts @ ahead-refused ;
@@ -191,27 +197,28 @@ texts-end constant part-endings
 : worker-gone ( j -- )
   dup load-dropped  worker wk-context @ ?dup if context-free throw then ;
 : load-end ( -- )
-  la la-workers slab-count 0 ?do i worker-gone loop  pool-stop  false stacks-least!
+  la la-workers slab-count 0 ?do i worker-gone loop  workers-end
   la la-names nmap-free  ['] met-gone la la-mets slab-free-each
   la la-loads slab-free  la la-again slab-free
   la la-workers slab-free  la la-jobs slab-free ;
 
-\ Whether nothing would be hashed by sha256.fs: 7 GB at 70 MB a second.
-: hashes-quick? ( -- flag )
-  {: | sum[ sha-digest-bytes ] :}
-  bytes-asked? if s" abc" sum[ system-sha256 else true then ;
+\ (sha256.fs would hash 7 GB at 70 MB a second.)
+: hashes-quick? ( -- flag ) bytes-asked? if system-sha256? else true then ;
+: threads-safe? ( -- flag ) task-host task-threads = process-copies? and ;
 lf-bridge set-current
 : loaded# ( -- n ) la la-files @ ;
 : loaded-used# ( -- n ) ahead-taken# ;
 : loaders-most ( -- n )
-  task-host task-threads =  task-cores 1 > and if hashes-quick? else false then
+  threads-safe?  task-cores 1 > and if hashes-quick? else false then
   if task-cores else 0 then ;
 lf-bridge-private set-current
-: loaded-from ( i*x n xt -- ) interrupts-held swap load-begin execute all-loaded ;
-: load-left ( -- ) interrupts-held load-end interrupts-passed ;
-\ xt ( i*x -- ) meets the first modules, n workers do the rest. (Whatever stops it, the
-\ user's Ctrl-C too, none of them is left behind.)
-: loading ( i*x n xt -- ) ['] loaded-from catch load-left throw ;
+\ xt ( i*x -- ) meets the first modules, n workers do the rest. Each step is done whole:
+\ Ctrl-C in its middle would lose a job or a path. It is heard after each. Whatever stops
+\ this, no worker is left behind.
+: load-begin ( i*x n xt -- ) swap >r slabs-open execute r> workers-begin ;
+: load-all ( i*x n xt -- )
+  ['] load-begin uninterrupted  begin ['] load-round uninterrupted until ;
+: loading ( i*x n xt -- ) ['] load-all catch ['] load-end uninterrupted throw ;
 : workers-of ( n -- n' ) loaders-most min ;
 : line-met ( c-addr u -- )
   over c@ bl - {: need :}  1 /string dotted dup need swap name-met dec ;

@@ -444,6 +444,9 @@ T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o 
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T
+\ (It reads no module file that it did not make, so nothing ahead.)
+T{ s" Base --source x -o y --loaders 2" s" usage: build " line-says  build-usage string-text s" --loaders" holds
+   -> 4 true false }T
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
 T{ src s" -o: there is something already" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T

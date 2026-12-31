@@ -367,6 +367,27 @@ task-cores pool-workers!
 T{ a1 context-free a2 context-free -> 0 0 }T
 T{ depth -> 0 }T
 
+\ Ctrl-C during a wait of each kind, in a copy of this process that is ended when it hangs:
+\ it is heard, the pool stops, and a job of the next one runs.
+task-host task-threads = process-copies? and [if]
+: struck ( -- ) 100 ms  getpid 2 nr-kill call-2 drop  100 ms ;
+variable s1  context-new throw s1 !   variable struck-job
+: struck-by ( -- ) s1 @ ['] struck job-submit throw struck-job ! ;
+: one-waited ( -- ) struck-by struck-job @ job-wait drop ;
+: any-waited ( -- ) struck-by struck-job 1 job-wait-any drop ;
+: stop-waited ( -- ) struck-by pool-stop ;
+: next-job ( -- ior ) context-new throw ['] noop job-submit throw job-wait ;
+: goes-on ( xt -- n )   \ 1: Ctrl-C was heard; 2: and the next job is right; 4: no worker left
+  process-signals-plain 20 process-alarm! drop
+  catch -28 = 1 and  pool-stop  next-job 0= 2 and +  pool-stop pool-running? 0= 4 and + ;
+: in-a-copy ( xt -- n true | false )
+  pool-stop  process-fork dup 0= if drop goes-on process-end then
+  nip process-ended status-code ;
+T{ ' one-waited in-a-copy  ' any-waited in-a-copy  ' stop-waited in-a-copy
+   -> 7 true 7 true 7 true }T
+s1 @ context-free throw
+[then]
+
 ." task host " task-host . ." (0 serial, 1 cooperative, 2 threads), " pool-size .
 ." workers; recursive pass used "
 fresh 0 0 dag-job dag-run dag-state dag-deep @ . ." return and "

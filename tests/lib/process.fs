@@ -37,13 +37,32 @@ T{ :noname -1 throw ; copied status-code -> 99 true }T
 : killed ( -- n ) process-signals-plain 1 process-alarm! drop 20000 ms 5 ;
 T{ ' killed copied dup status-signal rot status-code -> signal-alarm true false }T
 T{ ' killed copy dup process-ended-now swap process-ended status-signal -> false signal-alarm true }T
-\ Ctrl-C held: it comes when it is let pass, and then at once again.
+\ Ctrl-C held: it comes when that is over, also when it is nested or a THROW ends it, and
+\ then at once again. (Each in a copy of its own: Gforth ends the program at a third.)
 : ctrl-c ( -- ) getpid 2 nr-kill call-2 drop  1000000 0 do loop ;
 variable got-by
-: held-then ( -- )  interrupts-held ctrl-c  1 got-by !  interrupts-passed ctrl-c  2 got-by ! ;
-: twice-heard ( -- n )   \ (in a copy: Gforth ends the program at a third)
-  ['] held-then catch -28 = 1 and  got-by @ 10 * +  ['] ctrl-c catch -28 = 100 and + ;
-T{ ' twice-heard copied status-code -> 111 true }T
+: by+ ( n -- ) got-by @ 10 * + got-by ! ;
+: held-in ( -- ) ctrl-c 1 by+ ;
+: held-out ( -- ) ['] held-in uninterrupted  2 by+ ;
+: held-then ( -- ) ['] held-out uninterrupted  3 by+ ;
+: twice-heard ( -- n )
+  ['] held-then catch -28 = 100 and got-by @ +  ['] ctrl-c catch -28 = 100 and + ;
+T{ ' twice-heard copied status-code -> 212 true }T
+: thrown-then ( -- n )
+  [: [: -7 throw ;] uninterrupted ;] catch -7 = 1 and
+  [: [: ctrl-c -7 throw ;] uninterrupted ;] catch -28 = 2 and +  ['] ctrl-c catch -28 = 4 and + ;
+T{ ' thrown-then copied status-code -> 7 true }T
+\ Requests to end are not held: SIGTERM and SIGQUIT end the copy at once (128 more).
+: held-end ( signal -- 0 )
+  [: getpid swap nr-kill call-2 drop  1000 ms ;] uninterrupted 0 ;
+\ (An end by C's exit moves the place in this very file, which the copy shares.)
+: copied-back ( xt -- status )
+  source-id file-position throw 2>r copied  2r> source-id reposition-file throw ;
+T{ :noname 15 held-end ; copied-back status-code
+   :noname 3 held-end ; copied-back status-code
+   -> 143 true 131 true }T
+\ What xt gives is given.
+T{ 3 4 ' + uninterrupted  interrupts-held interrupts-back -> 7 }T
 : over-now ( pid -- status ) begin dup process-ended-now 0= while 10 ms repeat nip ;
 T{ :noname 3 ; copy over-now status-code -> 3 true }T
 \ The processor time that a copy took, with that of a copy of its own, and not the time it

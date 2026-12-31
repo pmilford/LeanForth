@@ -58,8 +58,8 @@ T{ fs sums-begin 1 all-read  0 line-for? 1 line-for? -> 0 true false }T
 
 
 [defined] replace-word sum-program nip 0<> and process-copies? and [if]
-: none ( sums -- false ) drop false ;
-' none ' system-sums? replace-word
+: none ( -- false ) false ;
+' none ' system-sha256? replace-word
 \ The second way. (The files are some seconds old for it: the clock's doubt is taken off.)
 : later ( -- ) clock-doubt 1+ 1000 * sleep-ms ;
 later

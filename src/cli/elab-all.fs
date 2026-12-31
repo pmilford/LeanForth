@@ -822,6 +822,8 @@ end-structure
 : way+ ( -- )   \ how it is run
   json? s" --json " option+  final-run? s" --final " option+
   el el-threaded @ s" --no-machine-code " option+ ;
+: loaders-option+ ( -- )
+  el el-loaders @ if s" --loaders " byte+ loaders count+ s"  " byte+ then ;
 : flags+ ( -- )
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
@@ -829,7 +831,8 @@ end-structure
 : seeds-option$ ( -- c-addr u )
   el el-own-seeds @ if s" --own-seeds " else s" --seeds " then ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then  way+ flags+
+  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then
+  way+ flags+ loaders-option+
   shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
