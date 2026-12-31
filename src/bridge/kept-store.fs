@@ -253,8 +253,9 @@ lf-bridge-private set-current
 63 constant mine-only         \ octal 077: no rights for the group and for others
 : put-mine ( path-addr path-u digest -- outcome )
   mine-only file-rights! >r  ['] put-out catch  r> file-rights! drop  throw ;
+\ (What cannot be used is let go: its rows would be written out as this LeanForth's own.)
 : joined-out ( path-addr path-u digest -- outcome )
-  {: digest :}  keys-known  2dup digest file-read 2drop
+  {: digest :}  keys-known  2dup digest file-read nip if stored-free then
   ksf st-short @ if 2drop outcome-exhausted exit then  all-out
   ksf st-rows-out slab-count 0= if 2drop outcome-ok else digest put-mine then ;
 : write-why ( path-addr path-u digest -- why-addr why-u )

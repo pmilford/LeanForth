@@ -147,6 +147,18 @@ set-order
   whole  text @ {: a :}  9 a head-version' + u32-le!  a head-sum' 2dup + forth-sha256  restored ;
 T{ XY-rows write 2drop  later-head  XY read s" its file is of another format" same$
    -> true }T
+\ The rows of a file that cannot be used are not joined to this run's either, which would
+\ give them out as this LeanForth's: the next run finds a sound file, with this run's alone.
+: mine-over ( -- )  XY idT# 0 40 a-row row-put drop  write 2drop ;
+: next-run ( -- flag idT-row useT-row ) XY read silent? idT-row useT-row ;
+: of-another ( -- ) gone  XY-rows path other kept-write 2drop ;
+: byte-turned ( offset -- )   \ one byte of a sound file with both rows
+  gone  XY-rows write 2drop
+  path slurp-file {: at a u :}  a at + dup c@ 1 xor swap c!  a u put  a free throw ;
+T{ of-another mine-over next-run -> true 40 a-row 0 }T
+T{ 4096 byte-turned mine-over next-run  8192 byte-turned mine-over next-run
+   12288 byte-turned mine-over next-run
+   -> true 40 a-row 0 true 40 a-row 0 true 40 a-row 0 }T
 gone
 \ (k.bin/x is no folder that can be made: the file k.bin is in the way, and it stays. Gforth's
 \ mkdir-parents would delete it.)
