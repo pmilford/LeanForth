@@ -836,8 +836,9 @@ T{ s" hole" in-attribute tree-counts -> true false }T
 T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
    -> true false true false false true }T
 \ In such a command one of more than one word is a program: it stays Lean text.
+: program? ( stx -- flag ) context [: dup program-inside? swap dec ;] asking ;
 : programs? ( c-addr u n -- flag )   \ a part of that kind with n words
-  >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  context [: dup program-inside? swap dec ;] asking ;
+  >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  program? ;
 T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" dotIdent" 2 programs? -> false true true false false }T
 \ An action, a step of conv or a command in it is one however short: run_cmd[[ do return ]], mutual[[ .. ]].
 s" doReturn" name 1 list-of action-kinds' !
@@ -845,7 +846,7 @@ s" doReturn" name 1 list-of action-kinds' !
 create doElem$ ," doElem"   create conv$ ," conv"   create command$ ," command"
 T{ doElem$ short? conv$ short? command$ short? other$ short? -> true false true false true false false false }T
 \ (The command itself is none of these.)
-T{ command$ action-category !  0 1 atom s" doReturn" of-kind context [: dup program-inside? swap dec ;] asking -> false }T
+T{ command$ action-category !  0 1 atom s" doReturn" of-kind program? -> false }T
 0 box action-kinds' !   other$ action-category !
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
