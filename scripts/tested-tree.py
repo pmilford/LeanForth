@@ -306,7 +306,7 @@ class Make:
         self.units = test_tier.units(self.rules)[0]
         self.reach, self.deltas, self.inputs, self.ancestors = None, {}, None, {}
         self.faults, self.baseline = None, False
-        self.changes, self.said, self.own = {}, {}, {}
+        self.changes, self.said, self.own, self.refused, self.wild = {}, {}, {}, {}, None
         self.lock = threading.RLock()   # scripts/test-run.py records from several threads
 
     def plain(self, variables):
@@ -379,6 +379,36 @@ class Make:
             self.said[key] = self.inputs.says(path, word)
         return self.said[key]
 
+    @staticmethod
+    def listed_anew(path, folders, before):
+        """Which of the FOLDERS that a run listed has got or lost an entry as PATH came or went, or None."""
+        folder = os.path.dirname(path)
+        while folder not in before:
+            folder = os.path.dirname(folder)
+        return folder if folder in folders else None
+
+    def own_folders(self):
+        """The folders that make lists itself for every target ($(wildcard ...) of the Makefile)."""
+        if self.wild is None:
+            with reads.Watch(".") as seen:
+                subprocess.run(["make", "-n", "list-nothing"], capture_output=True, env=test_tier.clean_env())
+            self.wild = seen.folders
+        return self.wild
+
+    def denied(self, record):
+        """Whether what RECORD's run opened changed since, or a folder that it listed: the two older rules (a digest
+        of all that the text of the programs names; the tier of the change) go by names, and this is what was seen."""
+        seen = record.get("opened") or {}
+        if "files" not in seen:
+            return False
+        key = (record["commit"], record.get("command"), record.get("date"))
+        if key not in self.refused:
+            changed, before = self.change(record["commit"])
+            opened, folders = set(seen["files"]) - {"Makefile"}, set(seen["folders"])
+            self.refused[key] = any(p in opened for _, p in changed) or bool(folders) and any(
+                self.listed_anew(p, folders, before) not in (None, *self.own_folders()) for s, p in changed if s in "AD")
+        return self.refused[key]
+
     def stale(self, record, item, variables):
         """Why RECORD's pass of ITEM says nothing of HEAD, by what its run opened; None when it stands. Two lists have
         to agree on each changed file: the run did not open it, and no program names or loads it (a page that a
@@ -411,10 +441,8 @@ class Make:
             if path in named and not page:
                 return f"{path} changed, which its programs name"
             if status in "AD":
-                folder = os.path.dirname(path)
-                while folder not in before:
-                    folder = os.path.dirname(folder)
-                if folder in folders:
+                folder = self.listed_anew(path, folders, before)
+                if folder is not None:
                     return f"{path} came or went, and it listed {folder or 'the root'}"
             if status == "D" and (not page or any(self.says(p, os.path.basename(path)) for p in opened)):
                 return f"{path} was deleted"
@@ -574,7 +602,7 @@ def lookup(argv, make=None, records=None):
         for record in earlier:
             stored = record.get("inputs") or {}
             hits = {n for n, d in current.items() if d and stored.get(n) == d}
-            if hits and make.ancestor(record["commit"]):
+            if hits and make.ancestor(record["commit"]) and not make.denied(record):
                 take(record, hits, "inputs unchanged")
     # What the run opened (owner, 2026-12-31): finer than the digest, which names all it might read.
     asked = {}
@@ -592,7 +620,8 @@ def lookup(argv, make=None, records=None):
         reached, tier = make.since(commit)
         if reached is not None:
             for record in (r for r in earlier if r["commit"] == commit):
-                take(record, usable(record, reached), f"changes since are tier {tier}")
+                if not make.denied(record):
+                    take(record, usable(record, reached), f"changes since are tier {tier}")
     return needs - gained(have, needs), used, chain
 
 

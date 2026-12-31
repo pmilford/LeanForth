@@ -222,8 +222,11 @@ run.available = short"""
 class Opened(Base):
     """reference-front as a program that opens one file, lists one folder and leaves the rest of the tree alone."""
     files = {"tests/front/check_front.py": 'import os\nopen("tests/front/data.txt").read()\nos.listdir("tests/listed")\n'
+                                           'os.listdir("tests/" + "un" + "named"); open("tests/lib/" + "un" + "named.txt").read()\n'
+                                           'os.path.exists("tests/front/" + "la" + "te.txt")\n'
                                            'if os.path.exists("tests/front/switch.txt"):\n    print("switched")\n',
-             "tests/listed/one.txt": "one\n", "tests/front/unread.txt": "never opened\n"}
+             "tests/listed/one.txt": "one\n", "tests/unnamed/one.txt": "one\n", "tests/lib/unnamed.txt": "one\n",
+             "tests/front/unread.txt": "never opened\n"}
 
     def setUp(self):
         super().setUp()
@@ -245,13 +248,23 @@ class Opened(Base):
         self.change({"tests/front/data.txt": "changed\n"})
         self.assertCounts(False)
 
+    def test_a_file_and_a_folder_whose_names_no_text_shows(self):
+        for path in ("tests/lib/unnamed.txt", "tests/unnamed/two.txt"):
+            with self.subTest(path=path):
+                self.change({path: "changed\n"})
+                self.assertCounts(False)
+                self.assertEqual(self.tool("record").returncode, 0)
+
     def test_its_program(self):
         self.change({"tests/front/check_front.py": "pass\n"})
         self.assertCounts(False)
 
     def test_a_new_file_that_it_asks_for(self):
-        self.change({"tests/front/switch.txt": "on\n"})
-        self.assertCounts(False)
+        for path in ("tests/front/switch.txt", "tests/front/late.txt"):
+            with self.subTest(path=path):
+                self.change({path: "on\n"})
+                self.assertCounts(False)
+                self.assertEqual(self.tool("record").returncode, 0)
 
     def test_a_new_file_in_a_folder_it_lists(self):
         self.change({"tests/listed/two.txt": "two\n"})

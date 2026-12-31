@@ -50,10 +50,20 @@ test = "python3 tests/scripts/test_test_run.py Opened"
 reason = "a file that the run opened changes and its pass is used again"
 
 [[fault]]
+id = "opened-older-rules-alone"
+file = "scripts/tested-tree.py"
+old = '''        if "files" not in seen:
+            return False'''
+new = '''        if True:
+            return False'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a digest that does not know of a file which the run opened decides"
+
+[[fault]]
 id = "opened-listed-folder"
 file = "scripts/tested-tree.py"
-old = "                if folder in folders:"
-new = "                if False:"
+old = "        return folder if folder in folders else None"
+new = "        return None"
 test = "python3 tests/scripts/test_test_run.py Opened"
 reason = "a new file in a folder that the test lists does not make it run"
 

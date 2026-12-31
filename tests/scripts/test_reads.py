@@ -50,7 +50,9 @@ class Reads(unittest.TestCase):
 
     def test_a_compiled_module_stands_for_its_source(self):
         for _ in range(2):   # the second run opens the .pyc alone or both
-            self.assertEqual(self.seen(sys.executable, "lib/user.py").files, {"lib/user.py", "lib/module.py"})
+            self.assertEqual(self.seen("env", "-u", "PYTHONDONTWRITEBYTECODE", "-u", "PYTHONPYCACHEPREFIX", sys.executable, "lib/user.py").files,
+                             {"lib/user.py", "lib/module.py"})
+        self.assertTrue(list(pathlib.Path(self.top, "lib/__pycache__").glob("module.*.pyc")))
 
     def test_a_listed_folder(self):
         self.assertEqual(self.seen("ls", "deep/er").folders, {"deep/er"})
