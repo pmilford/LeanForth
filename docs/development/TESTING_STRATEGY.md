@@ -954,6 +954,66 @@ directly (the last argument of a Gforth command) and that does not end with
 `bye`, itself or through the file its last line includes: Gforth would
 otherwise wait for input while stdin stays open, until the target's timeout.
 
+### What a pass read (owner, 2026-12-31)
+
+Why: one changed test file voided the passes of 164 of 340 targets, because the digest above names every file that a
+target *might* read. So a recorded run is watched (`scripts/reads.py`, Linux's inotify, no cost to the run), and its
+record says under `opened` which tracked files it opened, which folders it listed, its recipe and its environment.
+When the digest has changed, a pass of an earlier commit of HEAD's history still counts for a target when **all** of
+this holds (`Make.stale`):
+
+- no changed file was opened, or is named or loaded by the programs that the target runs (a page, `*.md`, counts only
+  when it was opened);
+- no file was deleted (a page: none that an opened program names); no new file lies in a folder that was listed, or is
+  one that the target might look for by the digest's wide list;
+- the recipe, the variables that make exports and the telling variables of the environment (`LF_*`, `SEED`, ...) are the same;
+- no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
+  recipe names a file;
+- the Makefile changed only elsewhere, and no opened program reads it.
+
+Where the opened files are not surely known the record says why (`unknown`) and only the digest counts: events lost, a
+file there before that git does not track, a watched folder moved, a watch that does not answer at the end. What was
+seen also overrules the digest and the tier of a change: when a file that the one target of a record opened has
+changed, or a folder that it listed, its pass is not used. Not seen: a file outside the worktree (seeds, Mathlib, the
+stores of kept results and of Lean's answers), as before. A variable given the Makefile's own value (`SEED=` the
+default folder) counts as not given, so a focused run counts for the full one.
+
+`python3 scripts/tested-tree.py why -- make GOALS` prints for each target without a pass what stands against its
+newest one; `python3 scripts/reads.py -- COMMAND` what a command opens (alone in its worktree, else more is listed).
+
+### The test runner (owner, 2026-12-31)
+
+```
+python3 scripts/test-run.py run OUT --base main          the full tests of the branch at HEAD
+python3 scripts/test-run.py run OUT --list               only the plan
+python3 scripts/test-run.py run OUT --only 'test-rt@'    some of its jobs
+python3 scripts/test-run.py limit 8000 -- COMMAND        one trial with a memory limit
+```
+
+It runs what `make tier` would, asks for the passes once instead of once a target (that cost 64 to 69 s a target in
+batches 6 and 7), and ends with `make tier`, which finds a pass for everything. The order: the cheap checks
+(`make pre-tier-cheap`, the pre-tier without its unit tests) and `make cover-changed` beside the unit tests; the long
+targets and the planted faults only when these have passed (`--go-on`: all the same); a failed job once more at the
+end. A job that then passes is told as **unsteady** and the run is not clean.
+
+- **Worktrees.** Each slot has its own, `.claude/worktrees/test-slot-N` of the main checkout, made when missing and
+  used again. What a job leaves there is moved to `OUT/left`. The branch's own worktree is free once the run has begun.
+- **Memory.** A job starts when its need (the largest of its last five peaks and a quarter; 2 GB for an unmeasured unit
+  test, 6 GB for another) is free beside `--spare` (3,000 MB). Over twice its need, at least 8 GB, it is ended and tried
+  once more with twice the limit, then it has failed. When less than half of `--spare` is free, the youngest job is
+  ended and goes back into the queue. So does one of which Linux ended a process, also when it says that it passed. The use is the
+  memory of all processes the job started, looked at every two seconds: `ulimit -v` does not fit (`tests/rt/waits.fs`
+  maps 529 GB).
+- **Stop and go on.** `touch OUT/STOP`, Ctrl-C or `--hours` starts nothing more and waits for what runs. The same command goes on
+  with what has no pass. Peaks and seconds are kept in `.claude/work/ci/test-usage.json`.
+- **What it says.** `OUT/status.json` (format `leanforth-test-run` 0.1: each job's state, reason, seconds, tries, need and
+  peak in MB, log and command), `OUT/results.tsv` a line for each try, `OUT/logs/`. Exit 0 all passed, 1 failed or
+  unsteady, 75 stopped, 3 refused.
+
+`tests/scripts/test_reads.py` and `tests/scripts/test_test_run.py` (in `make test-tiers`) test both, a job over its
+limit, one ended from outside, short memory, a stop, and each kind of change that has to make a target run again;
+`tests/mutants/faults.d/test-run.toml` has the planted faults.
+
 ### Both ways: as Forth and as machine code (owner, 2026-12-29)
 
 LeanForth's words run as Forth, or as machine code made from them at the start ([MACHINE_CODE.md](../design/MACHINE_CODE.md)). The owner: "It is improtant to
