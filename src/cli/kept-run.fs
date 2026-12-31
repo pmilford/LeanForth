@@ -47,7 +47,6 @@ lf-bridge-private set-current
 begin-structure /kr
   sha-digest-bytes +field kr-own
   field: kr-known           \ true: that is whose rows they are
-  2 cells +field kr-why     \ else why not
   /sums +field kr-sums      \ of the module files
   field: kr-path            \ a String, or 0
   2 cells +field kr-not-kept

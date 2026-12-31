@@ -1198,7 +1198,8 @@ texts-end constant cmp-texts
 : kept-days ( -- first last ) max-n 0 ['] day-of ks-slots-each ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
-: j-not-kept ( -- ) kept-why dup if s" keptNotUsed" j-text else 2drop then ;
+: j-why-unused ( c-addr u -- ) dup if s" keptNotUsed" j-text else 2drop then ;
+: j-not-kept ( -- ) kept-why j-why-unused ;
 : j-kept ( -- )
   j-not-kept
   kept-whole# ?dup if s" proofsAskedFor" j-n then

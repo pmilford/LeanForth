@@ -122,3 +122,11 @@ old = '''kept-taken dup if rows-unread exit'''
 new = '''kept-taken dup if kept-off exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a list over a damaged file of kept proofs does not say that it was not used"
+
+[[fault]]
+id = "keeping-off-unread-unsaid"
+file = "src/cli/kept-run.fs"
+old = '''2dup kr kr-not-kept 2!  rows-unread ;'''
+new = '''2dup kr kr-not-kept 2!  kept-off ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a list does not say that nothing was read as LeanForth's source had just changed"

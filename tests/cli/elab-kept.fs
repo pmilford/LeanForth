@@ -125,10 +125,10 @@ T{ 1 40 lshift late changed-after? nip -> true }T
 \ So right after a change of the source nothing is kept, and only then.
 : ready ( -- flag ) fresh keeping-begun keeping-ready keeping? ;
 T{ ready  process-second source-unsure? xor -> true }T
-\ Off: nothing is read or written, and both words say why.
+\ Off: nothing is read or written, and all three words say why.
 T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-text
-   unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
-   -> false true true true }T
+   unread-why s" a reason" is-text  unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
+   -> false true true true true }T
 
 \ Nor when a module file changed while it was mapped (ADR 0038).
 lf-rt order+

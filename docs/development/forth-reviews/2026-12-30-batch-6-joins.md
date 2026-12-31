@@ -253,3 +253,50 @@ An older list in a kept file is not used, not said and not harmful: the second r
 No new word in `src`; no new module-level state. check-duplicates, check-lib-callers, check-layers and `lib-index.py --check` pass. `?room` in place of the same phrase by hand in `region.fs`: right.
 
 **Run on:** gforth-fast 1.0.2. `tests/cli/elab.fs` as it is (passes) and with three faults. **Not run:** plain gforth, 0.7.3, the tier, `elab_checked.py`, the rest of `elab_mapped.py`, Mathlib.
+
+# Fourth look (71fb82c99; its src changes since 8672033e1 are comments otherwise)
+
+**Verdict: GO once finding 16 is repaired (one line in a ratchet, no code).** The repair is right: no wrong or contradicting report found, and nothing that is believed changes. Open: 0 high, 1 medium, 3 low.
+
+### 16. MEDIUM. `scripts/check-duplicates.py` fails at this commit
+Exit 1; at its parent it passes. `src/cli/elab-all.fs:963` `.all-checked` (six words in a row without an argument) has the shape of group `ca3a2c479aab`, whose record in `tests/ratchets/duplicates-baseline.ratchet:1724` does not list it. No real duplicate: add the member (copies 5 to 6), its reason ("a shape, no copy to extract") fits. The Makefile (line 257) and `scripts/pre-tier.sh` run this check.
+
+### 17. LOW. No test sees that `keeping-off` sets the list's reason
+Planted in `keeping-off`: `kept-off` in place of `rows-unread`. `tests/cli/elab-kept.fs` passes, and by reading a list would then lose what it said before this commit (LeanForth's source changed, no folder, no memory). Repair: in the case at line 129 ask `unread-why` too, and plant that fault.
+
+### 18. LOW. A late `keeping-off` would tell a wrong reason
+`?rows-saved` calls `keeping-ended` in the middle of a list. Its `?files-as-read` could then put "a module file changed while it was in use" into `unread-why` after proofs of an earlier run were used. It cannot happen while the mapping is off (`regions-same?` is always true). Repair now or with the mapping: `keeping-ended` sets `kr-not-kept` and `kr-known` alone. By reading.
+
+### 19. LOW, style. One phrase twice, and a dead field
+`dup if s" keptNotUsed" j-text else 2drop then` stands in `j-not-kept` (`elab.fs:1201`) and `j-believed` (`elab-all.fs:973`):
+```forth
+: j-why-unused ( c-addr u -- ) dup if s" keptNotUsed" j-text else 2drop then ;
+: j-not-kept ( -- ) kept-why j-why-unused ;      \ and in j-believed: unread-why j-why-unused
+```
+`kr-why` (`kept-run.fs:50`, "else why not") is named nowhere else: take it out, or use it for `kr-unread`.
+
+## The questions
+**The reason in each way** (ran, text or JSON, three files with `omega`):
+
+| Way | The list says |
+|---|---|
+| sound store | nothing; three files over kept proofs |
+| damaged store, own rows follow (default jobs as text, `--jobs 1` as JSON) | "its file is damaged", and 2 files over kept proofs |
+| damaged, `--jobs 3` (no file had rows yet) | the same reason, no `filesOverKept` |
+| damaged, a list without imported proofs | the reason, and "no checked proof is kept: no proof of an imported theorem was checked" |
+| empty store file | "its file is damaged" (as ELAB.md says) |
+| another LeanForth's store | "another LeanForth, or other seeds, wrote its file" |
+| a store that others can write | its own reason; the new file is mode 600 |
+| keeping switched off early (source just changed) | the reason, and the same after "no checked proof is kept" |
+| `--no-kept`, `--separate`, `--all` without a switch | nothing; `--kept --separate`: status 4 |
+| the next run after a damaged store | nothing; proofs believed |
+| one file, damaged | "kept proofs not used: its file is damaged", as before |
+
+**Contradictions: none.** `.unread` speaks of earlier runs, `.over-kept` of proofs "checked before", which here are this run's. With `--json` a file begun before the first rows has `keptNotUsed`, a later one `importedKept`: each right for that file, and the schema says so of the list. `libraryKept` beside `keptNotUsed` did not come up; by reading it would mean this run's rows.
+**Only what is told:** `rows-unread` does what `kept-off` did and notes the text. `unread-why` is read by `.unread` and `j-believed` alone; `kept-on?`, `kept-why`, `kept-any?` and the rows are as they were.
+**Good Forth:** yes, but for 19: short words, a named field in the context record, no new module-level state. The texts are literals or Strings never freed, so the noted address stays good.
+
+My faults on `tests/cli/elab-kept.fs` (as it is: passes): list's text by `t-not-kept`, caught; list's JSON by `j-not-kept`, caught; `keeping-off`, not caught (17). The commit's own planted fault was read, not run.
+
+**Reuse:** searched `kept-off`, `kept-why` and the reasons' texts in `src`; check-duplicates fails (16), check-lib-callers, check-layers and check-forth-quality pass. **Metrics** (kept-run.fs, elab-all.fs): 319 words, 1 over five lines (`planning-ended`, not of this commit), none without a stack comment.
+**Run on:** gforth-fast 1.0.2. **Not run:** 0.7.3, the tier, `elab_kept.py`, a store on a full disk, no HOME with `--kept`.

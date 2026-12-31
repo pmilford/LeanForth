@@ -970,7 +970,7 @@ end-structure
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then
-  unread-why dup if s" keptNotUsed" j-text else 2drop then  j-parts ;
+  unread-why j-why-unused  j-parts ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
