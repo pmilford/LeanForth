@@ -53,7 +53,7 @@
 \ minus? before-last-char after-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
-\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
+\ utf8-count utf8-cut utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
 \ counted-next counted-nth counted-index counted-has?
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?), texts.fs (bytes,),
