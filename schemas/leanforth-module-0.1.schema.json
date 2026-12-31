@@ -20,6 +20,7 @@
   "relaxed",
   "secondProofs",
   "onOtherAxioms",
+  "onSorry",
   "axioms"
  ],
  "properties": {
@@ -152,6 +153,10 @@
    "minimum": 0
   },
   "onOtherAxioms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "onSorry": {
    "type": "integer",
    "minimum": 0
   },

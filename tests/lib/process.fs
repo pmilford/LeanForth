@@ -292,6 +292,7 @@ T{ locked-here moved lock$ lock-fd @ lock-stands?  lock2$ lock-fd @ lock-stands?
 T{ s" ln -s '" lock2$ s+ s" ' '" s+ lock$ s+ s" '" s+ system  lock$ lock-fd @ lock-stands?
    lock$ errno-of -> false 40 }T   \ (ELOOP: a link is not followed)
 T{ lock-fd @ fd-close  lock$ lock-fd @ lock-stands?  s" none/x" errno-of  s" tests" errno-of -> false 2 21 }T
+T{ s" x" drop 1 62 lshift errno-of -> 12 }T   \ (no memory for a copy of the name)
 lock$ delete-file throw  lock2$ delete-file throw
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
