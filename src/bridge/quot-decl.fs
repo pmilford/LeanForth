@@ -27,7 +27,6 @@ lf-bridge-private set-current
 : level-u ( -- l ) s" u" level-of ;
 : level-v ( -- l ) s" v" level-of ;
 : bound ( i -- e ) box expr-mk-bvar ;
-: prop-type ( -- e ) 0 box expr-mk-sort ;
 : const-at ( c-addr u l -- e ) >r dotted r> 0 box list-cons expr-mk-const ;
 : pi ( type body c-addr u info -- e ) {: info :} dotted -rot info expr-mk-forall ;
 : arrow ( type body -- e ) s" a" explicit pi ;   \ (body one binder deeper)

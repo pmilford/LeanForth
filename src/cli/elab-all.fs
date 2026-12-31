@@ -386,8 +386,7 @@ end-structure
 : absent? ( c-addr u -- flag ) file-status nip 0<> ;
 \ A run that is refused leaves no file that it made, by either name; a link stays.
 : plain-gone ( c-addr u -- )
-  {: a u | st[ /stat ] :}  a u st[ false name-stat if exit then
-  st[ stat-mode stat-plain? if a u delete-file drop then ;
+  2dup false name-mode stat-plain? if delete-file drop else 2drop then ;
 : made-gone ( made? c-addr u s -- )
   string-text {: made? a u b v :}  made? if a u plain-gone b v plain-gone then ;
 \ Whether a file that the run writes is one that it has already, by any path: a part of a
@@ -422,6 +421,10 @@ end-structure
   outputs? 0= if exit then
   imports-found  al al-output 2@ ?apart-from-imports
   ['] output-ready al al-items slab-each  0 0 output! ;
+\ What this run writes, module files or texts, is closed to the files' code.
+: ?folder-held ( -- )
+  outputs? if al al-output 2@ folder-held drop then
+  texts? if al al-texts 2@ folder-held drop then ;
 : t-placed ( -- )
   ."   module file written: " output-file .text
   ."  (" output-parts# .decimal ."  parts)" cr  t-olds ;
@@ -490,8 +493,9 @@ end-structure
     10 after-char repeat 2drop after last ;
 \ The last line: the mark, the status and the report in a few words.
 : end-read ( c-addr u mark-addr mark-u -- flag )
-  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after >r
-  pk part-status !  pk part-short 2!  l lu ma mu string-prefix? r> and ;
+  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after {: whole? :}
+  pk part-status !  pk part-short 2!  l lu ma mu string-prefix? whole? and
+  pk part-status @ exit-code? and ;
 \ The text cut at its two marks: what was printed before, the report between them.
 : parts-cut ( c-addr at after last -- )
   {: a at after last :}  a at 1- 0 max pk part-printed 2!
@@ -820,6 +824,7 @@ end-structure
   el el-own-seeds @ if s" --own-seeds " else s" --seeds " then ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then  way+ flags+
+  shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )
@@ -986,7 +991,7 @@ end-structure
 : list-begun ( -- )
   run-numbered json-tools-made  list-read ?outputs-named lf-names ?results ;
 : (elab-all) ( -- )
-  ?options list-begun ?copies built-found ?outputs
+  ?options list-begun ?copies built-found ?outputs ?folder-held
   al al-separate @ if index-told with-file else in-this-run ?rest-alone then
   all-told all-ended ;
 ' (elab-all) is elab-all

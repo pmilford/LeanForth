@@ -66,6 +66,10 @@ T{ s\" \nleanforth-report 7 0\nleanforth-report 7 0 0 w\nx\n" parts-of
 T{ s\" \nleanforth-report 7 0\n{\"b\":2}\nleanforth-report 7 0 0 ok\n\nleanforth-report 7 0\n{}\nleanforth-report 7 0 1 no\n" parts-of
    pk part-status @ pk part-report 2@ s\" {}\n" compare -> true 1 0 }T
 
+\ (Its status is one of those that this command has; no table is asked beyond them.)
+T{ s\" \nleanforth-report 7 0\nleanforth-report 7 0 7 x\n" parts-of  s\" \nleanforth-report 7 0\nleanforth-report 7 0 8 x\n" parts-of
+   s\" \nleanforth-report 7 0\nleanforth-report 7 0 1152921504606846976 x\n" parts-of -> true false false }T
+
 \ ---- A file whose process was lost: a record like any other, with the status and why.
 : record ( k -- c-addr u ) item it-record @ string-text ;
 T{ 11 bodies-pay? 12 bodies-pay? -> false true }T
@@ -196,6 +200,11 @@ T{ command-of s"  --compare 'built/It.olean' 'it" holds -> true }T
 T{ command-of s" --seeds" holds  command-of s" --compare" holds -> false false }T
 false el el-trust !
 T{ command-of s" --trust-imports" holds -> false }T
+\ The folder that this run holds closed is closed to that process too.
+T{ command-of s" --closed" holds -> false }T
+process-copies? [if]
+T{ scratch-folder folder-held  command-of s"  --closed '" scratch-folder s+ s" ' " s+ holds  sf-free -> true true }T
+[then]
 \ F that can no longer be written to; one that cannot be opened is no earlier run's.
 s" /dev/full" w/o open-file throw al al-file !
 T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" record-start starts-with? -> true false }T

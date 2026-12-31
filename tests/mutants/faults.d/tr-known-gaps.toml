@@ -44,8 +44,8 @@ reason = "a name with a NUL gives the metadata of the file that its beginning na
 [[fault]]
 id = "trkg-metadata-times-swapped"
 file = "src/rt/io.fs"
-old = '''st stat-modified system-time swap 1 field!'''
-new = '''st stat-accessed system-time swap 1 field!'''
+old = '''st stat-accessed st stat-modified metadata-times ;'''
+new = '''st stat-accessed st stat-accessed metadata-times ;'''
 test = "$GFORTH -r 16M tests/rt/io.fs"
 reason = "when a file was read is given as when it was written"
 

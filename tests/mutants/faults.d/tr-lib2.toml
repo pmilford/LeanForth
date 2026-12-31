@@ -336,8 +336,8 @@ reason = "a report that the file's code printed counts before the real one"
 [[fault]]
 id = "trlib2-all-end-unasked"
 file = "src/cli/elab-all.fs"
-old = '''l lu ma mu string-prefix? r> and'''
-new = '''r>'''
+old = '''l lu ma mu string-prefix? whole? and'''
+new = '''whole?'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a report without its last line is believed"
 

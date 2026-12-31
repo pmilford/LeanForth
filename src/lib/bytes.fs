@@ -49,6 +49,7 @@
 \ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-held
 \ reader-pass reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
+\ plain-byte c1-control? type-plain
 \ minus? before-last-char after-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
@@ -192,6 +193,15 @@ macro: byte-scan ( addr u char -- addr' u' ) scan ;macro
   0 0 {: xt b v :}  begin dup while
     2dup lf-byte after-char to v to b  lf-byte before-char xt execute
     b v repeat  2drop ;
+\ A text shown so that it can do nothing to a terminal, as move the cursor over what stands
+\ there: each control byte but the tab as ?. (Bytes of UTF-8 stay.)
+: plain-byte ( c -- c' ) dup bl < over 9 <> and over 127 = or if drop [char] ? then ;
+: c1-control? ( addr u -- flag )   \ U+0080 to U+009F, two bytes: some terminals obey them
+  2 < if drop false exit then  dup c@ 194 =  swap 1+ c@ 128 160 within  and ;
+: type-plain ( addr u -- )
+  begin dup while
+    2dup c1-control? if [char] ? emit 2 else over c@ plain-byte emit 1 then
+    /string repeat 2drop ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A text up to its last byte char, left out; u' is 0 when there is none.

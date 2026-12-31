@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""bin/leanforth build against Lean's own module files, byte for byte (make test-elab-build).
+
+  python3 tests/elab/elab_build.py --seeds DIR --lean LEAN --gforth GFORTH [--limit N] [--jobs N] [--more-jobs N]
+
+The first files of Init (50), made from their sources alone into a new folder: each of their five
+parts is compared with the one that Lean ships, and LEAN_PATH names a folder with other files of
+these names, which must not matter. Then on private copies of the first five sources: parts that
+somebody deletes or writes over while the build runs change nothing in the modules after them; a
+file with a wrong theorem is not written, what imports it is not tried, what came before stays.
+A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
+is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
+--strict-axioms too, and the report is the same with one job and with four. SIGTERM to the command
+ends all of its processes.
+The JSON lines follow schemas/build-0.1.schema.json. Hostile modules and messages:
+tests/bridge/built.fs and tests/cli/build.fs.
+"""
+import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "support"))
+import schema_subset  # noqa: E402
+
+PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
+# As Lean's own build gives them for its library (src/lakefile.toml).
+OPTIONS = ["-D", "interpreter.prefer_native=false", "-D", "pp.rawOnError=true",
+           "-D", "internal.parseQuotWithCurrentStage=true", "-D", "linter.coreInternal=true"]
+FIRST = ("Prelude", "Coe", "Notation", "Tactics", "SizeOf")
+TRIED = ("Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n"
+         "written\nmove refused\nmove refused\nopen refused\nread refused\nremove refused\nopen refused\nmove refused\n")
+SIMPLE = "prelude\nimport Init.Prelude\ntheorem {0} : True := True.intro\n"
+WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
+
+
+def processes_with(folder):
+    """The processes whose command line names that folder."""
+    found = []
+    for entry in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            if str(folder).encode() in entry.read_bytes():
+                found.append(int(entry.parent.name))
+        except OSError:
+            pass
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--more-jobs", type=int, default=4, help="for the build whose report must be that of one job")
+    options = parser.parse_args()
+    lean = str(pathlib.Path(options.lean).resolve())
+    prefix = pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True).stdout.strip())
+    library, sources = prefix / "lib" / "lean", prefix / "src" / "lean"
+    schema = json.loads((ROOT / "schemas" / "build-0.1.schema.json").read_text())
+    validator = schema_subset.Validator(schema)
+    failures = []
+
+    def expect(what, passed):
+        print(f"{'ok' if passed else 'FAILED'}: {what}", flush=True)
+        failures.extend([] if passed else [what])
+
+    with tempfile.TemporaryDirectory() as name:
+        top = pathlib.Path(name)
+        other = top / "other" / "Init"
+        other.mkdir(parents=True)
+        for part in PARTS:
+            (other / f"Prelude.{part}").write_text("no module file")
+        environment = dict(os.environ, GFORTH=options.gforth, LEAN_PATH=str(other.parent),
+                           LEANFORTH_SEEDS=str(pathlib.Path(options.seeds).resolve()))
+
+        def build(target, source, folder, *more, meanwhile=None):
+            command = [ROOT / "bin" / "leanforth", "build", target, "--source", source, "-o", folder, "--json",
+                       "--jobs", str(options.jobs), *OPTIONS, *more]
+            with open(top / "output", "w") as output:
+                run = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL, stdout=output,
+                                       stderr=subprocess.STDOUT)
+                if meanwhile:
+                    meanwhile(run, folder)
+                status = run.wait()
+            lines = []
+            for line in (top / "output").read_text().splitlines():
+                try:
+                    lines.append(json.loads(line))
+                except ValueError:
+                    expect(f"a line that is no JSON: {line[:200]}", line.startswith("the checker ran as"))
+            wrong = [line for line in lines if validator.errors(line)]
+            expect(f"{target}: {len(lines)} JSON lines by their schema: {str(wrong[:2])[:300]}", lines and not wrong)
+            return status, lines
+
+        def compared(folder, names):
+            """The parts of these modules that are not Lean's bytes, or not there."""
+            files = [f"{module.replace('.', '/')}.{part}" for module in names for part in PARTS]
+            return [file for file in files if not (folder / file).exists()
+                    or (folder / file).read_bytes() != (library / file).read_bytes()]
+
+        # The first files of Init.
+        folder = top / "first"
+        status, lines = build("Init", sources, folder, "--limit", str(options.limit))
+        modules, last = lines[:-1], lines[-1]
+        expect(f"Init --limit {options.limit}: status 0 ({status}), all accepted: {last}", status == 0
+               and last["modules"] == last["accepted"] == len(modules) == options.limit)
+        differ = compared(folder, [line["module"] for line in modules])
+        expect(f"{len(modules) * len(PARTS)} parts, other than Lean's: {differ[:5]}", not differ)
+        there = [file for file in folder.rglob("*") if file.is_file()]
+        expect(f"nothing else is there: {len(there)} files", len(there) == len(modules) * len(PARTS))
+        first = modules[0]
+        expect(f"Init.Prelude: its own axioms told: {first['axioms']}, {first['relaxed']} by the relaxed check",
+               first["module"] == "Init.Prelude" and "sorryAx" in first["axioms"] and first["relaxed"] > 0)
+        status, lines = build("Init", sources, folder, "--limit", "1")
+        expect(f"a second build into it: status 4 ({status}), {lines}", status == 4 and "stopped" in lines[-1])
+
+        # Ended from outside: nobody goes on writing after the command itself has ended.
+        folder = top / "ended"
+        run = subprocess.Popen([ROOT / "bin" / "leanforth", "build", "Init", "--source", sources, "-o", folder,
+                                "--jobs", str(options.jobs), *OPTIONS], env=environment, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while run.poll() is None and not (folder / "Init" / "Prelude.ir").exists():
+            time.sleep(0.05)
+        run.terminate()
+        status = run.wait(timeout=60)
+        time.sleep(1)
+        left = processes_with(folder)
+        there = sorted(folder.rglob("*"))
+        time.sleep(3)
+        expect(f"SIGTERM ends the build and its copies: status {status}, still there: {left}", status != 0 and not left)
+        expect(f"and nothing is written after it, nor left unfinished: {len(there)} names", there == sorted(folder.rglob("*"))
+               and not [file for file in there if file.name.endswith(".partial")])
+
+        # Private copies of the first five sources.
+        def copied(where):
+            (top / where / "Init").mkdir(parents=True)
+            for module in FIRST:
+                shutil.copy(sources / "Init" / f"{module}.lean", top / where / "Init")
+            return top / where
+
+        def meddle(run, folder):
+            last_part = folder / "Init" / "Prelude.ir"
+            while run.poll() is None and not last_part.exists():
+                time.sleep(0.05)
+            time.sleep(0.2)
+            (folder / "Init" / "Prelude.ir.sig").unlink()
+            (folder / "Init" / "Prelude.olean").write_text("no module file")
+
+        source, folder = copied("meddled"), top / "meddled-out"
+        status, lines = build("Init.SizeOf", source, folder, meanwhile=meddle)
+        differ = compared(folder, [f"Init.{module}" for module in FIRST])
+        changed = [str(pathlib.Path(file).relative_to(folder)) for file in lines[-1]["changed"]]
+        expect(f"parts taken away and written over during the build: status 4 ({status}), these are named: {changed}",
+               status == 4 and changed == differ == ["Init/Prelude.olean", "Init/Prelude.ir.sig"]
+               and lines[-1]["accepted"] == len(FIRST))
+
+        source, folder = copied("wrong"), top / "wrong-out"
+        with open(source / "Init" / "Coe.lean", "a") as file:
+            file.write(WRONG)
+        status, lines = build("Init.SizeOf", source, folder)
+        told = {line["module"]: line for line in lines[:-1]}
+        expect(f"a wrong theorem in Init.Coe: status 1 ({status}): {str(told.get('Init.Coe'))[:300]}", status == 1
+               and told["Init.Prelude"]["status"] == 0 and told["Init.Coe"]["status"] == 1)
+        expect("what imports it is not tried", "not tried: it imports " in told["Init.SizeOf"]["reason"])
+        there = sorted(file.name for file in folder.rglob("*") if file.is_file())
+        expect(f"only Init.Prelude's parts are there: {there}", there == sorted(f"Prelude.{part}" for part in PARTS)
+               and not compared(folder, ["Init.Prelude"]))
+
+        # A hostile file, a wrong one, and good ones that import neither.
+        source, above = copied("hostile"), top / "above"
+        above.mkdir()
+        (source / "forged").write_text("no module file")
+        words = {"@FORGED@": source / "forged", "@ABOVE@": above, "@NAME@": above.name, "@DIR@": above / "built"}
+        text = (ROOT / "tests" / "elab" / "build" / "Hostile.lean").read_text()
+        for word, meant in words.items():
+            text = text.replace(word, str(meant))
+        (source / "Hostile.lean").write_text(text)
+        shutil.copy(ROOT / "tests" / "elab" / "build" / "Io.lean", source)
+        for module in ("Base", "Good", "Better"):
+            (source / f"{module}.lean").write_text(SIMPLE.format(module.lower()))
+        (source / "Bad.lean").write_text("prelude\nimport Init.Prelude" + WRONG)
+        (source / "All.lean").write_text("prelude\nimport Hostile\nimport Bad\nimport Good\nimport Better\n")
+        reports = []
+        for jobs in ("1", str(options.more_jobs)):
+            status, lines = build("All", source, above / "built", "--jobs", jobs, "--strict-axioms")
+            reports.append([{key: value for key, value in line.items() if key not in ("cpuMs", "ownMB")} for line in lines])
+            told = {line["module"]: line for line in lines[:-1]}
+            expect(f"--jobs {jobs}: the worst status is the wrong file's: {status}", status == 1)
+            expect(f"Hostile: nothing it tried in the build's folder was done: {told['Hostile']}",
+                   told["Hostile"]["status"] == 2 and told["Hostile"]["printed"].startswith(TRIED))
+            states = {module: told[module]["status"] for module in ("Base", "Good", "Better", "Bad", "All")}
+            expect(f"the good files are accepted beside them: {states}",
+                   states == {"Base": 0, "Good": 0, "Better": 0, "Bad": 1, "All": 2})
+            there = sorted(file.name for file in (above / "built").glob("*") if file.is_file())
+            expect(f"in the folder: {there}, changed: {lines[-1]['changed']}", lines[-1]["changed"] == []
+                   and there == ["Base.olean", "Better.olean", "Good.olean", "Io.olean"]
+                   and b"no module file" not in (above / "built" / "Base.olean").read_bytes())
+            shutil.rmtree(above / "built")
+        expect(f"the same report with one job and with {options.more_jobs}", reports[0] == reports[1])
+    print(f"elab_build: {len(failures)} failures")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

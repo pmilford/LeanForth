@@ -306,7 +306,7 @@ The reason: the file with the kept proofs is an ordinary file of yours, and a ru
 No check inside the file could tell, since whoever can write it can make the check fit.
 
 The code of the Lean files that you run cannot write it: `IO.FS.writeFile`, `Handle.mk`, `rename`, `removeFile` and the writer of module files refuse the file, an unfinished one beside it, everything in the folder `leanforth` of your cache, and the folders and links that lead there, by whatever path or link they are named.
-The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below, and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
+The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below (`a change to the kept proofs or in the folder that this run writes to` in a run over a list with `-o`), and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
 
 ```
 a change to the kept proofs: refused: no code of a file may write, rename or remove them; the run may differ from Lean's
@@ -871,8 +871,9 @@ A function in an extension's state cannot be written: the run ends as `lean` doe
 what it likes into the module's data, as in Lean: entries of extensions, constants past the kernel (those are found and give status 2, so nothing is
 written), or a theorem that no kernel has seen. When it saves a module file or a part under the same name itself, nothing is written, status 2 (3 in a list): `the
 file's own code saved a module file of this name`. That stops the simplest ways, not every way: code that changes the data before Lean saves it is not
-noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status, and with `--all`
-the parts of *another* file of the list before they are put into place. So a written module file is data, like one that Lean made, and proves nothing: whoever
+noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status.
+With `--all LIST -o DIR` (and `convert --all LIST -o FOLDER`) it cannot reach the folder of the run, where the module files of *other* files of the list lie, nor, when both kinds of `-o` are given, the folder of the texts: Lean's words for files refuse everything
+in them, and to move or replace a folder or a link that leads to one of them, by whatever name (`permission denied`, status 2). So for every file of the list, also one that has a process of its own (`--separate`, `--final`, a file set apart). So a written module file is data, like one that Lean made, and proves nothing: whoever
 imports it with LeanForth has every constant that is used checked again by the kernel.
 **Lean believes such a file without a check. If you did not write the source, check what the module file holds with
 [`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**

@@ -73,6 +73,7 @@ BYTE_MODULES = {
     "src/text/notation.fs": "a pattern's operands are the characters _ of a kind's name",
     "src/text/piece.fs": "the - of a step's name is Lean's _, changed in place in the text made",
     "src/text/write.fs": "the last character of the text made: a blank, a line feed",
+    "src/cli/build.fs": "the characters of a module's name that make it another file's",
     "src/cli/text-out.fs": "the slashes of a file's name, folder by folder",
     "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",

@@ -46,6 +46,7 @@
 \   ks-need-names ( names -- )  the same for a Lean Array of the names used, by a user of
 \       which only the kernel will say whether it is safe
 \   ks-dump ( name -- )  the constant itself and what it needs, checked so
+\   ks-dump-for ( name marked? -- )  the same; marked?: it is itself unsafe or partial
 \       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
 \       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
@@ -617,7 +618,7 @@ texts-end constant own-base
 \ unread, as a question's own is. No set has it, and the kernel does not know the name.
 \ (One that the session has as an import of another Environment has a slot: strays-noted.)
 : stand-in ( name -- cinfo )
-  counted 0 box 0 box expr-mk-sort cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
+  counted 0 box prop-type cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
 : with-question ( i*x xt q -- j*x )   \ xt run with q as the next slot's question
   ks ks-question !  catch  0 ks ks-question !  throw ;
 : bare-line ( -- outcome ) ['] unit-lines ['] library-set stepped nip nip ;
@@ -704,7 +705,8 @@ lf-bridge set-current
 : ks-need ( e -- ) false ks-need-for ;
 : ks-need-eq ( -- ) cl cl-eq @ counted 0 box expr-mk-const dup ks-need dec ;
 : ks-need-names ( names -- ) true cl-asking! ['] cl-names during-imported ;
-: ks-dump ( name -- ) false cl-asking! ['] cl-dump during-imported ;
+: ks-dump-for ( name marked? -- ) cl-asking! ['] cl-dump during-imported ;
+: ks-dump ( name -- ) false ks-dump-for ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current

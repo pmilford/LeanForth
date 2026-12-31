@@ -13,10 +13,13 @@ tests/bridge/recheck.fs native replace-word, as for env-snapshot.fs
 tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
 tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
+tests/cli/build.fs 073 what a build prints is captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
+tests/cli/build.fs native replace-word, as for env-snapshot.fs; tests/elab/elab_build.py runs bin/leanforth build on machine code
 tests/cli/elab-kept.fs native replace-word, as for env-snapshot.fs
 tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; test-elab-final runs bin/leanforth itself on machine code
 tests/il/run-cli.fs native --trace-stop names the Forth words on the return path, where machine code leaves none; bin/leanforth run has no machine code
 tests/bridge/kept.fs native replace-word, as for env-snapshot.fs
+tests/bridge/built-doubles.fs native replace-word, as for env-snapshot.fs
 tests/bridge/kept-doubles.fs native replace-word, as for env-snapshot.fs
 tests/bridge/units-library.fs native replace-word, as for env-snapshot.fs
 tests/lib/file-sums.fs native replace-word, as for env-snapshot.fs

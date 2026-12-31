@@ -67,7 +67,9 @@
 \ runs Lean's code and hands over what it declared (bridge/units.fs), elab-second-half
 \ checks that and reports; elab-first-goes-on is a first half within a first
 \ half. --packed MARK, for a file that elab --all --separate starts,
-\ prints the report as JSON after a line that begins with MARK; no user needs it.
+\ prints the report as JSON after a line that begins with MARK; no user needs it. Nor
+\ --closed DIR: that run's folder of outputs, closed to the file's code
+\ (folder-closed.fs).
 \ --final, the final run of one file, is cli/final-run.fs's, by the deferred elab-final:
 \ it too checks the file by those two halves.
 \
@@ -107,7 +109,7 @@ require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ./elab-output.fs
-require ./kept-closed.fs
+require ./folder-closed.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -152,6 +154,10 @@ begin-structure /el
   field: el-defines         \ the -D options' texts, an Array of Strings, or 0
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
+  2 cells +field el-name    \ its module's dotted name when its path does not say it
+  field: el-build           \ true: a file of `build`, judged by another process
+  field: el-paths           \ xt ( -- list ): Lean's search path, or 0: LEAN_PATH's
+  field: el-closer          \ xt ( -- ): closes names to the file's code, or 0: names-shut
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
@@ -297,8 +303,13 @@ texts-end constant seeds-words
   usage-options  s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
+: build-usage ( -- s )
+  s" usage: build [--seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" msg-new
+  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
+  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
 : usage ( -- )
-  el el-warm @ if warm-usage else elab-usage then string-text exit-malformed fail ;
+  el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
+  string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )
@@ -331,8 +342,11 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" --compare" option-is if value-arg el el-olean 2! true exit then
   s" --rested-on" option-is if value-arg el el-rested 2! true exit then
   s" -o" option-is if value-arg out-option true else false then ;
+: closed-arg ( c-addr u -- )
+  folder-held 0= if s" --closed: this folder cannot be used" exit-malformed fail then ;
 : value-option ( c-addr u -- true | c-addr u false )
   path-option if true exit then
+  s" --closed" option-is if value-arg closed-arg true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
 \ (Of several the last one counts.)
@@ -490,11 +504,13 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   begin next-part 2dup no-part? if 2drop 2drop name dec 0 exit then
     2over nip while name named-part to name repeat
   without-ending name named-part nip nip ;
-: main-name ( -- name | 0 ) el el-file 2@ below-here path-name ;
+: main-name ( -- name | 0 )
+  el el-name 2@ dup if dotted exit then 2drop  el el-file 2@ below-here path-name ;
 : main-module ( -- name ) main-name ?dup 0= if s" _stdin" dotted then ;
-: search-path ( -- )
-  0 box io-mk-world path-from-env exit-malformed io-value
-  s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
+: search-path! ( list -- ) s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
+: env-paths ( -- list ) 0 box io-mk-world path-from-env exit-malformed io-value ;
+: search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
+  el el-paths @ ?dup 0= if ['] env-paths then execute search-path! ;
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
 : module-setup ( -- opt )
@@ -542,11 +558,14 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ unchecked, but whole, since this process gives no verdict: ADR 0029 K6a.)
 : begin-pass ( module? -- )
   dup trusting? and if drop lone-pass exit then
-  dup exported-pass  0= el el-handed @ and if named-pass then ;
+  dup exported-pass  0= el el-handed @ el el-build @ or and if named-pass then ;
 \ (An import's code runs first, its initialisers: the kept proofs are closed to it too,
 \ and stay so in this process.)
+: names-shut ( -- ) ['] writes-shut? io-closed! ;
+: names-closed ( -- )   \ to the file's code; `build` answers for its folder besides
+  el el-closer @ ?dup 0= if ['] names-shut then execute ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
-  ['] kept-closed? io-closed!
+  names-closed
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   output? if el el-module @ output-begin then  io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
@@ -932,14 +951,17 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
   1 el el-operations +!  exit-undecided cli-code!  cause-kept ;
 : differs ( c-addr u why -- )
   3dup differs-noted  ['] j-unsupported ['] t-unsupported reported ;
-\ The file's code would have written to the kept proofs (kept-closed.fs): it was told that
-\ it may not.
+\ The file's code would have written to the kept proofs, or to the folder that this run
+\ writes to (folder-closed.fs): it was told that it may not.
+: closed-what ( -- c-addr u )
+  any-shut? if s" a change to the kept proofs or in the folder that this run writes to"
+  else s" a change to the kept proofs" then ;
 : closed-text ( -- c-addr u )
   s" no code of a file may write, rename or remove them; the run may differ from Lean's" ;
 : j-closed ( c-addr u why -- ) s" refused" j-operation ;
 : t-closed ( c-addr u why -- ) {: why :} type ." : refused: " why execute type cr ;
 : closed-told ( -- )
-  io-closed-tried? 0= if exit then  s" a change to the kept proofs" ['] closed-text
+  io-closed-tried? 0= if exit then  closed-what ['] closed-text
   3dup differs-noted  ['] j-closed ['] t-closed reported ;
 : operation-refused ( c-addr u -- ) ['] operation-text differs ;
 \ An answer that lacks no more than binder names and infos is right by Lean's ==, so the

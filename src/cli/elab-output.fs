@@ -37,6 +37,12 @@
 \   output-place ( -- 0 | s code )  as output-placed, of them;  output-drop ( -- )  or
 \       none is kept
 \
+\ For a module whose bytes this process has (bridge/built.fs):
+\   output-names ( -- names )  the parts' names for -o's file, an Array (borrowed), in the
+\       order in which Lean writes them
+\   output-expect ( n -- )  n parts will come;  output-part ( fname c-addr u -- )  one of
+\       them, written as a partial;  then output-place
+\
 \ The parts of a file with a `module` header belong together (a later one points into an
 \ earlier one). All are written as partials and closed first, so that a full disk shows
 \ before any is in place, and nothing is placed unless they are a set that Lean writes, as
@@ -250,8 +256,7 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   part part-fname @ ior part-failed
   part part-fname @ string-text part part-partial partial-named drop ;
 : odd-file? ( s -- flag )   \ neither a file nor a folder, which can be opened
-  {: | st[ /stat ] :}  string-text st[ true name-stat if false exit then
-  st[ stat-mode dup stat-plain? swap stat-folder? or 0= ;
+  string-text true name-mode dup if dup stat-plain? swap stat-folder? or 0= then ;
 \ (A pipe is never opened: that would wait for its other end. When the name has no room
 \ it is empty, which names no file; partial-adopt then says so.)
 : odd-partial? ( fname part -- flag )
@@ -274,6 +279,9 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   output out-count !  parts-new  output out-names @ ['] part-adopted array-each
   parts# 0<> failed? or ;
 lf-bridge set-current
+: output-names ( -- names ) part-names output out-names @ ;
+: output-expect ( n -- ) part-names  output out-count ! parts-new ;
+: output-part ( fname c-addr u -- ) part-filled ;
 : output-parts# ( -- n ) parts# ;
 : output-none? ( -- flag ) parts# 0= failed? 0= and ;
 : output-olds ( -- a-addr ) output out-olds ;

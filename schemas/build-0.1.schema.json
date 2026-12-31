@@ -1,0 +1,219 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "leanforth-build 0.1: one line of bin/leanforth build --json (docs/user/BUILD.md)",
+ "oneOf": [
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "module",
+    "status",
+    "cpuMs",
+    "ownMB",
+    "printed",
+    "constants",
+    "relaxed",
+    "secondProofs",
+    "onOtherAxioms",
+    "axioms",
+    "examplesClaimed",
+    "parts"
+   ],
+   "properties": {
+    "module": {
+     "type": "string"
+    },
+    "status": {
+     "const": 0
+    },
+    "cpuMs": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "processor time of the process that ran the file, in milliseconds"
+    },
+    "ownMB": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "memory of that process alone, in MB"
+    },
+    "printed": {
+     "type": "string",
+     "description": "what that process printed: Lean's messages"
+    },
+    "constants": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "constants of the module, each accepted by the kernel in this run"
+    },
+    "relaxed": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "of these, unsafe and partial ones, which passed Lean's relaxed check: that proves nothing"
+    },
+    "secondProofs": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "of these, theorems that an earlier module has with another proof; this proof was checked by itself"
+    },
+    "onOtherAxioms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "of these, those that rest on an axiom other than propext, Classical.choice and Quot.sound, such axioms included: not proved"
+    },
+    "axioms": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the axioms of that kind that this module declares"
+    },
+    "examplesClaimed": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "examples of the file, by the word of the file's own process: nobody else checked them"
+    },
+    "parts": {
+     "enum": [
+      1,
+      5
+     ],
+     "description": "files written: NAME.olean, or it and four more"
+    }
+   },
+   "description": "a module accepted and written"
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "module",
+    "status",
+    "cpuMs",
+    "ownMB",
+    "printed",
+    "reason"
+   ],
+   "properties": {
+    "module": {
+     "type": "string"
+    },
+    "status": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 7
+    },
+    "cpuMs": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "processor time of the process that ran the file, in milliseconds"
+    },
+    "ownMB": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "memory of that process alone, in MB"
+    },
+    "printed": {
+     "type": "string",
+     "description": "what that process printed: Lean's messages"
+    },
+    "reason": {
+     "type": "string"
+    }
+   },
+   "description": "a module not accepted; no file of it is written"
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "format",
+    "version",
+    "library",
+    "options",
+    "stoppedByLimit",
+    "changed",
+    "modules",
+    "accepted",
+    "notProved",
+    "status"
+   ],
+   "properties": {
+    "format": {
+     "const": "leanforth-build"
+    },
+    "version": {
+     "const": "0.1"
+    },
+    "library": {
+     "type": "string",
+     "description": "the module named on the command line"
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the -D options, NAME=VALUE, in their order"
+    },
+    "stoppedByLimit": {
+     "type": "boolean",
+     "description": "--limit ended the list before the module named was reached: it was not built"
+    },
+    "changed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "files that at the end were not there, or not as this run judged them (status 4)"
+    },
+    "modules": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "accepted": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "notProved": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "accepted constants that rest on another axiom than Lean's three"
+    },
+    "status": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 7
+    }
+   },
+   "description": "the last line of a build that came to its end"
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "format",
+    "version",
+    "stopped",
+    "status"
+   ],
+   "properties": {
+    "format": {
+     "const": "leanforth-build"
+    },
+    "version": {
+     "const": "0.1"
+    },
+    "stopped": {
+     "type": "string",
+     "description": "why"
+    },
+    "status": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 7
+    }
+   },
+   "description": "the last line of one that did not"
+  }
+ ]
+}

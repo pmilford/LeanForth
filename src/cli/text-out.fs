@@ -178,8 +178,7 @@ end-structure
 \ A link is not written through (it can lead to the Lean file itself) nor replaced; one
 \ that leads nowhere is one too. (One to a stream, partial.fs, is.)
 : link? ( c-addr u -- flag )
-  {: a u | st[ /stat ] :}  a u stream? if false exit then
-  a u st[ false name-stat if false else st[ stat-mode stat-link? then ;
+  2dup stream? if 2drop false else false name-mode stat-link? then ;
 : ?no-link ( c-addr u -- )
   link? 0= if exit then
   s" -o: the text's name is that of a link; convert writes neither over it nor through it"

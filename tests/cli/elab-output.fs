@@ -287,6 +287,28 @@ T{ 4712 run-left  4711 run-adopted output-place  s" .olean" numbered there?  the
 T{ 4712 run-adopted output-drop  4711 run-adopted  there# -> 5 0 5 }T
 all-gone
 
+\ ---- Parts that another process sends (bin/leanforth build): their names, how many will
+\ come, then the bytes of each; into place only when all did.
+\ (out's text is in the buffer that out+ writes: a copy of it is the file.)
+out save-mem 2constant sent-file
+: name-of ( k -- c-addr u ) output-names swap array-uget-borrowed string-text ;
+: names-right? ( -- flag )
+  0 name-of s" .olean" out+ compare  1 name-of s" .olean.server" out+ compare or
+  2 name-of s" .olean.private" out+ compare or  3 name-of s" .ir.sig" out+ compare or
+  4 name-of s" .ir" out+ compare or  output-names array-size 5 <> or 0= ;
+: part-sent ( k -- ) output-names over array-uget-borrowed swap s" bytes " 2>r drop 2r> output-part ;
+: sent ( of n -- s code | 0 )   \ n parts come where so many were to be
+  output /output erase  sent-file output!  swap output-expect  0 ?do i part-sent loop  output-place ;
+T{ sent-file output! names-right? -> true }T
+T{ 5 5 sent there# partials#  s" .olean" size-of  s" .ir" size-of -> 0 5 0 6 6 }T  all-gone
+T{ 1 1 sent there# -> 0 1 }T  all-gone
+T{ 5 4 sent nip there# partials# -> 5 0 0 }T
+T{ 5 3 sent nip there# partials# -> 5 0 0 }T
+\ (One whose partial has no room: none is placed, and why is said.)
+T{ 2 full-at !  5 5 sent 0<> swap string-text s" cannot write '" holds  there# partials#
+   -> true true 0 0 }T
+all-gone
+
 \ ---- A function in an extension's state: Lean's error, status 1 as `lean` ends.
 : function-saved ( -- )
   olean-name 0 box ['] noop 1 0 alloc-closure mk-empty-array 0 box 0 compacted-region-save
@@ -363,5 +385,32 @@ T{ 0 0 numbered-as io-process-get-pid =  s" leanforth-report 1766 3 " numbered-a
 : against ( c-addr u -- u ) output /output erase output! output-refused nip ;
 : empty-file ( -- ) out w/o create-file throw close-file throw ;
 T{ empty-file out against plain-olean against s" new.olean" against s" /" against 0> -> 0 0 0 true }T
+\ ---- The process of a file of `build` (cli/build.fs): how it ended, how many parts and
+\ examples, and the parts, in one message, which build.fs's own words read again.
+' five-parts is writes
+all-gone
+variable to-slab
+: one-listed ( -- )   \ the module x, whose file is beside the scratch files
+  scratch-folder msg-new bd bd-folder held!  s" src" bd bd-source 2!
+  s\" ok 1\nlf-elab-out 1 0 0 \n" list-got ;
+: copy-says ( xt -- mod )   \ xt declares what the file has
+  fresh  bd-free al-free  one-listed  /slab allocate throw dup /slab erase to-slab !
+  1 to-slab @ slab-open throw  0 to-slab @ ['] file-copy >string-execute 2drop
+  to-slab @ slab-data 0 mod dup >r file-got r> ;
+: told-part ( k mod -- c-addr u ) made-bytes swap 2* cells + 2@ ;
+: mod-says ( mod -- status parts examples why? )
+  {: m :}  m mod-status @ m made-parts @ m mod-examples @ m mod-why @ string-text nip 0<> ;
+T{ ' good copy-says mod-says -> 0 5 1 true }T
+T{ ' good copy-says 4 over told-part nip 0<> swap 0 swap told-part nip 0<> there# -> true true 0 }T
+\ With an error nothing is sent but that and why; so with a module file of the file's own.
+T{ ' errors-only copy-says mod-says -> 1 0 0 true }T
+\ One that stops says with what status, and why.
+: runs-out ( -- ) s" the time was up" exit-undecided fail ;
+T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 0 true true }T
+' saved-again is writes
+T{ ' good copy-says mod-says drop 2drop 0<> -> true }T
+' five-parts is writes
+bd-free al-free
+lf-rt-private >order  false kept kept-only !  previous   \ (that process reads no other file)
 all-gone  output /output erase  ' noop is writes  strict? on
 set-order set-current

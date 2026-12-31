@@ -49,6 +49,11 @@
 \ freeing it frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one
 \ of a path.
 \ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
+\ region-from ( fname deps c-addr u -- r ): compacted-region-read of u bytes in memory
+\ (not changed: a copy is read) in the place of the file fname, which is not looked at.
+\ Such a region is not kept, whatever regions-keep said, until regions-kept-all
+\ ( regions -- flag ) keeps an Array of them (borrowed) in one act: false, and none of
+\ them is, when one of their paths has a region already.
 \ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
 \ that the process has read is the same object in all of them.
 \
@@ -334,6 +339,7 @@ begin-structure /reading
   /walk +field rd-walk   \ first: a reading is its walk record
   field: rd-name  field: rd-deps  field: rd-fid  field: rd-ior  field: rd-size
   field: rd-got  field: rd-buffer  field: rd-root
+  field: rd-from             \ the bytes in memory to read instead of the file, or 0
 end-structure
 \ Failures of the file's reading: THROW io-throw - k, for the message word k of
 \ io-failures.
@@ -400,7 +406,11 @@ io-throw region-throw #refusals - < 0=
   based-it dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
-: read-parts ( rd -- rd ) file-it views-it walk-set read-walk root-it ;
+: from-memory ( rd -- rd )
+  buffer-it  {: rd :}  rd rd-from @ rd rd-buffer @ rd rd-size @ move
+  rd rd-size @ rd rd-got !  rd header-it complete-it ;
+: read-parts ( rd -- rd )
+  dup rd-from @ if from-memory else file-it then  views-it walk-set read-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;
@@ -454,13 +464,13 @@ end-structure
 : of-path? ( fname region -- flag )
   {: fname region :}
   region cr-path ctor-get string-text  fname string-text compare 0= ;
+: kept-ready ( -- ) 1 1 kept kept-regions memo-once ok? 0= if out-of-memory then ;
 lf-rt set-current
 : region-kept ( fname -- region | 0 )
   dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
   tuck of-path? 0= if drop 0 then ;
 : regions-only-kept ( -- ) true kept kept-only ! ;
-: regions-keep ( flag -- )
-  1 1 kept kept-regions memo-once ok? 0= if out-of-memory then  kept kept-more ! ;
+: regions-keep ( flag -- ) kept-ready  kept kept-more ! ;
 lf-rt-private set-current
 : kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
 : keep ( region -- )
@@ -472,9 +482,12 @@ lf-rt-private set-current
     dup io-result-is-ok if dup io-result-get-value 1 ctor-get keep then then ;
 : read-kept ( region -- r )
   dup inc dup region-root@ swap 0 ctor-2 io-result-mk-ok ;
-: read-new ( fname deps -- r ) new-reading dup ['] read-parts catch
+: read-made ( rd -- r ) dup ['] read-parts catch
   ?dup 0= if drop succeeded exit then
   nip dup ours? if failed exit then swap discard throw ;
+: read-new ( fname deps -- r ) new-reading read-made ;
+: hash-taken ( region -- region | 0 )
+  dup cr-path ctor-get string-hash 0 kept kept-regions memo@ if drop else drop 0 then ;
 : not-kept ( fname -- r )
   s" failed to read file '" mk-string swap string-append
   s" ': it was not there when this run began to read" push-chars
@@ -484,6 +497,11 @@ lf-rt set-current
 : compacted-region-read ( fname deps -- r )
   over region-kept ?dup if nip nip read-kept exit then
   kept kept-only @ if drop not-kept else read-new ?keep then ;
+: region-from ( fname deps c-addr u -- r )
+  {: a u :}  new-reading {: rd :}  a rd rd-from !  u rd rd-size !  rd read-made ;
+: regions-kept-all ( regions -- flag )
+  dup ['] hash-taken array-first if drop false exit then
+  kept-ready  ['] keep array-each true ;
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
 \ its buffer freed; IO Unit. Nothing of a region that is kept.
 : compacted-region-free ( region -- r )

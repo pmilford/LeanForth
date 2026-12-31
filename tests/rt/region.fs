@@ -396,6 +396,46 @@ T{ context-new throw constant apart apart context-use only-kept
    s" failed to read file 'F': it was not there when this run began to read" compare
    context-main context-use apart context-free -> true 0 0 }T
 
+\ ---- A file's bytes given from memory (region-from): read as from the disk, the file not
+\ looked at, the bytes not changed; kept only when all are, in one act.
+s" rt-region-given.olean" scratch-file 2constant given-a   \ (neither is ever made)
+s" rt-region-two.olean" scratch-file 2constant given-b
+2variable given
+img-reset s" given" str-obj, root!  img img# @ put   path 2@ slurp-file given 2!
+: given-as ( name-addr name-u -- r )
+  mk-string mk-empty-array {: name none :}
+  name none given 2@ region-from  name dec none dec ;
+: name-kept ( c-addr u -- region | 0 ) mk-string dup region-kept swap dec ;
+: kept-as? ( r c-addr u -- flag ) name-kept dup 0<> -rot swap region-in = and ;
+: regions2 ( r1 r2 -- regions )
+  mk-empty-array rot region-in array-push swap region-in array-push ;
+: by-itself ( xt -- ... )   \ run in a context of its own, with nothing kept
+  context-new throw {: xt own :}  own context-use  xt execute  context-main context-use
+  own context-free throw ;
+: alike ( -- text? changed kept )
+  given 2@ save-mem {: a u :}  true regions-keep
+  given-a given-as root-of string-text s" given" compare
+  given 2@ a u compare  given-a name-kept  a free throw ;
+T{ ' alike by-itself -> 0 0 0 }T
+\ Both are under their names in one act, and are what is read by these from then on.
+: one-act ( -- flags )
+  given-a given-as given-b given-as {: r1 r2 :}
+  r1 r2 regions2 regions-kept-all  r1 given-a kept-as?  r2 given-b kept-as?
+  regions-only-kept  given-a read-alone root-of r1 root-of = ;
+T{ ' one-act by-itself -> true true true true }T
+\ With one name taken neither is, and the one that has it stays.
+: name-taken ( -- flags )
+  given-a given-as {: r1 :}  mk-empty-array r1 region-in array-push regions-kept-all
+  given-b given-as given-a given-as regions2 regions-kept-all
+  given-b name-kept  r1 given-a kept-as? ;
+T{ ' name-taken by-itself -> true false 0 true }T
+\ Bytes that are no module file: the error names the file as if it were there.
+: cut-short ( -- c-addr u kept )
+  given 2@ 2dup 8 min given 2!  given-a pattern given-a given-as answer 2swap given 2!
+  given-a name-kept ;
+T{ cut-short -rot s" failed to read file 'F', invalid header" compare -> 0 0 }T
+given 2@ drop free throw
+
 \ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
 T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
    s" failed to stat file 'F': No such file or directory" compare -> 0 }T

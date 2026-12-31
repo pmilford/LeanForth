@@ -765,8 +765,8 @@ reason = "a run that is refused deletes a file that was there before it"
 [[fault]]
 id = "made-gone-link"
 file = "src/cli/elab-all.fs"
-old = '''st[ stat-mode stat-plain? if a u delete-file'''
-new = '''true if a u delete-file'''
+old = '''  2dup false name-mode stat-plain? if delete-file'''
+new = '''  true if delete-file'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a run that is refused deletes the user's link"
 

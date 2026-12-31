@@ -68,7 +68,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 \ ---- What a name means in the view: the object that has a slot already, if the view has
 \ it, so that no equal theorem is checked beside it.
-: two-constants ( name number -- ) drop 1 box swap lp lp-clashes nmap! ;
+: two-constants ( name number -- ) drop 1 swap lp lp-clashes nmap-number! ;
 : this-one ( cinfo flag cinfo' place -- cinfo flag' ) drop 2 pick = or ;
 : slotted ( name -- cinfo | 0 )
   dup ks-library-of dup 0= if nip exit then
