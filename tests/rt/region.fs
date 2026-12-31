@@ -459,7 +459,8 @@ variable sweep-bad
 : sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 .( the INTERNAL PANIC lines that follow on stderr are expected) cr
-T{ sweep 3 > sweep-bad @ -> true 0 }T
+\ (Where files are mapped its address is taken first, so that this one is read.)
+T{ main-read drop  sweep 3 > sweep-bad @ -> true 0 }T
 \ The same of a region that is kept, with nothing kept before.
 : main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
 : sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
