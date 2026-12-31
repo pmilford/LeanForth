@@ -204,10 +204,12 @@ MANIFEST_HINT = [
 TEXT_CAPABILITY = (
     "  check FILE.lf: a LeanForth text as the final run of elab; it needs the\n"
     "    seeds and Lean's module files (docs/user/LF_TEXT.md)\n"
-    "  check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel\n"
-    "    form or with its library: its declarations built by LeanForth's words and\n"
+    "  check --old-text FILE.lf, or with --env EXPORT or --snapshot FILE: an older\n"
+    "    text (kernel-form): its declarations built by LeanForth's words and\n"
     "    checked as an export's, one at a time (--jobs does not apply yet); not\n"
     "    with --json, --record or --save-snapshot\n")
+# The first line of a report by the older reader.
+OLD_TEXT_NOTE = "note: an older text, read by the older reader; below each verdict, what it says"
 # check --jobs N (N above 1) with a LeanForth text, before its verdicts.
 TEXT_JOBS_NOTE = ("note: --jobs does not apply to LeanForth text yet; checking one "
                   "declaration at a time")
@@ -2753,14 +2755,36 @@ class TextRoutes(unittest.TestCase):
         self.assertTrue(self.newer(self.TEXT, "tests/elab/text/same.lean"))
         self.assertTrue(self.newer("--rested-on", "no-such/x.lf", "tests/elab/text/same.lean"))
 
-    def test_an_older_text_is_not(self):
-        for before in ("", "\\ a comment\n\n  "):
+    OLD = "tests/author/01-identity.lf"
+
+    def test_an_older_text_is_not_chosen_by_the_file(self):
+        """Its report shows less: only the command line sends a text to the older reader."""
+        self.assertTrue(self.newer("--kept", self.OLD))
+        status, out, _ = run("check", "--old-text", self.OLD)
+        self.assertEqual(status, 0)
+        self.assertEqual(out.split("\n")[:3], [OLD_TEXT_NOTE, "identity: accepted; axioms: none", "  identity : ∀ {P : Prop}, P → P"])
+
+    def test_the_older_report_says_what_is_proved(self):
+        """A text's own axiom gives 6, as in the newer way; its own False is shown as its own."""
+        cheat = "kernel-form\naxiom cheat\n  Prop explicit: P\n  P\nend cheat\n"
+        false = "kernel-form\ndef False\n  Prop\n:=\n  Prop implicit: P  P P ->  forall\nend False\ntheorem t\n  False\n:=\n  Prop implicit: P  P explicit: h  h fun fun\nend t\n"
+        for text, code, lines in [(cheat, 6, ["  cheat : ∀ (P : Prop), P"]), (false, 0, ["  False : Prop", "  t : False"])]:
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "old.lf"
-                path.write_text(before + Path(ROOT, "tests/author/01-identity.lf").read_text(encoding="utf-8"), encoding="utf-8")
-                self.assertEqual(run("check", str(path))[0], 0)
-                path.write_text("theorem t\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
-                self.assertTrue(self.newer("--kept", str(path)))
+                path.write_text(text, encoding="utf-8")
+                status, out, _ = run("check", "--old-text", str(path))
+            self.assertEqual((status, [line for line in out.split("\n") if line.startswith("  ")]), (code, lines), out)
+
+    def test_a_librarys_declarations_are_not_the_texts(self):
+        status, out, _ = run("check", "--env", "tests/author/init-slice.ndjson", "tests/author/19-add-zero.lf")
+        self.assertEqual((status, out.split("\n")[0]), (0, OLD_TEXT_NOTE))
+        self.assertEqual(len([line for line in out.split("\n") if line.startswith("  ")]), 1, out)
+
+    def test_the_switch_needs_a_text(self):
+        status, out, err = run("check", "--old-text", COMPOSITION)
+        self.assertEqual(status, 4)
+        self.assertIn("--old-text goes only with a LeanForth text (FILE.lf)", out + err)
+        self.assertEqual(run("print", "--old-text", COMPOSITION)[0], 4)
 
     def test_with_a_library_it_is_not(self):
         self.assertFalse(self.newer(*self.LIBRARY, "--kept", self.TEXT))
@@ -2783,10 +2807,11 @@ class TextJobs(unittest.TestCase):
 
     def noted(self, *args):
         """The run with --jobs 2: its status, and its text without the note,
-        which must be its first line."""
+        which must be its second line, behind the older reader's."""
         status, out, err = run("check", "--jobs", "2", *args)
-        self.assertEqual((out.split("\n")[0], err), (TEXT_JOBS_NOTE, ""), args)
-        return status, out.split("\n", 1)[1]
+        lines = out.split("\n")
+        self.assertEqual((lines[:2], err), ([OLD_TEXT_NOTE, TEXT_JOBS_NOTE], ""), args)
+        return status, "\n".join(lines[:1] + lines[2:])
 
     def test_note_then_serial_verdicts(self):
         """Accepted, rejected and out of fuel: the same as one at a time."""
@@ -2797,7 +2822,7 @@ class TextJobs(unittest.TestCase):
             self.assertNotIn("--jobs", serial[1], args)
             self.assertEqual(self.noted(*args), serial, args)
             self.assertEqual(run("check", "--jobs", "64", *args)[:2],
-                             (code, TEXT_JOBS_NOTE + "\n" + serial[1]), args)
+                             (code, serial[1].replace(OLD_TEXT_NOTE, OLD_TEXT_NOTE + "\n" + TEXT_JOBS_NOTE)), args)
 
     def test_no_note_without_workers(self):
         for args in [[], ["--jobs", "1"]]:
@@ -2821,7 +2846,7 @@ class TextJobs(unittest.TestCase):
         status, out, _ = run("check", "--no-manifest", "--jobs", "2", "--resources",
                              *self.LIBRARY, self.TEXT)
         self.assertEqual(status, 0)
-        self.assertEqual(out.split("\n")[:2], [NO_MANIFEST, TEXT_JOBS_NOTE])
+        self.assertEqual(out.split("\n")[:3], [OLD_TEXT_NOTE, NO_MANIFEST, TEXT_JOBS_NOTE])
         self.assertIn("\n  workers: none could be made (no heap, or this context's input "
                       "differs\n    from a new one's): checked one at a time\n", out)
 
@@ -2841,7 +2866,7 @@ class TextJobs(unittest.TestCase):
             unsupported = Path(tmp) / "let.lf"
             unsupported.write_text("theorem t\n  Prop explicit: p  p\n:=\n  p let:\nend t\n",
                                    encoding="utf-8")
-            for path, code, library in [("tests/author/10b-typo.lf", 4, ()), (str(unsupported), 2, self.LIBRARY)]:
+            for path, code, library in [("tests/author/10b-typo.lf", 4, ["--old-text"]), (str(unsupported), 2, self.LIBRARY)]:
                 status, out, _ = run("check", "--jobs", "2", *library, path)
                 self.assertEqual(status, code, path)
                 self.assertIn("the LeanForth text was not checked", out)
@@ -2853,7 +2878,7 @@ class TextJobs(unittest.TestCase):
             self.assertEqual(status, 4, value)
             self.assertIn("error: not a number of jobs", out)
             self.assertNotIn(TEXT_JOBS_NOTE, out)
-        status, out, _ = run("check", "--jobs", "2", "--json", self.TEXT)
+        status, out, _ = run("check", "--old-text", "--jobs", "2", "--json", self.TEXT)
         self.assertEqual(status, 4)
         self.assertNotIn(TEXT_JOBS_NOTE, out)
 
@@ -2861,8 +2886,7 @@ class TextJobs(unittest.TestCase):
         capabilities, helped = run("capabilities")[1], run("help")[1]
         self.assertIn(TEXT_CAPABILITY, capabilities.split("not yet supported")[0])
         self.assertEqual(capabilities.count("FILE.lf"), 2)
-        self.assertIn("  check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] "
-                      "[--jobs N]\n", helped)
+        self.assertIn("  check --old-text | --env EXPORT | --snapshot FILE\n", helped)
 
 
 class MemoryPerCheck(unittest.TestCase):

@@ -226,6 +226,9 @@ end-structure
 \ The report as JSON. (Lean's messages only by --json.)
 : json? ( -- flag ) el el-json @ packed? el el-plain @ 0= and or ;
 : final-run? ( -- flag ) el el-final-run @ ;
+\ All that makes a run a final one, for --final and for check: behind cli-start, which
+\ would undo the strict counting. The constants reach the kernel as text (session.fs).
+: final-run! ( -- ) true el el-final-run !  true cli-strict-axioms!  true ks-text! ;
 \ (--final with one file, and not a list.)
 : final-one? ( -- flag ) final-run? el el-all @ 0= and ;
 \ --kept, and one file whose own report is printed as its check made it.
@@ -414,8 +417,10 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" -o is not given with --trust-imports: the file would not be fully checked" ?malformed
   packed? ?exit  el el-olean 2@ s" -o: --compare reads this file" ?no-part
   el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;
+: args-taken ( -- )
+  begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop ;
 : command-line ( -- )
-  begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
+  el el-check @ if final-run! then  args-taken
   ?the-file  compare? ?untrusted  ?to-lf
   el el-rested 2@ nip 0<> final-one? 0= and if usage then
   output? if ?-o then  loaders drop ;   \ (LEANFORTH_LOADERS is a number)
@@ -1119,11 +1124,14 @@ texts-end constant cmp-texts
 : j-imports ( -- )
   jw jw-open-object  false s" onlyHere" j-import-texts
   true s" onlyInLean" j-import-texts  jw jw-close-object ;
+: j-inits ( -- )   \ only where the lists differ
+  compared-inits inits-one = if exit then  s" initialize" jw jw-key
+  compared-inits inits-other = if s" other" else s" notCompared" then jw jw-string ;
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key leans? jw jw-bool
   imports-same? 0= if s" imports" jw jw-key j-imports then
   imports-relisted? if s" importsListedOtherwise" jw jw-key true jw jw-bool then
-  false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
+  j-inits  false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
 \ Names, of n (past names-most only the first are kept).
@@ -1139,6 +1147,12 @@ texts-end constant cmp-texts
   imports-relisted? if .relisted then  imports-same? if exit then
   ."   the imports are not those of Lean's file: only here: " false .import-texts
   ." ; only in Lean's: " true .import-texts cr ;
+: .inits-how ( how -- )
+  inits-other = if ." is not Lean's: another function fills a constant, or another order"
+  else ." could not be read, and is not compared" then ;
+: .inits ( -- )   \ only where the lists differ
+  compared-inits dup inits-one = if drop exit then
+  ."   what @[init] and initialize leave " .inits-how cr ;
 : .how ( how loose? -- )
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
@@ -1162,7 +1176,7 @@ texts-end constant cmp-texts
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
   leans? compared-same? 0= and if .but-for then
-  cr  .imports  ."   " false .hows
+  cr  .imports  .inits  ."   " false .hows
   loose# if ."   unsafe and partial, apart: " true .hows then ;
 : t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
 : uncompared ( c-addr u -- ) ['] j-uncompared ['] t-uncompared reported ;
@@ -1170,8 +1184,9 @@ texts-end constant cmp-texts
   mk-empty-array el el-own !  [: ( cinfo -- ) counted el el-own held+ ;] own-each
   el el-own @ ;
 \ (Handed over, the file's constants are lines and no objects.)
-: ?renamed ( flag -- flag )   \ flag: they were compared
-  dup if el el-handed @ if handed-inits else told-inits then compare-renamed then ;
+: ?renamed ( flag -- flag )   \ flag: they were compared; of a text
+  dup lf-file? and 0= if exit then
+  el el-handed @ if handed-inits else told-inits then compare-renamed ;
 : compared-now ( -- flag )
   imports-of-header {: imports :}  el el-handed @ 0= if own-list then
   imports main-module el el-olean 2@ msg-new
@@ -1657,6 +1672,6 @@ defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the te
 : convert-run ( -- n ) true el el-convert !  elab-run ;
 \ bin/leanforth check FILE.lf: elab --final of the text (docs/user/COMMAND_LINE.md).
 : text-check-run ( -- n )
-  true el el-check !  true el el-final-run !  ['] check-usage el el-usage !  elab-run ;
+  true el el-check !  ['] check-usage el el-usage !  elab-run ;
 bridge-close
 base !

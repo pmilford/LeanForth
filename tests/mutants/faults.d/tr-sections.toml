@@ -703,16 +703,16 @@ reason = "all Lean's over other imports, for a Lean file"
 [[fault]]
 id = "imports-alike-unasked"
 file = "src/bridge/compare.fs"
-old = '''  imports-same? cmp-renumbered none-below? and ;'''
-new = '''  cmp-renumbered none-below? ;'''
+old = '''  imports-same? cmp-renumbered none-below? and  compared-inits'''
+new = '''  cmp-renumbered none-below?  compared-inits'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "all Lean's over other imports, for a LeanForth text"
 
 [[fault]]
 id = "imports-line-lost"
 file = "src/cli/elab.fs"
-old = '''  cr  .imports  ."   " false .hows'''
-new = '''  cr  ."   " false .hows'''
+old = '''  cr  .imports  .inits  ."   " false .hows'''
+new = '''  cr  .inits  ."   " false .hows'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "status 7 and no word of the imports"
 
@@ -776,15 +776,15 @@ reason = "a file whose header has an error ends its messages with a panic of Lea
 [[fault]]
 id = "alike-classes-refused"
 file = "src/bridge/compare.fs"
-old = '''imports-same? cmp-renumbered none-below? and ;'''
-new = '''imports-same? #cmp none-below? and ;'''
+old = '''imports-same? cmp-renumbered none-below? and  compared'''
+new = '''imports-same? #cmp none-below? and  compared'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a text whose panics stand on other lines has status 7, against the owner's answer of 2026-12-29"
 
 [[fault]]
 id = "alike-different-passes"
 file = "src/bridge/compare.fs"
-old = '''imports-same? cmp-renumbered none-below? and ;'''
-new = '''imports-same? cmp-different none-below? and ;'''
+old = '''imports-same? cmp-renumbered none-below? and  compared'''
+new = '''imports-same? cmp-different none-below? and  compared'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a text with a different constant has all of Lean's"

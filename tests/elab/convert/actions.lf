@@ -68,16 +68,19 @@ def pairs
 ]do
 end pairs
 
-lean[
 /-- A program with a function of its own behind `where` stays Lean text. -/
-def twice : StateM Nat Nat := do
-  let _ ← step 1
-  step 2
-where
-  step (n : Nat) : StateM Nat Nat := do
-    modify (· + n)
-    return n
-]lean
+def twice
+  Nat Nat StateM
+:= do[
+  step 1 $ do-let← _
+  step 2 $ do-run
+]do
+where-def step Nat explicit: n Nat Nat StateM :=
+  do[
+    · n + parens modify do-run
+    n do-return
+  ]do end step
+end twice
 
 def loops
   Unit IO
@@ -177,7 +180,7 @@ end left
 def answered
   Nat explicit: x
   Nat Option
-:= do[ lean[ if let 1 := x then 2 else 3 ]lean do-return ]do
+:= do[ x if:[ 1 ] 2 3 then-else do-return ]do
 end answered
 
 def passed
@@ -247,4 +250,4 @@ def told
   x do-return
 ]do
 end told
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 65b9e51b755378bc7f70e85a04da2df845218b6082ee84b4dfb1d2c3d6b2f04f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: d67ed3e8b4dd527c63de0a9c1fef5685b851ca741cd97138b7ad914b1f870f7d

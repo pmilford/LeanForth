@@ -9,7 +9,9 @@
 \      one of the module's, both ways, and a number that both have goes with itself;
 \   2. a command goes with exactly one: where two could be the one, each is `different`;
 \   3. all else is equal exactly under that renaming: kind, universe parameters, type,
-\      value, flags, the names of variables, and names that are written out as data;
+\      value, flags, the names of variables, and names that are written out as data. (Lean
+\      makes up more numbers for the variables inside a command: those too go together one
+\      to one, but in names of variables alone, renamed.fs's variable-renamed?);
 \   4. so is what `initialize` leaves, the whole list in its order: which program fills
 \      which constant;
 \   5. both names are made up. One that a person wrote is never renamed.
@@ -20,7 +22,8 @@
 \       (or units-compare.fs's units-compare-with, before units-let-go)
 \       has answered true: entries are the file's own (inits.fs, borrowed). What was
 \       cmp-here is cmp-renamed, cmp-different or cmp-here; its partner is no more
-\       cmp-lean. With 0 on either side nothing changes
+\       cmp-lean. With 0 on either side nothing changes. Then compared-inits says whether
+\       the entries are the module's, all of them in their order, under the renaming
 \
 \ Cost: each command of the one side is held against each of the other, by its names
 \ first. State: one record in the context, empty between two calls.
@@ -121,10 +124,12 @@ end-structure
 : pair-goes ( i j -- ) lean-number swap own-number swap goes+ 0= if bad-pairing then ;
 : ?pair-holds ( i j -- )
   lean-number swap own-number swap members-paired? 0= if bad-pairing then ;
-: one-list? ( entries1 entries2 -- flag ) ['] entry-renamed? arrays-alike? ;
+: entries-one? ( a1 a2 -- flag ) ['] entry-renamed? arrays-alike? ;
+: one-list? ( entries1 entries2 -- flag )   \ for init, and for builtin_init
+  ['] entries-one? arrays-alike? ;
 : pairing-judged ( -- )   \ strictly, with the whole renaming
   true pg pg-good !  ['] pair-goes each-only  ['] ?pair-holds each-only
-  pg pg-inits @ cp cp-inits @ ['] one-list? arrays-alike? 0= if bad-pairing then ;
+  pg pg-inits @ cp cp-inits @ one-list? 0= if bad-pairing then ;
 
 \ ---- What each of those constants is now.
 0 constant state-none   1 constant state-rivals   2 constant state-one
@@ -152,10 +157,14 @@ end-structure
   pairing-free  pg pg-inits !
   false pg pg-own commands-noted  true pg pg-lean commands-noted
   /maybe pg pg-maybe slab-open ?room ;
-lf-bridge set-current
-: compare-renamed ( entries | 0 -- )
+: inits-how ( entries | 0 -- how )
+  cp cp-inits @  2dup 0= swap 0= or if 2drop inits-unread exit then
+  one-list? if inits-one else inits-other then ;
+: ?pairing ( entries | 0 -- )
   dup 0<> cp cp-inits @ 0<> and leans-own? and 0= if drop exit then
   pairing-begun  ['] maybes-found loosely  pairing-judged  retallied
   pairing-free  staged-free ;
+lf-bridge set-current
+: compare-renamed ( entries | 0 -- ) dup ?pairing  inits-how cp cp-inits-how ! ;
 bridge-close
 base !

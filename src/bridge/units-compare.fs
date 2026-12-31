@@ -43,9 +43,9 @@ lf-bridge-private set-current
   d leans-of 0= if cmp-here exit then
   read? if d own# how-beside else cmp-different then ;
 \ (compare.fs's lone-new: the place of declaration d of unit k, or 0 for none.)
-20 constant place-bits
-: line-place ( k d -- u ) swap 1+ place-bits lshift or ;
-: placed-at ( u -- k d ) dup place-bits rshift 1- swap 1 place-bits lshift 1- and ;
+20 constant line-bits
+: line-place ( k d -- u ) swap 1+ line-bits lshift or ;
+: placed-at ( u -- k d ) dup line-bits rshift 1- swap 1 line-bits lshift 1- and ;
 : line-lone+ ( u d -- )
   swap box swap dup staged-name swap staged-safe? 0= lone-new false lone+ ;
 : line-tallied ( d how -- )

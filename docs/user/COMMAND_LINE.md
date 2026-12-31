@@ -98,8 +98,12 @@ theorem composition {A B C : Prop} (f : A → B) (g : B → C) : A → C :=
 (built on branch `tr-texts-9`, 2026-12-31). It is [the final run](ELAB.md#the-final-run) of `elab` on that file: the same report and exit status, the
 checking done in a process that ran none of the file's code, and the axioms counted as with `--strict-axioms`. It takes the options of `elab --final`.
 
-**Older texts** still go through the older reader, which needs neither seeds nor anything of Lean's: a text whose first word (comments passed over) is
-`kernel-form`, and one that is given with a library or its data, by `--env`, `--snapshot` or `--elab-data`. The rest of this section is about them.
+The command line alone chooses the reader, never the file: `check` of somebody else's text is always the final run, unless you say otherwise. A text for the older reader is refused by
+it (status 1) with a message that names the switch.
+
+**Older texts** still go through the older reader, which needs neither seeds nor anything of Lean's, with **`--old-text`**, or when a library or its data is given, by `--env`, `--snapshot`
+or `--elab-data`. Its report begins with a line that says so, and gives below the verdict of each declaration of the text what it says: look there whether the text proves what you think, or
+defines a `False` of its own. An axiom of the text's own gives status 6, as in the final run. The rest of this section is about these texts.
 
 **Status, 2026-11-12: integrated, review gates pending** (plan tasks 8.2.1c and
 8.2.1d; [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12)).
@@ -137,13 +141,16 @@ ends:
 
 ```console
 $ bin/leanforth check --env tests/front/s2-slice.ndjson tests/front/01-zero-add-rw.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: unsupported: the LeanForth text was not checked: error 139 at line:col 17:1 (token `end`): not supported yet: an elaboration step (plans FE2-FE5, S2)
 exit status 2
 ```
 
 ```console
-$ bin/leanforth check tests/author/02-composition.lf
+$ bin/leanforth check --old-text tests/author/02-composition.lf
+note: an older text, read by the older reader; below each verdict, what it says
 composition: accepted; axioms: none
+  composition : ∀ {A B C : Prop}, (A → B) → (B → C) → A → C
 1 declaration: 1 accepted
 accepted: 1; axioms: none
 ```
@@ -153,8 +160,10 @@ the checker rejects it. Here `g` gets `value`, a proof of `A`, where it
 needs one of `B` (pinned Lean refuses the same theorem):
 
 ```console
-$ bin/leanforth check tests/author/wrong/02-composition.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/wrong/02-composition.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 composition: rejected
+  composition : ∀ {A B C : Prop}, (A → B) → (B → C) → A → C
   rejected: argument type mismatch (D1-D5); diagnostic 59 at mixed-infer lf-mixed-infer: 0 0
 1 declaration: 1 rejected
 exit status 1
@@ -173,8 +182,9 @@ proof of $n + 0 = n$ below is `Eq.refl n`: the checker must see that
 `n + 0` reduces to `n`:
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -3
+$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -4
 add_zero': accepted; axioms: none
+  add_zero' : (n : Nat) → n + 0 = n
 60 declarations: 60 accepted
 accepted: 60; axioms: none
 ```
@@ -184,8 +194,9 @@ while `n` is a variable, and Lean and LeanForth both refuse that proof
 (`tests/author/20-zero-add.lf` proves it by induction instead):
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/wrong/19-add-zero.lf | tail -4
+$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/wrong/19-add-zero.lf | tail -5
 zero_add_refl: rejected
+  zero_add_refl : (n : Nat) → 0 + n = n
   rejected: declared type mismatch (D1-D5); diagnostic 60 at check-declaration lf-check-declaration: 0 0
 60 declarations: 59 accepted, 1 rejected
 accepted: 59; axioms: none
@@ -264,7 +275,8 @@ kernel-form text, such as this one, does not use it, and its verdicts are
 those of the same run without the data:
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -1
+$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -2
+note: an older text, read by the older reader; below each verdict, what it says
 elaboration data: 3 instances, 2 default instances, 18 reducibility statuses, 0 eliminators, 54 instances left out, 3 classes, 10 tags, 4 matchers, 3 projections, 1 smart-unfolding bodies
 ```
 
@@ -276,6 +288,7 @@ test file `tests/front/cut-off.elab.ndjson` lacks its last record:
 
 ```console
 $ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/cut-off.elab.ndjson tests/author/19-add-zero.lf
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the elaboration data was refused at line 102 (error 20): records differ in number from the header; the LeanForth text was not checked
 ```
 
@@ -291,10 +304,12 @@ checked, not even the declarations before it; the exit status is the
 error's: 4 for a mistake, 2 for a form not supported yet, 3 for no room:
 
 ```console
-$ bin/leanforth check tests/author/10b-typo.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/10b-typo.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the LeanForth text was not checked: error 1 at line:col 8:27 (token `valeu`): unknown name: no syntax word, bound variable, universe parameter or constant has it
 exit status 4
-$ bin/leanforth check tests/author/07-add-comm.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/07-add-comm.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the LeanForth text was not checked: error 1 at line:col 7:3 (token `Nat`): unknown name: no syntax word, bound variable, universe parameter or constant has it
 exit status 4
 ```
@@ -321,7 +336,8 @@ none could be made"); the verdicts and the exit status are those of
 `--jobs 1`, and a text that stops before its check gets no such note:
 
 ```console
-$ bin/leanforth check --jobs 2 --env tests/author/init-slice.ndjson tests/author/07-add-comm.lf | head -2
+$ bin/leanforth check --jobs 2 --env tests/author/init-slice.ndjson tests/author/07-add-comm.lf | head -3
+note: an older text, read by the older reader; below each verdict, what it says
 note: --jobs does not apply to LeanForth text yet; checking one declaration at a time
 Nat: accepted; axioms: none
 ```
@@ -1953,7 +1969,7 @@ identical terms (checked node for node for the pinned examples, for
 The text is in the kernel form, so its first line is the word
 `kernel-form` (since 2026-11-12, when natural LeanForth became the
 default; [two forms](LEANFORTH_SYNTAX.md#two-forms-kernel-form-and-natural-leanforth)),
-and `leanforth check` reads it back as written.
+and `leanforth check --old-text` reads it back as written.
 The export is not checked and the text is no evidence of anything: it is
 untrusted presentation. `--lf` takes `--no-manifest`, `--fuel` and `--fast`,
 not `--detail`, `--name`, `--latex` or `--statement` (exit 4).

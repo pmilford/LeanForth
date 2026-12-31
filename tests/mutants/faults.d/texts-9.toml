@@ -160,33 +160,67 @@ reason = "behind do-lean[ have := succ n ]lean, n succ is refused"
 [[fault]]
 id = "check-text-route"
 file = "scripts/leanforth-run.sh"
-old = '''lf_kernel_form "$lf_arg" <"$lf_arg" || lf_route=elab ;; esac'''
-new = '''lf_kernel_form "$lf_arg" <"$lf_arg" || lf_route= ;; esac'''
+old = '''case $lf_arg in *.lf) lf_route=elab ;; esac'''
+new = '''case $lf_arg in *.lf) ;; esac'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
-reason = "check FILE.lf goes to the older reader, which refuses what convert writes"
+reason = "check FILE.lf goes to the older reader, whose report shows less"
 
 [[fault]]
-id = "check-text-kernel"
+id = "check-text-switch"
 file = "scripts/leanforth-run.sh"
-old = '''kernel-form | kernel-form[[:space:]]*) return 0 ;;'''
-new = '''kernel-form) return 1 ;;'''
+old = '''in --old-text | --env |'''
+new = '''in --env |'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
-reason = "a text in kernel form asks for seeds"
+reason = "no switch leads to the older reader"
 
 [[fault]]
-id = "check-text-anywhere"
-file = "scripts/leanforth-run.sh"
-old = '''return 0 ;; *) return 1 ;; esac'''
-new = '''return 0 ;; *) ;; esac'''
+id = "old-text-strict"
+file = "src/cli/leanforth.fs"
+old = '''cli-strict? cli-text-file? or cli-strict-axioms!'''
+new = '''cli-strict? cli-strict-axioms!'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
-reason = "kernel-form anywhere in a text sends it to the older reader"
+reason = "an older text with an axiom of its own ends with status 0"
+
+[[fault]]
+id = "old-text-statement"
+file = "src/cli/leanforth-text.fs"
+old = '''' cli-statement is cli-statement.
+'''
+new = ''''''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "an older text can define its own False and prove it, and the report does not show it"
+
+[[fault]]
+id = "old-text-library"
+file = "src/cli/check-lf.fs"
+old = '''lfc lfc-library# @ = if lfc lfc-first ! else drop then'''
+new = '''0 lfc lfc-first ! 2drop'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "the library's statements are printed as the text's own"
+
+[[fault]]
+id = "old-text-alone"
+file = "src/cli/leanforth.fs"
+old = '''cli-state opt-old-text @ 0= if cli-elab-fuel-misplaced? exit then'''
+new = '''true if cli-elab-fuel-misplaced? exit then'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "--old-text with an export is passed over in silence"
+
+[[fault]]
+id = "old-text-named"
+file = "src/text/read.fs"
+old = '''  between? if ?older then
+'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "an older text is refused without a word on what reads it"
 
 [[fault]]
 id = "check-text-library"
 file = "scripts/leanforth-run.sh"
-old = '''in --env | --snapshot | --elab-data) lf_route= ;; esac
+old = '''in --old-text | --env | --snapshot | --elab-data) lf_route= ;; esac
     done ;;'''
-new = '''in --env | --snapshot) lf_route= ;; esac
+new = '''in --old-text | --env | --snapshot) lf_route= ;; esac
     done ;;'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "a text given with a library's data goes to the final run"
@@ -194,8 +228,8 @@ reason = "a text given with a library's data goes to the final run"
 [[fault]]
 id = "check-text-final"
 file = "src/cli/elab.fs"
-old = '''true el el-check !  true el el-final-run !'''
-new = '''true el el-check !'''
+old = '''  el el-check @ if final-run! then  args-taken'''
+new = '''  args-taken'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "check of a text runs its code in the process that checks it"
 
@@ -399,7 +433,7 @@ reason = "two programs of `initialize` exchanged go each with Lean's program of 
 [[fault]]
 id = "paired-order"
 file = "src/bridge/paired.fs"
-old = '''  pg pg-inits @ cp cp-inits @ ['] one-list? arrays-alike? 0= if bad-pairing then ;'''
+old = '''  pg pg-inits @ cp cp-inits @ one-list? 0= if bad-pairing then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "two anonymous `initialize` run in another order and count as Lean's"
@@ -447,8 +481,8 @@ reason = "the K of a variable's name is not asked, nor a constant's number in a 
 [[fault]]
 id = "renamed-one-way"
 file = "src/bridge/renamed.fs"
-old = '''  2dup pair-of ?dup if this-pair? exit then  renames'''
-new = '''  renames'''
+old = '''  {: s :}  2dup s pair-of ?dup if this-pair? else s slab-2push ?room true then ;'''
+new = '''  slab-2push ?room true ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "one number of the text goes with two of Lean's"
 
@@ -487,10 +521,99 @@ reason = "in lines the names of the `all` list are held against the renaming the
 [[fault]]
 id = "renamed-objects-const"
 file = "src/bridge/eq.fs"
-old = '''  names over eq-binders !  names over eq-constants !'''
-new = '''  names over eq-binders !'''
+old = '''  names over eq-constants !  alike over eq-alike ! eq-run-with ;'''
+new = '''  alike over eq-alike ! eq-run-with ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "as objects a program that names its command's own other constant is not found"
+
+[[fault]]
+id = "renamed-met-data"
+file = "src/bridge/renamed.fs"
+old = '''  renames rn-variable @ if both-met? else same-number? then ;'''
+new = '''  both-met? ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a number inside a name that is data goes with any other: a program that registers another key is Lean's"
+
+[[fault]]
+id = "renamed-met-many"
+file = "src/bridge/renamed.fs"
+old = '''if renames rn-met together+ else same-number? then ;'''
+new = '''if 2drop true else same-number? then ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "two variables of Lean's are one in the text"
+
+[[fault]]
+id = "renamed-met-huge"
+file = "src/bridge/renamed.fs"
+old = '''  2dup ['] scalar? 2each and if renames rn-met'''
+new = '''  true if renames rn-met'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a number that lies in a name let go of is read again"
+
+[[fault]]
+id = "renamed-lines-variable"
+file = "src/bridge/staged.fs"
+old = '''  by-names? if ['] variable-renamed? else ['] like-name? then'''
+new = '''  by-names? if ['] name-renamed? else ['] like-name? then'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "in lines a program with a match is none of the class, as an object it is"
+
+[[fault]]
+id = "quoted-by-variables"
+file = "src/bridge/quoted.fs"
+old = '''  eq-constants @ {: names :}'''
+new = '''  eq-binders @ {: names :}'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a name written out as data is compared as a variable's"
+
+[[fault]]
+id = "paired-any-kind"
+file = "src/bridge/paired.fs"
+old = '''  2dup simple-pair? 0= if 2drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "an inductive type is of the class, whose other parts nobody compared"
+
+[[fault]]
+id = "paired-more-entries"
+file = "src/bridge/paired.fs"
+old = '''  cp cp-inits @ entries# over pg pg-inits @ entries# <> if drop false exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a program that Lean runs and the text does not is taken for a partner"
+
+[[fault]]
+id = "inits-unasked"
+file = "src/bridge/paired.fs"
+old = '''dup ?pairing  inits-how cp cp-inits-how ! ;'''
+new = '''?pairing ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "@[init p] and @[init q] exchanged count as Lean's"
+
+[[fault]]
+id = "inits-unread-same"
+file = "src/bridge/paired.fs"
+old = '''2drop inits-unread exit then'''
+new = '''2drop inits-one exit then'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a list that could not be made counts as Lean's"
+
+[[fault]]
+id = "inits-line-lost"
+file = "src/cli/elab.fs"
+old = '''  cr  .imports  .inits  ."   " false .hows'''
+new = '''  cr  .imports  ."   " false .hows'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "status 7, every constant Lean's, and no word of why"
+
+[[fault]]
+id = "inits-lean-file"
+file = "src/cli/elab.fs"
+old = '''  dup lf-file? and 0= if exit then'''
+new = '''  dup 0= if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "every Lean file with an initialize has status 7"
 
 [[fault]]
 id = "inits-shape"

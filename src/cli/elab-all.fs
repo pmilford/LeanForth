@@ -160,7 +160,7 @@ end-structure
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
 : final-word ( c-addr u -- true | c-addr u false )
   s" --final" option-is dup
-  if true el el-final-run ! true cli-strict-axioms! true ks-text! then ;
+  if final-run! then ;
 : all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
   s" --jobs" option-is if al al-jobs true exit then
   s" --max-memory" option-is if al al-megabytes true exit then

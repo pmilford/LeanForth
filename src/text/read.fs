@@ -266,7 +266,11 @@ defer variable? ( c-addr u -- flag )   \ a name that the command itself has boun
   {: a u n :}  values n > 0= if exit then
   s" this value is left over: " why+ a u why+
   values 1- pick piece-place drop refuse-at ;
+: ?older ( -- )   \ the first word of the older reader's texts (src/front/)
+  the-token s" kernel-form" lfa-token=
+  s" this begins an older text, which check --old-text FILE.lf reads" ?refuse ;
 : ?open ( -- )
+  between? if ?older then
   between? s" a command begins with a word like theorem, def, section or lean[" ?refuse ;
 : next-if ( p | 0 -- p' | 0 ) dup if next-part then ;
 \ A function's last argument, one with more behind it, and a command's term or type.

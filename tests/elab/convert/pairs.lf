@@ -11,11 +11,10 @@ theorem t
 := rfl
 end t
 syntax :65 term:65 " ⊞ " term:66 : term end syntax
-lean[
 macro_rules
-  | `($a ⊞ ($b)) => `($a * $b)
-  | `($a ⊞ $b) => `($a + $b)
-]lean
+  | `( $a $b parens ⊞ ) => `( $a $b * )
+  | `( $a $b ⊞ ) => `( $a $b + )
+end macro_rules
 theorem mul
   Nat explicit:[ a b ]
   a b parens ⊞ a b parens ⊞ =
@@ -59,4 +58,4 @@ theorem w
   True True parens → ∧
 := << rfl ' id parens >>
 end w
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 3e2a4798d6a8e68d4f2d956fc548fab41f256889e49eb5254560eb2b9b64d7b6
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4ca86bcaf85ac65b37d24f47db42b188b52c3508dcaeda80a48a74fb4e0902eb

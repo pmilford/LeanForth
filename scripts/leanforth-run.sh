@@ -180,26 +180,18 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # convert FILE.lean -o FILE.lf (slice T1b; docs/user/LF_TEXT.md) is elab, and the file
 # written as LeanForth text; with an option of the older convert (docs/user/CONVERT.md),
 # whose answers need the syntax data and a library, it is that one, below.
-# check FILE.lf (docs/user/COMMAND_LINE.md) is the final run of elab on that text, unless it
-# is a text of the older reader: one whose first word is kernel-form, or one given with a
-# library or its data (--env, --snapshot, --elab-data), which only that reader takes.
-lf_kernel_form() {   # FILE: whether its first line that is no comment begins so
-  local line
-  while IFS= read -r line || [ -n "$line" ]; do
-    line=${line#"${line%%[![:space:]]*}"}
-    case $line in '' | "\\"*) ;; kernel-form | kernel-form[[:space:]]*) return 0 ;; *) return 1 ;; esac
-  done
-  return 1
-}
+# check FILE.lf (docs/user/COMMAND_LINE.md) is the final run of elab on that text. The older
+# reader, whose report shows less, takes it only when the command line says so: by --old-text,
+# or by a library or its data (--env, --snapshot, --elab-data). Never by what the file says.
 lf_route=
 case ${1:-} in
   run | elab) lf_route=$1 ;;
   check)
     for lf_arg in "$@"; do
-      case $lf_arg in *.lf) [ -r "$lf_arg" ] && lf_kernel_form "$lf_arg" <"$lf_arg" || lf_route=elab ;; esac
+      case $lf_arg in *.lf) lf_route=elab ;; esac
     done
     for lf_arg in "$@"; do
-      case $lf_arg in --env | --snapshot | --elab-data) lf_route= ;; esac
+      case $lf_arg in --old-text | --env | --snapshot | --elab-data) lf_route= ;; esac
     done ;;
   warm | build | seeds) lf_route=elab ;;
   convert)

@@ -191,11 +191,12 @@ lf-bridge set-current
 \ false ) decides a pair itself.
 : expr-renumbered-or ( a b notes? alike -- u8 )
   {: notes? alike :}  ['] like-name? notes? alike eq-run ;
-\ Every name of the two, of constants too, compares by names ( n1 n2 -- flag ); alike as
-\ above, and not 0 (constants of other names have other hashes).
-: expr-by-names ( a b names alike -- u8 )
-  {: names alike :}  eq-new
-  names over eq-binders !  names over eq-constants !  alike over eq-alike ! eq-run-with ;
+\ Every name of the two, of constants too, compares by names ( n1 n2 -- flag ), but one of
+\ a bound variable by variables, the same; alike as above, and not 0 (constants of other
+\ names have other hashes).
+: expr-by-names ( a b names variables alike -- u8 )
+  {: names variables alike :}  eq-new  variables over eq-binders !
+  names over eq-constants !  alike over eq-alike ! eq-run-with ;
 \ As that, but also for the places of recursive calls that Lean noted.
 : expr-noted ( a b -- u8 ) ['] like-name? true eq-by ;
 bridge-close

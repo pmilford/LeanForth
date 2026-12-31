@@ -170,7 +170,7 @@ lf-bridge-private set-current
 : heads-alike? ( head1 head2 -- flag )
   2dup = by-names? 0= and if 2drop true exit then
   2dup ['] head-tag 2each <> if 2drop false exit then
-  by-names? if ['] name-renamed? else ['] like-name? then
+  by-names? if ['] variable-renamed? else ['] like-name? then
   >r ['] head-name 2each r> of-both ;
 : names-fit? ( e1 e2 -- flag )
   dup shape@ dup lam-node < swap let-node > or if 2drop true exit then

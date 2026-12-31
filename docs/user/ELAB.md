@@ -818,11 +818,13 @@ constant is counted as `equal but for a made-up number in its own name`, with th
 
 1. In the whole file each `N` of the text goes with one `N` of Lean's module, and the other way round. An `N` that both have in a name goes with itself.
 2. The command is the only one that it can be. Where two commands could be the one, their constants are `different`.
-3. All else is equal exactly under that pairing of the numbers: kind, universe parameters, type, value, flags, names of variables, and names written out as data; `K` too. (In a run that keeps its constants as lines, but for the notes named above.)
-4. What `initialize` leaves in the module, which program fills which constant, is the same list in the same order. So two programs exchanged between `initialize small` and `initialize large` are not Lean's, though each of them is there.
-5. Both names are made up by Lean. A name that a person wrote is never taken for another.
+3. All else is equal exactly under that pairing of the numbers: kind, universe parameters, type, value, flags, names of variables, and names written out as data; `K` too. (In a run that keeps its constants as lines, but for the notes named above.) Inside one command Lean makes up more numbers, for the variables of a `match`, a `for` or a nested `←`. They are paired in the same way, one with one, but only as names of variables: such a number in a name that is data must be the same.
+4. What `initialize` leaves in the module, which program fills which constant, is the same list in the same order. So two programs exchanged between `initialize small` and `initialize large` are not Lean's, though each of them is there. An `implemented_by` or another attribute on such a constant is not compared, as for any constant.
+5. Both names have the form that Lean makes up. A name of another form is never taken for another. (A program can write such a name itself; its number is then paired as Lean's would be.)
 
 Where 3 or 4 fails for the pairing that was found, no constant of the file is in this class. It is there for a LeanForth text only, and counts as Lean's (status 0, `all Lean's, but for made-up numbers in their own names`), with the constants named by their names in the text. For a Lean file such constants are `only here` and `only in Lean's`, status 7, as before.
+Two things that the pairing would explain are still `different`: two equal commands without a name, by 2, and a constant of both files that mentions a renamed one.
+**What `initialize` and `@[init p]` leave is compared for every LeanForth text**, whether or not a constant is in this class. Where the list is another, or could not be read on one side, a line says so, the constants are not all Lean's, and the status is 7. With `--json` it is the key `initialize`.
 The class needs Lean's own `Lean.Name.mkNum`, so it too is used only where the file and the module import `Init`; and what `initialize` leaves is the word of the process that ran the file's code: a file whose code changes that list can hide an exchange from the comparison, though not from the checker.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.

@@ -187,19 +187,15 @@ deprecated_module[[ "It has moved." (since := "2026-05-28") ]]
 /-- As `Nat.le`. -/
 recommended_spelling[[ "le" for "≤" in [Spellings.le, f] ]]
 recommended_spelling[[ "f" for "f" in [f] ]]
-lean[
-macro "to_dual_insert_cast" n:ident " := " v:term : command => `(theorem $n : 1 = 1 := $v)
-]lean
-lean[
-macro "to_dual_for" n:ident " := " v:term : command => `(theorem $n : 2 = 2 := $v)
-]lean
-lean[
-macro "to_dual_name_hint" (ident ident),* : command => `(example : True := trivial)
-]lean
+macro "to_dual_insert_cast" n:ident " := " v:term : command :=
+  `[[ theorem $n : 1 = 1 := $v ]] end macro
+macro "to_dual_for" n:ident " := " v:term : command := `[[ theorem $n : 2 = 2 := $v ]] end macro
+macro "to_dual_name_hint" (ident ident),* : command := `[[ example : True := trivial ]]
+  end macro
 syntax "extend_docs" ident (colGt &"before " str)? (colGt &"after " str)? : command end syntax
-lean[
-macro_rules | `(extend_docs $_ $[before $_]? $[after $_]?) => `(example : True := trivial)
-]lean
+macro_rules
+  | `[[ extend_docs $_ $[before $_]? $[after $_]? ]] => `[[ example : True := trivial ]]
+end macro_rules
 lean[ to_dual_insert_cast cast_one := Eq.refl 1 ]lean
 lean[
 to_dual_for for_two :=
@@ -216,11 +212,8 @@ def Within
   Type
 := α Prop →
 end Within
-lean[
-macro (name := macroPattSetBuilder) (priority := low - 1)
-  "{" pat:term " : " t:term " | " p:term "}" : term =>
-  `((fun x : $t => match x with | $pat => $p : Within $t))
-]lean
+macro (name := macroPattSetBuilder) (priority := low - 1) "{" pat:term " : " t:term " | " p:term
+"}" : term := `[[ (fun x : $t => match x with | $pat => $p : Within $t) ]] end macro
 def below
   Nat Nat × Within
 := lean[ {(a, b) : Nat × Nat | a < b} ]lean
@@ -230,4 +223,4 @@ theorem below_one
 := Nat.zero_lt_one
 end below_one
 end Spellings
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 7de01b9f2daeac1f18d0a257d98ae6d7be22e9abb76b99dcfe3f0a926cebfed8
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4a6b0fc733e61202d468146aeb434bd874aa8f7bf3cdde0ac427a6d822ef6885

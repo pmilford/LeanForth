@@ -25,8 +25,9 @@
 \       local or not: _private.M.0._aux_M___macroRules__private_M_0_term_≼__1, and
 \       A._aux_M___macroRules_A_term_≼__1
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
-\   expr-named-by ( a b names -- u8 )  as expr-equal, but every name, of a constant, of a
-\       variable or written out, compares by names ( n1 n2 -- flag )
+\   expr-named-by ( a b names variables -- u8 )  as expr-equal, but a name, of a constant
+\       or written out, compares by names ( n1 n2 -- flag ), and a bound variable's by
+\       variables, the same
 \
 \ State: none.
 
@@ -85,11 +86,11 @@ lf-bridge-private set-current
   dup 2 s" Lean.Name.mkNum" called? swap 2 s" Lean.Name.mkStr" called? or ;
 \ Two names written out compare as names, by what the comparison has for them.
 : names-decide ( a b eq -- flag true | false )
-  eq-binders @ {: names :}
+  eq-constants @ {: names :}
   2dup ['] name-written? 2each and 0= if 2drop false exit then
   ['] quoted-name 2each  2dup names-quoted? >r names of-both
   r> if true else drop false then ;
 lf-bridge set-current
-: expr-named-by ( a b names -- u8 ) ['] names-decide expr-by-names ;
+: expr-named-by ( a b names variables -- u8 ) ['] names-decide expr-by-names ;
 bridge-close
 base !

@@ -37,12 +37,11 @@ end raw_eq
 /-- What Mathlib's Q( ) and q( ) look like; here they are the value itself. -/
 syntax "Q(" term Parser.Term.optType ")" : term end syntax
 syntax "q(" term Parser.Term.optType ")" : term end syntax
-lean[
 macro_rules
-  | `(Q($t)) => `($t)
-  | `(q($t)) => `($t)
-  | `(q($t : $T)) => `(($t : $T))
-]lean
+  | `[[ Q($t) ]] => `[[ $t ]]
+  | `[[ q($t) ]] => `[[ $t ]]
+  | `[[ q($t : $T) ]] => `[[ ($t : $T) ]]
+end macro_rules
 def quoted
   lean[ Q(Nat) ]lean explicit: n
   lean[ Q(Nat) ]lean
@@ -51,10 +50,9 @@ end quoted
 
 /-- A step with a part that can be missing. -/
 syntax (name := settle) "settle_it" (" with " ident)? "!"? : tactic end syntax
-lean[
 macro_rules
-  | `(tactic| settle_it) => `(tactic| rfl)
-]lean
+  | `(tactic| by-settle-it ) => `(tactic| by-rfl )
+end macro_rules
 theorem by_settling
   2 2 + 4 =
 := by
@@ -132,4 +130,4 @@ def after
   Nat
 := twice Shapes.twice
 end after
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 4301683674ce7b68f0aa07a30af263f9851fb5d8edc828377c95716124c9a95f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 0e50a69b3bb083b36da3a9728bb5db2ccca7ea47e719bd6caf0513543c7424a2

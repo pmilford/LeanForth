@@ -575,7 +575,7 @@ defer untyped-part ( stx -- )
   else drop then ;
 : tuple-names-out ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
-: angles-out ( stx -- )
+: pattern-angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
 \ { a , b := p , .. } is struct[ field a field b := p .. ].
 : field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
@@ -594,7 +594,7 @@ defer untyped-part ( stx -- )
   record-taken  dup tuple-pair? if tuple-names-out exit then
   dup record-pair? if record-names-out exit then
   dup ascribed-part? if ascribed-part-out exit then
-  dup ctor-pair? if angles-out else ['] variable-out swap leaves-each then ;
+  dup ctor-pair? if pattern-angles-out else ['] variable-out swap leaves-each then ;
 is untyped-part
 : untyped-each ( names -- )
   dup list? if 2 ctor-get ['] untyped-part array-each else untyped-part then ;

@@ -68,7 +68,7 @@ def odd : Nat → Bool | 0 => false | n + 1 => even n
 end
 ]lean
 notation :65 a " +++ " b := a b Nat.succ Nat.add end notation
-lean[ macro "seven" : term => `(7) ]lean
+macro "seven" : term := `( 7 ) end macro
 theorem six
   3 2 +++ 6 =
 := rfl
@@ -89,4 +89,4 @@ end use_six
 end Kinds
 #check[[ Kinds.six ]]
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: c1a7fc2e03385e261da299acfdc41c879b3f4f384a86e1fe0f0ec87fa9f04970
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 220e257f619685b16658bc8fa84fba7f1b28e912df468101a7a15fad095ea977

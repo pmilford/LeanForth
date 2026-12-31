@@ -49,6 +49,6 @@ end summed
 def kept
   Nat Option explicit: x
   Nat
-:= lean[ if let some y := x then y else panic! "kept" ]lean
+:= x if:[ y some ] y panic! "kept" then-else
 end kept
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 5792e0163d739dc2deadf7645035307e7b049a393401da34b9f1342ed8ab8427
+\ Made by bin/leanforth convert; SHA-256 of all before this line: f1d910b739c994bbb208cf2987c95589979dcf9109f73a752d0ea44209af2751

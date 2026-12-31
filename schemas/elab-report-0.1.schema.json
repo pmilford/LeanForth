@@ -198,6 +198,7 @@
           }
         },
         "importsListedOtherwise": {"const": true, "description": "a remark that changes neither same nor status, only when it is so: the imports are Lean's, in another order or with one listed twice"},
+        "initialize": {"enum": ["other", "notCompared"], "description": "for a .lf file, only when what @[init] and initialize leave, which function fills which constant in which order, is not Lean's list (other), or could not be read on one side (notCompared); then same is false"},
         "checked": {"$ref": "#/$defs/comparison"},
         "unsafeOrPartial": {"$ref": "#/$defs/comparison"}
       }

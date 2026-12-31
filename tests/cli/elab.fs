@@ -946,6 +946,21 @@ header-bad off
 : relisted ( xt -- n c-addr u ) plain-olean el el-olean 2!  tallies-new  cp cp-relisted on  >string-execute 0 -rot ;
 T{ ' t-compared relisted s\" all Lean's\n  the imports are those of Lean's file, listed otherwise (order, or one twice): a file that imports this one can find other instances first\n  equal: 0" holds -> 0 true }T
 T{ ' j-compared relisted s\" \"same\":true,\"importsListedOtherwise\":true,\"checked\":" holds -> 0 true }T
+\ What @[init] and initialize leave: only of a text, and only where it is not Lean's list.
+: inits-told-as ( how name-addr name-u xt -- n c-addr u )
+  {: how a u xt :}  a u el el-file 2!  tallies-new  how cp cp-inits-how !  xt >string-execute 0 -rot ;
+T{ inits-one s" a.lf" ' t-compared inits-told-as s\" all Lean's\n  equal: 0" holds
+   inits-other s" a.lf" ' t-compared inits-told-as s\" not all Lean's\n  what @[init] and initialize leave is not Lean's: another function fills a constant, or another order\n  equal: 0" holds
+   inits-unread s" a.lf" ' t-compared inits-told-as s\" not all Lean's\n  what @[init] and initialize leave could not be read, and is not compared\n  equal: 0" holds
+   -> 0 true 0 true 0 true }T
+T{ inits-one s" a.lf" ' j-compared inits-told-as s\" \"same\":true,\"checked\":" holds
+   inits-other s" a.lf" ' j-compared inits-told-as s\" \"same\":false,\"initialize\":\"other\",\"checked\":" holds
+   inits-unread s" a.lf" ' j-compared inits-told-as s\" \"same\":false,\"initialize\":\"notCompared\",\"checked\":" holds
+   -> 0 true 0 true 0 true }T
+\ (It is asked of a text alone: a Lean file has no list, and that is no fault of it.)
+T{ s" a.lf" el el-file 2!  tallies-new  true ?renamed compared-inits
+   tallies-new  false ?renamed compared-inits
+   s" a.lean" el el-file 2!  tallies-new  true ?renamed compared-inits -> true inits-unread false inits-one true inits-one }T
 T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
 T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"
@@ -953,7 +968,7 @@ T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: L
 T{ ' good s" compared with" says -> 0 false }T
 : json-beside ( xt c-addr u -- n flag )
   2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
-T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}}}\n" json-beside
+T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]},\"renamed\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]},\"renamed\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
 : other-imports-json ( -- n flag )

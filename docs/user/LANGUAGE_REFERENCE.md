@@ -4722,7 +4722,7 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 | Command | Function |
 | --- | --- |
 | `bin/leanforth check --seeds DIR --lean-path DIR FILE.lf` | a text of the [newer form](LF_TEXT.md), which `convert` writes: elaborated by Lean's own front end, every declaration checked with the kernel in a process that ran none of the file's code |
-| `bin/leanforth check FILE.lf`, its first word `kernel-form` | run the text, check every declaration with the kernel |
+| `bin/leanforth check --old-text FILE.lf` | an older text (`kernel-form`): run it, check every declaration with the kernel, show what each says |
 | `... check --env EXPORT FILE.lf` | the library comes from a Lean export |
 | `... check --snapshot FILE FILE.lf` | the library from a saved snapshot (development mode, labelled) |
 | `... check --elab-data FILE FILE.lf` | the library's elaboration data (instances, eliminators), needed by every natural file |
@@ -4731,13 +4731,13 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 
 ### F.2 The commands
 
-`bin/leanforth check FILE.lf` runs the file in the checker's own Gforth
+`bin/leanforth check --old-text FILE.lf`, or `check` with a library, runs the file in the checker's own Gforth
 with only LeanForth's words visible, builds the declarations, and hands
 them to the kernel. A file that stops with an error is not checked;
 the error is printed with line and column and an exit status (2 not
 supported, 4 refused, 3 out of fuel). Exit 0 means every declaration was
-accepted; a theorem proved with `by-sorry` is accepted but reported NOT
-PROVED. A text of only `#check` lines checks nothing, exit 0.
+accepted; a theorem proved with `by-sorry`, or from an axiom of the text's
+own, is accepted but reported NOT PROVED, and the exit is 6. A text of only `#check` lines checks nothing, exit 0.
 Natural-form files need both `--env` (or `--snapshot`) and `--elab-data`.
 
 ```console

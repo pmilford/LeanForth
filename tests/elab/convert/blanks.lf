@@ -1,9 +1,12 @@
 /-! A macro that reads the blanks behind a sign, as the tags of ProofWidgets do: in a Lean part they stay. -/
-lean[
 open Lean in
-macro x:ident "behind!" : term =>
-  return quote (match x.raw.getTailInfo with | .original _ _ blanks _ => blanks.toString | _ => "none")
-]lean
+macro x:ident "behind!" : term :=
+  ' quote
+    match[ x.raw.getTailInfo
+      | ' .original _ $ _ $ blanks $ _ $ => blanks.toString
+      | _ => "none"
+    ] $
+  return_ end macro
 
 def blanks
   Nat explicit: n
@@ -30,4 +33,4 @@ def half
   n / 2
   ]lean
 end half
-\ Made by bin/leanforth convert; SHA-256 of all before this line: d36d96d03ba08ecf0d89c87f50950a5f029a961c16d3d5ef288de07e861403ad
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e8d910ae47cb2193760d0cebddeb988a81db3ecaa38ae9cfdd6b1678f9903711

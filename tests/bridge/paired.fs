@@ -52,6 +52,16 @@ T{ 1 4 twice 2 4 twice name-renamed?  1 4 twice 1 4 twice name-renamed?  4 1 twi
 \ K, the module, the first part and a plain number are none of them.
 T{ 3 1 s" initFn" hyg 2 fn name-renamed?  2 1 s" other" hyg 2 fn name-renamed?  s" x" nm 1 nm# s" x" nm 2 nm# name-renamed?  s" x" nm s" x" nm name-renamed?  s" x" nm 0 box name-renamed? -> false false false true false }T
 T{ 1 renaming-cut 3 fn 3 fn name-renamed?  3 box 6 box goes+ renaming# -> true true 2 }T
+\ A variable's name: the commands' numbers go as they do; two others that meet go together,
+\ each with one, there alone; and a number that is an object of its own is not remembered.
+T{ 3 fn 6 fn variable-renamed?  3 fn 4 fn variable-renamed?  7 fn 6 fn variable-renamed? -> true false false }T
+T{ 7 fn 8 fn variable-renamed?  7 fn 8 fn variable-renamed?  7 fn 9 fn variable-renamed?  9 fn 8 fn variable-renamed?  7 fn 7 fn variable-renamed? -> true true false false false }T
+T{ 7 fn 8 fn name-renamed?  7 fn 7 fn name-renamed?  renaming# -> false true 2 }T
+: hyg-huge ( c-addr u -- name )
+  cstr-to-nat >r s" x" nm s" _@" nm. r> name-mk-num s" _hygCtx" nm. s" _hyg" nm. 2 nm# ;
+: a-huge ( -- name ) s" 99999999999999999999" hyg-huge ;   : b-huge ( -- name ) s" 99999999999999999998" hyg-huge ;
+T{ a-huge a-huge variable-renamed?  a-huge b-huge variable-renamed?  renames rn-met slab-count -> true false 1 }T
+T{ renaming-new 7 fn 9 fn variable-renamed? -> true }T
 renaming-free
 
 \ ---- One command, and its number.
@@ -97,10 +107,21 @@ T{ p0 3 1 s" initFn" hyg made  p0 2 prog one-each ways -> 0 0 0 1 1 false }T
 : v-of ( K N -- name ) s" v" hyg ;
 T{ 9 1 v-of lam-n 1 prog  9 2 v-of lam-n 2 prog one-each ways -> 1 0 0 0 0 true }T
 T{ 9 1 v-of lam-n 1 prog  8 2 v-of lam-n 2 prog one-each ways -> 0 0 0 1 1 false }T
-T{ 9 3 v-of lam-n 1 prog  9 4 v-of lam-n 2 prog one-each ways -> 0 0 1 0 1 false }T
+\ (Of a variable the number can be a further one; not where it is data, nor K.)
+T{ 9 3 v-of lam-n 1 prog  9 4 v-of lam-n 2 prog one-each ways -> 1 0 0 0 0 true }T
+T{ 9 3 v-of lam-n 1 prog  8 4 v-of lam-n 2 prog one-each ways  9 3 q 1 prog  9 4 q 2 prog one-each ways -> 0 0 0 1 1 false 0 0 1 0 1 false }T
+: lam-of ( name e -- e' ) >r prop r> 0 expr-mk-lambda ;
+T{ 9 3 v-of 9 3 q lam-of 1 prog  9 4 v-of 9 4 q lam-of 2 prog one-each ways -> 0 0 1 0 1 false }T
+: lams ( N N' -- e ) 9 swap v-of p0 lam-of  9 rot v-of swap lam-of ;
+T{ 3 3 lams 1 prog  4 4 lams 2 prog one-each ways  3 4 lams 1 prog  4 3 lams 2 prog one-each ways -> 1 0 0 0 0 true 1 0 0 0 0 true }T
+T{ 3 3 lams 1 prog  4 5 lams 2 prog one-each ways  3 4 lams 1 prog  5 5 lams 2 prog one-each ways -> 0 0 1 0 1 false 0 0 1 0 1 false }T
 T{ 9 3 v-of lam-n 1 prog  9 3 v-of lam-n 2 prog one-each ways -> 1 0 0 0 0 true }T
 T{ 9 1 q 1 prog  9 2 q 2 prog one-each ways -> 1 0 0 0 0 true }T
 T{ 9 1 q 1 prog  9 1 q 2 prog one-each ways  9 1 q 1 prog  8 2 q 2 prog one-each ways -> 0 0 0 1 1 false 0 0 0 1 1 false }T
+\ A kind of constant with more than these parts is in no pair, however alike.
+: a-quot ( N -- cinfo ) fn none type0 cval 0 1 1 alloc-ctor 0 field! 1 cells 0 flag-at info-quot cinfo-new ;
+T{ renaming-new 1 box 2 box goes+  1 a-quot 2 a-quot 2dup ' expr-equal same? -rot objects-renamed? -> true true false }T
+renaming-free
 \ A constant that names another of them.
 : c-of ( N -- e ) fn 0 box expr-mk-const ;
 : chain ( N1 N2 of -- cinfos a )   \ N2's value names N1, or what of says
@@ -112,12 +133,16 @@ T{ 11 12 12 chain  21 22 21 chain beside-with compared-alike? -> false }T
 : two-ways ( cinfo1 cinfo2 -- flag same? )
   renaming-new 1 box 2 box goes+ drop  5 box 5 box goes+ drop
   2dup objects-renamed? {: c1 c2 f :}
-  staged-new  c1 c2 2 set staged-cinfos ok? 0= abort" not staged"  f  0 1 staged-renamed? f = ;
+  staged-new  c1 c2 2 set staged-cinfos ok? 0= abort" not staged"
+  renaming-new 1 box 2 box goes+ drop  5 box 5 box goes+ drop  f  0 1 staged-renamed? f = ;
 : prog-1 ( value -- cinfo ) 1 prog ;   : prog-2 ( value -- cinfo ) 2 prog ;
 T{ p0 prog-1 p0 prog-2 two-ways  p0 prog-1 p9 prog-2 two-ways  p0 prog-1 p0 A 2 fn as-defn two-ways -> true true false true false true }T
 T{ 9 1 v-of lam-n prog-1  9 2 v-of lam-n prog-2 two-ways  9 1 v-of lam-n prog-1  8 2 v-of lam-n prog-2 two-ways -> true true false true }T
 \ (A name of the same number on both sides is another one, where the number goes with 2.)
 T{ 9 1 v-of lam-n prog-1  9 1 v-of lam-n prog-2 two-ways  9 5 v-of lam-n prog-1  9 5 v-of lam-n prog-2 two-ways -> false true true true }T
+\ Further numbers of variables, as above.
+T{ 3 3 lams prog-1  4 4 lams prog-2 two-ways  3 3 lams prog-1  4 5 lams prog-2 two-ways  3 4 lams prog-1  5 5 lams prog-2 two-ways -> true true false true false true }T
+T{ 9 3 v-of 9 3 q lam-of prog-1  9 4 v-of 9 4 q lam-of prog-2 two-ways -> false true }T
 T{ 9 1 q prog-1  9 2 q prog-2 two-ways  9 1 q prog-1  9 1 q prog-2 two-ways  9 5 q prog-1  9 5 q prog-2 two-ways -> true true false true true true }T
 T{ 1 c-of prog-1  2 c-of prog-2 two-ways  1 c-of prog-1  1 c-of prog-2 two-ways  5 c-of prog-1  5 c-of prog-2 two-ways -> true true false true true true }T
 \ Under an application, a function's type, a `let` and a projection.
@@ -142,10 +167,34 @@ renaming-free staged-free
 T{ p0 11 prog p9 12 prog 2 set  12 runs 11 runs 2 set plain  p0 21 prog p9 22 prog 2 set  21 runs 22 runs 2 set plain  beside-with ways -> 0 0 2 0 2 false }T
 T{ p0 1 prog 1 set  s" small" 1 fills 1 set plain  p0 2 prog 1 set  s" large" 2 fills 1 set plain  beside-with ways -> 0 0 0 1 1 false }T
 T{ p0 1 prog 1 set  1 runs 1 set plain  p0 2 prog 1 set  mk-empty-array plain  beside-with ways -> 0 0 0 1 1 false }T
+T{ p0 1 prog 1 set  mk-empty-array plain  p0 2 prog 1 set  2 runs 1 set plain  beside-with ways -> 0 0 0 1 1 false }T
 \ An entry more that names none of them; one of builtin_init instead of init.
 T{ p0 1 prog 1 set  1 runs s" a" nm s" b" nm pair 2 set plain  p0 2 prog 1 set  2 runs 1 set plain  beside-with ways -> 0 0 1 0 1 false }T
 T{ p0 1 prog 1 set  mk-empty-array 1 runs 1 set attributed  p0 2 prog 1 set  2 runs 1 set plain  beside-with ways -> 0 0 1 0 1 false }T
 T{ p0 1 prog 1 set  mk-empty-array 1 runs 1 set attributed  p0 2 prog 1 set  mk-empty-array 2 runs 1 set attributed  beside-with ways -> 1 0 0 0 0 true }T
+
+\ The list alone, where no constant is of the class: @[init p] opaque a.
+: a-b ( -- cinfos ) p0 s" a" nm made p9 s" b" nm made 2 set ;
+: filled ( c-addr u c-addr2 u2 -- entry ) 2>r nm 2r> nm pair ;
+: a-by-p ( -- entry ) s" a" s" p" filled ;   : b-by-q ( -- entry ) s" b" s" q" filled ;
+: a-by-q ( -- entry ) s" a" s" q" filled ;   : b-by-p ( -- entry ) s" b" s" p" filled ;
+: list-ways ( own lean -- equal how alike? )
+  2>r a-b 2r@ drop  a-b 2r> nip beside-with cmp-equal compared# compared-inits compared-alike? ;
+: listed ( entry1 entry2 -- a ) 2 set mk-empty-array attributed ;
+T{ a-by-p b-by-q listed a-by-p b-by-q listed list-ways -> 2 inits-one true }T
+T{ a-by-q b-by-p listed a-by-p b-by-q listed list-ways -> 2 inits-other false }T
+T{ b-by-q a-by-p listed a-by-p b-by-q listed list-ways -> 2 inits-other false }T
+T{ no-inits no-inits list-ways  no-inits a-by-p b-by-q listed list-ways  a-by-p b-by-q listed no-inits list-ways -> 2 inits-one true 2 inits-other false 2 inits-other false }T
+T{ mk-empty-array a-by-p 1 set attributed  a-by-p 1 set mk-empty-array attributed list-ways -> 2 inits-other false }T
+\ A list that could not be had is none that is the same.
+T{ no-entries a-by-p b-by-q listed list-ways  a-by-p b-by-q listed no-entries list-ways -> 2 inits-unread false 2 inits-unread false }T
+\ A file without Init is asked too.
+mk-empty-array header !
+T{ a-by-p b-by-q listed a-by-p b-by-q listed list-ways  a-by-q b-by-p listed a-by-p b-by-q listed list-ways -> 2 inits-one true 2 inits-other false }T
+init-imported header !
+\ Beside a pair of the class it is held under the renaming.
+T{ p0 11 p9 12 two-programs  p0 21 p9 22 two-programs beside-with compared-inits -> inits-one }T
+T{ p9 11 p0 12 two-programs  p0 21 p9 22 two-programs beside-with compared-inits -> inits-other }T
 
 \ ---- 5: a name that a person wrote; and a command with a constant more.
 T{ p0 s" a" nm made 1 set mk-empty-array plain  p0 s" b" nm made 1 set mk-empty-array plain  beside-with ways -> 0 0 0 1 1 false }T

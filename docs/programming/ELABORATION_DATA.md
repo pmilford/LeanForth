@@ -341,7 +341,8 @@ same records labelled 3.1 mean (review data-bk L4).
 ## Reading it: `leanforth check --elab-data`
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -1
+$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -2
+note: an older text, read by the older reader; below each verdict, what it says
 elaboration data: 3 instances, 2 default instances, 18 reducibility statuses, 0 eliminators, 54 instances left out, 3 classes, 10 tags, 4 matchers, 3 projections, 1 smart-unfolding bodies
 ```
 
@@ -364,6 +365,7 @@ record cut off, is refused:
 
 ```console
 $ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/cut-off.elab.ndjson tests/author/19-add-zero.lf
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the elaboration data was refused at line 102 (error 20): records differ in number from the header; the LeanForth text was not checked
 ```
 

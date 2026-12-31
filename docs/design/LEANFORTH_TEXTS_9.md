@@ -214,7 +214,9 @@ The old reader is `src/front` (41,168 lines), `src/syntax` (1,718) and the old `
 
 What a user would lose with them: a check of a LeanForth text with nothing but Gforth and this repository, in seconds. The new way needs the seeds (208 MB), Lean's module files and about 1 GB of memory.
 
-**So this package builds the new way and does not delete the old one.** The texts under `tests/front` and `tests/author` are run the new way, and each that gives another verdict is listed. The old way stays reachable under the options that only it has (`--env`, `--elab-data`), until (b) and (c) are met.
+**So this package builds the new way and does not delete the old one.** The texts under `tests/front` and `tests/author` are run the new way, and each that gives another verdict is listed. The old way stays reachable by `--old-text` and by the options that only it has (`--env`, `--snapshot`, `--elab-data`), until (b) and (c) are met.
+
+**After the trust review (2026-12-31):** the command line chooses the reader, never the file; as first built, a text whose first word is `kernel-form` chose the older one, whose report shows less. That report now says in its first line which reader it is, shows what each declaration of the text says, and gives status 6 for an axiom of the text's own. And `check` is made a final run by the same word as `--final` (`final-run!` in `src/cli/elab.fs`): before, it lacked the strict counting, so a text with `sorry` ended with status 0. `elab_text.py` holds seven contents (among them `sorry`, an own axiom, an own `False`) by `check`, by `elab --final` and by `elab --final` of the Lean file: one status and one report.
 
 **The old texts read the new way** (M, 2026-12-31, code 55c8287c7, `elab --all` over the 702 texts below `tests/front`): 210 accepted, 492 not. By what the texts are for, as their names say (`w-`, `wrong`: must be refused; `u-`: the old way does not support it):
 

@@ -48,8 +48,11 @@
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal, and
 \       the imports are the same: over others a name can mean another thing
 \   compared-alike? ( -- flag )  so, but each is cmp-equal, cmp-renumbered, cmp-noted,
-\       cmp-quoted, cmp-placed or cmp-renamed: a LeanForth text has all of Lean's (owner,
-\       2026-12-29 and 2026-12-31)
+\       cmp-quoted, cmp-placed or cmp-renamed, and what `initialize` leaves is the same: a
+\       LeanForth text has all of Lean's (owner, 2026-12-29 and 2026-12-31)
+\   compared-inits ( -- how )  what @[init] and `initialize` leave: inits-one, inits-other
+\       or inits-unread, where one of the two lists could not be had. paired.fs asks it,
+\       of a text; else it is inits-one
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -92,6 +95,7 @@ lf-bridge set-current
 6 constant cmp-renumbered   7 constant cmp-noted   8 constant cmp-quoted
 9 constant cmp-placed   10 constant cmp-renamed   11 constant #cmp
 5 constant names-most
+0 constant inits-one   1 constant inits-other   2 constant inits-unread
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
   field: tally-n  field: tally-names   \ read together by compared
@@ -106,6 +110,7 @@ begin-structure /cp
   2 cells +field cp-alone   \ those only the file has, and only the module: two Arrays of
                             \ lone-new's (paired.fs asks)
   field: cp-inits           \ what the module's constants of `init` are filled by
+  field: cp-inits-how       \ compared-inits
   field: cp-init            \ true: file and module import Init (leans-own?)
   2 cells +field cp-imports \ compared-imports's two Arrays
   field: cp-relisted        \ true: the two lists are not one, import by import
@@ -353,8 +358,9 @@ lf-bridge set-current
   false compared-imports array-size true compared-imports array-size or 0= ;
 : imports-relisted? ( -- flag ) imports-same? cp cp-relisted @ and ;
 : compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
+: compared-inits ( -- how ) cp cp-inits-how @ ;
 : compared-alike? ( -- flag )   \ (the classes from cmp-renumbered on count as Lean's)
-  imports-same? cmp-renumbered none-below? and ;
+  imports-same? cmp-renumbered none-below? and  compared-inits inits-one = and ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

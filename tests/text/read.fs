@@ -396,6 +396,9 @@ T{ s" 1 def" s" a command begins with" refuses s" x" s" a command begins" refuse
    s" $" s" a command begins" refuses s" +" s" a command begins" refuses -> 0 true 0 true 0 true 0 true }T
 T{ s" Nat explicit: x" s" a command begins with" refuses -> 0 true }T
 T{ s" explicit: x" s" a command begins with" refuses -> 0 true }T
+\ The first word of the older reader's texts: what reads them is said; inside a command it is a name.
+T{ s" kernel-form" s" this begins an older text, which check --old-text FILE.lf reads" refuses -> 0 true }T
+T{ s" def x := kernel-form end x" s" this begins an older text" refuses nip -> false }T
 T{ s" def f := 1 := end f" s" ':=' stands once" refuses nip -> true }T
 T{ s" def f := 1 #x end f" s" '#x' is no word of a LeanForth text" refuses -> 11 true }T
 T{ s" def f := x+1 end f" s" this is not one name" refuses -> 9 true }T

@@ -16,6 +16,10 @@
 \       any other such: only to see which commands could be one
 \   name-renamed? ( name1 name2 -- flag )  they are one, but for numbers that go
 \       together: a number that goes with none is itself
+\   variable-renamed? ( name1 name2 -- flag )  the same of the names of two bound
+\       variables. Lean makes up more numbers for those inside one command: two that meet
+\       here first go together from then on, each with one, in names of variables alone,
+\       until renaming-free. A name that is data or a constant's never asks for them
 \   expr-renamed ( a b -- u8 )  as eq.fs's expr-equal, but for such names everywhere
 \
 \ State: one record in the context.
@@ -30,6 +34,8 @@ bridge-open
 lf-bridge-private set-current
 begin-structure /rn
   /slab +field rn-pairs     \ nat1 nat2, two cells a unit
+  /slab +field rn-met       \ the same, of those met in names of variables
+  field: rn-variable        \ true: a variable's name is asked for
   field: rn-loose
 end-structure
 /rn context-record: renames
@@ -37,27 +43,36 @@ begin-structure /goes   \ as 2! lays them
   field: goes-to  field: goes-from
 end-structure
 lf-bridge set-current
-: renaming-free ( -- ) renames rn-pairs slab-free  false renames rn-loose ! ;
+: renaming-free ( -- )
+  renames rn-pairs slab-free  renames rn-met slab-free  renames /rn erase ;
 ' renaming-free context-teardown
-: renaming-new ( -- ) renaming-free  /goes renames rn-pairs slab-open ?room ;
+: renaming-new ( -- )
+  renaming-free  /goes renames rn-pairs slab-open ?room
+  /goes renames rn-met slab-open ?room ;
 : renaming# ( -- n ) renames rn-pairs slab-count ;
 : renaming-cut ( n -- ) renames rn-pairs slab-cut ;
 : loosely ( i*x xt -- j*x ) true renames rn-loose cell-with ;
 lf-bridge-private set-current
 : same-number? ( nat1 nat2 -- flag ) nat-eq 0<> ;
-: goes-here? ( nat1 nat2 k -- nat1 nat2 flag )   \ the k-th pair has one of them
-  renames rn-pairs slab-at {: n m p :}
-  n m  n p goes-from @ same-number?  m p goes-to @ same-number? or ;
-: pair-of ( nat1 nat2 -- a-addr | 0 )
-  renaming# ['] goes-here? find-index if nip renames rn-pairs slab-at else drop 0 then ;
+: goes-here? ( nat1 nat2 slab k -- nat1 nat2 slab flag )   \ the k-th pair has one of them
+  over slab-at {: n m s p :}
+  n m s  n p goes-from @ same-number?  m p goes-to @ same-number? or ;
+: pair-of ( nat1 nat2 slab -- a-addr | 0 )
+  {: s :}  s  s slab-count ['] goes-here? find-index
+  if nip nip s slab-at else 2drop 0 then ;
 : this-pair? ( nat1 nat2 a-addr -- flag )
   {: p :}  p goes-to @ same-number? swap p goes-from @ same-number? and ;
+: together+ ( nat1 nat2 slab -- flag )   \ they go together there, from now on
+  {: s :}  2dup s pair-of ?dup if this-pair? else s slab-2push ?room true then ;
+\ (A number that is an object of its own can lie in a name that is let go of: not kept.)
+: both-met? ( nat1 nat2 -- flag )
+  2dup ['] scalar? 2each and if renames rn-met together+ else same-number? then ;
 : goes-with? ( nat1 nat2 -- flag )
-  2dup pair-of ?dup if this-pair? exit then
-  renames rn-loose @ if 2drop true else same-number? then ;
+  2dup renames rn-pairs pair-of ?dup if this-pair? exit then
+  renames rn-loose @ if 2drop true exit then
+  renames rn-variable @ if both-met? else same-number? then ;
 lf-bridge set-current
-: goes+ ( nat1 nat2 -- flag )
-  2dup pair-of ?dup if this-pair? exit then  renames rn-pairs slab-2push ?room true ;
+: goes+ ( nat1 nat2 -- flag ) renames rn-pairs together+ ;
 lf-bridge-private set-current
 : name-before ( name -- name' ) 0 ctor-get ;
 : number-behind? ( name -- flag )   \ N._hygCtx: its last text says that a number is N
@@ -78,6 +93,8 @@ lf-bridge-private set-current
   a b ['] name-before 2each  a number-behind? parts-renamed? ;
 lf-bridge set-current
 : name-renamed? ( name1 name2 -- flag ) false parts-renamed? ;
-: expr-renamed ( a b -- u8 ) ['] name-renamed? expr-named-by ;
+: variable-renamed? ( name1 name2 -- flag )
+  ['] name-renamed? true renames rn-variable cell-with ;
+: expr-renamed ( a b -- u8 ) ['] name-renamed? ['] variable-renamed? expr-named-by ;
 bridge-close
 base !
