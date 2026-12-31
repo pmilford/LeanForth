@@ -134,7 +134,7 @@ A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values 
 
 **No word takes a value over the border of an action.** In `a b do-run` the value a is left over, and the reader says so at its place.
 
-**Lean text among actions.** `convert` writes a single action that has no word as `do-lean[ ... ]lean`; the command counts as *mixed*. These have none: `let rec`, `assert!`, `let_expr`, `match_expr`, `match (dependent := true)`, `catch` with alternatives or a type, `x : T := v`, `while h : c`, a `let mut` or a type for what a block gives, patterns `{ a := x }`, a `do { a; b }`.
+**Lean text among actions.** `convert` writes a single action that has no word as `do-lean[ ... ]lean`; the command counts as *mixed*. You can write any action so, one that has words too: `do-lean[ return x ]lean`. These have none: `let rec`, `assert!`, `let_expr`, `match_expr`, `match (dependent := true)`, `catch` with alternatives or a type, `x : T := v`, `while h : c`, a `let mut` or a type for what a block gives, patterns `{ a := x }`, a `do { a; b }`.
 
 ## Commands
 
