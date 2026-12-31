@@ -21,6 +21,7 @@
 \   command-words ( stx c-addr u -- flag )  the command stx of the Lean file c-addr u is
 \       written with write.fs's words; false: it has no words, and what was begun is the
 \       caller's to take back
+\   pictures-asked ( flag -- )  true: each quotation is to stand in Lean's order
 \   pairs-forgotten ( -- )  no parentheses are to be written, but those around a `·`
 \   pairs-kept ( -- flag )  those that same-tree? missed are from now on; false: none that
 \       are not already
@@ -42,6 +43,8 @@ begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
   field: ww-again            \ true: the words of a text are written again
+  field: ww-pictures         \ true: every quotation stands in Lean's order
+  field: ww-no-lean          \ true: a part without words is no Lean text of its own
   field: ww-lines            \ true: parts have lines of their own, where they do not fit
   field: ww-split            \ true: the last operand written took several lines
   field: ww-row              \ how many closing words stand behind each other,
@@ -77,6 +80,7 @@ end-structure
 : pair-added ( flag offset -- flag' )
   dup pair-kept? if drop else ww ww-pairs slab-push ?room drop true then ;
 lf-text set-current
+: pictures-asked ( flag -- ) ww ww-pictures ! ;
 : pairs-forgotten ( -- ) 1 cells ww ww-pairs slab-ready  ww ww-pairs slab-clear ;
 : pairs-kept ( -- flag ) false pairs-missing cells bounds ?do i @ pair-added cell +loop ;
 lf-text-private set-current
@@ -112,12 +116,13 @@ lf-text-private set-current
 \ xt ( stx -- ) writes one; pattern-known names what is in it.
 : as-pattern ( stx xt -- ) true rd rd-patterned cell-with ;
 \ As open.fs's pattern-bound: a type binds none, and ~q( ) only what $ takes in.
-: dollar-names-known ( stx -- )
-  [: dup s" antiquot" kind-is? 0= if drop true exit then
-     2 child-of stx-text pattern-names+ false ;] swap nodes-each ;
+\ `( ), `(tactic| ), `(kind| ), and ~q( ).
+: syntax-quote? ( stx -- flag )
+  dup s" quot" kind-is? over s" quotSeq" kind-is? or
+  over s" dynamicQuot" kind-is? or swap s" matcher" kind-is? or ;
 : pattern-known ( stx -- ) recursive
   dup ident? if leaf-text pattern-names+ exit then
-  dup s" matcher" kind-is? if dollar-names-known exit then
+  dup syntax-quote? if stx-text dollar-named exit then
   dup s" typeAscription" kind-is? if 1 child-of pattern-known exit then
   ['] pattern-known children-each ;
 
@@ -155,6 +160,7 @@ lf-text-private set-current
 : column-of ( from c-addr u -- n )
   by-line? if drop 0 else ww ww-text 2@ drop column-in then ;
 : lean-behind ( stx opener-addr opener-u -- )
+  ww ww-no-lean @ ?words
   2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
   2dup r> -rot column-of 2r> lean-words-out ;
 : lean-out ( stx -- ) lean-opener lean-behind ;

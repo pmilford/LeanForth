@@ -21,6 +21,7 @@
 \   variables-each ( xt -- )  xt ( a-addr -- ) on each variable of the header, a text to
 \       2@, in order
 \   acts-each ( i*x xt -- j*x )  the words that can change what later ones mean
+\   picture-parts ( -- n )  how many quotations in Lean's order, `[[ ]], without a program
 \   lean-parts ( -- n )  how many lean[ ]lean the command has; header-lean? ( -- flag )
 \       whether one stands before its `:=`
 \   bad-place ( c-addr u -- from | -1 )  of a whole text: the first character that does
@@ -102,6 +103,7 @@ begin-structure /reading
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   /slab +field rd-openings      \ the namespaces that `open A in` before it opens
   field: rd-lean                \ how many Lean texts the command has
+  field: rd-pictures            \ how many quotations in Lean's order
   field: rd-lean-header         \ true: one of them in its header
   /slab +field rd-acts          \ what in it can change what later words mean (act+)
   /sorter +field rd-act-sorter  \ puts them in the text's order
@@ -498,9 +500,17 @@ defer holed-sign? ( c-addr u -- flag )
 \ @NAME: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
-\ $NAME, a proof that congr( ) takes in: Lean's own token.
+\ $NAME, a proof that congr( ) takes in: Lean's own token. In a quotation it can have its
+\ category behind it, and the sign of a row: $e:term, $es,* and $es:term,* .
+: past-name ( c-addr u -- c-addr' u' ) 2dup name-size /string ;
+: past-category ( c-addr u -- c-addr' u' )
+  2dup s" :" string-prefix? if 1 /string 2dup name? if past-name then then ;
+: of-row? ( c-addr u -- flag )
+  {: a u :}  a u s" ,*" lfa-token=  a u s" *" lfa-token= or ;
 : taken-in? ( c-addr u -- flag )
-  2dup s" $" string-prefix? if 1 /string one-name? else 2drop false then ;
+  2dup s" $" string-prefix? 0= if 2drop false exit then  1 /string
+  2dup name? 0= if 2drop false exit then
+  past-name past-category  dup if of-row? else 2drop true then ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
@@ -614,7 +624,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   openings-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
-  0 rd rd-lean !  false rd rd-lean-header !
+  0 rd rd-lean !  0 rd rd-pictures !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
   none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
@@ -643,6 +653,7 @@ lf-text set-current
   {: xt :}  rd rd-locals slab-count rd rd-outer @ ?do
     i rd rd-locals slab-at xt execute loop ;
 : lean-parts ( -- n ) rd rd-lean @ ;
+: picture-parts ( -- n ) rd rd-pictures @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;
 \ Where the k-th attribute in words begins, -1 behind the last one.
 : attribute-from ( k -- from | -1 )

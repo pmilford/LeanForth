@@ -79,7 +79,7 @@ for number, path in enumerate(files):
             text.parent.mkdir(parents=True, exist_ok=True)
             text.write_text("text")
             line["text"] = {"file": str(text), "written": True, "translatedInFull": how.get("full", True), "commands": 10,
-                            "translated": 10 if how.get("full", True) else 8, "mixed": 0 if how.get("full", True) else 2,
+                            "translated": 10 if how.get("full", True) else 8, "withPicture": 0, "mixed": 0 if how.get("full", True) else 2,
                             "stillLean": 0, "comments": 1, "otherSigns": 3}
     if modules:
         file = pathlib.Path(modules, stem + ".olean")

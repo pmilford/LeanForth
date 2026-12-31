@@ -1119,6 +1119,11 @@ T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" wri
   context [: dup worded-count swap dec ;] asking  dup wt wt-translated = swap wt wt-mixed = ;
 : counts-as ( c-addr u -- worded? mixed? ) 0 command-read drop  s" a" tree-of tree-counts ;
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
+\ A quotation in Lean's order counts by itself, one with a program in it as Lean text.
+: counted-in ( c-addr u -- addr )
+  0 command-read drop  s" a" tree-of context [: dup worded-count swap dec ;] asking ;
+T{ s" example := `[[ a ]] end example" counted-in wt wt-pictured =  s" example := `[[ a $(f x) ]] end example" counted-in wt wt-mixed =
+   s" example := `[[ a ]] lean[ b ]lean $ end example" counted-in wt wt-mixed = -> true true true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
 \ none, nor is what is no term or step; what stands outside of attributes is not asked, but
@@ -1199,12 +1204,15 @@ T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
 : numbers ( -- put worded lean comments ) wt wt-put @ wt wt-translated @ wt wt-lean @ wt wt-comments @ ;
 s" a . b ." 0 file-read
 T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
-T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 mixed, 2 still Lean; and 2 comments on the module\nmixed: " string-prefix? -> true }T
+T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 with a picture, 0 mixed, 2 still Lean; and 2 comments on the module\nwith a picture: " string-prefix? -> true }T
 \ Translated in full: no command keeps a Lean part, and none is still Lean.
 : ending ( translated mixed lean -- c-addr u )
   wt wt-lean ! wt wt-mixed ! wt wt-translated !  ['] .text-end >string-execute ;
-T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
-   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 with a picture, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
+   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"withPicture\":0,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+\ A command with a quotation in Lean's order is counted by itself, and no file with one is translated in full.
+T{ 1 wt wt-pictured !  2 0 0 ending s\" LeanForth file written, not fully translated: out.lf\nout.lf: 3 commands: 2 translated, 1 with a picture, 0 mixed, 0 still Lean; " string-prefix?
+   said-text s\" \"translatedInFull\":false,\"commands\":3,\"translated\":2,\"withPicture\":1,\"mixed\":0,\"stillLean\":0," search nip nip  wt wt-pictured off -> true true }T
 T{ 2 1 0 ending s" LeanForth file written, not fully translated: " string-prefix?
    2 0 1 ending s" LeanForth file written, not fully translated: " string-prefix?
    said-text s\" \"translatedInFull\":false," search nip nip -> true true true }T

@@ -19,7 +19,7 @@ want to compare.
 
 **A second form of text is being built.** A file whose name ends in `.lf`, read by `bin/leanforth elab FILE.lf`, has its own small list of
 words, on a page of its own: [LF_TEXT.md](LF_TEXT.md). It goes through Lean's own elaborator. `bin/leanforth convert` writes
-a Lean file this way; its report calls a command *translated*, *mixed* or *still Lean* ([the three names](LF_TEXT.md#from-lean-to-leanforth)). This page is about the first form, which
+a Lean file this way; its report calls a command *translated*, *with a picture*, *mixed* or *still Lean* ([the four names](LF_TEXT.md#from-lean-to-leanforth)). This page is about the first form, which
 `bin/leanforth check` reads.
 
 The newest words of that second form (2026-12-29), each explained on its page: in [The words](LF_TEXT.md#the-words) `@fun` and
@@ -30,7 +30,7 @@ The newest words of that second form (2026-12-29), each explained on its page: i
 `to_dual_insert_cast` and `to_dual_for`.
 
 The words of 2026-12-30, for the data of programs and for commands that define grammar, are on a page of their own, [Words for programs](LF_PROGRAMS.md): `"a b"`, `'c'`, `` `a.b ``,
-`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `unreachable!`, `Q( )`, `q( )`, `~q( )`, `matches[ ]`; `syntax ... end syntax`, `opaque`, `register_option` and `COMMAND[[ ... ]]`;
+`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `unreachable!`, `Q( )`, `q( )`, `~q( )`, `matches[ ]`, the quotations `` `( ) ``, `` `(tactic| ) `` and `` `[[ ]] ``, `$x:term`, `$xs*`, `$xs,*`; `syntax ... end syntax`, `opaque`, `register_option` and `COMMAND[[ ... ]]`;
 the actions `do[ ]do`, `do-run`, `do-return`, `do-let:=`, `do-let:`, `do-let←`, `do-let←:`, `do-mut:=`, `do-mut:`, `do-mut←`, `do-mut←:`, `do-to:=`, `do-to←`, `do-have:`, `do-have:=`, `do-haveI':`, `do-haveI':=`, `do-letI':`, `do-letI':=`, `do-def`, `do-block`, `do-result←`, `do-let[ | ]`, `do-let←[ | ]`, `←_`, `return_`, `do-NAME`, `do-lean[ ]lean`;
 `if`, `else`, `else-if`, `do-if:`, `else-if:`, `if-let[ ]`, `if-let←[ ]`, `else-if-let[ ]`, `else-if-let←[ ]`, `unless`, `then`, `for:`, `for:[ ]`, `membership:`, `begin`, `while`, `repeat`, `again`, `break`, `continue`, `try`, `catch:`, `finally`, `match-with`; and texts with values: `s!".."`, `m!".."`, `f!".."`, `throwError`, `throwError_`, `throwErrorAt`, `throwErrorAt_`, `panic!`, `panic!_`, `do-trace[ ]`, `do-trace_[ ]`, `do-dbg_trace`, `do-dbg_trace_`.
 

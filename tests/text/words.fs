@@ -343,6 +343,8 @@ T{ s" k[ a null[ ] ]" s" k[ a ]" alike  s" null[ a null[ b ] ]" s" null[ a ]" al
 \ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
 T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
    s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
+T{ s" quot[ k[ '=> ] ]" s" quot[ k[ '↦ ] ]" alike  s" quotSeq[ '; ]" s" quotSeq[ null[ ] ]" alike  s" dynamicQuot[ k[ '=> ] ]" s" dynamicQuot[ k[ '↦ ] ]" alike
+   -> false false false }T
 T{ s" binderTactic[ '; ]" 2dup alike other-signs?  s" k[ '=> binderTactic[ '; ] ]" s" k[ '↦ binderTactic[ '; ] ]" alike other-signs?
    s" k[ binderTactic[ '; ] '=> ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T

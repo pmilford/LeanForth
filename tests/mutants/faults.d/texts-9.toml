@@ -208,3 +208,78 @@ old = '''s" .lf" text-ends? 0= if usage then then ;'''
 new = '''s" .lf" text-ends? 0= if then then ;'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "check A.lf B.lean, or -o x.lf, takes a Lean file"
+
+# Quotations: in words, and in Lean's order.
+
+[[fault]]
+id = "quote-program-uncounted"
+file = "src/text/quotations.fs"
+old = '''  program-in? if lean-counted else 1 rd rd-pictures +! then ;'''
+new = '''  2drop 1 rd rd-pictures +! ;'''
+test = "$GFORTH tests/text/quotations.fs"
+reason = "a program in a picture, $(f x), is counted as words with a picture"
+
+[[fault]]
+id = "quote-picture-translated"
+file = "src/cli/text-out.fs"
+old = '''  picture-parts if wt wt-pictured else wt wt-translated then ;'''
+new = '''  wt wt-translated ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command with a quotation in Lean's order is counted as translated"
+
+[[fault]]
+id = "quote-in-full"
+file = "src/cli/text-out.fs"
+old = ''': in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;'''
+new = ''': in-full? ( -- flag ) with-lean# 0= ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file with a picture is reported as translated in full"
+
+[[fault]]
+id = "quote-names-all"
+file = "src/text/open.fs"
+old = '''a u s" `(" string-prefix? or ;'''
+new = '''a u s" `(" string-prefix? drop ;'''
+test = "$GFORTH tests/text/quotations.fs"
+reason = "every name of a quotation that is a pattern is taken for a variable, not those behind $ alone"
+
+[[fault]]
+id = "quote-names-outside"
+file = "src/text/quotations.fs"
+old = '''  0 quoted-steps-signs block-opened names-hidden ;'''
+new = '''  0 quoted-steps-signs block-opened ;'''
+test = "$GFORTH tests/text/quotations.fs"
+reason = "a variable of the program is read as a name in `(tactic| ), where Lean reads the library's"
+
+[[fault]]
+id = "quote-signs-changed"
+file = "src/text/quotation-words.fs"
+old = '''  dup ?as-the-words
+'''
+new = ''''''
+test = "$GFORTH tests/text/quotation-words.fs"
+reason = "a quotation with ↦ goes into words that give =>, another datum for the program"
+
+[[fault]]
+id = "quote-signs-alike"
+file = "src/text/same.fs"
+old = '''notation3 quot quotSeq dynamicQuot'''
+new = '''notation3'''
+test = "$GFORTH tests/text/words.fs"
+reason = "=> for ↦ inside a quotation passes as the same text, though Lean keeps it as data"
+
+[[fault]]
+id = "quote-lean-inside"
+file = "src/text/quotation-words.fs"
+old = '''true ww ww-no-lean cell-with ;'''
+new = '''false ww ww-no-lean cell-with ;'''
+test = "$GFORTH tests/text/quotation-words.fs"
+reason = "a part without words stands between lean[ and ]lean inside a quotation in words"
+
+[[fault]]
+id = "quote-again-words"
+file = "src/text/quotation-words.fs"
+old = '''dup picture-place? if picture-again exit then drop then'''
+new = '''drop then'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a picture that has words is written back as words, and elab refuses a right text"

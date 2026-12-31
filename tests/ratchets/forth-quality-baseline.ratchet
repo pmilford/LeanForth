@@ -3191,6 +3191,7 @@
   "words": 78
  },
  "src/text/quoted.fs": {"globals": 3, "rstack": 2, "shuffles": 1, "words": 17},
+ "src/text/quotations.fs": {"globals": 1, "rstack": 5, "shuffles": 1, "words": 10},
  "src/text/read.fs": {
   "globals": 2,
   "long lines": 0,
@@ -3224,7 +3225,7 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 18,
+  "globals": 19,
   "long lines": 0,
   "long words": 0,
   "rstack": 23,

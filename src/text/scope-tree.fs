@@ -13,17 +13,17 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./scopes.fs
 require ./tree.fs
+require ../bridge/level.fs
 
 bridge-open
 text-open
 lf-text-private set-current
 \ (A binder's names are its second part: (x y : T), {x}, ⦃x⦄, [h : C] and [C], with none.)
-: ident-told ( xt leaf -- xt ) dup ident? if leaf-text 2 pick execute else drop then ;
+: ident-told ( xt leaf -- xt )
+  {: xt leaf :}  leaf ident? if leaf leaf-text xt execute then  xt ;
 : binder-told ( xt binder -- xt ) 1 child-of ['] ident-told swap leaves-each ;
-: parts-of-name ( name -- n )
-  0 swap begin dup scalar? 0= while name-pre swap 1+ swap repeat drop ;
 : scopes-of ( stx -- n )   \ how many a section, a namespace or an end is
-  ['] ident? first-leaf dup if 2 ctor-get parts-of-name else drop 1 then ;
+  ['] ident? first-leaf dup if 2 ctor-get name-len else drop 1 then ;
 : opens-scope? ( stx -- flag ) dup s" section" kind-is? swap s" namespace" kind-is? or ;
 
 lf-text set-current

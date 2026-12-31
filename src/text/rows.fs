@@ -20,6 +20,7 @@ require ./actions.fs
 require ./holes.fs
 require ./notation.fs
 require ./signs.fs
+require ./quotations.fs
 
 text-open
 lf-text-private set-current

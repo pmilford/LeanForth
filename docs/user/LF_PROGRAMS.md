@@ -1,8 +1,8 @@
 # LeanForth text: words for programs
 
 A part of [LF_TEXT.md](LF_TEXT.md), the text that `bin/leanforth elab FILE.lf` reads and `bin/leanforth convert FILE.lean -o FILE.lf` writes. Lean is a programming language too: Mathlib's tactics are Lean programs, and a file
-can define new notation. This page has the words for the *data* of such programs, for their *actions* (Lean's `do` blocks) and for the commands that define grammar. Quotations with parts to
-fill in, `macro` and `elab` have no words yet: they stand between `lean[` and `]lean` ([the design](../design/LEANFORTH_PROGRAMS.md), branch C).
+can define new notation. This page has the words for the *data* of such programs, for their *actions* (Lean's `do` blocks) and for the commands that define grammar. Quotations have a section of their own below.
+`macro` and `elab` have no words yet: they stand between `lean[` and `]lean` ([the design](../design/LEANFORTH_PROGRAMS.md), branch C).
 
 Every longer sample is from `tests/elab/convert/`: `programs`, `options` or `actions`, each as `.lean` and `.lf`, which `make test-elab-text` converts and runs. The one with `Q( )` and `q( )` is `typed`, which it runs where a built Mathlib is, for the two words are of its library Qq.
 
@@ -63,6 +63,40 @@ end same
 
 **A text with values has a hole `{_}` for each, and they stand before it in the order of the holes**, as with `printf`. A brace that is one is written `\{`; any other `{` is refused, for Lean would read a value there. In a plain text, `"{_}"`, and behind `panic!`, nothing is a hole.
 A word without `_` always reads the text behind it, a word with `_` always takes a value from the stack.
+
+## Quotations
+
+A quotation is a piece of Lean's syntax as a value, which a program takes apart or puts together: Lean's `` `(...) ``. It stands in words where all of it has some, and else in Lean's own order, as a *picture*.
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `` `( v ) `` | `( -- v )` | the term v as syntax: `` `( $e 1 + ) `` is `` `($e + 1) `` |
+| `` `(tactic\| step .. ) `` | `( -- v )` | one step or several: `` `(tactic\| by-simp $s by-exact ) `` is `` `(tactic\| simp; exact $s) `` |
+| `` `[[ text ]] `` | `( -- v )` | a picture: what stands between `[[` and `]]` is Lean's text of the quotation, blanks and lines as they are. `` `[[ tactic\| abel ! ]] `` is `` `(tactic\| abel !) `` |
+| `$x`, `$x:term` | `( -- v )` | the syntax that the variable x of the program holds, with its category or without |
+| `$xs*`, `$xs,*` | `( -- v )` | a row of them: `` `( foo $xs* $ ) ``, `` `( << $xs,* a >> ) `` |
+| `$(_)` | `( v -- v )` | the syntax that the program v gives |
+
+**Between the two signs is another text**, as in `q( )`: a variable of the program is no name there and `$x` takes its value in. **As a pattern**, behind `|` in a `match`, a quotation names what stands behind each `$`, in a picture
+too: `` | `[[ tactic| bar! $[$xs]* ]] => .. `` has `xs` in its value. Any name can stand there, also one that the library has (`$zero`).
+
+**What a picture counts as.** It shows the shape of a tactic or a sign that has no words, often one that this very file has just defined. Its command is counted by itself, *with a picture*, and never as translated. One with a
+program in it, `$(f x)`, makes the command *mixed*, for there Lean text says what is done.
+
+**`convert` takes words only if they give the same syntax sign by sign**, for Lean keeps a quotation as data. `` `(fun x ↦ x) `` stays a picture, since the words give `=>`; so does `(simp; rfl)` in parentheses, whose `;` they would give as a new line.
+
+```text
+def four                                          def four (x : Ident) : MacroM (TSyntax `tactic) :=
+  Ident explicit: x                                 `(tactic| bar! $x y)
+  `tactic TSyntax MacroM
+:= `[[ tactic| bar! $x y ]]
+end four
+match[ stx                                        match stx with
+  | `( $succ foo!_ ) => `( $succ succ + )         | `(foo! $succ) => `($succ + succ)
+  | `( $a:ident $_ + ) => `( $a )                 | `($a:ident + $_) => `($a)
+  | _ => `( 0 )                                   | _ => `(0)
+]
+```
 
 ## Actions
 

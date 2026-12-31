@@ -75,11 +75,13 @@ forms: Lean.Parser.Command structImplicitBinder structInstBinder structSimpleBin
 forms: Lean.Parser.Command structure syntax syntaxAbbrev theorem universe variable
 forms: Lean.Parser.Command whereStructInst
 forms: Lean.Parser.Level addLit hole max paren
+forms: Lean.Parser.Command quot
 forms: Lean.Parser.Tactic allGoals anyGoals case cases classical clear configItem delta
 forms: Lean.Parser.Tactic discharger failIfSuccess first focus generalize grindErase
 forms: Lean.Parser.Tactic grindLemma grindParam induction intro intros location
 forms: Lean.Parser.Tactic locationHyp locationType match negConfigItem obtain open
 forms: Lean.Parser.Tactic optConfig paren posConfigItem rcases rcasesPatLo rcasesPatMed
+forms: Lean.Parser.Tactic quot quotSeq seq1
 forms: Lean.Parser.Tactic renameI repeat' replace revert rintro rwRule rwaAt set_option
 forms: Lean.Parser.Tactic show simpErase simpLemma simpStar simpaArgsRest simpaUsingBang
 forms: Lean.Parser.Tactic simpaUsingBangArgsRest subst tacDepIfThenElse tacIfThenElse
@@ -102,7 +104,8 @@ forms: Lean.Parser.Term doLetElse doMatch doNested doReassign doReassignArrow do
 forms: Lean.Parser.Term doReturn doSeqBracketed doSeqIndent doSeqItem doTry doUnless
 forms: Lean.Parser.Term doWhile
 forms: Lean.Parser.Term dotIdent
-forms: Lean.Parser.Term doubleQuotedName ellipsis explicit explicitBinder explicitUniv
+forms: Lean.Parser.Term doubleQuotedName dynamicQuot quot
+forms: Lean.Parser.Term ellipsis explicit explicitBinder explicitUniv
 forms: Lean.Parser.Term forall fromTerm fun have haveI hole implicitBinder
 forms: Lean.Parser.Term inferInstanceAs instBinder let letEqnsDecl letI letId letIdDecl
 forms: Lean.Parser.Term letPatDecl macroDollarArg match matchAlts namedArgument
@@ -192,21 +195,29 @@ name-table: libraries
 defer built-in-kind? ( kind -- flag )   \ cli/text.fs: Lean's parser has it from the start
 \ $x has the name of what it stands for before its own.
 : of-antiquote? ( kind -- flag ) s" antiquot" last-part? ;
+\ $xs* and $xs,* : no parser has their kinds as its own.
+: of-splice? ( kind -- flag )
+  dup s" many.antiquot_suffix_splice" name-is?
+  swap s" sepBy.antiquot_suffix_splice" name-is? or ;
 : of-term? ( kind -- flag ) s" term.pseudo" name-is? ;   \ $h, as any term
 : undeclared-own? ( kind -- flag )
   {: kind :}  kind built-in-kind? if kind declared? 0= else false then ;
+: other-kind? ( kind -- flag )   \ one of no module
+  dup of-splice? if declared? 0= exit then
+  dup of-term? if drop true else undeclared-own? then ;
 : asked-kind? ( kind -- flag ) recursive
   dup ends-in-text? 0= if drop false exit then
   dup asked-env swap module-index option-take ?dup if nip unbox library-module? exit then
   dup of-antiquote? if name-pre asked-kind? exit then
-  dup of-term? if drop true else undeclared-own? then ;
+  other-kind? ;
 \ (Outside `asking`, in a test with trees alone, all kinds are taken for a library's.)
 : nothing-to-ask? ( -- flag ) ak ak-context @ dup if object? then 0= ;
 lf-text set-current
 : library-kind? ( kind -- flag ) nothing-to-ask? if drop true else asked-kind? then ;
 : own-form? ( kind -- flag )
   nothing-to-ask? if drop true exit then
-  dup in-table? over of-antiquote? or if library-kind? else drop false then ;
+  dup in-table? over of-antiquote? or over of-splice? or
+  if library-kind? else drop false then ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

@@ -41,6 +41,7 @@ begin-structure /written
   field: wt-ended        \ true: to its end
   field: wt-why          \ why nothing more is written, a String, or 0
   field: wt-translated   \ the commands with every part in words,
+  field: wt-pictured     \ those in words but for a quotation in Lean's order,
   field: wt-mixed        \ those in words with a Lean part inside,
   field: wt-lean         \ those that are still Lean, the whole command,
   field: wt-comments     \ and the comments on the module
@@ -86,9 +87,16 @@ end-structure
   dup if exit then  stx more-pairs-kept? if drop  k text-back  stx k recurse then ;
 \ (Words begin their line, whatever blanks the Lean file has before the command: the text
 \ is measured without them.)
+\ With quotations in words, and once more with all of them in Lean's order: what Lean
+\ keeps as data must come back sign by sign.
+: words-or-pictures ( stx k -- flag )
+  {: stx k :}  pairs-forgotten false pictures-asked
+  stx k words-from ?dup if exit then  stx holds-quote? 0= if false exit then
+  k text-back  pairs-forgotten true pictures-asked
+  stx k words-from  false pictures-asked ;
 : words-tried ( stx -- flag )
-  blanks-cut text-made nip {: stx n k :}  pairs-forgotten
-  stx k words-from  dup if other-signs? if 1 wt wt-alike +! then exit then
+  blanks-cut text-made nip {: stx n k :}
+  stx k words-or-pictures  dup if other-signs? if 1 wt wt-alike +! then exit then
   n k blanks-again ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
@@ -139,7 +147,8 @@ end-structure
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
-  lean-argument? lean-parts or if wt wt-mixed else wt wt-translated then ;
+  lean-argument? lean-parts or if wt wt-mixed exit then
+  picture-parts if wt wt-pictured else wt wt-translated then ;
 : counted-as ( addr -- ) 1 swap +! ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
@@ -232,16 +241,21 @@ end-structure
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
 : with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
-: commands# ( -- n ) wt wt-translated @ with-lean# + ;
-: in-full? ( -- flag ) with-lean# 0= ;
-: .shares ( translated mixed lean -- )
-  rot .decimal ."  translated, " swap .decimal ."  mixed, " .decimal ."  still Lean" ;
-: .names-said ( -- )   \ what two of the three names say
+: commands# ( -- n ) wt wt-translated @ wt wt-pictured @ + with-lean# + ;
+: in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;
+\ xt ( addr -- n ) gives what each of the four fields of wt has: here, or in all texts.
+: .shares ( xt -- )
+  {: xt :}  wt wt-translated xt execute .decimal ."  translated, "
+  wt wt-pictured xt execute .decimal ."  with a picture, "
+  wt wt-mixed xt execute .decimal ."  mixed, "
+  wt wt-lean xt execute .decimal ."  still Lean" ;
+: .names-said ( -- )   \ what three of the four names say
+  ." with a picture: Forth words, but a quotation in Lean's order, `[[ ]]; "
   ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
   ."  [[ ]] of an attribute or of grind_pattern, or in a notation's pattern; "
   ." still Lean: the whole command stands as Lean text" cr ;
 : t-other-signs ( n -- )
-  .decimal ."  of the translated and mixed commands have other signs of the same"
+  .decimal ."  of the commands in words have other signs of the same"
   ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
   ."  a new line for ; or , inferInstanceAs <| T for (T), show T from by for show T by,"
   ."  and a pattern's parentheses" cr ;
@@ -253,7 +267,7 @@ end-structure
   in-full? if ." translated in full" else ." not fully translated" then ;
 : .counts ( -- )
   commands# .decimal ."  commands: "
-  wt wt-translated @ wt wt-mixed @ wt wt-lean @ .shares
+  ['] @ .shares
   ." ; and " wt wt-comments @ .decimal ."  comments on the module" cr ;
 : t-text-written ( -- )
   ." LeanForth file written, " .how-far ." : " text-file .text cr
@@ -265,11 +279,14 @@ end-structure
   s" the file was not read to its end" ;
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
+: j-counts-of ( xt -- )   \ as .shares
+  {: xt :}  wt wt-translated xt execute s" translated" j-n
+  wt wt-pictured xt execute s" withPicture" j-n
+  wt wt-mixed xt execute s" mixed" j-n  wt wt-lean xt execute s" stillLean" j-n ;
 \ Its fields, but for the first two.
 : j-shares ( -- )
   s" translatedInFull" jw jw-key in-full? jw jw-bool
-  commands# s" commands" j-n  wt wt-translated @ s" translated" j-n
-  wt wt-mixed @ s" mixed" j-n  wt wt-lean @ s" stillLean" j-n ;
+  commands# s" commands" j-n  ['] @ j-counts-of ;
 : j-put ( -- )
   j-shares
   wt wt-comments @ s" comments" j-n  wt wt-alike @ s" otherSigns" j-n
@@ -308,7 +325,7 @@ is lean-file-parse
 : counts-read ( object view -- )
   {: o v :}
   c" translated" o v said-n wt wt-translated !  c" mixed" o v said-n wt wt-mixed !
-  c" stillLean" o v said-n wt wt-lean !
+  c" withPicture" o v said-n wt wt-pictured !  c" stillLean" o v said-n wt wt-lean !
   c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !

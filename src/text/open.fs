@@ -116,13 +116,20 @@ s" variable" naming-words name-entry
   next-part dup if next-part then ;
 : patterns-in ( p xt -- )   \ xt ( part -- )
   {: xt :} first-part begin dup while dup xt execute behind-type repeat drop ;
-: dollar-names ( p -- ) recursive
-  dup first-part if ['] dollar-names patterns-in exit then
-  piece-text 2dup [char] $ byte-scan nip if pattern-names+ else 2drop then ;
-: pattern-quote? ( p -- flag ) first-part piece-text s" ~q(" lfa-token= ;
+: name-in-front ( c-addr u -- )
+  2dup name? if 2dup name-size nip local+ else 2drop then ;
+: dollar-named ( c-addr u -- )   \ $x, $x:term, %$x, [$[$xs],*]; any name, zero too
+  begin [char] $ byte-scan dup while 1 /string 2dup name-in-front repeat 2drop ;
+: dollar-names ( p -- ) recursive   \ (a type binds here too: (x : $T))
+  dup first-part ?dup 0= if piece-text dollar-named exit then
+  nip begin dup while dup dollar-names next-part repeat drop ;
+\ ~q( ), and a quotation of syntax: `( ), `(tactic| ) and `[[ ]].
+: pattern-quote? ( p -- flag )
+  dup first-part ?dup if nip then  piece-text {: a u :}
+  a u s" ~q(" lfa-token=  a u s" `(" string-prefix? or ;
 : pattern-bound ( p -- ) recursive
-  dup first-part 0= if piece-text pattern-names+ exit then
-  dup pattern-quote? if dollar-names else ['] pattern-bound patterns-in then ;
+  dup pattern-quote? if dollar-names exit then
+  dup first-part 0= if piece-text pattern-names+ else ['] pattern-bound patterns-in then ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;

@@ -42,6 +42,7 @@ bracket: rule-signs [ ]               \ the list of a step, and one with a value
 bracket: using-signs [ ]
 bracket: using!-signs [ ]
 bracket: each-signs <;>[ ]            \ a step for each goal
+bracket: quoted-steps-signs `(tactic| )
 bracket: comma-signs [ ]              \ a step with values and commas between them
 bracket: chain-signs [ ]              \ calc, a value; and a step
 bracket: by-chain-signs [ ]
@@ -56,10 +57,10 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : line+ ( p -- ) as-line newest op-steps @ swap part+ drop ;
 : last-step ( -- p | 0 ) newest op-steps @ last-part ;
 : last-step+ ( p -- ) newest op-steps @ over widen  last-step swap part+ drop ;
-\ A finished step; the one behind <;> joins the one before it. Those of <;>[ have a ;
-\ between them in Lean.
-: ?parted ( -- )
-  each-signs newest-is? last-step 0<> and if s" ;" stands-for last-step+ then ;
+\ A finished step; the one behind <;> joins the one before it. Those of <;>[ and of
+\ `(tactic| have a ; between them in Lean.
+: parted? ( -- flag ) each-signs newest-is? quoted-steps-signs newest-is? or ;
+: ?parted ( -- ) parted? last-step 0<> and if s" ;" stands-for last-step+ then ;
 : step+ ( p -- )
   newest op-noted @ if last-step+ newest op-noted off else ?parted line+ then ;
 : acts-open? ( -- flag )

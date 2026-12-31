@@ -26,7 +26,7 @@ MATHLIBS = {"clearExceptTactic", "termSort*", "termType*", "initialize_simps_pro
 # The forms of the words that rows.fs spells as `itself`: Lean's own text is the word.
 ITSELF = {"_": "hole", "?_": "syntheticHole", "..": "ellipsis", "Prop": "prop", "nofun": "nofun", "decl_name%": "declName",
           "unreachable!": "unreachable", "Type*": "termType*", "Sort*": "termSort*"}
-BY_ITSELF = {"antiquot"}  # own-form? knows it without the list
+BY_ITSELF = {"antiquot", "antiquot_suffix_splice"}  # own-form? knows them without the list
 
 
 def asked(text):

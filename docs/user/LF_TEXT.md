@@ -581,7 +581,7 @@ $ bin/leanforth convert small.lean -o small.lf
 accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
 imported constants: 1457 reached and checked in this run; the other 64515 were not reached and not checked
 LeanForth file written, translated in full: small.lf
-small.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 1 comments on the module
+small.lf: 2 commands: 2 translated, 0 with a picture, 0 mixed, 0 still Lean; and 1 comments on the module
 $ cat small.lf
 import Init.Data.Nat.Basic
 /-! Twice a number. -/
@@ -606,9 +606,10 @@ end double_pos
 ```
 
 **What has no words yet stays Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command. Such text is not translated,
-and the last lines of the report say how much there is, with three names:
+and the last lines of the report say how much there is, with four names:
 
 - **translated**: every part of the command stands in Forth words, with nothing between `lean[` and `]lean` and no term or step of Lean's in the two places below;
+- **with a picture**: the command stands in Forth words, but a quotation in it, a piece of syntax that is data for a program, stands in Lean's order: `` `[[ tactic| abel ! ]] `` ([LF_PROGRAMS.md](LF_PROGRAMS.md#quotations));
 - **mixed**: the command stands in Forth words with a Lean part inside;
 - **still Lean**: the whole command stands as Lean text.
 
@@ -661,7 +662,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there, once every name of the list was found good; the report ends with these lines for each file, how many files are translated in full, and the sums. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
-With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
+With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `withPicture`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
 
 ## Changes that an older text must be checked for
 

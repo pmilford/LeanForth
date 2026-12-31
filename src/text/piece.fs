@@ -13,6 +13,7 @@
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
 \   lean-sign ( c-addr u from to -- p )  a sign or keyword of Lean's that a word of the
 \                                        text stands for: Lean may not read it as a name
+\   picture-token ( c-addr u from to -- p )  Lean text, with `( before it and ) behind it
 \   kept-token ( c-addr u from to -- p ) the same, for a text that will not stay: a copy
 \   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
@@ -121,7 +122,7 @@ begin-structure /piece
   field: piece-kept           \ true: piece-word is a place in pc-kept and a length
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
-  field: piece-raw            \ Lean text: true or raw-step. It and 3 more are a token's
+  field: piece-raw            \ Lean text: true, raw-step, raw-picture. It and 3 more are
                               \ marks, which its place gets (place+)
   field: piece-sign           \ true: a sign or keyword of Lean's; or of-notation
   field: piece-local          \ true: the name of a variable that is in scope
@@ -184,9 +185,16 @@ lf-text set-current
 8 constant raw-step
 : as-step ( p -- ) raw-step swap piece piece-raw ! ;
 \ A token whose text will not stay where it is: it is copied.
+: kept+ ( c-addr u -- ) pc pc-kept slab-append ?room ;
 : kept-token ( c-addr u from to -- p )
-  pc pc-kept slab-count {: a u from to at :}  a u pc pc-kept slab-append ?room
+  pc pc-kept slab-count {: a u from to at :}  a u kept+
   at u from to token  dup piece piece-kept on ;
+\ Lean text of the quotation `( ), whose signs are put around it: its columns stay.
+16 constant raw-picture
+: picture-token ( c-addr u from to -- p )
+  pc pc-kept slab-count {: a u from to at :}  s" `(" kept+ a u kept+ s" )" kept+
+  at u 3 + from 2 - to token
+  dup piece piece-kept on  raw-picture over piece piece-raw ! ;
 : piece-text ( p -- c-addr u )   \ valid until the next kept-token
   piece dup piece-word 2@ {: a at u :}
   a piece-kept @ if at pc pc-kept slab-at else at then u ;

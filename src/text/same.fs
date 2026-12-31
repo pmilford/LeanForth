@@ -8,7 +8,8 @@
 \ elaborator takes; and show T by ... or show T from by ..., which Lean's macro makes of
 \ the first.
 \ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
-\ variable or a field has when none are given, and the right side of a sign of one's own.
+\ variable or a field has when none are given, the right side of a sign of one's own, and
+\ a quotation.
 \ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
@@ -146,7 +147,7 @@ said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
   2dup same-children? if 2drop true else same-but-signs? then ;
 \ What Lean keeps as data has the signs in it, so they must be the same ones.
 name-table: kept-as-data
-kept-as-data these-names binderTactic notation mixfix notation3
+kept-as-data these-names binderTactic notation mixfix notation3 quot quotSeq dynamicQuot
 : same-to-the-sign? ( node1 node2 -- flag )
   cp cp-signs @ {: before :}  cp cp-signs off
   same-node? cp cp-signs @ 0= and  before cp cp-signs ! ;
