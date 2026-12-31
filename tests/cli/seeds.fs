@@ -121,7 +121,15 @@ s" Base.json" in-lib slurp-file 2constant base-json
 : base-is ( c-addr u -- ) s" Base.json" in-lib spit ;
 s" rm " s" A/One.json" in-lib quoted s+ shell
 T{ s" of 2 modules; built here, as their records say: 1; not built here, the first: A.One" told -> true }T
+s" rm " s" Base.json" in-lib quoted s+ shell
+T{ s" records say: 0; not built here, the first: Base" told -> true }T   \ (the first alone)
+T{ s" --json" made  s\" \"builtHere\":0,\"withOwnSeeds\":0,\"firstNotBuiltHere\":\"Base\"" said? -> 0 true }T
 records-put
+\ A file whose name is an ending alone counts too, and no record can be of it.
+s" nameless" s" .olean" in-lib spit
+:noname ( -- flag ) s" .olean" opens right ; is dumps
+T{ s" of 3 modules; built here, as their records say: 2; not built here, the first: " told -> true }T
+' right is dumps  s" .olean" in-lib delete-file throw
 \ A part with a byte changed; the record as it was. It is told, and the seeds are made.
 s" its Second" s" Base.olean.server" in-lib spit
 T{ s" records say: 1; not built here, the first: Base" told  left? -> true true false }T
@@ -188,6 +196,12 @@ T{ dying s" error: " stops -> 5 true false false }T
 \ (A seed that is not there, though Lean said nothing; one half written, with its .new.)
 :noname ( -- flag ) 0 seed-put 1 seed-put  s" x" s" lean.seed.new" in-new spit true ; constant two-only
 T{ two-only s" the dump did not write '" stops -> 5 true false false }T
+\ (The known seeds, by their hashes, of which the maker of the index refuses one.)
+:noname ( -- flag ) right  s" no seed" s" init.seed" in-new spit ; constant no-seed
+create right-pin sha-digest-bytes allot   0 seed-pin right-pin sha-digest-bytes move
+s" no seed" 0 seed-pin span-sha256
+T{ no-seed s" the index was not made: " stops -> outcome-invalid outcome>code true false false }T
+right-pin 0 seed-pin sha-digest-bytes move
 \ Something else that lies in SEEDS.new stays, and so does the folder.
 :noname ( -- flag ) s" x" s" theirs" in-new spit errors ; constant with-theirs
 T{ with-theirs s" Lean reported errors" stops  s" theirs" in-new there?  s" init.seed" in-new there?
@@ -234,6 +248,13 @@ T{ s\" unless r == 0 do throw (IO.userError " text? -> true }T
 \ The dumper is run as LeanForth's own: its hash is told.
 T{ s" " made drop  dumper$ digest$ s" scripts/dump_ir.lean, SHA-256 " 2swap s+ said? -> true }T
 both-gone
+\ What the system refuses, by doubles that stay: a seed's rights; the dumper's own text.
+:noname ( c-addr u mode -- errno ) drop 2drop 1 ; ' name-mode! replace-word
+T{ s" " made  left?  s" cannot make a seed read-only: " said? -> 4 false false true }T
+:noname ( c-addr u mode -- 0 ) drop 2drop 0 ; ' name-mode! replace-word
+:noname ( -- s ) s" none/dump_ir.lean" msg-new ; ' dumper-name replace-word
+T{ s" " made  left?  s" cannot read LeanForth's own file '" said? -> 4 false false true }T
+:noname ( -- s ) s" scripts/dump_ir.lean" msg-new ; ' dumper-name replace-word
 \ Ctrl-C while the parent works: nothing is left either. (The last test: the double stays.)
 variable cuts
 :noname ( -- flag ) cuts on user-interrupt throw ; ' all-known? replace-word

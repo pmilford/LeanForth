@@ -194,3 +194,19 @@ old = '''ss ss-out ?nameable'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "the seeds are put into a folder with another name than the one asked for"
+
+[[fault]]
+id = "file-errors-uncounted"
+file = "src/cli/build.fs"
+old = '''no-errors? dup 0= if exit-rejected cli-code! then ;'''
+new = '''no-errors? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file, or the dumper of the seeds, with an error of Lean's ends with status 0"
+
+[[fault]]
+id = "seeds-index-unmade-passed"
+file = "src/cli/seeds.fs"
+old = '''index-folder ?indexed'''
+new = '''index-folder drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "the known seeds without an index are told as if it had been made"

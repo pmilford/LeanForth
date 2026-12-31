@@ -129,7 +129,7 @@ texts-end constant seed-roots
   el el-short @ string-text byte+  files-opened$ byte+
   bytes$ rot slab-append ?room ;
 : dump-copy ( k slab -- )
-  nip own-tally  ['] opened-summed bytes-wanted!  regions-only-kept
+  nip own-tally  ['] opened-summed bytes-wanted!
   s" DumpIr" el el-name 2!  s" scripts/dump_ir.lean" el el-file 2!
   [: file-ended drop ;] ended-how  dump-said  io-flush-all ;
 : dump-got ( c-addr u -- status )

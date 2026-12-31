@@ -82,7 +82,7 @@ def main():
             if entry.name.split(".")[0] != "Std":
                 (part / entry.name).symlink_to(entry)
         status, told, said = run(part, work / "a", before)
-        want("a folder without Std: status 1, nothing left", status == 1 and nothing_left(work / "a") and "Std" in told["printed"], said[-600:])
+        want("a folder without Std: status 1, nothing left", status == 1 and nothing_left(work / "a") and "'Std'" in told["printed"].split(chr(92) + "n")[0], said[-600:])
         part = work / "changed"
         part.mkdir()
         for entry in library.iterdir():

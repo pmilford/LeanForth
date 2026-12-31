@@ -17,9 +17,11 @@ full-at off  broken-at off  stuck-at off  cut-at off
 : rename-file ( c-addr u c-addr2 u2 -- ior )
   stuck-at due? if 2drop 2drop -513 exit then  cut-at due? -28 and throw  rename-file ;
 include ../bridge/support.fs
-\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
+\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size. Its seeds are not asked for: with
+\ an index beside them Lean's own constants would stand for the doubles.
 2variable shell-size   0 0 shell-size 2!
 : getenv ( c-addr u -- c-addr' u' )
+  2dup s" LEANFORTH_SEEDS" compare 0= if 2drop 0 0 exit then
   2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 require ../support/pin-seeds.fs

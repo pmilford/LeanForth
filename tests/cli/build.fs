@@ -69,6 +69,14 @@ variable to-slab
 : raw ( -- ) 10 parse say ;   \ the rest of the line as it is
 : dies ( -- ) 9 (bye) ;
 : throws ( -- ) -4 throw ;
+\ A file's code run, with doubles for Lean: units are made only when Lean reported no error.
+variable errors   variable units-made
+:noname ; ' elaborated replace-word   :noname ; ' all-refused replace-word
+:noname ( -- flag ) errors @ 0= ; ' no-errors? replace-word
+:noname ( -- ) 1 units-made +! ; ' units-made-text replace-word
+: run-with ( errors -- status units )
+  errors !  units-made off  0 cli-worst !  file-run  cli-worst @ units-made @  0 cli-worst ! ;
+T{ 0 run-with  1 run-with -> 0 1 1 0 }T
 \ The real one first, with nothing of a file in it: it begins with no status and no count of
 \ the files before it, which are the first process's.
 :noname ; ' library-left replace-word   :noname ( k -- ) drop ; ' this-module replace-word
