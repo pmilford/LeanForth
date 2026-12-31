@@ -52,7 +52,7 @@ reason = "a file that the run opened changes and its pass is used again"
 [[fault]]
 id = "opened-older-rules-alone"
 file = "scripts/tested-tree.py"
-old = '''        if "files" not in seen:
+old = '''        if "files" not in seen or len(record.get("covers", ())) > 1:
             return False'''
 new = '''        if True:
             return False'''

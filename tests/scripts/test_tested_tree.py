@@ -577,6 +577,8 @@ class PerTarget(Base):
 
     def test_not_reused_when_data_or_golden_files_change(self):
         self.repo.write("tests/front/expected.golden", "golden\n")
+        self.repo.write("tests/front/check_front.py", 'import glob\nDATA = "tests/front/data.txt"\n'
+                        'for name in [DATA, *glob.glob("tests/front/*.golden")]:\n    open(name).read()\n')
         self.repo.commit("a golden file the test finds by its folder")
         self.record("reference-front", "test-lib")
         self.change({"tests/front/data.txt": "other data\n"})

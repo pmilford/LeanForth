@@ -147,8 +147,7 @@ FILES = {
     "src/program/p.fs": ": p ;\n",
     "tests/lib/a.fs": "require ../../src/lib/free.fs\n",
     "tests/front/f.fs": "require ../../src/front/alone.fs\n",
-    "tests/front/check_front.py": 'import glob\nDATA = "tests/front/data.txt"\n'
-                                  'for name in [DATA, *glob.glob("tests/front/*.golden")]:\n    open(name).read()\n',
+    "tests/front/check_front.py": 'DATA = "tests/front/data.txt"\n',
     "tests/front/data.txt": "data\n",
     "tests/core/c.fs": "require ../../src/main.fs\n",
     "tests/cli/cli.fs": "\\ the command line\n",

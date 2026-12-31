@@ -397,9 +397,10 @@ class Make:
 
     def denied(self, record):
         """Whether what RECORD's run opened changed since, or a folder that it listed: the two older rules (a digest
-        of all that the text of the programs names; the tier of the change) go by names, and this is what was seen."""
+        of all that the text of the programs names; the tier of the change) go by names, and this is what was seen.
+        (Of a run of several targets nobody can say which of them opened a file: the older rules decide alone.)"""
         seen = record.get("opened") or {}
-        if "files" not in seen:
+        if "files" not in seen or len(record.get("covers", ())) > 1:
             return False
         key = (record["commit"], record.get("command"), record.get("date"))
         if key not in self.refused:
