@@ -94,8 +94,8 @@ reason = "an error of an application is told at its first token in Lean's order"
 [[fault]]
 id = "text-optional-counted"
 file = "src/text/ask.fs"
-old = '''binding-domain left-out? 0= else'''
-new = '''binding-domain drop true else'''
+old = '''left-out? if drop false else tuck'''
+new = '''drop false if drop false else tuck'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name asks for the values that Lean's text leaves out"
 
@@ -1704,8 +1704,8 @@ reason = "the value of the variable is dropped: every call has to give it"
 [[fault]]
 id = "default-words-counted"
 file = "src/text/words.fs"
-old = '''if drop 0 else 1 child-of leaves# then ;'''
-new = '''if 1 child-of leaves# else 1 child-of leaves# then ;'''
+old = '''dup with-value? if drop leave then'''
+new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "a call of the theorem in its own proof is written with too few values"
 

@@ -389,16 +389,16 @@ reason = "a function and its argument are two values"
 [[fault]]
 id = "round-wrapper-any"
 file = "src/text/words.fs"
-old = '''if sole-part 0<> else drop false then ;'''
-new = '''drop sole-part 0<> ;'''
+old = '''dup wrapper? if wrapped-part 0<> else drop false then ;'''
+new = '''wrapped-part 0<> ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's syntax around a name, which gives it another meaning, is not seen"
 
 [[fault]]
 id = "round-wrapper-lost"
 file = "src/text/words.fs"
-old = '''if sole-part 0<> else drop false then ;'''
-new = '''2drop false ;'''
+old = '''dup wrapper? if wrapped-part 0<> else drop false then ;'''
+new = '''drop false ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a term in Lean's steps of a program is refused"
 
@@ -592,7 +592,7 @@ id = "statement-unshown"
 file = "src/cli/statement.fs"
 old = '''else dec unshown then ;'''
 new = '''else dec s" ?" msg-new then ;'''
-test = "$GFORTH tests/cli/elab.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a theorem counts though its statement could not be printed"
 
 [[fault]]
