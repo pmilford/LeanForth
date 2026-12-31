@@ -85,15 +85,15 @@ reason = "a question that could not be asked passes for a good answer"
 [[fault]]
 id = "list-parts-unsaid"
 file = "src/cli/elab-all.fs"
-old = '''t-not-kept .over-kept .parts-believed'''
-new = '''t-not-kept .over-kept'''
+old = '''.unread .over-kept .parts-believed'''
+new = '''.unread .over-kept'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "the report of a list does not say that modules were not looked at"
 
 [[fault]]
 id = "list-kept-unsaid"
 file = "src/cli/elab-all.fs"
-old = '''t-not-kept .over-kept .parts-believed'''
+old = '''.unread .over-kept .parts-believed'''
 new = '''.over-kept .parts-believed'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "the report of a list does not say why no kept proof was used"
