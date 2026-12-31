@@ -385,6 +385,12 @@ sum-again T{ 0 box met -> 0 }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node 2 node wrong-in -> true }T            \ + ( b ) is a node of its own
 signed-sum T{ 0 1 ident 2 3 atom s" null" listed-in 4 5 ident 3 node wrong-in -> false }T
+\ The h of h : a = b stands in the node of the sign too, behind generalize alone.
+: behind-token ( kind-addr kind-u -- )   \ h a + b in one node of that kind
+  2>r pieces-clear s" h a b +" pieces-text!  0 closed whole s" h" 0 1 token part+
+  0 closed whole s" a" 2 3 token part+ s" +" 6 7 token made-by part+ s" b" 4 5 token part+  part+ made-text 2drop
+  0 1 ident 2 3 ident 4 5 atom 6 7 ident 4 node 2r> kind-set ;
+T{ s" generalizeArg" behind-token wrong-in  s" other" behind-token wrong-in -> false true }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" kind-set 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" group" kind-set 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom s" group" listed-in 4 5 ident 3 node wrong-in -> false }T
@@ -651,7 +657,7 @@ T{ s" def f := h k c ▸ ▸ end f" said-of  s" def f := h ▸ k ▸ c" made-is?
 T{ s" def f := h k → c ▸ d ▸ end f" said-of -> 0 }T
 : refused-at ( c-addr u -- column )
   s" d.lf" 2swap 0 command dup r-errors 1 <> throw  dup 0 r-says
-  s" Lean gives this sign other values than the words do, with parentheses too" str= 0= throw
+  s" Lean can give this sign other values than the words do, with parentheses too" str= 0= throw
   dup r-first swap dec ;
 T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A b BARE → → end f" refused-at -> 23 18 }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next

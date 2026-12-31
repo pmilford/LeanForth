@@ -90,3 +90,19 @@ old = '''  p from to within-token? 0= and if'''
 new = '''  p if'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "the node of the sign alone is taken for a reading that gives it no values"
+
+[[fault]]
+id = "sign-owner-generalize"
+file = "src/text/tree.fs"
+old = '''  s" generalizeArg" last-part? if ['] sign-behind-name else ['] sign-owned then ;'''
+new = '''  drop ['] sign-owned ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "generalize h : a = b is refused though right"
+
+[[fault]]
+id = "sign-owner-row"
+file = "src/text/tree.fs"
+old = '''last-part? if drop ['] sign-in-row exit then'''
+new = '''last-part? if drop ['] sign-owned exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a row of ▸ is refused though right"

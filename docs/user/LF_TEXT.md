@@ -530,8 +530,10 @@ that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl
 
 **Which values a sign has** is what the words before it say, whatever strengths its notations have. LeanForth guesses from the strengths where Lean needs parentheses; when Lean has
 read the text, its syntax tree is compared: each sign must stand in a node of the tree that has exactly the tokens of the sign and its values, in each reading if Lean kept several. If
-not, the command is read once more with parentheses around each of these values, and if that does not help it is refused at the sign: *Lean gives this sign other values than the words
-do, with parentheses too*. (That happens to `· 2 + 3 ⊹ parens` when the guess was wrong, for a pair of parentheses would end the function of `·`: write it with `var: x` and `fun`.)
+not, the command is read once more with parentheses around each of these values, and if that does not help it is refused at the sign: *Lean can give this sign other
+values than the words do, with parentheses too*. That happens in two cases. `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`; write it with
+`var: x` and `fun`. And a sign that has a second meaning in front of one value, as `#` in `𝒜 r #` of Mathlib (`𝒜 # r`, a slice, or 𝒜 of the size `#r`): Lean keeps both readings and takes the one whose
+types fit, which need not be that of the words; write it by its name (`𝒜 r Finset.slice`) or as Lean text, as `convert` does.
 The comparison does not reach three things. Inside `lean[ ]lean` Lean's grouping is what you wrote; only that the text is one whole term is checked. Lean's own binders (`∀`, `∃`, `fun`) and
 `f x` have no strengths that a file can change. And a macro can make something else of the signs after Lean has read them: the report prints the statement that was accepted.
 

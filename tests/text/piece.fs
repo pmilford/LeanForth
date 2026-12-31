@@ -81,6 +81,9 @@ T{ 80 80 81 grouping made-text 2drop  2 2 3 sign-owned  2 0 5 sign-owned  6 6 7 
 T{ lone-sign made-text 2drop  wrong-sign -> -1 }T
 \ One of a row need only end where its value does, if another sign stands before that.
 T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-in-row  wrong-sign -> 8 }T
+\ And one behind a name only where that ends: h : a = b is one node behind generalize.
+T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-behind-name  wrong-sign -> -1 }T
+T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 0 7 sign-behind-name  wrong-sign -> 8 }T
 : rowed ( -- p )   \ a > b > c, the second made first
   s" b" 0 1 token {: b' :}  75 75 whole  b' part+  s" >" 4 5 token made-by part+  s" c" 2 3 token part+ {: bc :}
   75 75 whole  s" a" 6 7 token part+  s" >" 8 9 token made-by part+  bc part+ operands-marked ;

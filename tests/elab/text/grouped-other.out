@@ -1,10 +1,11 @@
-grouped-other.lf:11:31: error: Lean gives this sign other values than the words do, with parentheses too
+grouped-other.lf:11:31: error: Lean can give this sign other values than the words do, with parentheses too
 grouped-other.lf:19:14: error: Ambiguous term
   (1 + 2) ⊹⊹ 3
 Possible interpretations:
   (1 + 2) ⊹⊹ 3 : Nat
   
   1 + 2 ⊹⊹ 3 : Nat
+grouped-other.lf:23:65: error: Lean can give this sign other values than the words do, with parentheses too
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted
