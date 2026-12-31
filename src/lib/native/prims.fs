@@ -73,6 +73,7 @@ prim: third ( -- ) 2 th-item copied ;    prim: fourth ( -- ) 3 th-item copied ;
 prim: drop ( -- ) dropped ;              prim: 2drop ( -- ) dropped dropped ;
 prim: swap ( -- ) item> item> 2swap >item >item ;
 prim: nip ( -- ) item> dropped >item ;
+prim: 2nip ( -- ) item> item> dropped dropped >item >item ;
 prim: tuck ( -- ) item> item> 2over copied >item >item ;
 prim: 2dup ( -- ) 1 th-item copied  1 th-item copied ;
 prim: 2over ( -- ) 3 th-item copied  3 th-item copied ;
@@ -183,6 +184,7 @@ prim: perform ( -- ) address> over dup >r rax ld, drop r> let-go run-rax ;
 prim: >r ( -- ) clean> >returns ;        prim: r> ( -- ) 0 th-return dropped-return ;
 prim: i ( -- ) 0 th-return ;             prim: j ( -- ) 2 th-return ;
 prim: rdrop ( -- ) dropped-return ;      prim: unloop ( -- ) 2 returns-dropped ;
+prim: 2rdrop ( -- ) 2 returns-dropped ;
 prim: 2>r ( -- ) clean> clean> >returns >returns ;
 prim: 2r> ( -- ) 1 th-return 0 th-return 2 returns-dropped ;
 prim: 2r@ ( -- ) 1 th-return 0 th-return ;
@@ -266,7 +268,7 @@ prim: noop ( -- ) ;
 
 \ ---- What runs in the engine.
 engine: /f /f-stage2m /modf modf modf-stage2m /modf-stage2m
-engine: um* um/mod sm/rem m* m+ d+ d- d= d< du< abs pick move compare fill scan toupper
+engine: um* um/mod sm/rem m* m+ d+ d- d= d0= d< du< 2rot abs pick move compare fill scan toupper
 engine: open-file close-file create-file read-file write-file flush-file file-size
 engine: file-status file-position reposition-file resize-file delete-file rename-file
 engine: open-dir close-dir utime ntime cputime getenv strerror stdout stderr

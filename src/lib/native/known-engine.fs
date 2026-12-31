@@ -29,7 +29,7 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   0  ['] op-sum ops memo-each
   roles# 0 do i cells roles + @ code-sum loop
   dup 32 rshift xor 2147483647 and ;
-create engines-known 561263324 ,   \ sums: gforth-fast 1.0.2, GCC 13.3
+create engines-known 1197865185 ,  \ sums: gforth-fast 1.0.2, GCC 13.3
 1 constant engines#
 : known-build? ( c-addr u sum -- flag )   \ the version, and the sum of its engine
   {: sum :}  s" 1.0.2" str=  sum engines-known engines# cells-has? and ;
