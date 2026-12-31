@@ -3,7 +3,7 @@
 Four things in one branch, `tr-texts-9`: one rule for names that hide the library's; the words for commands that define grammar, and what else still keeps commands in Lean text; `check FILE.lf` by the new reader; and, as a design only, an English line for each step of a proof.
 (M) is measured, (E) an estimate. The LeanForth texts on this page were written by hand; no reader has read the new words yet.
 
-**For the owner:** section 2 has five new spellings, marked **new**, and one change to a spelling that he approved; section 3 has one question. The others in section 2 he approved on 2026-12-30.
+**The owner's answers** ([2026-12-31](../project/OWNER_DECISIONS.md#six-new-spellings-of-leanforth-text-and-a-class-of---compare-for-made-up-numbers-in-names-2026-12-31)): yes to the five new spellings of section 2, marked **new**, and to the changed one; the others there he approved on 2026-12-30. Section 3's question: the older reader stays until the four conditions are met.
 
 ## 1. Names: what a text binds hides the library's
 
@@ -69,7 +69,7 @@ Approved on 2026-12-30, now to be built:
 | `initialize f T ← e do-run end f` | `initialize f : T ← e` |
 | `where-def f ... := v end f` | a function behind `where` |
 
-New, for the owner:
+New, approved on 2026-12-31:
 
 | | LeanForth | Lean | Why so |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ New, for the owner:
 | **new 3** | `try[ s catch: e t ]try` | `try s catch e => t`, a value | `try .. end try` is an action; the brackets make a value of it, as `do[ ]do` |
 | **new 4** | `v unsafe_` | `unsafe v` | as `return_` and `panic!_`: `_` takes the value before it |
 | **new 5** | `termination-by-structural n`, `termination-by-structural[ x ] x` | `termination_by structural n`, `.. structural x => x` | as `termination-by` |
-| **change** | `initialize _  e do-run end initialize` | `initialize e` | approved without the `_`. The reader could then not tell a name from the first value; `instance _` says "without a name" in the same way |
+| **changed** | `initialize _  e do-run end initialize` | `initialize e` | approved without the `_`. The reader could then not tell a name from the first value; `instance _` says "without a name" in the same way |
 
 No new word: a structure in a pattern is written as the value is, `d do-let:= struct[ field tries field root ]` for `let { tries, root } := d`, also behind `var:` and `|`.
 
@@ -197,7 +197,7 @@ termination_by structural a                             termination-by-structura
 - JSX, JSON (31) and `leading_parser` (17): little languages of their own.
 
 Each command that defines grammar calls `act+` in the reader, so the report names it under "Can change what the words after it mean", as `syntax` does today.
-**Made-up names:** `macro`, `elab` and `initialize` make constants with a number in their name that comes from the place in the text, so `--compare` gives status 7 for such a text. The class proposed in [LEANFORTH_PROGRAMS.md, section 11](LEANFORTH_PROGRAMS.md#11-what-branch-a-built-2026-12-30) is still the owner's to grant. Nothing here widens the comparison.
+**Made-up names:** `macro`, `elab` and `initialize` make constants with a number in their name that comes from the place in the text, so `--compare` gives status 7 for such a text. The narrow class of [LEANFORTH_PROGRAMS.md, section 11](LEANFORTH_PROGRAMS.md#11-what-branch-a-built-2026-12-30) is approved and is built here, with a review of its own.
 
 ## 3. `check FILE.lf` by the new reader
 
@@ -216,7 +216,7 @@ What a user would lose with them: a check of a LeanForth text with nothing but G
 
 **So this package builds the new way and does not delete the old one.** The texts under `tests/front` and `tests/author` are run the new way, and each that gives another verdict is listed. The old way stays reachable under the options that only it has (`--env`, `--elab-data`), until (b) and (c) are met.
 
-**Question to the owner:** may the old reader go already now, before (b) and (c)? *Recommended: no.* It costs upkeep and test time; deleting it takes away the only check of a LeanForth text that needs nothing of Lean's. If the answer is yes, it is a commit of its own, with the folders named.
+It costs upkeep and test time; deleting it now would take away the only check of a LeanForth text that needs nothing of Lean's.
 
 ## 4. An English line for each step (design)
 
@@ -242,7 +242,7 @@ The owner's wish of 2026-11-12: each line of a printed proof says how it follows
 ## 5. Order of work
 
 1. Section 1 with its tests. 2. Section 3 beside the old way, and the lists of verdicts. Neither waits for an answer.
-3. Of section 2 the approved words: quotations, `macro`, `elab`, their rules, `initialize` with a name, `where-def`, structures in patterns. 4. The new spellings after the owner's yes.
+3. Of section 2 the approved words: quotations, `macro`, `elab`, their rules, `initialize` with a name, `where-def`, structures in patterns. 4. The new spellings, and the class of `--compare`.
 5. All 465 files converted in one run on batch 8's code, when the PC is free, and again at the end of the package; one Forth review and one of the meaning for the whole.
 
-(E) 900 to 1,400 lines of Forth and about twice that in tests, by what pieces A and B took. Nothing in the kernel, the importer or the comparison changes.
+(E) 900 to 1,400 lines of Forth and about twice that in tests, by what pieces A and B took. Nothing in the kernel or the importer changes; `--compare` gets one class.

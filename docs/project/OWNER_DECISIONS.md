@@ -2764,3 +2764,20 @@ Written down by the agent that joins the branches; the coordinating agent passed
 - Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
 - Gforth 0.7.3 stays as it is.
 - Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
+
+## Six new spellings of LeanForth text, and a class of `--compare` for made-up numbers in names (2026-12-31)
+
+Written down by the agent of branch `tr-texts-9`; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-31): "May I (1) use the six new spellings for LeanForth texts, and (2) let `--compare` count names that differ only in a number Lean made up as equal, listed separately?" Shown with it:
+
+1. `e if:[ p ] a b then-else`; `try[ s catch: e t ]try`; `x match-dependent | .. end match`; `v unsafe_`; `termination-by-structural n`; `initialize _ e do-run end initialize`. The last changes the form of 2026-12-30, which had no `_`.
+2. The narrow class of [LEANFORTH_PROGRAMS.md](../design/LEANFORTH_PROGRAMS.md#11-what-branch-a-built-2026-12-30), section 11.
+
+**Answered** (2026-12-31, about 12:21): "approve the spelling and compare."
+
+- Read by the coordinating agent as a yes to both, as shown.
+- *The spellings* are those of [LEANFORTH_TEXTS_9.md](../design/LEANFORTH_TEXTS_9.md), section 2, with the forms in brackets there (`termination-by-structural[ x ] x`).
+- *The class* holds for a LeanForth text only, with all five conditions of that section: one renaming for the whole file, one to one; each constant matched once; all else exactly equal under it; the entries of the attribute `init` equal under it too; never for a name that a person wrote.
+  Such constants are counted and named apart, in the report and in the manual.
+- The class changes what a comparison calls equal, so it gets a review of its own, with the two `initialize` programs whose numbers are exchanged as a test. It is no rule of the checker: which declarations are accepted does not change.

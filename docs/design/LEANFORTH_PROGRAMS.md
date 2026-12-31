@@ -763,7 +763,7 @@ The values are in `src/text/quoted.fs`, written by `term-words.fs`; the commands
 4. The entries of the attribute `init` (`Lean.regularInitAttr`: a constant and the program that fills it) are equal under it too. Without this it is not for `initialize`.
 5. Never for a constant whose name a person wrote.
 
-*Recommended:* yes to this one. Until it is built such a text has status 7: a cost, not a wrong claim. Without it `register_...` and `compile_inductive%` could stay Lean text, which costs about 85 commands of branch A (73 of `register_...`, 12 of `compile_inductive%`).
+*Approved by the owner on 2026-12-31* ([decision](../project/OWNER_DECISIONS.md#six-new-spellings-of-leanforth-text-and-a-class-of---compare-for-made-up-numbers-in-names-2026-12-31)); to be built on `tr-texts-9`. Until it is built such a text has status 7: a cost, not a wrong claim. Without it `register_...` and `compile_inductive%` could stay Lean text, which costs about 85 commands of branch A (73 of `register_...`, 12 of `compile_inductive%`).
 
 *Left as Lean text without a do block, a quotation or a match in it*, each seen in the texts: `termination_by structural x => x`, alternatives of an `inductive` with a comment of their own, `matches`, `include_str` with a joined name, `eval_prio default`, `#guard_msgs` in front of a command with a term, `simp? says`, `let f (x : T) := v`, patterns `{ a := b }` behind `let` and `fun`.
 
