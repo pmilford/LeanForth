@@ -1,0 +1,61 @@
+# What is left of the seconds, and what to do about it
+
+**Status: a design with trials, 2026-12-31, branch `tr-speed-10`.** Built so far: step 1. Seconds marked *busy* were taken on a machine with other work (load 16 to 22) and rank the steps only; *quiet* ones are those of the table below. A figure without either word is an estimate and says so. Steps marked **OWNER** change what the checker reads or what a result rests on, and are not built before the owner's yes.
+
+## Where we are
+Seconds by the clock, quiet, 2026-12-31, four loaders, before branch `tr-speed-9` (which took 4 to 5 s more off a run over Mathlib, busy):
+
+| | `--kept`, second run | `--final` | Lean 4.35.0 |
+|---|---|---|---|
+| `import Mathlib`, one theorem by `ring` | 9.9 | 13.7 | 4.6 |
+| `import Mathlib`, one theorem by `omega` | 9.8 | 13.9 | 4.4 |
+| Mathlib's `CategoryTheory/Core` | 6.4 | 8.7 | 1.3 |
+| `import Lean`, one theorem | 4.0 | 6.5 | 0.7 |
+
+A run is a line of steps, nearly all of one thread: LeanForth's own start (1.0 s), Lean's functions made ready (0.85 s; `--final` 2.5 to 3), the module files (several threads), then the *elaborating* process (Lean's code on the file) with the first process's index of the modules beside it, then the *judging* process (our checker, which ran none of the file's code), then the end.
+
+## The steps, by what they give
+
+| # | Step | For | Gives | Risk | Changes what is read or rested on? |
+|---|---|---|---|---|---|
+| 1 | The files that the file's code opened are read for the list of `--rested-on` **beside the judge**, not after it (built) | `--final` | 1.8 s over Mathlib, 0.4 `Core` (busy: the time of the step, which is now covered by the judge's) | very low: the same bytes at a time when the file's process has ended, as before | no |
+| 2 | **`--final` uses the index of the seeds**, as other runs do | `--final` | about 1.7 s, every file (busy, difference of the step between the two switches) | low: LeanForth's source has the one right SHA-256 of the index, as it has those of the seeds ([ADR 0040](../adr/0040-pinned-seeds.md)); all seeds are still hashed whole | **OWNER** |
+| 3 | **`--final`: the judge goes on with the index of the modules** that the first process made of the same bytes, in place of making its own | `--final` | up to 1.3 s over Mathlib, 0.3 `Core` (busy, difference between the switches) | low: every `--kept` run and every list does it; the first process runs no code of a file | **OWNER** |
+| 4 | **`warm`: the waiting process learns** which of Lean's functions and which library statements the last attempt needed, and has them ready for the next | each attempt | to be measured; the upper limit for `ring` is 46 % of its elaboration (0.9 s of 2) | low: only the side that is never believed is touched | no |
+| 5 | **`warm`: a checker that stays loaded** (below) | each accepted attempt | at most the check's share for imports: 0.2 s (narrow) to 0.8 s (`ring`), busy | middle | **OWNER** |
+| 6 | **The files named in the header are read while Lean's functions are made ready.** The header is looked at by a small reader of our own, as a guess; what is needed is decided by Lean's parser as today. In place of the list of the last run ([LOADING_LIST.md](LOADING_LIST.md)): nothing on the disk is believed or kept, and `--final` can have it too | every run | about 0.7 s (estimate: the shorter of the two steps) | middle: threads beside a main thread that compiles | no |
+| 7 | **One waiting LeanForth for all files** (`leanforth try FILE`, slice 6 of [ADR 0035](../adr/0035-warm.md)): start, seeds and imports are paid once | `--kept` runs, by hand or by a tool | all but the attempt itself: 9.8 to about 2 s over Mathlib (estimate from `warm`) | middle: a socket that the file's code can use too | **OWNER**, later |
+| 8 | The checker's three dearest differences | all | see "The checker" | kernel | no, answers and steps the same |
+
+**Not proposed: a saved image of the started program.** It would give 1.3 s of each run (trial of 2026-12-30), but our checker's own code would come out of a file in a folder that any program of the user can write. Step 7 gives more and reads nothing.
+
+## `warm`: a checker that stays loaded
+
+**Now.** Each attempt is run by a new copy of the process that holds the imports, and judged by a new copy of the first process, which never ran any attempt's code. The judge begins with nothing but the index, so it checks the same library facts again for each attempt. Of a `ring` attempt that is 961 constants and about 0.8 s (busy).
+
+    P0 first process, clean --- P1 imports loaded --- A   one attempt (its code runs here)
+     |
+     +--- K  clean, waits, holds library facts that it checked itself
+           +--- C  the judge of one attempt, a copy of K; ends with its answer
+
+**The change.** Between P0 and the judges C stands one more waiting process, K, a copy of P0. When an attempt is answered, the *names* of the library constants that its judge had to check go to K; K looks each up in its own index of the module files and checks it with its own kernel, as a judge does. The next judge is a copy of K and finds them checked.
+
+**What an `accepted` rests on then:** the module files as P0 read and hashed them, our kernel, and processes that never ran an attempt's code: as today. **New is only when the library part was checked: perhaps for an earlier attempt, not in this one.** `elab --all` has worked so since it exists (its first process checks each library constant once for all files; [ADR 0025](../adr/0025-library-checked-once.md)), and so does one file whose module Lean has built. The answer says how many constants were *checked before*, in a count of its own. `elab --final` never uses K.
+
+**Why no attempt can reach it.**
+1. K runs no code of Lean's, takes no declaration, statement or verdict from anyone, and is closed to other processes before its pipes exist.
+2. It gets names, and only from C, which ran no attempt's code. A name can select a constant of the module files and cost time; it cannot define or change one. At most 5,000 names and 2 s for each attempt, between attempts; the next question goes first.
+3. A constant that K's kernel does not accept is dropped with all that rests on it, and nobody is told: the judge meets it as today and says what it says today.
+4. K never writes into the file of kept proofs. After any fault, 200 attempts or its limit of memory it is ended and made again from P0. A dead or stopped K costs time: P0 makes the judge itself, as today.
+
+**The step beside it (4) needs no yes:** the other waiting process, P1, whose word is never believed, learns in the same way, from names, what the last attempt used: Lean's functions that had to be compiled, and the statements of library constants that Lean's side of the kernel was given.
+
+**What is tested:** the answers of 50 attempts with a K that is new for each and one that saw them all are the same but for times and the three counts; K ended or stopped in each of its states; constants that it refuses, does not support or cannot finish; hostile names; the kept file with and without it; 1,000 attempts without growth; planted faults for each rule above.
+
+**Alternatives.** (a) P0 itself checks them, as in `elab --all`: less code, but a fault or a full memory in one check ends the whole `warm`. (b) Definitions kept in the file of proofs, too: helps every `--kept` run by the same time, but the owner chose proofs alone on 2026-12-27, for a good reason: more would rest on that file.
+
+## The checker
+To come with its trials: a profile of our checker beside Lean's on the same declarations, the three dearest differences, and a trial of each. Known today (samples of `Core`'s judge, 2026-12-31): putting terms in for bound variables 19 to 20 % of its time, universe levels 8 to 14 %, a constant's text written and read back 11 to 13 %, questions whether a stored term is sound about 10 %.
+
+## Order
+1, then 4 and 6, without asking; 2, 3 and 5 when the owner has said yes; 8 as its trials allow; 7 as a design of its own.
