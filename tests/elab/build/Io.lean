@@ -27,6 +27,10 @@ instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
   match IO.FS.rename a b True.intro with | .ok _ => "moved\n" | _ => "move refused\n"
 @[noinline] def removed (a : String) : String :=
   match IO.FS.removeFile a True.intro with | .ok _ => "removed\n" | _ => "remove refused\n"
+@[extern "lean_io_metadata"] opaque System.FilePath.metadata (a : @& String) (w : True) : EOut EHandle
+/-- The name is asked about and not opened. -/
+@[noinline] def there (a : String) : String :=
+  match System.FilePath.metadata a True.intro with | .ok _ => "there\n" | _ => "not there\n"
 /-- Told on the output. -/
 @[noinline] def told (text : String) : String := written "/dev/stdout" text .write
 @[noinline] def then' (a b : String) : String :=

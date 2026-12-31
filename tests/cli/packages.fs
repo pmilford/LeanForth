@@ -4,6 +4,7 @@ include ../support/tester.fs
 include ../support/scratch.fs
 require ../../src/load/elab.fs
 require ../../src/cli/packages.fs
+require ../../src/lib/proc-status.fs
 decimal
 lf-rt order+ lf-lib order+ lf-lib-private order+ lf-bridge order+ lf-bridge-private order+
 wordlist dup order+ set-current
@@ -82,6 +83,13 @@ T{ s\" {\"roots\":[\"A\"],\"folder\":\"none\"}" whole got  s" --packages: there 
 \ A file that is not there, or a folder; and one that is too long.
 T{ s" none.json" listed 2!  ' read-listed stops?  s" cannot read '" why?
    s" lib" listed 2!  ' read-listed stops?  s" cannot read '" why? -> true true true true }T
+s" list.json" listed 2!
+\ The bytes of a list are let go: twenty readings of a long one take no more room than one.
+: long-list ( -- c-addr u ) 300000 allocate throw dup 300000 blank 300000  two whole s+ ;
+: twenty-read ( -- u )   \ by how much what the process holds has grown
+  read-listed  resident-bytes 0= abort" resident"  20 0 do read-listed loop
+  resident-bytes 0= abort" resident" swap - ;
+T{ long-list put twenty-read 2000000 <  number-of -> true 2 }T
 s" long.json" listed 2!   s" head -c 1000001 /dev/zero | tr '\0' ' ' > long.json" shell
 T{ ' read-listed stops?  s" more than 1 MB" why? -> true true }T
 cr .( tests/cli/packages.fs: all tests passed) cr

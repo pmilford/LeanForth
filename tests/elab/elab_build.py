@@ -56,6 +56,12 @@ macro_rules
     | .isFalse _ => `(False)
 theorem itOpens : opens! := True.intro
 """
+# The same for a name that the code only asks about: is it there?
+def asks(module, name, answer):
+    return (OPENS.replace('opened "rel.txt"', f'there "{name}"').replace('"opened\\n"', f'"{answer}\\n"')
+            .replace("opens!", f"asks{module}!").replace("itOpens", f"it{module}"))
+
+
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 
 
@@ -167,6 +173,39 @@ def main():
         expect(f"its record: {record['opened']}, {record.get('package')}, {record['options']}", not module_validator.errors(record)
                and [file["name"] for file in record["opened"]] == ["@/rel.txt"] and record["package"] == "my"
                and record["options"] == ["relaxedAutoImplicit=false"])
+        # The same for code that only asks whether a file is there: a theorem true only when rel.txt is, and one true only
+        # when absent.txt is not. In a workspace where that is so they are accepted, and taken over; in the other one, and
+        # when the files change, a build that goes on gives what one from nothing gives: refused.
+        (mine / "My").mkdir()
+        (mine / "My" / "There.lean").write_text(asks("There", "rel.txt", "there"))
+        (mine / "My" / "Not.lean").write_text(asks("Not", "absent.txt", "not there"))
+        hall = top / "packages" / "hall"
+        hall.mkdir()
+        (hall / "absent.txt").write_text("here")
+        lists = {"work": top / "packages" / "list.json", "hall": top / "packages" / "hall.json"}
+        lists["hall"].write_text(json.dumps(dict(listed, workspace="hall")))
+
+        def asked(what, where, folder, accepted, taken):
+            shutil.copy(lists[where], top / "packages" / "asked.json")
+            status, lines = build("My.There", top / "packages" / "asked.json", folder, "My.Not")
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", (status == 0) == accepted and all(
+                (told[name][0] == 0) == accepted and told[name][1] == taken for name in ("My.There", "My.Not")))
+
+        there, before = top / "asked-out", top / "asked-hall"
+        asked("asks for files, from nothing", "work", there, True, False)
+        record = json.loads((there / "My" / "There.json").read_text())
+        expect(f"its record: {record['asked']}", not module_validator.errors(record)
+               and record["asked"] == [{"name": "@/rel.txt", "answer": "file-3"}] and not record["opened"])
+        asked("again", "work", there, True, True)
+        asked("another workspace, from nothing", "hall", before, False, False)
+        asked("another workspace, going on", "hall", there, False, False)
+        asked("back", "work", there, True, True)   # (the refused ones left those of before)
+        (hall / "rel.txt").write_text("one")
+        (hall / "absent.txt").unlink()
+        asked("the refused ones when the files are right", "hall", before, True, False)
+        (top / "packages" / "work" / "rel.txt").rename(top / "packages" / "work" / "absent.txt")
+        asked("the files changed", "work", there, False, False)
         if options.packages_only:
             return 1 if failures else 0
 

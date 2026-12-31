@@ -155,6 +155,22 @@ T{ file-b s\" \zx" s+ str dup 420 chmod io-result-get-error error-parts s" strin
 T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-refused-mask! tried?
    -> true false true }T
 0 io-closed!
+\ The names that are asked about and not opened are told (io-asks!), before the answer: by the two
+\ questions, by removing, by renaming both, by changing the rights; no opening is told so.
+variable told-asks   2variable told-name   variable told-follow
+: asks-told ( c-addr u follow? -- ) told-follow !  told-name 2!  1 told-asks +! ;
+: told-b? ( -- n follow? flag ) told-asks @ told-follow @ told-name 2@ file-b compare 0=  0 told-asks ! ;
+made-b  ' asks-told io-asks!  0 told-asks !
+[defined] process-copies? [if] process-copies? [if]
+T{ name-b io-metadata drop told-b?  name-b io-symlink-metadata drop told-b? -> 1 true true 1 false true }T
+T{ name-b 420 chmod drop told-b? -> 1 true true }T
+[then] [then]
+T{ name-b 0 io-prim-handle-mk ok-value dec  told-asks @ -> 0 }T
+T{ name-a name-b io-rename drop told-b? -> 2 false true }T
+T{ name-b io-remove-file drop told-b? -> 1 false true }T
+0 io-asks!
+T{ name-b io-remove-file drop told-asks @ -> 0 }T
+made-b
 \ What is there can be the program's to say (io-answers!): a name with an answer is never
 \ opened, nor asked of the disk, whatever is there; each of the four answers, and none.
 variable answer

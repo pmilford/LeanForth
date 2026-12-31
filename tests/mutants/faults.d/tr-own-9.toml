@@ -240,8 +240,8 @@ reason = "a record made in one workspace is believed in another: the file lies i
 [[fault]]
 id = "opened-relative-plain"
 file = "src/cli/build.fs"
-old = '''packages-space 0= or if opened-summed'''
-new = '''packages-space drop drop true if opened-summed'''
+old = '''packages-space 0= or 0= if rot'''
+new = '''packages-space 2drop false if rot'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file named relatively has no sum: Mathlib's modules are made again each time"
 
@@ -455,3 +455,140 @@ old = '''whole = text[:text.rfind("\n") + 1]'''
 new = '''whole = text'''
 test = "python3 tests/scripts/test_own_circle.py"
 reason = "a run that was cut can never be gone on with"
+
+[[fault]]
+id = "asks-unnoted"
+file = "src/cli/build.fs"
+old = ''' ['] asked-here io-asks! ;'''
+new = ''' ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what a file's code asked about is in no record: a refused module comes out as accepted in another workspace"
+
+[[fault]]
+id = "asks-dir-noted"
+file = "src/cli/build.fs"
+old = '''{: a u f :}  a u below-dir? if exit then'''
+new = '''{: a u f :}'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the record hangs on what else lies in DIR"
+
+[[fault]]
+id = "noted-below-proc"
+file = "src/cli/build.fs"
+old = ''': in-proc? ( c-addr u -- flag ) s" /proc" same-file? ;'''
+new = ''': in-proc? ( c-addr u -- flag ) 2drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "/proc/self/cwd/x is asked in another folder than the code's"
+
+[[fault]]
+id = "asks-one-mark"
+file = "src/cli/build.fs"
+old = '''f if s" ?" else s" ?!" then noted-here'''
+new = '''s" ?" noted-here'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "of two questions on one name one is lost"
+
+[[fault]]
+id = "asks-refused-answered"
+file = "src/cli/build.fs"
+old = '''a u  2dup io-answer if ['] gone-answer else'''
+new = '''a u  false if ['] gone-answer else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a refused name is recorded as if the disk had answered"
+
+[[fault]]
+id = "dir-other-modules-seen"
+file = "src/cli/build.fs"
+old = '''1- mod mod-mine @ then ;'''
+new = '''drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code sees modules that it does not import, so its answers hang on --jobs"
+
+[[fault]]
+id = "dir-direct-imports-alone"
+file = "src/cli/build.fs"
+old = '''  m main-file folders-near  m made-imports @ ['] mark-mine array-each ;'''
+new = '''  m main-file folders-near ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Lean's search does not find what the imports import"
+
+[[fault]]
+id = "asked-not-again"
+file = "src/cli/build-record.fs"
+old = '''dup opened-same? if asked-same? else'''
+new = '''dup opened-same? if drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the questions are recorded and never asked again"
+
+[[fault]]
+id = "asked-last-alone"
+file = "src/cli/build-record.fs"
+old = '''over i question-held-same? and 2 +loop'''
+new = '''over i question-held-same? nip 2 +loop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "only the last question counts"
+
+[[fault]]
+id = "asked-missing-fits"
+file = "src/cli/build-record.fs"
+old = '''  dup rc-asked @ 0= if drop false exit then'''
+new = '''  dup rc-asked @ 0= if drop true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record made before the questions were noted is believed"
+
+[[fault]]
+id = "asked-link-followed"
+file = "src/cli/build-record.fs"
+old = '''b v s" itself-" string-prefix? 0= name-answer'''
+new = '''true name-answer'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a question on a link is asked again of what it leads to"
+
+[[fault]]
+id = "asked-size-unsaid"
+file = "src/cli/build-record.fs"
+old = '''swap s" file-" msg+ swap stat-size msg-u+ exit'''
+new = '''drop s" file-" msg+ exit'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of another size is the same to the record"
+
+[[fault]]
+id = "io-metadata-untold"
+file = "src/rt/io.fs"
+old = '''  over string-text 2 pick io-asked
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the questions on names are told to nobody"
+
+[[fault]]
+id = "io-remove-untold"
+file = "src/rt/io.fs"
+old = '''  2dup false io-asked  2dup io-closed?'''
+new = '''  2dup io-closed?'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "by removing a name code learns whether it was there, and no record knows"
+
+[[fault]]
+id = "io-rename-one-told"
+file = "src/rt/io.fs"
+old = '''a u false io-asked  b v false io-asked'''
+new = '''a u false io-asked'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the second name of a rename is in no record"
+
+[[fault]]
+id = "packages-list-kept"
+file = "src/cli/packages.fs"
+old = ''': list-let-go ( a-addr -- ) cell+ @ free drop ;'''
+new = ''': list-let-go ( a-addr -- ) drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the bytes of the list are never freed (the review's tenth fault)"
+
+[[fault]]
+id = "io-rights-untold"
+file = "src/rt/io.fs"
+old = '''  {: a u mode :}  a u true io-asked'''
+new = '''  {: a u mode :}'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "by changing a file's rights code learns whether it is there, and no record knows"

@@ -15,7 +15,9 @@
 \ below the folder of the sources stands as its place there, ./ first, and is asked below
 \ the folder of the run that reads the record. One that the code gave relatively, in the
 \ workspace of a list of packages, stands with @/ first, and is asked in the workspace of
-\ that run, wherever the file lies. Without a list its file hangs on where
+\ that run, wherever the file lies. A name that the code only asked about, whether it is
+\ there and what, stands with the answer and is asked again.
+\ Without a list the file of a relative name hangs on where
 \ the build was started: such a name, and a file
 \ changed since it was opened have no sum: such a module is made again.
 \
@@ -40,7 +42,9 @@
 \   record-part? ( c-addr u k r -- flag )  these bytes are its k-th part's
 \   record-sum? ( c-addr u k r -- flag )  this is its k-th part's sum
 \   record-parts ( sums lengths r -- )  or: the parts made in this run (taken)
-\   record-opened ( c-addr u r -- )  and the files opened, from lines as units.fs has them
+\   record-opened ( c-addr u r -- )  and the files opened and the names asked about, from
+\       lines as units.fs has them
+\   name-answer ( c-addr u follow? -- s )  what is there under a name, a new String
 \   opened-each ( i*x xt r -- j*x )  xt ( s -- ) on where each other file lies that the
 \       file's process opened, a String that xt takes
 \   opened-summed ( name-addr name-u -- )  makes these lines, in the file's process
@@ -61,6 +65,7 @@
 base @ decimal
 require ../lib/json.fs
 require ../lib/json-write.fs
+require ../lib/process.fs
 require ./rested-on.fs
 require ./kept-run.fs
 require ./elab-all.fs
@@ -86,11 +91,13 @@ begin-structure /record
   field: rc-sums            \ of its parts, an Array of Strings
   field: rc-lengths         \ and their lengths, an Array of boxed numbers
   field: rc-opened          \ an Array of Strings: a name, its sum, and so on
+  field: rc-asked           \ and another: a name, what was there, and so on; or 0
   field: rc-key
 end-structure
 : record-free ( r -- )
   dup rc-source held-go dup rc-keys held-go dup rc-found held-go dup rc-sums held-go
-  dup rc-lengths held-go dup rc-opened held-go dup rc-key held-go  /record erase ;
+  dup rc-lengths held-go dup rc-opened held-go dup rc-asked held-go
+  dup rc-key held-go  /record erase ;
 
 \ ---- Sums.
 : sum-of-text ( c-addr u -- s ) digest$ msg-new ;
@@ -151,6 +158,9 @@ end-structure
   2dup swap rc-sums sum-held  c" bytes" swap at-least-u box over rc-lengths held+ ;
 : opened-said ( r object -- r )
   2dup c" name" swap at-least-text rot rc-opened held-text  over rc-opened sum-held ;
+: asked-said ( r object -- r )
+  2dup c" name" swap at-least-text rot rc-asked held-text
+  c" answer" swap at-least-text 2 pick rc-asked held-text ;
 : member-is? ( c-addr u key -- flag ) 0 at-least-text compare 0= ;
 : format-read ( -- )   \ (always so when it begins as this run's would)
   s" leanforth-module" c" format" member-is? s" 0.1" c" version" member-is? and 0= ?bad ;
@@ -165,16 +175,20 @@ end-structure
   c" status" 0 at-least-u dup whole-status? 0= ?bad over rc-status !
   c" examples" 0 at-least-u over rc-examples !
   c" examplesOnOtherAxioms" 0 at-least-u swap rc-on-others ! ;
+\ (A record of an older LeanForth has none: whoever goes on from a build never fits it.)
+: asked-read ( r -- )
+  c" asked" 0 seen-json json-has? 0= if rc-asked held-go exit then
+  ['] asked-said c" asked" array-at seen-json json-each drop ;
 : files-read ( r -- )
   ['] part-said c" files" array-at seen-json json-each
   dup rc-sums @ array-size whole-number? 0= ?bad
-  ['] opened-said c" opened" array-at seen-json json-each drop ;
+  ['] opened-said c" opened" array-at seen-json json-each  asked-read ;
 : record-read ( r -- )
   dup rc-found @ string-text seen-json json-parse ok? 0= ?bad  format-read
   dup whose-read  dup stage0-read  dup verdict-read  files-read ;
 : lists-new ( r -- )
   mk-empty-array over rc-sums held!  mk-empty-array over rc-lengths held!
-  mk-empty-array swap rc-opened held! ;
+  mk-empty-array over rc-opened held!  mk-empty-array swap rc-asked held! ;
 : same-sum? ( s c-addr u -- flag )   \ that file has this sum
   sum-of-file dup 0= if nip exit then
   tuck string-text rot string-text compare 0=  swap dec ;
@@ -184,8 +198,8 @@ end-structure
 : file-found ( c-addr u r -- s )
   >r  2dup s" ./" string-prefix? if r> rc-folder @ found-below exit then
   2dup s" @/" string-prefix? if r> rc-space @ found-below exit then  rdrop msg-new ;
-: opened-place ( r k -- s )
-  over rc-opened @ swap array-uget-borrowed string-text rot file-found ;
+: pair-placed ( r k array -- s ) swap array-uget-borrowed string-text rot file-found ;
+: opened-place ( r k -- s ) over rc-opened @ pair-placed ;
 : opened-one-same? ( r k -- flag )
   {: r k :}  r k opened-place {: at :}
   r rc-opened @ k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
@@ -195,13 +209,35 @@ end-structure
   0 ?do r i opened-place xt execute 2 +loop ;
 : opened-same? ( r -- flag )
   true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
+\ ---- What code learned of a name that it did not open: none, folder, other, link, file-N
+\ with its N bytes, or error-N; behind itself- when it asked of a link and not of what
+\ that leads to. (The times are not in it, nor the number of links: Lean asks for them
+\ whenever it reads a file, and a folder that was copied has others.)
+: kind+ ( s st -- s' )
+  dup stat-mode stat-plain? if swap s" file-" msg+ swap stat-size msg-u+ exit then
+  stat-mode dup stat-folder? if drop s" folder"
+  else stat-link? if s" link" else s" other" then then msg+ ;
+: errno-kind+ ( s errno -- s' )
+  dup errno-none = if drop s" none" msg+ else swap s" error-" msg+ swap msg-u+ then ;
+: name-answer ( c-addr u follow? -- s )
+  {: a u f | st[ /stat ] :}  f if s" " else s" itself-" then msg-new
+  a u st[ f name-stat ?dup if errno-kind+ else st[ kind+ then ;
+: question-held-same? ( r k -- flag )
+  {: r k :}  r k r rc-asked @ pair-placed {: at :}
+  r rc-asked @ k 1+ array-uget-borrowed string-text {: b v :}
+  at string-text  b v s" itself-" string-prefix? 0= name-answer  at dec
+  dup string-text b v compare 0=  swap dec ;
+: asked-same? ( r -- flag )
+  dup rc-asked @ 0= if drop false exit then
+  true over rc-asked @ array-size 0 ?do over i question-held-same? and 2 +loop nip ;
 : record-told? ( r -- flag )
   dup lists-new  ['] record-read catches? if drop false else true then ;
 : record-alone? ( c-addr u r -- flag ) {: r :}  msg-new r rc-found held!  r record-told? ;
 : record-fits? ( r -- flag )
   dup rc-found @ 0= if drop false exit then
   dup head-said dup imports-said  dup begins-so? 0= if drop false exit then
-  dup record-told? if opened-same? else drop false then ;
+  dup record-told? 0= if drop false exit then
+  dup opened-same? if asked-same? else drop false then ;
 : record-sum? ( c-addr u k r -- flag )
   rc-sums @ swap array-uget-borrowed string-text compare 0= ;
 : record-part? ( c-addr u k r -- flag )
@@ -222,12 +258,25 @@ end-structure
   a u r rc-real @ s" ." below-folder$ dup if exit then drop
   a u s" /" string-prefix? dup if a u msg-new swap then ;
 : found-mark ( c-addr u r -- mark ) file-found dup string-text file-mark swap dec ;
-: opened-one ( r c-addr u mark sum-addr sum-u -- r )   \ (gone: no text has that sum)
+: opened-one ( r c-addr u mark sum-addr sum-u -- )   \ (gone: no text has that sum)
   {: r n u mark b v :}
   n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-opened held+
   n u r found-mark mark = and  v hex-digits = and
-  if b v else s" gone" then r rc-opened held-text  r ;
-: record-opened ( c-addr u r -- ) -rot ['] opened-one units-files drop ;
+  if b v else s" gone" then r rc-opened held-text ;
+\ (gone: no name has that answer.)
+: question-held ( r c-addr u answer-addr answer-u -- )
+  {: r n u b v :}
+  n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-asked held+
+  if b v else s" gone" then r rc-asked held-text ;
+\ A name that was asked about stands with ? before it, and ?! when the question was of a
+\ link: so the lines of one name, opened and asked about, are three.
+: past-mark ( c-addr u -- c-addr' u' )
+  1 /string  2dup s" !" string-prefix? if 1 /string then ;
+: line-held ( r c-addr u mark text-addr text-u -- r )
+  {: r n u mark b v :}
+  n u s" ?" string-prefix? if r n u past-mark b v question-held
+  else r n u mark b v opened-one then  r ;
+: record-opened ( c-addr u r -- ) -rot ['] line-held units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
 : opened-summed ( name-addr name-u -- ) ['] hashed-file file-noted ;
 : line+ ( s -- ) string-text byte+ s\" \n" byte+ ;
@@ -243,18 +292,21 @@ end-structure
 : files-said ( r -- )
   s" files" jw jw-key jw jw-open-array
   dup rc-sums @ array-size 0 ?do dup i file-said loop drop  jw jw-close-array ;
-: open-said ( a k -- )
-  {: a k :}  jw jw-open-object  a k array-uget-borrowed string-text s" name" j-text
-  a k 1+ array-uget-borrowed string-text s" sha256" j-text  jw jw-close-object ;
-: opened-files-said ( r -- )
-  s" opened" jw jw-key jw jw-open-array
-  rc-opened @ dup array-size 0 ?do dup i open-said 2 +loop drop  jw jw-close-array ;
+: pair-said ( a k key-addr key-u -- )
+  {: a k b v :}  jw jw-open-object  a k array-uget-borrowed string-text s" name" j-text
+  a k 1+ array-uget-borrowed string-text b v j-text  jw jw-close-object ;
+: pairs-said ( a key-addr key-u name-addr name-u -- )
+  jw jw-key jw jw-open-array  {: a b v :}
+  a array-size 0 ?do a i b v pair-said 2 +loop  jw jw-close-array ;
+: names-said ( r -- )
+  dup rc-opened @ s" sha256" s" opened" pairs-said
+  rc-asked @ s" answer" s" asked" pairs-said ;
 : verdict-said ( r -- )
   dup rc-status @ s" status" j-n  dup rc-examples @ s" examples" j-n
   rc-on-others @ s" examplesOnOtherAxioms" j-n ;
 : record-whole ( xt r -- c-addr u )
   dup head-said  dup imports-said
-  dup verdict-said  dup files-said opened-files-said  execute
+  dup verdict-said  dup files-said names-said  execute
   jw jw-close-object  jw jw-end ?room  s\" \n" byte+  bytes$ ;
 bridge-close
 base !

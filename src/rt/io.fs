@@ -182,12 +182,17 @@ lf-rt-private set-current
 \       such code, and the disk is not asked: 1 nothing, 2 a file, 3 a folder; 4 what may
 \       not be asked; 0 for a name that the disk answers. No name that has an answer is
 \       opened for reading either. They are answer-disk (0), answer-none, answer-file,
-\       answer-folder and answer-refused
+\       answer-folder and answer-refused;
+\   io-asks! ( xt | 0 -- )  xt ( c-addr u follow? -- ) gets each name that such code asks
+\       about without opening it, before the answer: whether it is there and what it is
+\       (follow?: of what a link leads to), or by removing it, renaming it or changing
+\       its rights
 begin-structure /io-state
   field: io-way-out         \ the command's own way out, or 0
   field: io-refused         \ the operations refused, a bit for each
   field: io-closed          \ xt, or 0
   field: io-answers         \ xt, or 0
+  field: io-asks            \ xt, or 0
 end-structure
 /io-state context-record: io-state
 : op-note ( op -- ) 1 swap lshift io-state io-refused dup @ rot or swap ! ;
@@ -198,6 +203,9 @@ lf-rt set-current
 3 constant answer-folder  4 constant answer-refused
 : io-answers! ( xt | 0 -- ) io-state io-answers ! ;
 : io-answer ( c-addr u -- n ) io-state io-answers @ asked-or-0 ;
+: io-asks! ( xt | 0 -- ) io-state io-asks ! ;
+: io-asked ( c-addr u follow? -- )
+  io-state io-asks @ ?dup if execute else drop 2drop then ;
 : io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
 : io-closed? ( c-addr u -- flag )
   io-state io-closed @ ?dup 0= if 2drop false exit then
@@ -326,9 +334,11 @@ lf-rt set-current
 
 \ ---- Files by name, time, randomness, environment, exit
 lf-rt-private set-current
-: removed ( c-addr u -- ior ) 2dup io-closed? if 2drop ior-closed else delete-file then ;
+: removed ( c-addr u -- ior )
+  2dup false io-asked  2dup io-closed? if 2drop ior-closed else delete-file then ;
 : renamed ( c-addr u c-addr2 u2 -- ior )
-  {: a u b v :}  a u io-closed?  b v io-closed? or
+  {: a u b v :}  a u false io-asked  b v false io-asked
+  a u io-closed?  b v io-closed? or
   if ior-closed else a u b v rename-file then ;
 \ The name in an error of a rename, both (io.cpp's lean_io_rename): owned.
 : rename-names ( from to -- s )
@@ -349,7 +359,8 @@ lf-rt-private set-current
 : nul-error ( fname -- r )
   22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
 : rights-put ( c-addr u mode -- errno | 0 )
-  {: a u mode :}  a u io-closed? if errno-denied else a u mode name-mode! then ;
+  {: a u mode :}  a u true io-asked
+  a u io-closed? if errno-denied else a u mode name-mode! then ;
 lf-rt set-current
 \ lean_chmod (borrows fname): the rights of a file, as chmod's, a UInt32.
 : chmod ( fname mode -- r )
@@ -386,6 +397,7 @@ lf-rt-private set-current
     swap decode-io-error io-result-mk-error 0 endcase ;
 : asked-metadata ( fname follow? -- r )
   over string-text nul-inside? if drop nul-error exit then
+  over string-text 2 pick io-asked
   over string-text io-answer ?dup if nip answer-given exit then
   /stat allocate throw {: st :}  st stat-result  st free drop ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.

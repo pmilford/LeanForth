@@ -266,6 +266,8 @@ compiled callers.
   read, renaming to or from it, removing it and saving a module file over it then give Lean's error for a file that one may not write,
   and this is noted (`io-closed-tried?`). `elab` closes the kept proofs so ([ADR 0029](../adr/0029-kept-results.md), K10). A `~` at the
   beginning of a name is a character, as for Lean, though Gforth's file words read it as the home folder. An error of a rename names both files.
+  A program can also be told each name that the code asks about without opening it, before the answer (`io-asks!`: its metadata, removing, renaming,
+  changing its rights), as `bytes-wanted!` tells the openings; `build` records them (ADR 0025, W9).
 - `ShareCommon.shareCommon'` (`sharecommon-quick`, `share.fs`) makes equal sub-objects one object, as
   Lean's C++ (`sharecommon_quick_fn`); the elaborator calls it before each definition
   (`shareCommonPreDefs`), and a module file's bytes show it where numbers of 2^63 and more occur. `ShareCommon.State.shareCommon`

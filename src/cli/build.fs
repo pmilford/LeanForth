@@ -49,6 +49,7 @@ begin-structure /mod
                                \ or in the earlier run that it was taken from,
   field: mod-on-others         \ and how many rest on an axiom not one of Lean's three
   2 cells +field mod-units     \ what its file's process declared, in its message
+  field: mod-mine              \ in a file's copy: true, the file rests on this one
   field: mod-taken             \ true: made by an earlier run, whose record fits
   /record +field mod-record    \ what is written beside its parts
 end-structure
@@ -61,7 +62,8 @@ begin-structure /bd
   field: bd-final              \ --final: no record of an earlier run is believed
   field: bd-folder             \ DIR's real path, a String
   /memo +field bd-met         \ by module: 1 + its number (headers' copy: 1 begun, 2 done)
-  /memo +field bd-there       \ below DIR: 2 a file, 3 a folder, by path
+  /memo +field bd-there       \ below DIR: 1 + its module's number, by a file's path
+  /memo +field bd-near         \ in a file's copy: the folders below DIR with its imports
   2 cells +field bd-rest       \ of a message being read
   field: bd-next               \ how many modules are settled: judged, or not tried
   /work-order +field bd-order  \ which is judged when
@@ -87,7 +89,8 @@ end-structure
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd-strings-go  bd bd-units slab-free
   bd bd-order work-free  bd bd-looks copies-free
-  bd bd-met nmap-free  bd bd-there nmap-free  bd /bd erase ;
+  bd bd-met nmap-free  bd bd-there nmap-free
+  bd bd-near nmap-free  bd /bd erase ;
 ' bd-free context-teardown
 
 \ ---- The command line.
@@ -167,8 +170,8 @@ end-structure
 
 \ ---- What the names below DIR are to a file's code.
 : path-key ( c-addr u -- name ) 0 box -rot name-dot ;
-: there! ( n c-addr u -- ) path-key bd bd-there nmap-number! ;
-: there@ ( c-addr u -- n | 0 ) path-key dup bd bd-there nmap-number swap dec ;
+: path! ( n c-addr u memo -- ) >r path-key r> nmap-number! ;
+: path@ ( c-addr u memo -- n | 0 ) >r path-key dup r> nmap-number swap dec ;
 : folder ( -- c-addr u ) bd bd-folder @ string-text ;
 : below-dir? ( c-addr u -- flag ) bd bd-folder @ in-that? ;
 \ (A spelling with . or .. or // inside is not one that Lean makes of a module's name.)
@@ -176,10 +179,16 @@ end-structure
   2dup s" /." search nip nip -rot s" //" search nip nip or ;
 : slash-ended? ( c-addr u -- flag ) dup if + 1- c@ [char] / = else nip then ;
 : file-inside ( n -- n' ) dup answer-file = if drop answer-none then ;
+\ Of what lies below DIR a file's code learns only what it rests on. Whether another
+\ module is there already hangs on --jobs, and on what an earlier run left.
+: import-file? ( c-addr u -- flag ) bd bd-there path@ dup if 1- mod mod-mine @ then ;
+: imports-answer ( c-addr u -- n | 0 )
+  2dup bd bd-near path@ if 2drop answer-folder exit then
+  import-file? if answer-file else 0 then ;
 : dir-answer ( c-addr u -- n ) recursive
   2dup slash-ended? if 1- dir-answer file-inside exit then
   2dup below-dir? 0= if in-shut? if answer-refused else answer-disk then exit then
-  2dup there@ ?dup if nip nip exit then
+  2dup imports-answer ?dup if nip nip exit then
   odd-spelling? if answer-refused else answer-none then ;
 : folder-above ( c-addr u -- c-addr' u' flag )   \ whether it is DIR or below
   folder-of 1-  dup folder nip < 0= ;
@@ -188,9 +197,10 @@ end-structure
 : own-folders? ( c-addr u -- flag )
   begin folder-above while
     2dup folder-itself? 0= if 2drop false exit then repeat 2drop true ;
-: folders-there ( c-addr u -- )   \ those from DIR to that file
-  begin folder-above while 2dup answer-folder -rot there! repeat 2drop ;
-: file-there ( s -- ) string-text 2dup answer-file -rot there!  folders-there ;
+: folders-near ( c-addr u -- )   \ those from DIR to that file
+  begin folder-above while
+    2dup bd bd-near path@ if 2drop exit then  2dup 1 -rot bd bd-near path! repeat 2drop ;
+: file-there ( k s -- ) >r 1+ r> string-text bd bd-there path! ;
 : dir-only ( -- list ) folder mk-string 0 box list-cons ;
 
 \ ---- The headers: a copy reads them, from the first LIB on, a module after all that it
@@ -229,6 +239,7 @@ texts-end constant seed-roots
 : source-of ( name -- s )
   dup spelled package-of pk-folder @ string-text s" .lean" below-named ;
 : met-mark ( name -- n ) bd bd-met nmap-number ;
+: mod-number ( name -- k | -1 ) bd bd-met nmap-number 1- ;
 : mark-met! ( n name -- ) bd bd-met nmap-number! ;
 : enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
 : number. ( u -- ) count+ s"  " byte+ ;
@@ -340,8 +351,14 @@ defer walk ( name -- )
 : this-package ( pack -- )
   dup pk-options @ dup if counted then el el-defines held!
   pk-name @ ?dup if string-text package! then ;
+: mark-mine ( import -- ) recursive
+  import-of mod-number dup 0< if drop exit then  mod {: m :}
+  m mod-mine @ if exit then  true m mod-mine !
+  m main-file folders-near  m made-imports @ ['] mark-mine array-each ;
+: imports-marked ( k -- )
+  1 folder bd bd-near path!  mod made-imports @ ['] mark-mine array-each ;
 : this-module ( k -- )   \ what the elaborator is to know of it
-  dup this-item drop  mod dup mod-pack this-package
+  dup imports-marked  dup this-item drop  mod dup mod-pack this-package
   dup mod-name @ string-text el el-name 2!  main-file output! ;
 \ With a list, a file's code runs in its workspace. A name that it gives relatively is
 \ noted as one of the workspace (build-record.fs), also when the file lies in a package.
@@ -349,14 +366,31 @@ defer walk ( name -- )
   packages-space ?dup if string-text set-dir if
     s" cannot go to the workspace of the list of packages" exit-fault fail then then
   file-run ;
-: opened-here ( name-addr name-u -- )
-  2dup s" /" string-prefix? packages-space 0= or if opened-summed exit then
-  2dup packages-space string-text placed-below {: at :}  s" @" placed-below {: as :}
-  at string-text ['] hashed-file as string-text file-noted-as  at dec  as dec ;
+: noted-name ( mark-addr mark-u name-addr name-u -- s )
+  2swap msg-new -rot
+  2dup s" /" string-prefix? packages-space 0= or 0= if rot s" @/" msg+ -rot then msg+ ;
+\ Below /proc a name means another thing to each process, /proc/self/cwd to begin with,
+\ and links lead there: /dev/stdin. What is said of it says nothing to a later run.
+: in-proc? ( c-addr u -- flag ) s" /proc" same-file? ;
+: gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
+: noted-here ( name-addr name-u xt mark-addr mark-u -- )
+  {: a u xt b v :}  b v a u noted-name {: as :}
+  a u  2dup ['] in-proc? way-any? if ['] gone-answer else xt then
+  as string-text file-noted-as  as dec ;
+: opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;
+\ (The Strings stay until the process ends, one for each name.)
+: answer$ ( name-addr name-u -- c-addr u ) true name-answer string-text ;
+: itself$ ( name-addr name-u -- c-addr u ) false name-answer string-text ;
+\ What the code of a file asks about: nothing below DIR, where its imports alone answer.
+: asked-here ( name-addr name-u follow? -- )
+  {: a u f :}  a u below-dir? if exit then
+  a u  2dup io-answer if ['] gone-answer else f if ['] answer$ else ['] itself$ then then
+  f if s" ?" else s" ?!" then noted-here ;
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
+: files-noted ( -- ) ['] opened-here bytes-wanted!  ['] asked-here io-asks! ;
 : file-copy ( k slab -- )
-  own-tally  library-left  ['] opened-here bytes-wanted!  regions-only-kept
+  own-tally  library-left  files-noted  regions-only-kept
   swap this-module  ['] run-there ended-how
   own-saves? if own-saves-told cli-code! el el-short held! then
   message-made  io-flush-all ;
@@ -393,7 +427,6 @@ defer walk ( name -- )
 \ any is begun: that in which so many copies would end if a file took time by its length,
 \ the longest chain of files first (ADR 0025, W5b). It is the same for every --jobs.
 4 constant order-copies
-: mod-number ( name -- k | -1 ) bd bd-met nmap-number 1- ;
 : ?ordered ( outcome -- )
   dup outcome-invalid = if s" the modules are in no order" exit-fault fail then ?room ;
 : import-waited ( k import -- k )
@@ -541,7 +574,8 @@ defer walk ( name -- )
   {: m :}  ?place-held  m record-gone ?dup if exit then
   m parts-put ?dup if exit then  ?place-held  m record-due ;
 : given-out ( k -- )
-  mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
+  dup mod {: k m :}
+  m made-parts @ 0 ?do k m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
 : ?given ( -- )
   built-given 0= if
@@ -811,8 +845,7 @@ defer walk ( name -- )
   copies? 0= if
     s" this system makes no copies of a process" exit-undecided fail then ;
 : headers-ready ( -- )
-  ['] set-up-apart al al-copies copies-setup!  headers-heard  ?bodies-made
-  answer-folder folder there! ;
+  ['] set-up-apart al al-copies copies-setup!  headers-heard  ?bodies-made ;
 \ A module file does not say which seeds made it: with seeds that nobody named none is
 \ written, so no file is run at all (ADR 0040).
 : unnamed-refused ( c-addr u -- )   \ what is not made

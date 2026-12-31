@@ -91,7 +91,7 @@ variable ended-xt   :noname ( xt -- ) ended-xt ! ; ' ended-how replace-word
 T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @  ended-xt @ ' run-there = -> 0 0 true }T
 2variable it-does   :noname ( -- ) it-does 2@ evaluate ; ' file-run replace-word
 :noname ( k slab -- )
-  to-slab !  names-closed  dup mod main-file output!  dup mod mod-pack this-package
+  to-slab !  names-closed  dup mod main-file output!  dup imports-marked  dup mod mod-pack this-package
   item it-text @ second-line it-does 2!  run-there ;
 ' file-copy replace-word
 
@@ -632,6 +632,58 @@ T{ s" One" packed runs -> 0 false false false }T
 s" w" s\" \"o.p=1\",\"q=2\"" list-with
 T{ s" One" packed runs -> 0 false true false }T
 T{ by-source runs -> 5 false true false }T
+\ What the code only asks about: is it there? In One, a name that is there in one workspace alone;
+\ in Two, one that is there in the other alone. The code runs again exactly when the answer is another.
+: noted-units ( -- ) s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: there-says ( c-addr u -- flag ) msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
+s\" - Base\nran One s\" here\" there-says needs sends One" s" a/One.lean" pack-source
+s\" - Base\nran Two s\" ./not\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
+s" x" s" w/here" pack-source  s" x" s" a/not" pack-source
+T{ three -> 0 false true true }T
+T{ s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/here\",\"answer\":\"file-1\"}]" holds
+   s" Two.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/./not\",\"answer\":\"none\"}]" holds -> true true }T
+T{ three -> 0 false false false }T
+s" a" s\" \"o.p=1\",\"q=2\"" list-with
+T{ s" One" packed runs -> 5 false true false }T
+T{ s" Two" packed runs -> 5 false false true }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three -> 0 false false false }T
+\ The same in one workspace: a file that has come, one of another size, one that has gone.
+s" x" s" w/not" pack-source
+T{ s" Two" packed runs -> 5 false false true }T
+s" w/not" in-packs delete-file throw
+s" longer" s" w/here" pack-source
+T{ three -> 0 false true false }T
+\ Another name asked about by removing it; one below /proc, there or by a link, says nothing.
+: gone-says ( c-addr u -- ) msg-new files-noted
+  dup io-metadata drop  dup io-remove-file io-result-is-ok drop dec  noted-units ;
+s\" - Base\nran One s\" no-file\" gone-says sends One" s" a/One.lean" pack-source
+T{ three 2drop drop  three  s" One.json" out-file slurp-file s\" \"name\":\"@/no-file\",\"answer\":\"itself-none\"" holds
+   s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/no-file\",\"answer\":\"none\"}," holds
+   -> 0 0 false false false true true }T
+s\" - Base\nran One s\" /proc/self/cwd/here\" there-says needs sends One" s" a/One.lean" pack-source
+s" ln -s /proc/self/cwd '" packs-in s+ s" /w/way'" s+ shell
+s\" - Base\nran Two s\" way/here\" there-says needs s\" way/here\" says-here sends Fine" s" b/Two.lean" pack-source
+T{ three -> 0 false true true }T
+T{ s" One.json" out-file slurp-file s\" \"name\":\"/proc/self/cwd/here\",\"answer\":\"gone\"" holds
+   s" Two.json" out-file slurp-file s\" \"opened\":[{\"name\":\"@/way/here\",\"sha256\":\"gone\"}],\"asked\":[{\"name\":\"@/way/here\",\"answer\":\"gone\"}]" holds
+   three -> true true 0 false true true }T
+\ Below DIR only what the file rests on is there for its code, whatever else the run has made; and it
+\ is in no record.
+: in-out-there? ( c-addr u -- flag ) out-file msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
+s\" - Base\nran One s\" Base.olean\" in-out-there? s\" Two.olean\" in-out-there? 0= and needs sends One" s" a/One.lean" pack-source
+s\" - Base\nran Two sends Fine" s" b/Two.lean" pack-source
+T{ s" Two" packed drop runs 2drop drop  three  s" One.json" out-file slurp-file s\" \"asked\":[]" holds -> 0 false true false true }T
+\ What its imports import is there too. DIR by a link from elsewhere: refused, and that fits no later run.
+s\" - One\nran Two s\" Base.olean\" in-out-there? needs 1 ends saw-base" s" b/Two.lean" pack-source
+T{ s" Two" packed runs  s" saw-base" said? -> 1 false false true true }T
+s" ln -sfn '" out s+ s" ' '" s+ packs-in s+ s" /w/into'" s+ shell
+s\" - Base\nran Two s\" into/One.olean\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
+T{ s" Two" packed runs  s" Two.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/into/One.olean\",\"answer\":\"gone\"}]" holds
+   -> 0 false false true true }T
+s\" - Base\nran One in-w? needs s\" rel\" says-here sends One" s" a/One.lean" pack-source
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+T{ three 2drop drop -> 0 }T
 \ A workspace that is gone when a file's code is to run there: the file is refused.
 s" mkdir '" packs-in s+ s" /v'" s+ shell
 s" v" s\" \"o.p=1\",\"q=2\"" list-with
@@ -640,7 +692,7 @@ s" v" s\" \"o.p=1\",\"q=2\"" list-with
   ['] run-there catch status-of-throw  el el-why @ string-of s" cannot go to the workspace" string-prefix? ;
 T{ ' gone-there in-context -> 5 true }T
 s" w" s\" \"o.p=1\",\"q=2\"" list-with
-T{ three nip nip nip -> 0 }T
+T{ three 2drop drop -> 0 }T
 \ Another option of one package makes its modules again and no other's.
 T{ s" w" s\" \"o.p=1\",\"q=3\"" list-with three -> 0 false false true }T
 \ With JSON the packages that a module of this run is of.
@@ -711,11 +763,34 @@ T{ ' other-self? in-context -> false }T
 : a-file ( -- c-addr u ) s\" {\"bytes\":1,\"sha256\":\"" s" a" a-sum s+ s\" \"}" s+ ;
 : with-files ( files-addr files-u status -- c-addr u )
   s\" ,\"status\":" rot 0 <# #s #> s+ s\" ,\"examples\":0,\"examplesOnOtherAxioms\":0,\"files\":[" s+
-  2swap s+ s\" ],\"opened\":[" s+ ;
+  2swap s+ s\" ],\"asked\":[],\"opened\":[" s+ ;
 : files-fit? ( files-addr files-u -- flag ) 0 with-files s" ]}" s+ rest-fits? ;
 T{ :noname a-file files-fit? ; in-context  :noname a-file s" ," s+ a-file s+ files-fit? ; in-context
    :noname s" " files-fit? ; in-context  :noname s" 3" files-fit? ; in-context -> true false false false }T
 T{ :noname a-file 1 with-files s" ]}" s+ rest-fits? ; in-context -> false }T
+\ What the code asked about, each with its answer: asked again, and one other answer is enough.
+: asks-fit? ( asked-addr asked-u -- flag )
+  s\" ,\"status\":0,\"examples\":0,\"examplesOnOtherAxioms\":0,\"files\":[" a-file s+ s\" ],\"opened\":[]" s+
+  2swap s+ s" }" s+ rest-fits? ;
+: ask-of ( name-addr name-u answer-addr answer-u -- c-addr u )
+  2>r s\" {\"name\":\"" 2swap s+ s\" \",\"answer\":\"" s+ 2r> s+ s\" \"}" s+ ;
+: asks ( asks-addr asks-u -- c-addr u ) s\" ,\"asked\":[" 2swap s+ s" ]" s+ ;
+T{ :noname s" " asks asks-fit? ; in-context  :noname s" " asks-fit? ; in-context
+   :noname s\" ,\"asked\":3" asks-fit? ; in-context  :noname s\" {\"name\":\"/\"}" asks asks-fit? ; in-context -> true false false false }T
+T{ :noname s" /" s" folder" ask-of s" ," s+ s" /none/x" s" none" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /" s" folder" ask-of s" ," s+ s" /none/x" s" folder" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /none/x" s" folder" ask-of s" ," s+ s" /" s" folder" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /" s" gone" ask-of asks asks-fit? ; in-context -> true false false false }T
+\ (Those of a link are asked of the link.)
+: linked ( -- c-addr u ) s" a-link" scratch-file ;
+: link-fits? ( answer-addr answer-u -- flag ) linked 2swap ask-of asks asks-fit? ;
+s" ln -sfn / '" linked s+ s" '" s+ shell
+T{ :noname s" folder" link-fits? ; in-context  :noname s" itself-link" link-fits? ; in-context
+   :noname s" itself-folder" link-fits? ; in-context  :noname s" link" link-fits? ; in-context -> true true false false }T
+: answers ( c-addr u follow? answer-addr answer-u -- flag ) 2>r name-answer string-text 2r> compare 0= ;
+s" printf 12345 > '" s" five" scratch-file s+ s" '" s+ shell
+T{ s" five" scratch-file true s" file-5" answers  s" five" scratch-file false s" itself-file-5" answers
+   s" five/x" scratch-file true s" error-20" answers  s" /dev/null" true s" other" answers -> true true true true }T
 \ (An array with the texts of an object in it is no object.)
 : listed-file? ( -- flag ) s\" [\"sha256\",\"" s" a" a-sum s+ s\" \",\"bytes\",1]" s+ files-fit? ;
 T{ ' listed-file? in-context -> false }T
