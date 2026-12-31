@@ -211,7 +211,6 @@ $ab constant quote-opens   $bb constant quote-closes
 : here-token ( -- p ) the-token here-place token ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
-: here-sign ( -- p ) the-token stands-for ;   \ the word itself, a sign of the text
 
 \ ---- Values: pieces on the data stack, above the floor.
 : values ( -- n ) depth rd rd-floor @ - ;
@@ -249,7 +248,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : signed ( a b level left right -- p )
   {: a b level left right :}  b right nothing placed {: b' :}
   level right whole
-  a left level placed part+ here-sign part+ b' part+ operands-marked ;
+  a left level placed part+ here-token as-notation part+ b' part+ operands-marked ;
 
 \ ---- Names: which are the command's own, and how many values one takes.
 : named-at? ( c-addr u slab k -- c-addr u slab flag )

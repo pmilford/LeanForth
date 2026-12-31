@@ -125,18 +125,16 @@ reason = "of a command without words what was begun is told as Lean's reading"
 [[fault]]
 id = "shape-variable-arrow"
 file = "src/text/shape.fs"
-old = '''dup closes-variable = 16 and'''
-new = '''0'''
+old = '''1+ swap piece-raw @'''
+new = '''1 min 1+ swap piece-raw @'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the arrow behind a variable is Lean's plain one: _ explicit: a a → is read as for every a"
 
 [[fault]]
 id = "shape-lean-text"
 file = "src/text/shape.fs"
-old = '''  piece {: a :}  a piece-raw @ 8 and
-'''
-new = '''  piece {: a :}  0
-'''
+old = '''swap piece-raw @ 8 and or ;'''
+new = '''nip ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a Lean text is a word with its letters"
 
@@ -322,15 +320,15 @@ reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"
 [[fault]]
 id = "round-sign-is-name"
 file = "src/text/shape.fs"
-old = '''  swap 0<> 4 and or or'''
-new = ''' nip or'''
+old = '''  piece dup piece-sign @ dup 0< if drop 1 then  1+'''
+new = '''  piece dup piece-sign @ closes-variable = 2 and'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a notation foo_ that Lean read counts as the function foo of the words"
 
 [[fault]]
 id = "round-pattern-unsigned"
 file = "src/text/notation.fs"
-old = '''kept-token as-sign'''
+old = '''kept-token as-notation'''
 new = '''kept-token'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the signs of a notation are names"
@@ -338,7 +336,7 @@ reason = "the signs of a notation are names"
 [[fault]]
 id = "round-infix-unsigned"
 file = "src/text/read.fs"
-old = '''placed part+ here-sign part+'''
+old = '''placed part+ here-token as-notation part+'''
 new = '''placed part+ here-token part+'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the sign of a value is a name"
@@ -358,3 +356,20 @@ old = '''dup 1 ctor-get own-kind? if stx-text'''
 new = '''true if stx-text'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a notation of the file with the text Prop is Lean's Prop"
+
+[[fault]]
+id = "shape-notation-parens"
+file = "src/text/shape.fs"
+old = '''  p piece piece-sign @ of-notation = if false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/round.fs"
+reason = "a notation ( a ) of the file is the parentheses of the words"
+
+[[fault]]
+id = "word-of-a-row"
+file = "src/text/words.fs"
+old = '''stx 1 ctor-get own-kind? and 0= ?words  a u ;'''
+new = '''stx 1 ctor-get own-kind? and drop  a u ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a file's if ... then ... else is written if_then_else_, Lean's"

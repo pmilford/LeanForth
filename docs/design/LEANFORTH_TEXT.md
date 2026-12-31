@@ -449,13 +449,14 @@ places, forms, names, fields). So now everything is compared at once, with code 
 3. The two must have one **shape** (`src/text/shape.fs`): the same tokens in the same groups. Then the command is accepted. If not, the text is read once more with parentheses around each value of a
    sign; if that does not help, it is refused, with both forms in words.
 
-It is safe because the reader is a function of the words: two texts of one shape give Lean the same tokens with the same parentheses where they matter, and the second text is Lean's own reading.
-It needs neither a list of the things that can go wrong nor a row for each kind; what the writer has no words for comes back as Lean text, which has another shape than any word, and is refused.
+Why this is enough: what a text says is what the reader makes of its words, and the second text says what Lean read. A row of the writer that left a part of Lean's tree out would lose tokens, and the shapes
+would differ; what it has no words for comes back as Lean text, which has another shape than any word. What must hold besides is that **the writer uses a word only for what the reader takes the word
+for**. That is asked where a file can break it: a kind of node with a known name, a notation with the text of a field (`.inv`) or of a word that stands for itself (`Prop`), or with the signs of a word of `rows.fs` (`if_then_else_`).
 What had to be settled:
 
 - **One reading, several spellings.** Blanks, comments, layout, `explicit: a` beside `explicit:[ a ]`, `f x $ y $` beside a name that takes both: the reader makes the same tokens of them, and only these are
   compared. Parentheses around a value say nothing that the groups do not say, so the shape leaves them out; those of a variable stay. Three differences cannot be seen in the tokens, and have a sort of
-  their own: `→` behind a variable (`_ explicit: a a →` is no `(a) → a`), Lean text beside words with its tokens, and a group beside its tokens.
+  their own: the sign of a notation beside a name with its letters (`x foo_` and `x foo`) and beside a sign of Lean's own, as `(` and `[`, which a file can use for a notation too; `→` behind a variable (`_ explicit: a a →` is no `(a) → a`), and Lean text beside words with its tokens.
 - **`lean[ ... ]lean` in the text.** It is written again as it stood when one node of Lean's tree is exactly that text (`lean-again` in `words.fs`); else its words come back and differ. A whole command in Lean text
   is not compared: it says what it says.
 - **Macros.** The tree is the parser's, before Lean's elaborator has expanded anything. What `macro_rules` make of a sign afterwards is out of reach, as it is for a reader of Lean's own text.

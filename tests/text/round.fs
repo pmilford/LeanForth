@@ -34,7 +34,7 @@ T{ s" lean[ x ]lean" s" x" alike  s" lean[ x ]lean" s" lean[ x ]lean" alike  s" 
 : says-sign? ( v-addr v-u c-addr u -- flag )   \ of the token c-addr u of the value
   {: a u :} first-shape shaped  first-shape marks# 0 ?do
     first-shape i nth-mark {: m :}  first-shape m mark-text a u is=
-    if m mk-sort @ plain-sort <> unloop exit then loop  7 throw ;
+    if m mk-sort @ 1 > unloop exit then loop  7 throw ;
 T{ s" x y +" s" +" says-sign?  s" x ⁻¹" s" ⁻¹" says-sign?  s" x ⁻¹" s" x" says-sign?  s" x one" s" one" says-sign? -> true true false false }T
 \ Tokens side by side are not one token: `x y` as Lean text, and f x beside «f x».
 T{ s" f x $" s" «f x»" alike -> false }T
@@ -71,6 +71,11 @@ T{ s" x y + z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round  words-again s" x y
 \ (a) → a and (E : Prop) → E without a variable.
 T{ s" _ explicit: a a →" s" term_→_[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] a ') ] '→ a ]" round -1 = -> false }T
 T{ s" Nat explicit: a a →" s" term_→_[ typeAscription[ '( a ': null[ Nat ] ') ] '→ a ]" round -1 = -> false }T
+\ A notation of the file that is written as Lean's parentheses are.
+T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" round
+   s" x y + (_) z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" round
+   s" x y + (_) z =" s" term_=_[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] '= z ]" round
+   -1 = rot -1 = rot -> false false -1 }T
 \ What is Lean text among the words is read so again, if one node of Lean's tree has all of it.
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =

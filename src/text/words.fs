@@ -201,8 +201,13 @@ defer term-out ( stx -- )
 : notation-word ( kind-addr kind-u -- c-addr u )
   kind-word {: a u :}  a u kind-of levels-of if drop else a u exit then
   binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
+\ Words such as if_then_else_ stand for one form of Lean's or a library (rows.fs).
+: ?own-word ( stx c-addr u -- c-addr u )
+  2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
+  stx kind-text k n compare 0= stx 1 ctor-get own-kind? and 0= ?words  a u ;
 : notation-out ( stx -- )
-  dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
+  dup 2 ctor-get ['] ?term-out array-each
+  dup kind-text notation-word ?own-word sign-word-out ;
 term-forms ' itself-out has-words sorry
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )

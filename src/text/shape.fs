@@ -10,9 +10,9 @@
 \   shape-free ( shape -- )
 \
 \ A shape is a row of marks: one for each token, with its sort and its text, and one where
-\ what the words put together begins and ends. The sorts tell a sign from a name with
-\ its letters, the → behind a variable from Lean's plain one, and a Lean text from words
-\ with its tokens. A variable keeps its
+\ what the words put together begins and ends. The sorts tell the sign of a notation
+\ from a name and from a sign of Lean's own that a word stands for, the → behind a variable
+\ from Lean's plain one, and a Lean text from words with its tokens. A variable keeps its
 \ parentheses, and a function applied twice is applied once to all.
 \
 \ Example:  s" def f 1 2 + 3 * end f" 0 command-read  command-text 2drop  sh shape-of
@@ -34,16 +34,15 @@ begin-structure /mark
   field: mk-size          \ and its length, 0 where something begins or ends
   field: mk-place         \ the token's number in the table of places
 end-structure
-1 constant ends
-2 constant plain-sort     \ of a token or a piece; with 4, 8 or 16 it is another
-: sort-of ( p -- sort )
-  piece {: a :}  a piece-raw @ 8 and
-  a piece-sign @ dup closes-variable = 16 and  swap 0<> 4 and or or  plain-sort or ;
+0 constant ends
+: sort-of ( p -- sort )   \ of a token or a piece
+  piece dup piece-sign @ dup 0< if drop 1 then  1+ swap piece-raw @ 8 and or ;
 
 \ ---- What a piece comes to without what says nothing.
 : empty? ( p -- flag ) dup first-part if drop false else piece-text nip 0= then ;
-: is-made? ( p c-addr u -- flag )   \ a token of that text
+: is-made? ( p c-addr u -- flag )   \ a token of that text, and of no notation
   {: p a u :}  p 0= if false exit then  p first-part p empty? or if false exit then
+  p piece piece-sign @ of-notation = if false exit then
   p made-token a u compare 0= ;
 : closes-pair? ( p|0 -- flag )
   dup s" )" is-made? if next-part 0= else drop false then ;

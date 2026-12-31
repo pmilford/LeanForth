@@ -84,7 +84,8 @@ wordlist constant lf-text-private
 text-open
 lf-text set-current
 -4460 constant text-full       \ THROW: no memory for a command's pieces
-2 constant closes-variable     \ piece-sign of the → behind a variable
+2 constant closes-variable     \ piece-sign of the → behind a variable,
+3 constant of-notation         \ and of a sign that stands in the text by itself
 max-n constant closed          \ piece-right of a piece whose right end is not open
 -1 constant nothing            \ the level of the sign that follows, when none does
 1024 constant level-max        \ Lean's `max`: what binds as a name does
@@ -120,7 +121,7 @@ begin-structure /piece
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
-  field: piece-sign           \ true: a sign or keyword of Lean's; or closes-variable
+  field: piece-sign           \ true: a sign or keyword of Lean's; or one of the two above
   field: piece-steps          \ true: a block of steps
   field: piece-rule           \ true: a rule with a mark; it has parts
   field: piece-glued          \ true: no blank stands before it in Lean's text
@@ -168,8 +169,8 @@ lf-text set-current
   max-n swap piece-from !  r> ;
 : token ( c-addr u from to -- p )
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
-: as-sign ( p -- p ) dup piece piece-sign on ;
-: lean-sign ( c-addr u from to -- p ) token as-sign ;
+: lean-sign ( c-addr u from to -- p ) token  dup piece piece-sign on ;
+: as-notation ( p -- p ) of-notation over piece piece-sign ! ;
 : as-binding ( p -- p ) closes-variable over piece piece-sign ! ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;

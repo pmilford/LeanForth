@@ -65,6 +65,7 @@ defer gap+ ( -- )   \ what stands before a leaf
   a u s" Θin_" is= if s" Θ" sign+ slot+ s" ," sign+ 60 level+ binding-word 2drop 60 true exit then   \ as ask.fs, which tries others
   a u s" termℕ_,_" is= if s" ℕ" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" term|___|" is= if 0 level+ 1024 true exit then
+  a u s" (_)" is= if s" (" sign+ 0 level+ s" )" sign+ 1024 true exit then
   a u s" .inv" is= if 1024 level+ s" .inv" sign+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
