@@ -122,7 +122,7 @@ def main():
         proofs.mkdir()
         for module, text in PROOFS.items():
             (proofs / f"{module}.lean").write_text(text)
-            subprocess.run([lean, "-o", f"{module}.olean", f"{module}.lean"], cwd=proofs, env=environment, check=True)
+            subprocess.run([lean, "-DwarningAsError=true", "-o", f"{module}.olean", f"{module}.lean"], cwd=proofs, env=environment, check=True)
         (source / "Apart.lean").write_text(APART)
         (source / "apart").write_text("Plain.lean\nApart.lean\n")
         (source / "plants").write_text("Plain.lean\nPlants.lean\n")
