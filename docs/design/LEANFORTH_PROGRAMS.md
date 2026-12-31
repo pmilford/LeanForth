@@ -781,7 +781,7 @@ Section 5 expected about 80 %.
 - *`do-result←` takes a name or a pattern of names,* `do-result← tuple[ a b ]`. The form with a second way, <code>do-result←[ p &#124; s ]</code>, is not built: such an action is written as `do-lean[ ... ]lean`.
 - *`logInfo ".."` has no word.* It is a function of the library, and its text with values is a value: `x m!"x is {_}" logInfo do-run`.
 - *Not in the design:* `matches[ ]`, `do-letI':`, `do-have:` without a name, `unreachable!`, `do-dbg_trace_`. A field of a value that is no name, `"x".length` (review P9), is `"x" .length`.
-- *Signs are compared with Lean's tree* here too (`own-forms.fs`): `then`, `else`, `←`, `break` and the others that these words write must stand in a form of Lean's own, or the command stays Lean text and a text is refused.
+- *Every command is held against Lean's reading of it* here too ([LEANFORTH_TEXT.md](LEANFORTH_TEXT.md)): Lean's tree goes into words again and both are compared, and each form that these words stand for has its whole name in `src/text/own-kinds.fs`. Where they differ the command stays Lean text, and a text is refused.
 
 *Left as Lean text*, by the count of the 1,514 parts between `lean[` and `]lean` that remain (one part can hold several):
 a quotation in 727 (alone in 439); `macro`, `elab`, `simproc` or their rules in 389 (150); `initialize` in 184 (159); a term `if let` in 118 (72); `let rec` in 29 (20); `match_expr` or `let_expr` in 25 (18); none of these in 358 (a text search, so only a size).

@@ -405,3 +405,20 @@ old = '''?bare-act the-token stands-for step+ ;'''
 new = '''?bare-act here-token step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "a notation of the file called break is taken for the end of the loop"
+
+[[fault]]
+id = "text-piece-untold"
+file = "src/text/hole-words.fs"
+old = '''dup node-said  0 child-of leaf-text msg+ ;'''
+new = '''0 child-of leaf-text msg+ ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "s!\"x{y}\" stays Lean text, and is refused in a text that has it in words"
+
+[[fault]]
+id = "itself-without-a-form"
+file = "src/text/own-kinds.fs"
+old = '''forms: Lean.Parser.Term unreachable
+'''
+new = ''''''
+test = "python3 tests/text/kinds_known.py"
+reason = "unreachable! stays Lean text, for its form is not in the list"

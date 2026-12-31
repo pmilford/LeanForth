@@ -511,6 +511,11 @@ T{ context ' untold asking -> false true }T
 : in-antiquote-told ( -- n )
   0 strange-told!  hole-atom s" antiquotNestedExpr" wrapping ?in-antiquote dec  strange-told# ;
 T{ context ' in-antiquote-told asking -> 1 }T
+\ And a piece of s!"..", whose kind Lean never registers, by the word that writes the text.
+: text-piece-told ( -- n )
+  0 strange-told!  hole-atom s" interpolatedStrLitKind" wrapping {: piece :}
+  s" " msg-new piece piece-said dec  piece dec  strange-told# ;
+T{ context ' text-piece-told asking -> 1 }T
 \ Signs that Lean's parser keeps by a name of its own are none; a value by such a name is one.
 : signs-alone ( -- flag flag flag )
   hole-atom s" token.disch" wrapping s" patternIgnore" wrapping dup strange? swap dec

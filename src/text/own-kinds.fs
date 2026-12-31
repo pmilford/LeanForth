@@ -111,6 +111,7 @@ forms: Lean.Parser.Term panic paren pipeProj posConfigItem proj prop quotedName
 forms: Lean.Parser.Term set_option show sorry sort stateRefT strictImplicitBinder
 forms: Lean.Parser.Term structInst structInstFieldDef structInstFieldEqns subst
 forms: Lean.Parser.Term syntheticHole termReturn tuple type typeAscription valConfigItem
+forms: Lean.Parser.Term unreachable
 forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation

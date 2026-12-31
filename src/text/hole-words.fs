@@ -14,7 +14,8 @@ lf-text-private set-current
 : with-holes? ( stx -- flag ) s" interpolatedStrKind" kind-is? ;
 : hole-values-out ( stx -- )
   {: t :}  t children# 1 ?do t i child-of operand-out 2 +loop ;
-: piece-said ( s lit -- s' ) 0 child-of leaf-text msg+ ;
+\ (Nobody registers the kind of such a piece in Lean: it is known by its place.)
+: piece-said ( s lit -- s' ) dup node-said  0 child-of leaf-text msg+ ;
 : text-said ( stx -- s )   \ { _ and } where a value stands
   {: t :}  s" " msg-new  t children# 0 ?do
     i if s" _" msg+ then  t i child-of piece-said 2 +loop ;

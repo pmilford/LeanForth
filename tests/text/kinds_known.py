@@ -22,6 +22,9 @@ OTHER = {"act-words", "text-signs", "rule-words", "programs", "quiet-attributes"
 # Last names under `Lean` that need `import Mathlib`.
 MATHLIBS = {"clearExceptTactic", "termSort*", "termType*", "initialize_simps_projections",
             "configItem", "negConfigItem", "posConfigItem", "valConfigItem"}
+# The forms of the words that rows.fs spells as `itself`: Lean's own text is the word.
+ITSELF = {"_": "hole", "?_": "syntheticHole", "..": "ellipsis", "Prop": "prop", "nofun": "nofun", "decl_name%": "declName",
+          "unreachable!": "unreachable", "Type*": "termType*", "Sort*": "termSort*"}
 BY_ITSELF = {"antiquot"}  # own-form? knows it without the list
 
 
@@ -34,6 +37,8 @@ def asked(text):
             yield from ((words[at - 1], name) for name in words[at + 1:])
         if "has-words" in words[1:]:
             yield words[0], words[words.index("has-words") + 1]
+        if words[:3] == ["'", "itself", "spelled"]:
+            yield "itself", ITSELF.get(words[3], words[3])
         yield from (("kind-is?", n) for n in re.findall(r's" (\S+)" kind-(?:is|under)\?', line))
 
 
