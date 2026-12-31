@@ -469,8 +469,9 @@ that a word stands for, the sign of a notation, Lean text). It is a check of the
 - **Which notation or constant a sign or a name means.** `+` is what is open under `+`, as in Lean's own text: a file that gives `=` another meaning changes `a b =`. A name alone for which a notation without values is open (`π`, or a file's
   `notation "foo" => 2` beside its constant `foo`) means that notation; the report names such a word (`Can change what the words after it mean: E (1)`) if the notation is the file's or an import's of yours. The report's line `proved:` shows Lean's term.
 - **Whether a name is a variable or a library's**, for the tokens are the same: `5 f` and `f 5 $`. So the reader and the writer keep account of the names that are given (`rd-locals`), and a variable takes no values: `5 f` is refused where f is one. A pattern
-  gives each name in it that is no constructor and not `@[match_pattern]` (`pattern-variable?` asks Lean's environment), `do-lean[ ]lean` with a `let` or a `have` in it each of its names. What `by-lean[ obtain .. ]lean` or a form of the file gives is
-  not known: behind it `5 f` can be Lean's variable f and read like the library's. The report names each such text (`Can change what the words after it mean`).
+  gives each name in it that is no constructor and not `@[match_pattern]` (`pattern-variable?` asks Lean's environment), `do-lean[ ]lean` with `let`, `have`, `mut`, `rec` or `erased` in it each of its names by the
+  same rule, and the first name behind one of these whatever it is. What `by-lean[ obtain .. ]lean`, a form of the file or a `variable` command gives is not known: behind it `5 f` can be Lean's variable f and read like the library's.
+  The report names each such text (`Can change what the words after it mean`), and under a declaration each name that `variable` added (plan 9.4.10o).
 - What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`. (With them an import can also give a number a node of Lean's around it, `doExpr`, which says nothing by itself, and a macro for that node.)
 - Which of two readings Lean takes, when both have the same tokens in the same groups and none is a form of the file beside one of Lean's own.
 

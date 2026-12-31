@@ -554,7 +554,7 @@ You can meet that
 
 Among what is not compared ([the whole list](../design/LEANFORTH_TEXT.md)) are these four. Where one of them stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
-- Which variable or constant a name is, where Lean text or a form of the file gives the name: behind `by-lean[ obtain ⟨f, h⟩ := h ]lean` the word `5 f` can be Lean's variable f and read like a function f of the library. The report names each such text; write `f 5 $` there.
+- Which variable or constant a name is, where Lean text, a form of the file or a `variable` command gives the name: behind `by-lean[ obtain ⟨f, h⟩ := h ]lean` the word `5 f` can be Lean's variable f and read like a function f of the library. The report names each such text, and under a declaration each name that `variable` added; write `f 5 $` there.
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - What a sign means: `+` is what is open under `+`, as in Lean. If the file gives `=` a meaning of its own, `a b =` has that one; and a name for which a notation is open (`notation "foo" => 2`) is that notation.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.

@@ -585,6 +585,22 @@ test = "$GFORTH tests/text/actions.fs"
 reason = "what have in a Lean text names is not seen"
 
 [[fault]]
+id = "lean-act-mut"
+file = "src/text/open.fs"
+old = '''these-names let have mut rec'''
+new = '''these-names let have rec'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
+
+[[fault]]
+id = "lean-act-first-name"
+file = "src/text/open.fs"
+old = '''  if false a u ['] ?text-local names-in drop then ;'''
+new = '''  if true a u ['] ?text-local names-in drop then ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
+
+[[fault]]
 id = "lean-value-is-action"
 file = "src/text/actions.fs"
 old = '''piece-text lfa-trim  over swap name-size  act-words name-table-find'''

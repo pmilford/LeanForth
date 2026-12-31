@@ -196,9 +196,11 @@ T{ s" do-lean[ let some := x ]lean some 5 $ do-run" s" ;1 let some := x;2 ;1 som
 \ Directly behind let, have, mut, rec, erased a constructor's name too is a variable.
 T{ s" do-lean[ let some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
    s" do-lean[ let rec some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" do-lean[ let mut some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
    s" do-lean[ erased some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
    s" do-lean[ let y := some ]lean 5 some do-run" s" ;1 let y := some;2 ;1 some 5" lays
-   -> 29 true 33 true 32 true true }T
+   s" do-lean[ some x; let y := x ]lean 5 some do-run" s" ;1 some x; let y := x;2 ;1 some 5" lays
+   -> 29 true 33 true 33 true 32 true true true }T
 \ Lean text that begins as an action does stands in parentheses: do return x is a value then.
 T{ s" lean[ do return x ]lean do-run" s" ;1 (;19 do return x;3 )" lays
    s" lean[ x ]lean do-let← y" s" ;1 let y ←;19 x;2 " lays
