@@ -6,11 +6,14 @@ tests/cli/elab.fs 073 the test captures output with >string-execute, a word of G
 tests/cli/elab-all.fs 073 the reports of its files are captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/final-run.fs 073 its report is captured, and there is no final run there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
 tests/cli/elab-kept.fs 073 its reports are captured, and there is no --kept there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
+tests/bridge/load-ahead.fs 073 no threads there, so no file is read ahead
+tests/bridge/load-closed.fs 073 no threads and no system calls there: nothing to close, and no worker
 tests/bridge/kept-store.fs 073 the system tells nothing of a file there (no system call), so no store is believed; and no process is copied, so --kept is refused before it
 tests/core/words-in-place.fs native the test compares the code that Gforth compiles, cell by cell
 tests/core/env-snapshot.fs native the test puts another word in place of one of ours (replace-word), which a word with machine code does not allow
 tests/bridge/recheck.fs native replace-word, as for env-snapshot.fs
 tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
+tests/bridge/load-ahead.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
 tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
 tests/cli/build.fs 073 what a build prints is captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
@@ -44,3 +47,4 @@ tests/support/scratch.fs native the test words' own file, run alone by tests/scr
 tests/program/memory-frame-differential.fs native Gforth's own words, whose answers memory-frame-differential.sh compares with Lean's: it loads no file of src/
 tests/program/memory-reference-table.fs native Gforth's own words, whose answers memory-reference-differential.sh compares with Lean's: it loads no file of src/
 tests/program/program-values-table.fs native Gforth's own words, whose answers program-values-differential.sh compares with Lean's: it loads no file of src/
+tests/core/schedule-interrupt.fs native replace-word, as for env-snapshot.fs

@@ -49,7 +49,7 @@
 \   ks-dump-for ( name marked? -- )  the same; marked?: it is itself unsafe or partial
 \       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
-\       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
+\       with fuel: a Lean Array (borrowed until ks-keep) of its one ConstantInfo, or of
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
 \       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
 \       all accepted, each of its name. ks-run-mutual ( cinfos fuel -- outcome ) is the
@@ -76,11 +76,13 @@
 \       slot, -1 for none. After an ok run ks-warned? ( -- flag ) tells whether the
 \       kernel set a warning on one of the slots, and ks-large? ( -- flag )
 \       whether the last block's recursors eliminate into every universe
-\       (kernel/inductive-block.fs). A step that ks-insert does not follow is a branch
+\       (kernel/inductive-block.fs). A step that ks-keep does not follow is a branch
 \       no later set names.
 \   ks-insert ( kenv -- kenv' )  the very ConstantInfos of the last run, ok or relaxed,
 \       added to kenv (consumed) in their order by Lean's own lean_environment_add, each
 \       kept as its slot's owner
+\   ks-puts ( kenv i n -- kenv' )  n of them alone, from the i-th (from 0) on, when Lean's
+\       map gets them in another order than the step's: ks-keep first, then each once
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
@@ -844,7 +846,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 : ks-keep ( -- )
   cinfos# 0 ?do i own@ ks-slot i + inserted! loop ;
-: ks-insert ( kenv -- kenv' ) ks-keep cinfos# 0 ?do i own@ counted environment-add loop ;
+: ks-puts ( kenv i n -- kenv' ) bounds ?do i own@ counted environment-add loop ;
+: ks-insert ( kenv -- kenv' ) ks-keep  0 cinfos# ks-puts ;
 : ks-deps ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}
   s lf-slot-count @ 0 ?do i s lf-dep-at xt execute loop ;

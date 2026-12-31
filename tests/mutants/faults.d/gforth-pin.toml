@@ -1,19 +1,48 @@
-# Planted faults of the rule that chooses the pinned Gforth (2026-12-29): 1.0.2's folder, else gforth.
+# Planted faults of the rule that chooses Gforth: 1.0.2 of the tools, else the PATH's, never 1.0.0 (2026-12-31).
 
 [[fault]]
-id = "gforth-pin-shell-order"
+id = "gforth-pin-shell-old"
 file = "scripts/start-limit.sh"
-old = '''  for lf_gforth in "$1/gforth-1.0.2/bin/$2" "$1/gforth/bin/$2"; do'''
-new = '''  for lf_gforth in "$1/gforth/bin/$2" "$1/gforth-1.0.2/bin/$2"; do'''
+old = '''  [ -x "$lf_gforth" ]
+'''
+new = '''  [ -x "$lf_gforth" ] || { lf_gforth=$1/gforth/bin/$2; [ -x "$lf_gforth" ]; }
+'''
 test = "python3 tests/scripts/test_gforth_pin.py"
-reason = "a checkout that has both keeps running the older Gforth from the launchers"
+reason = "a checkout from before 2026-12-29 runs Gforth 1.0.0, which nobody tests any more"
 quick = true
 
 [[fault]]
-id = "gforth-pin-python-old-lost"
+id = "gforth-pin-python-other"
 file = "scripts/gforth_pin.py"
-old = '''FOLDERS = ("gforth-1.0.2", "gforth")'''
-new = '''FOLDERS = ("gforth-1.0.2",)'''
+old = '''FOLDER = "gforth-1.0.2"'''
+new = '''FOLDER = "gforth"'''
 test = "python3 tests/scripts/test_gforth_pin.py"
-reason = "whoever has only Gforth 1.0.0 is told that there is none"
+reason = "the Python scripts run another Gforth than the launchers"
+quick = true
+
+[[fault]]
+id = "gforth-pin-named-old"
+file = "scripts/leanforth-run.sh"
+old = '''      'gforth 1.0.0'*) no_engine'''
+new = '''      'gforth 1.0.0') no_engine'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "Gforth 1.0.0, named by GFORTH or found on the PATH, runs without a word"
+quick = true
+
+[[fault]]
+id = "gforth-pin-path-unsaid"
+file = "scripts/leanforth-run.sh"
+old = '''        if ! $named && old_one; then'''
+new = '''        if false && old_one; then'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "whoever has 1.0.0 in .tools/gforth gets the PATH's Gforth 0.7.3 instead, without a word"
+quick = true
+
+[[fault]]
+id = "gforth-pin-073-elab"
+file = "scripts/leanforth-run.sh"
+old = '''  elab:'gforth 0.'*)'''
+new = '''  elab:'gforth 0.0'*)'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "elab on Gforth 0.7.3 fails after most of a minute, with an operation that nobody asked for"
 quick = true

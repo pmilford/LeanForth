@@ -168,7 +168,7 @@ T{ own-listed s\"   src/cli/rested-on.fs\n" holds  own-listed s\"   bin/leanfort
 s" opened-file" scratch-file 2constant opened-file
 s" abc" opened-file put-in
 : units-of ( -- c-addr u )   \ a text as the file's process hands it over
-  s\" u 0 1 0\nw " msg-new opened-file msg+ s\" \nw no/such\nw /dev/zero\nf 1\n" msg+ string-text ;
+  s\" u 0 1 0\nw " msg-new opened-file msg+ s\"  7 -\nw no/such 0 -\nw /dev/zero 7 -\nf 1\n" msg+ string-text ;
 : with-opened ( -- c-addr u )
   fresh opened-file 1- el el-file 2!  rested-begin tells rested-end
   units-of save-mem rested-opened  s" " 0 rested-list ;
@@ -185,7 +185,7 @@ T{ with-opened s\" # not read after the run: opened-file\n# not read after the r
 opened-file delete-file throw
 \ A name that no list can hold is refused there too.
 : odd-opened ( -- )
-  fresh rested-begin rested-end  s\" w a%0Ab\n" save-mem rested-opened  s" " 0 rested-list 2drop ;
+  fresh rested-begin rested-end  s\" w a%0Ab 7 -\n" save-mem rested-opened  s" " 0 rested-list 2drop ;
 T{ ' odd-opened s" no list of a final run can hold it" says -> 4 true }T
 \ Options that change a verdict or the form are in it, a path never is.
 : optioned ( -- c-addr u )

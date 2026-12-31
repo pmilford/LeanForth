@@ -32,6 +32,7 @@ name-table: act-forms
   dup act-forms kind-value ?dup if execute exit then
   dup one-word-act? 0= ?words one-word-out ;
 : act-out ( doElem -- )
+  dup act-opener lean-again if drop exit then
   ['] act-words-out ['] lean-act-out in-words-or ;
 : seq-acts ( doSeq -- items )   \ ({ a; b } has no words)
   dup s" doSeqIndent" kind-is? 0= ?words  0 child-of ;

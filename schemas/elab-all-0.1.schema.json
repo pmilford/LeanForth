@@ -59,8 +59,6 @@
         "libraryKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked once for all files, and the proof before that; not among libraryConstants"},
         "filesOverKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the files whose reports have importedKept: proofs checked before were believed for them"},
         "keptNotUsed": {"type": "string", "description": "elab --kept: why no proof kept by an earlier run was believed; files of the list can still go by what this run checked before them. Added on 2026-12-30"},
-        "modulesBelieved": {"type": "integer", "minimum": 1, "description": "never there today, as the list is switched off (ADR 0038). elab --kept: how many modules of the files' imports were not looked at in this run, as an earlier one had found the very same files good (ADR 0039). Added on 2026-12-30"},
-        "modulesFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with modulesBelieved: the oldest of the days (UTC) on which these files were looked at"},
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
         "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
         "libraryFault": {"type": "boolean", "description": "the check of the library, or the planning of it, ended in a fault: the files without a report by then were checked each in a process of its own (way with-file in their lines)"},

@@ -65,7 +65,6 @@ require ../lib/exit-code.fs
 require ../lib/find.fs
 require ../lib/process.fs
 require ../rt/array.fs
-require ../rt/region-map.fs
 require ../rt/io.fs
 require ../rt/region.fs
 require ../rt/region-write.fs
@@ -240,13 +239,14 @@ lf-bridge-private set-current
 : ?placed-gone ( -- )
   output-there? 0= if ['] part-gone output out-parts slab-each then ;
 28 constant errno-no-space  27 constant errno-too-large  122 constant errno-quota
+: errno+ ( s ior -- s' ) ior-errno strerror msg+ ;   \ what the system says of it
 : failure-code ( errno -- code )
   dup errno-no-space =  over errno-too-large = or  swap errno-quota = or
   if exit-limit else exit-malformed then ;
 : failure ( -- s code )
   output out-failure 2@ {: fname ior :}
   s" cannot write '" msg-new fname string-text msg+ s" ': " msg+
-  ior ior-errno strerror msg+  ior ior-errno failure-code ;
+  ior errno+  ior ior-errno failure-code ;
 : ?failure ( -- 0 | s code ) failed? if partials-dropped failure else 0 then ;
 \ A partial that another process left is a part of this output. Only one that is not there
 \ is none: any other that cannot be read spoils the set.
@@ -292,17 +292,12 @@ lf-bridge set-current
   failed? if ?failure exit then  whole-set? 0= if not-whole exit then
   ['] parts-placed or-dropped  failed? if ?placed-gone then  ?failure ;
 : output-drop ( -- ) partials-dropped ;
-\ (What was written may come from pages of a module file that changed: ADR 0038.)
-: files-moved ( -- s code )
-  partials-dropped s" a module file changed while it was in use" msg-new exit-undecided ;
-: parts-right? ( -- flag ) ['] parts-filled or-dropped  regions-same? ;
 : output-placed ( -- 0 | s code )
-  own-saves? if own-saves-told exit then
-  parts-right? if output-place else files-moved then ;
+  own-saves? if own-saves-told exit then  ['] parts-filled or-dropped output-place ;
 \ (What this prints is all that the process that adopts the parts can tell of it.)
 : output-left ( -- )
   output-adopt output-drop  parts-new
-  own-saves? if own-saves-told else parts-right? if ?failure else files-moved then then
+  own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then
   if dup string-text type cr dec then
   [: part-partial partial-leave ;] output out-parts slab-each ;
 lf-bridge-private set-current

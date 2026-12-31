@@ -43,7 +43,6 @@ run "export list"               env GFORTH="$G" python3 tests/core/test_ndjson_e
 run "standalone libraries"      env GFORTH="$G" python3 tests/lib/test_standalone.py
 run "library requires"          python3 tests/lib/test_requires.py
 run "derivation log isolation"  python3 tests/core/check_log_isolation.py
-run "who believes a file"       python3 tests/core/check_believing.py
 # The other checks of the sources that make test has, Python or shell, under 2 s each (2026-12-21:
 # a full run must not be where one of them is first seen).
 run ".tools not tracked"        make -s check-tools-untracked

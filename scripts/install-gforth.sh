@@ -9,7 +9,7 @@
 # 2026-12-29 (docs/development/INSTALLATION_LOG.md). Where gpg is installed the signature
 # is checked again, with GNU's keyring in a temporary folder; only its author's key, named
 # below, counts. Nothing is deleted: a Gforth in another folder, such as .tools/gforth
-# (1.0.0, before 2026-12-29), stays and can still be used with GFORTH=.
+# (1.0.0, before 2026-12-29, no longer supported), stays.
 # Emacs integration is installed under PREFIX, never into system directories.
 set -euo pipefail
 

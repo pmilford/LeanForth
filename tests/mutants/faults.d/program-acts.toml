@@ -422,3 +422,11 @@ old = '''forms: Lean.Parser.Term unreachable
 new = ''''''
 test = "python3 tests/text/kinds_known.py"
 reason = "unreachable! stays Lean text, for its form is not in the list"
+
+[[fault]]
+id = "act-lean-unasked"
+file = "src/text/action-words.fs"
+old = '''dup act-opener lean-again if drop exit then'''
+new = '''dup act-opener lean-again if then'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a program with do-lean[ return x ]lean is refused, for the action is written in words"

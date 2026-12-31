@@ -197,7 +197,7 @@ lf-rt set-current
 0 constant answer-disk  1 constant answer-none  2 constant answer-file
 3 constant answer-folder  4 constant answer-refused
 : io-answers! ( xt | 0 -- ) io-state io-answers ! ;
-: io-answer ( c-addr u -- n ) io-state io-answers @ ?dup if execute else 2drop 0 then ;
+: io-answer ( c-addr u -- n ) io-state io-answers @ asked-or-0 ;
 : io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
 : io-closed? ( c-addr u -- flag )
   io-state io-closed @ ?dup 0= if 2drop false exit then

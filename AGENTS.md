@@ -25,7 +25,7 @@ paragraph you need. A rule change goes into both.
   outer layer. Program correctness is against stated semantics; report the assumptions and the trusted boundary.
 - Interfaces for tools are versioned, documented with JSON Schema and structured error codes, usable without a UI.
 - Tensors carry explicit shapes, types, ownership and aliasing contracts, with a CPU fallback; no GPU in the kernel.
-- Portable: Forth-2012 core, Gforth 1.0 as host, Linux and WSL, architecture-independent stored terms.
+- Portable: Forth-2012 core, Gforth 1.0.2 as host, Linux and WSL, architecture-independent stored terms.
 
 ## Work process
 

@@ -3,8 +3,8 @@
 
   python3 tests/elab/elab_output.py --seeds DIR --lean LEAN --gforth GFORTH
 
-Files with and without a `module` header, tests/elab/output/Rich.lean (one of many things) and
-Kinds.lean (its own code saves a value of every kind of object: that code is run by both), each
+Files with and without a `module` header, mutual blocks with and without a nested type,
+tests/elab/output/Rich.lean (one of many things) and Kinds.lean (its own code saves a value of every kind of object: that code is run by both), each
 part's bytes compared. Then what is written when: nothing for a file with an error, an older file
 kept; the JSON lines by their schema; a module file of ours imported by pinned Lean and by elab,
 and with --package the package's name in it, as with Lean's --setup.
@@ -20,6 +20,39 @@ PLAIN = "def two : Nat := 2\ntheorem two_eq : two = 2 := rfl\n"
 WRONG = "def two : Nat := 2\ntheorem two_eq : two = 3 := rfl\n"
 UNPROVED = "theorem one : 1 = 2 := sorry\n"
 USER = "module\npublic import Rich\npublic theorem t (a : Tree Nat) : a.mirror.size = a.size := a.mirror_size\n"
+# A block with a nested type, which Lean's kernel adds type by type. The order shows in the file, as with these names
+# (found by their hashes) Term16.rec and Body16.one share a node of Lean's map.
+NESTED = """prelude
+import Init.Prelude
+mutual
+inductive Term16 where
+  | app (args : List Term16) | lam (b : Body16)
+inductive Body16 where
+  | one (t : Term16) | none
+end
+"""
+# Two more whose order shows: a nested one that is unsafe, and one without a nested type, which Lean's kernel adds as all
+# types, all constructors, all recursors (it differs when it is added type by type).
+BLOCKS = """prelude
+import Init.Prelude
+set_option autoImplicit false
+set_option genSizeOf false
+set_option genInjectivity false
+"""
+UNSAFE = BLOCKS + """mutual
+unsafe inductive UA10 where
+  | mk (f : UA10 → Nat) (l : List UA10) | q (b : UB10)
+unsafe inductive UB10 where
+  | mk (f : List UB10 → UA10) | r | s
+end
+"""
+MUTUAL = BLOCKS + """mutual
+inductive EA0 : Prop where
+  | mk (h : And EA0 EB0) | z
+inductive EB0 : Prop where
+  | mk (h : EA0) | w (h : Or EA0 EB0)
+end
+"""
 PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 
 
@@ -88,6 +121,9 @@ def main():
             (folder / "saved").mkdir(parents=True)
         text("Plain", PLAIN)
         same_bytes("Plain", parts=1)
+        for name, block in (("Nested", NESTED), ("Unsafe", UNSAFE), ("Mutual", MUTUAL)):
+            text(name, block)
+            same_bytes(name, parts=1)
         for file in ("Rich", "Kinds"):
             text(file, (FILES / f"{file}.lean").read_text())
         same_bytes("Rich", parts=5)

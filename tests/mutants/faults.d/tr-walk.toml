@@ -56,7 +56,7 @@ reason = "an array that the file's end cuts is read into the object map"
 [[fault]]
 id = "walk-array-left"
 file = "src/rt/region.fs"
-old = '''  at-obj array-fields cells + swap at-obj array-cptr fields-done
+old = '''  at-obj array-fields cells + swap at-obj array-cptr fields-moved
 '''
 new = ''''''
 test = "$GFORTH tests/rt/region-both-ways.fs"

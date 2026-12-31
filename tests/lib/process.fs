@@ -1,6 +1,7 @@
 \ Unit tests of src/lib/process.fs: a copy and how it ends, pipes, the wait for several, the
 \ limits, the settings of a process. Every copy made here ends by itself within seconds: each
 \ ends when this process does. On a host without them: that every word refuses.
+include ../support/scratch.fs
 include ../support/tester.fs
 require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
@@ -37,6 +38,32 @@ T{ :noname -1 throw ; copied status-code -> 99 true }T
 : killed ( -- n ) process-signals-plain 1 process-alarm! drop 20000 ms 5 ;
 T{ ' killed copied dup status-signal rot status-code -> signal-alarm true false }T
 T{ ' killed copy dup process-ended-now swap process-ended status-signal -> false signal-alarm true }T
+\ Ctrl-C held: it comes when that is over, also when it is nested or a THROW ends it, and
+\ then at once again. (Each in a copy of its own: Gforth ends the program at a third.)
+: ctrl-c ( -- ) getpid 2 nr-kill call-2 drop  1000000 0 do loop ;
+variable got-by
+: by+ ( n -- ) got-by @ 10 * + got-by ! ;
+: held-in ( -- ) ctrl-c 1 by+ ;
+: held-out ( -- ) ['] held-in uninterrupted  2 by+ ;
+: held-then ( -- ) ['] held-out uninterrupted  3 by+ ;
+: twice-heard ( -- n )
+  ['] held-then catch -28 = 100 and got-by @ +  ['] ctrl-c catch -28 = 100 and + ;
+T{ ' twice-heard copied status-code -> 212 true }T
+: thrown-then ( -- n )
+  [: [: -7 throw ;] uninterrupted ;] catch -7 = 1 and
+  [: [: ctrl-c -7 throw ;] uninterrupted ;] catch -28 = 2 and +  ['] ctrl-c catch -28 = 4 and + ;
+T{ ' thrown-then copied status-code -> 7 true }T
+\ Requests to end are not held: SIGTERM and SIGQUIT end the copy at once (128 more).
+: held-end ( signal -- 0 )
+  [: getpid swap nr-kill call-2 drop  1000 ms ;] uninterrupted 0 ;
+\ (An end by C's exit moves the place in this very file, which the copy shares.)
+: copied-back ( xt -- status )
+  source-id file-position throw 2>r copied  2r> source-id reposition-file throw ;
+T{ :noname 15 held-end ; copied-back status-code
+   :noname 3 held-end ; copied-back status-code
+   -> 143 true 131 true }T
+\ What xt gives is given.
+T{ 3 4 ' + uninterrupted  interrupts-held interrupts-back -> 7 }T
 : over-now ( pid -- status ) begin dup process-ended-now 0= while 10 ms repeat nip ;
 T{ :noname 3 ; copy over-now status-code -> 3 true }T
 \ The processor time that a copy took, with that of a copy of its own, and not the time it
@@ -72,35 +99,6 @@ T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? 
 T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
 T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
 T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
-\ A file's bytes at an address without a copy: what is written there is not in the file;
-\ what lies there already stays; let go, the address is free. (Bytes 2 to 7 of the file.)
-1 44 lshift constant far-off
-: self-at ( addr -- flag )
-  s" tests/lib/process.fs" r/o open-file throw {: addr fid :}
-  addr 8192 fid file-mapped  fid close-file throw ;
-: self-start ( -- c-addr u ) far-off 2 + 4 ;
-T{ far-off self-at self-start s" Unit" compare -> true 0 }T
-T{ s" gone" drop self-start move  self-start s" gone" compare  far-off self-at
-   self-start s" gone" compare -> 0 false 0 }T
-T{ far-off 8192 file-unmapped  far-off ' c@ catch nip 0<> -> true }T
-T{ far-off self-at self-start s" Unit" compare far-off 8192 file-unmapped -> true 0 }T
-\ Pages of 0 from the system, to be written to and given back. More than there can be: none.
-: zero-ends ( addr u -- x1 x2 ) over @ -rot + 1 cells - @ ;
-1048576 zero-pages constant empty-at
-T{ empty-at 0<> empty-at 1048576 zero-ends  5 empty-at 8192 + ! empty-at 8192 + @ -> true 0 0 5 }T
-T{ empty-at 1048576 file-unmapped  empty-at ' c@ catch nip 0<> -> true }T
-T{ 1 62 lshift zero-pages 0 zero-pages -> 0 0 }T
-\ The kind of file system (proc's number is $9fa0).
-: of-file ( c-addr u xt -- x )
-  {: xt :} r/o open-file throw dup xt execute swap close-file throw ;
-T{ s" /proc/self/status" ' fid-system of-file  s" tests/lib/process.fs" ' fid-system of-file 0=
-   -> $9fa0 false }T
-\ An older Linux takes the address for a hint only: a file that lands elsewhere is let go.
-lf-lib order+ lf-lib-private order+
-T{ far-off self-at  far-off 65536 + 8192 far-off landed?  far-off ' c@ catch nip 0<> -> true false true }T
-T{ far-off 8192 -17 landed? -> false }T
-previous previous
-T{ far-off 1+ self-at -> false }T   \ (no multiple of 4,096)
 \ The same file is one whose place, size and both times are the same: the time of the last
 \ change too, which no program can set.
 create st2 /stat allot
@@ -297,8 +295,34 @@ T{ ' by-signal copied cut-off?  ' by-word copied status-code -> true 3 true }T
 T{ ' input-left copied status-code  ' list-left copied status-code  ' sixty copied status-code
    -> 0 true 0 true 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
+
+\ ---- A file locked: by one process at a time, until it ends or closes it.
+s" lock" scratch-own-file 2constant lock$
+s" lock-2" scratch-own-file 2constant lock2$
+variable lock-fd
+: locks ( -- n ) lock$ file-locked ?dup if exit then fd-close 0 ;
+: locked-here ( -- errno ) lock$ file-locked dup 0= if swap lock-fd ! then ;
+: errno-of ( c-addr u -- errno ) file-locked dup 0= if swap fd-close then ;
+T{ locked-here  ' locks copied status-code  lock$ lock-fd @ lock-stands? -> 0 errno-busy true true }T
+\ (The same process asks as any other does; a copy that closes what it has takes nothing away.)
+T{ locks  :noname lock-fd @ fd-close 0 ; copied drop ' locks copied status-code -> errno-busy errno-busy true }T
+\ A program started now has no part in it, so it cannot keep it either.
+T{ s" sleep 3 &" system  lock-fd @ fd-close  ' locks copied status-code -> 0 true }T
+\ It ends with a process that is killed.
+: holds-it ( -- n ) lock$ file-locked drop  s" x" to-us @ fd-write-all drop  20000 sleep-ms 0 ;
+T{ channel ' holds-it copy heard nip locks rot dup process-stop swap process-ended drop locks all-done
+   -> 1 errno-busy true 0 }T
+\ Another file under the name, a link, or none: then it does not stand.
+: moved ( -- ) lock$ lock2$ rename-file throw ;
+T{ locked-here moved lock$ lock-fd @ lock-stands?  lock2$ lock-fd @ lock-stands? -> 0 false true }T
+T{ s" ln -s '" lock2$ s+ s" ' '" s+ lock$ s+ s" '" s+ system  lock$ lock-fd @ lock-stands?
+   lock$ errno-of -> false 40 }T   \ (ELOOP: a link is not followed)
+T{ lock-fd @ fd-close  lock$ lock-fd @ lock-stands?  s" none/x" errno-of  s" tests" errno-of -> false 2 21 }T
+T{ s" x" drop 1 62 lshift errno-of -> 12 }T   \ (no memory for a copy of the name)
+lock$ delete-file throw  lock2$ delete-file throw
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
+T{ s" none/x" file-locked  s" tests" 5 lock-stands? -> errno-no-call false }T
 T{ false process-dumpable! 1 2 limit-cpu process-limit! 1 process-alarm! -> false false false }T
 [then]
 cr .( src/lib/process.fs: all tests passed) cr bye

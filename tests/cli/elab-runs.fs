@@ -479,11 +479,9 @@ s" LEANFORTH_KEPT" store$ 1 setenv drop
 ' settled is before-run
 \ With a copy that checks the import beside the process that gives the verdict.
 T{ s" t.lean" final{ s" --jobs" arg+ s" 2" arg+ using$ checked-now? -> 0 true }T
-\ A file that needs no proof of an import leaves no proof for the next run: the list of good
-\ module files at most, when they were mapped here. (elab-kept.fs has both texts.)
+\ A file that needs no proof of an import leaves no proof for the next run.
 : no-proof-kept? ( -- flag )
-  s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told?
-  s\" \nthe list of good module files is kept for the next run in " told? or ;
+  s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? ;
 T{ s" good.lean" kept{ ran$ no-proof-kept?  written? -> 0 true false }T
 T{ s" good.lean" kept{ s" --json" arg+ ran$
    s\" \"notKept\":" told? s\" \"notKept\":\"no proof of an imported theorem was checked\"}" told? = -> 0 true }T

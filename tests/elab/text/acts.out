@@ -1,0 +1,16 @@
+acts.lf:9:15: warning: Variable name `p` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _p
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+
+---- LeanForth's report ----
+d: accepted; axioms: propext, Quot.sound, Classical.choice; uses 6941 imported constants, all checked in this run
+  type: Lean.Expr → Lean.MetaM Nat
+e: accepted; axioms: propext, Quot.sound, Classical.choice; uses 7139 imported constants, all checked in this run
+  type: Nat → Lean.MetaM Nat
+Can change what the words after it mean: open[ (1), do-lean[ (5); the first at 3:0
+accepted: 2 declarations; refused: 0
+imported constants: 7368 reached and checked in this run; the other 200590 were not reached and not checked
+status 0

@@ -15,7 +15,7 @@
 \
 \ The list, a text of lines:
 \   # leanforth-rested-on 0.1
-\   # Gforth 1.0.0; Lean 4.35.0 GITHASH
+\   # Gforth 1.0.2; Lean 4.35.0 GITHASH
 \   # options: ...            what can change a verdict or the report's form
 \   # files N
 \   # ...                     the report, a line each
@@ -76,7 +76,7 @@ end-structure
 : rested# ( -- n ) rs rs-files @ ;
 : rested-opened# ( -- n ) rs rs-opened @ ;
 : digest$ ( c-addr u -- c-addr' u' )
-  rs rs-digest span-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+  rs rs-digest told-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 
 \ ---- Names.
 \ LeanForth's folder: this file's own path without its place there.
@@ -155,8 +155,8 @@ texts-end constant start-scripts
 \ ---- The second part: what the process that ran the file's code opened.
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
-: read-after+ ( c-addr u -- )
-  2dup plain-file? 0= if no-file+ exit then
+: read-after+ ( c-addr u mark sum-addr sum-u -- )
+  2drop drop  2dup plain-file? 0= if no-file+ exit then
   2dup ['] slurp-file catch if 2drop no-file+ exit then
   {: a u :}  a u rested+  a free throw ;
 : rested-opened ( c-addr u -- )

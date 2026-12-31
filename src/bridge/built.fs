@@ -26,6 +26,9 @@
 \   built-judged ( made -- outcome )  ok: every constant of it is accepted, or passed
 \       Lean's relaxed check if it is unsafe or partial. Else all of it is refused, and
 \       built-why ( -- s )  says why (borrowed until the next)
+\   built-looked ( made -- )  only the bytes are gone through, as built-judged does before
+\       its checks: for a copy of this process, which ends then (nothing is taken back). A
+\       fault of the reader ends that copy and not this process
 \   built-given ( -- flag )  the module judged last, accepted: from now on its parts are
 \       what a reading of their names gives (region.fs); false: one of the names has a
 \       region
@@ -246,15 +249,17 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- One module.
+: read-in ( -- )
+  all-parts-read  fine? if header-kept then  fine? if indexed then ;
 : judge ( -- )
-  all-parts-read  fine? if header-kept then  fine? if indexed then
-  fine? if viewed then  fine? if all-checked then ;
+  read-in  fine? 0= if exit then  viewed  fine? if all-checked then ;
 : judge-begun ( made -- )
   mj mj-made !  -1 mj mj-number !  ks-slots# mj mj-from !
   mj mj-why held-go  outcome-ok mj mj-outcome ! ;
 lf-bridge set-current
 : built-broken? ( -- flag ) ks-broken? ;
 : built-why ( -- s ) mj mj-why @ ;
+: built-looked ( made -- ) judge-begun read-in ;
 : built-judged ( made -- outcome )
   judge-begun judge ?noted homes+
   mj mj-outcome @ dup ok? 0= if built-back then ;

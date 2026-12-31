@@ -223,16 +223,16 @@ reason = "a message of which the end was thrown away is given out"
 [[fault]]
 id = "trlib2-region-read-late"
 file = "src/rt/region.fs"
-old = '''  kept kept-only @ if drop not-kept else read-new ?keep then ;'''
-new = '''  read-new ?keep ;'''
+old = '''  kept kept-only @ if drop not-kept exit then'''
+new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a module file that was not there before the first file's code is read"
 
 [[fault]]
 id = "trlib2-region-not-kept"
 file = "src/rt/region.fs"
-old = '''else read-new ?keep then ;'''
-new = '''else read-new then ;'''
+old = '''if nip nip else read-new then ?keep ;'''
+new = '''if nip nip else read-new then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a module file is read again for each file"
 

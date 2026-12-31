@@ -238,8 +238,8 @@ reason = "a final run that refuses a seed says known in its JSON"
 [[fault]]
 id = "pin-lock-open"
 file = "src/cli/elab.fs"
-old = '''  ?seeds-compared ?all-looked-at'''
-new = '''  ?all-looked-at'''
+old = '''  ?seeds-compared  .begin'''
+new = '''  .begin'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a verdict without a comparison of the seeds"
 

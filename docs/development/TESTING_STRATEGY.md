@@ -18,7 +18,7 @@ copyright notice to remain if redistributed.
 Printing an error alone is insufficient for CI. The test adapter assigns the
 tester's `ERROR-XT` to print the assertion and throw, so the process fails on
 the first error. `make test-harness` checks a passing test and two deliberate
-failures. This adapter and the core tests pass locally with Gforth 1.0.0 and
+failures. This adapter and the core tests pass locally with Gforth 1.0.2 and
 the Ubuntu 24.04 Gforth 0.7.3 package extracted into a temporary directory.
 CI runs `make test` on Ubuntu's Gforth package and `make check`, which adds
 every pinned-Lean comparison, on pinned Gforth 1.0.2 and Lean 4.35.0. Both are
@@ -994,19 +994,12 @@ targets took, on a shared machine; the processor time of the three was 0.8 of th
 **Measured** in the full run of batch 4 (2026-12-29, 6 jobs, a shared machine): on Gforth 1.0.2 `testcode` took 5.1 hours of targets, the tests as Forth 13.6,
 the planted faults 2.1. Every target that runs both ways has passed both ways there.
 
-### Gforth 1.0.0 beside 1.0.2 (2026-12-30)
+### Gforth versions (2026-12-31)
 
-Gforth 1.0.2 is the default since batch 4 (2026-12-29), and the full tier runs on it: as Forth, as machine code, planted faults and coverage. Gforth 1.0.0, which
-is used where only it is installed, gets a short list before a batch goes to `main`:
-
-- `make test` on its `gforth` and `make test-unit` on its `gforth-fast`;
-- as Forth on its `gforth`: `reference-cli`, `reference-front`, `test-elab-1` (a fifth of the corpus with its wrong twins), `test-elab-final-verdicts`,
-  `test-elab-kept-same`, `test-elab-warm-same`, `test-elab-fast-command` (the command as users have it).
-
-**Why no more:** in batch 4 all 191 groups of tests that ran as Forth on both versions passed on both. The other groups took 10 of 13.2 hours there, and what
-they test is LeanForth's own words, not the engine. **Not tested on 1.0.0:** the rest of the elab, `--final`, `--kept` and `warm` tests, planted faults, coverage,
-and the run on machine code. When a failure shows on 1.0.0 alone, the groups beside it
-join the list.
+The tests run on Gforth 1.0.2: as Forth, as machine code, planted faults and coverage. Gforth 0.7.3 stays as the host that shows that the
+sources are portable (`make test-hosts`, `make daily`). Gforth 1.0.0 is not tested any more, as the owner dropped it on 2026-12-30
+([decision](../project/OWNER_DECISIONS.md)): `bin/leanforth` refuses it and says how to install 1.0.2
+(`tests/scripts/test_gforth_pin.py`, faults `gforth-pin-*`), and no script takes one from `.tools/gforth`.
 
 ### Unit and end-to-end tests (owner, 2026-11-14)
 

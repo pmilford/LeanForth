@@ -1594,6 +1594,8 @@ T{ ' xt-one max-n xt-by-tag xt-set-fails -> -2 }T
 T{ 4 xt-by-tag xt-table@ 0 xt-by-tag xt-table@ 2 xt-run -> ' xt-other ' xt-other -1 }T
 \ ?execute (ROUT3): the xt run, nothing for 0.
 T{ 5 ' 1+ ?execute 5 0 ?execute 5 ' 1+ ' ?execute rs-checked -> 6 5 6 }T
+\ asked-or-0: the xt's answer about two cells, 0 for nothing.
+T{ 7 5 ' - asked-or-0  7 5 0 asked-or-0 -> 2 0 }T
 : xt-made-fails ( c-addr u -- ior ) ['] evaluate catch dup if nip nip then ;
 T{ s" 0 ' xt-one xt-table: xt-none" xt-made-fails [undefined] xt-none -> -2 true }T
 T{ s" -1 ' xt-one xt-table: xt-neg" xt-made-fails [undefined] xt-neg -> -2 true }T

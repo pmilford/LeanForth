@@ -170,6 +170,11 @@ T{ 0 jv json-object json-kind-at? 1 jv json-integer json-kind-at? 2 jv json-real
 : kind-outside? ( index -- flag )
   false json-null 1+ 0 do over jv i json-kind-at? or loop nip ;
 T{ 4 kind-outside? -1 kind-outside? 1000000 kind-outside? -> false false false }T
+\ json-each: each value of an array once, what it holds passed over, the stack xt's own.
+T{ s\" [\"ab\",[1,[2]],{\"a\":[3]},4]" parsed -> outcome-ok }T
+T{ 0 ' + 0 jv json-each -> 0 1 + 2 + 6 + 10 + }T
+T{ s" [[],7]" parsed 5 ' noop 0 jv json-each -> outcome-ok 5 1 2 }T
+T{ s" []" parsed 5 ' noop 0 jv json-each -> outcome-ok 5 }T
 T{ s" null" parsed -> outcome-ok }T
 T{ 0 jv json-null json-kind-at? 0 jv json-object json-kind-at? -> true false }T
 

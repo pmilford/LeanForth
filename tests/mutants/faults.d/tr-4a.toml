@@ -159,8 +159,8 @@ reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = '''cinfos# 0 ?do i own@ counted environment-add loop ;'''
-new = '''cinfos# 0 ?do i own@ dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
+old = '''own@ counted environment-add loop ;'''
+new = '''own@ dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 
@@ -231,8 +231,8 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = '''  dup stood? if drop accepted else outcome-exc failed then ;'''
-new = '''  drop accepted ;'''
+old = '''  over stood? if nip accepted else drop outcome-exc failed then ;'''
+new = '''  nip accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"
 

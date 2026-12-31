@@ -138,7 +138,7 @@ counted? [if] false to coverage? [then]
 native-engine? constant here?
 \ Both a version that is known and the sum of its engine are asked for.
 lf-native order+
-T{ s" 1.0.0" engines-known @ known-build?  s" 1.0.2" engines-known @ known-build? -> true true }T
+T{ s" 1.0.0" engines-known @ known-build?  s" 1.0.2" engines-known @ known-build? -> false true }T
 T{ s" 1.0.1" engines-known @ known-build?  s" 1.0.20" engines-known @ known-build?
    s" 1.0.2" engines-known @ 1+ known-build? -> false false false }T
 previous
