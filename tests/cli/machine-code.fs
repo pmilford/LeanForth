@@ -118,7 +118,7 @@ T{ threaded-word ' coded? classed  threaded-word ' has-way? classed -> 0 0 }T
 T{ inner-word ' coded? classed 0 500 either >  inner-word ' has-way? classed -> true 0 }T
 T{ translated-word ' coded? classed  translated-word ' has-way? classed = -> true }T
 T{ translated-word ' coded? classed 14000 8000 either > -> true }T
-T{ translated-word ' uncoded? classed 150 < -> true }T   \ (138 in December 2026: floating point, processes)
+T{ translated-word ' uncoded? classed 160 < -> true }T   \ (151 in December 2026: floating point, processes, files mapped)
 T{ code-used code-size 2/ < -> true }T   \ all found room
 
 \ ---- The checker translated: 11 words of its folders have no code: three, of the staged

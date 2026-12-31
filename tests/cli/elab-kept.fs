@@ -130,6 +130,14 @@ T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-tex
    unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
    -> false true true true }T
 
+\ Nor when a module file changed while it was mapped (ADR 0038).
+lf-rt order+
+: files-moved-now ( -- ) [: false ;] ['] regions-same? replace-word ;
+: files-still ( -- ) [: true ;] ['] regions-same? replace-word ;
+previous
+T{ s" a seed" own keeping? files-moved-now keeping-ended files-still keeping?
+   unwritten-why s" a module file changed while it was in use" is-text -> true false true }T
+
 \ The rows of a run that goes on are written once a minute; never when nothing is kept.
 : saved-ago ( seconds -- ) s" a seed" own  1000000 * steady-us swap - kr kr-saved ! ;
 T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off saving-due?

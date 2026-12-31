@@ -92,6 +92,7 @@ require ../lib/process.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
+require ../rt/region-map.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
@@ -1302,8 +1303,16 @@ texts-end constant cmp-texts
   cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then  true el el-ended ! ;
+\ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
+\ with the file. So before a verdict, and again after the last use of one, the files are
+\ asked for: one that changed since it was opened, and nothing counts.
+: ?files-unchanged ( -- )
+  regions-same? ?exit
+  s" a module file changed on the disk while it was in use: nothing counts, run again"
+  exit-undecided fail ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
+  ?files-unchanged
   el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
   ?no-comparison  s" Lean reported errors" ?no-output
   ['] j-errors ['] t-errors reported ;
@@ -1329,7 +1338,7 @@ texts-end constant cmp-texts
   kss-open? if lf-env-view drop then  all-settled
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all
-  ?compared ?written summary ;
+  ?compared ?written ?files-unchanged summary ;
 \ (A second lock: no verdict in a run that did not compare the seeds.)
 : ?seeds-compared ( -- )
   el el-seeds-are @ ?exit
@@ -1338,7 +1347,7 @@ texts-end constant cmp-texts
 \ file: 6 at best, whatever it holds.)
 : in-doubt? ( -- flag ) trusting? seeds-unnamed? or ;
 : report ( -- )
-  ?seeds-compared .begin  in-doubt? if exit-not-proved cli-code! then
+  ?seeds-compared ?files-unchanged  .begin  in-doubt? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)
@@ -1405,7 +1414,8 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  kept-default  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  final-run? 0= regions-map  kept-default
+  keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of

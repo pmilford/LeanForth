@@ -81,3 +81,7 @@ Approval status: accepted 2026-12-29, gate: kernel (what a verdict of `--final` 
 - **Saved snapshots and run records are made as Forth,** as other runs rest on them.
 - **Both ways are tested in full,** not by sample: [TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Both ways". A port to another processor needs that too.
 - **Forth is the definition and the text to read.** A word that has no machine code, and every other engine, runs it.
+
+## Note 2026-12-30: the table of instructions is one for the process
+
+`asm.fs` keeps each instruction's bytes in a table (`forms`, 512 KB) that is written whenever machine code is made, so also after loading, when Lean's functions are compiled. It is the one state of the generator beside the region's pointer and the variables of Gforth's assembler, which belong to the process too: one task alone may make machine code. It can be no member of a context, as the code itself is not: all contexts run the same. It is only a cache: an entry counts when the word and all its operands are equal, and what stands in it was written by the assembler. A copied process has a table of its own.

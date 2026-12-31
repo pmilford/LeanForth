@@ -238,7 +238,7 @@ texts-end constant write-refusals
   1 buffer-log2 lshift over cp-out slab-reserve ?room
   cell swap cp-todo slab-open ?room ;
 : new-compactor ( key deps -- o )
-  {: key deps :}  /compactor allocated {: cp :}  cp /compactor erase
+  {: key deps :}  /compactor zeroed {: cp :}
   cp compactor-object
   key name-hash region-base cp cp-base !  deps dup inc cp cp-deps !
   mk-empty-array cp cp-roots !  cp compactor-tables  cp compactor-slabs ;

@@ -3,8 +3,8 @@
 [[fault]]
 id = "native-jump-if-place"
 file = "src/lib/native/asm.fs"
-old = ''': jump-if, ( addr cc -- ) >r near g-plain r> g-jmpif ;'''
-new = ''': jump-if, ( addr cc -- ) >r near r> g-jmpif ;'''
+old = ''': jump-far-if, ( cc -- ) later g-plain swap g-jmpif ;'''
+new = ''': jump-far-if, ( cc -- ) later swap g-jmpif ;'''
 test = "scripts/gforth-fast tests/lib/native/asm.fs"
 reason = "a conditional jump lands one byte too far, as Gforth's own does"
 

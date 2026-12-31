@@ -80,7 +80,7 @@ private part.
 
 The region object Lean gets is `CompactedRegion`: constructor 0 with fields `filePath` and
 the root, then the usize slots size, base address and buffer offset, and the uint8
-`isMemoryMapped` (0: always read, never mapped). Its buffer holds the file's bytes, then an
+`isMemoryMapped`. Its buffer holds the file's bytes, then (for a mapped file: in memory of its own) an
 object map (a bit for each cell, set where an object starts), which a later file's read uses
 when this region is its dependency.
 
@@ -253,10 +253,21 @@ The import is the `IO.monoMsNow` difference around `importModules` (`importMs` o
 alone, Init's 1,959 parts take 1.07 s on gforth-fast. `lean --run` of the same file is no fair
 comparison: it elaborates the file first (about 1.3 s and 2 GB more).
 
+## Files mapped at their address
+
+`src/rt/region-map.fs`, [ADR 0038](../adr/0038-mapped-module-files.md). After `true regions-map`, which `elab`, `convert` and `warm` say but never
+with `--final`, a file is mapped (`MAP_PRIVATE`, `MAP_FIXED_NOREPLACE`) when its header is Lean's, its base address is one that Lean gives, it is on ext4
+(`fid-system`), nobody has it open for writing (`nobody-writes?`, asked after its record is taken), its last change is more than two seconds past, and the address is free; else it is read as ever. The walk is the same. `fields-there` takes the place of
+`fields-moved` in a file that lies at its address: a pointer into the file itself is asked for its object and not written, so only the pages with big numbers
+become the process's own. Whoever tells or keeps a verdict asks `regions-same?` first: the system's record of each file, noted at the opening, asked for again by its name.
+
+`tests/rt/region-all-mapped.fs` runs `region.fs`'s tests on mapped files; `tests/rt/region-mapped.fs` has the address taken, odd bases, young files, a file on another file system, and files written over,
+replaced, deleted, cut short, open for writing and mapped for writing by another; `tests/elab/elab_mapped.py` whole runs in which that happens.
+
 ## Differences from Lean
 
-- Lean maps a file at its saved base address when it can and relocates only otherwise;
-  LeanForth always reads and relocates. The objects are the same; `isMemoryMapped` is 0.
+- Lean maps a file at its saved base address when it can and relocates only otherwise. LeanForth does so
+  only [where that was asked for](#files-mapped-at-their-address), and checks every object either way.
 - Lean trusts the objects; LeanForth refuses a malformed one (above) where Lean's behaviour
   is undefined.
 - Lean crashes on a version 2 file marked version 3; LeanForth refuses version 3.

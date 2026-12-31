@@ -356,7 +356,7 @@ texts-end constant warm-words
 : warm-options ( -- )
   true el el-warm !  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
   cli-start command-line  whole-snapshots  packed? if usage then  ?warm-options
-  true dup el el-json ! el el-kept !  most-given
+  true regions-map  true dup el el-json ! el el-kept !  most-given
   al al-seconds @ al al-megabytes @ requests-begin ;
 \ The start file is item 0, the attempts are item 1, one after the other.
 : start-listed ( -- )
