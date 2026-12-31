@@ -495,9 +495,7 @@ defer walk ( name -- )
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
-\ (Nor one while a module file was believed by an earlier run's word: ADR 0039, C2.)
 : ?given ( -- )
-  ?all-looked-at
   built-given 0= if
     s" a module file was read before it was accepted" exit-fault fail then ;
 \ (What an earlier run left is there already.)

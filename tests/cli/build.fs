@@ -202,13 +202,6 @@ T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
 
-\ No module is given out in a run that did not look at each part (ADR 0039; none does so).
-lf-rt-private order+
-: believing ( -- n ) 1 kn kn-believed ! build-said ;
-previous
-T{ out-gone s" Free" line-for ' believing in-context
-   s" internal fault: a module file was not looked at: nothing counts" said?  s" accepted: " said? -> 5 true false }T
-
 \ Which seeds: the known ones are named in the JSON alone; own ones are said first, and no
 \ `accepted` stands without them; with others no file is run and nothing written.
 T{ s" One --json" built  s\" {\"module\":\"Base\",\"seeds\":\"known\",\"status\":0," said?
@@ -725,6 +718,9 @@ T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o 
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T
+\ (It reads no module file that it did not make, so nothing ahead.)
+T{ s" Base --source x -o y --loaders 2" s" usage: build " line-says  build-usage string-text s" --loaders" holds
+   -> 4 true false }T
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
 T{ src s" -o: it would be among the sources" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T

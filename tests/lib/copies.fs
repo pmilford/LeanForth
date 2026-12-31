@@ -248,6 +248,32 @@ T{ 1 ' long start 4500 ms next-is -> 1 300000 false }T
 cs copies-free
 : init-and-free ( -- outcome ) 1 9 cs copies-init cs copies-free ;
 T{ next-fd init-and-free init-and-free rot next-fd = -> 0 0 true }T
+\ Threads: none may run beside when a copy is made; the workers of a pool that was stopped
+\ are gone, also those that the system counts for a moment more (one of 200 pools, seen).
+require ../../src/lib/task.fs
+task-host task-threads = [if]
+create beside /copies allot
+: tenth ( n slab -- ) 2drop ;
+: copy-tried ( -- outcome )
+  1 ['] tenth beside copy-start dup ok? if beside copies-next copy-done then ;
+: pools-over ( n -- n' )   \ how often no copy was made after one
+  0 swap 0 ?do pool-start throw pool-stop copy-tried ok? 0= if 1+ then loop ;
+T{ 1 9 beside copies-init  pool-start throw copy-tried  pool-stop  1000 pools-over
+   beside copies-free -> outcome-ok outcome-invalid 0 }T
+[then]
+\ Counted for longer than the first look: asked again.
+variable looks
+: gone-late ( -- n ) 1 looks +!  looks @ 3 > if 1 else 2 then ;
+' gone-late ' threads-now replace-word
+T{ 0 looks !  1 9 cs copies-init  7 ' square start next-is 2drop drop  looks @  cs copies-free
+   -> outcome-ok 5 }T
+\ Where the system does not tell the number no copy is made, and nobody waits for it.
+: untold ( -- 0 ) 1 looks +! 0 ;
+' untold ' threads-now replace-word
+T{ 0 looks !  1 9 cs copies-init  7 ' square cs copy-start  looks @  cs copies-free
+   -> outcome-ok outcome-invalid 2 }T
+: alone ( -- 1 ) 1 ;
+' alone ' threads-now replace-word
 \ A process closed before is not opened for a moment, also not by a copy that makes copies:
 \ what opens a process counts how often it did.
 variable opened#   0 opened# !

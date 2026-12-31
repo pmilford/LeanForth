@@ -50,6 +50,13 @@
 \ that tests reach that failure deterministically (-1, the default: no
 \ limit but the host's).
 \
+\ Ctrl-C (with threads, where process.fs can hold it): starting, submitting, waiting and
+\ stopping are done whole, and it THROWs at their end, so the pool can be stopped as ever.
+\ It is late by the jobs that were waited for; a handle that a submission or a wait
+\ would have given is lost then, so a caller who must keep account of its jobs puts his
+\ own steps into uninterrupted, which nests. Where nothing can be held (process-copies?
+\ is false) a Ctrl-C during a wait can leave pool-stop waiting for ever.
+\
 \ Rules for a job's word: it reaches mutable state only through its own
 \ context; it may read data that no task changes while jobs run; it never
 \ ALLOTs or compiles (all tasks share one dictionary), never selects
@@ -66,7 +73,10 @@
 \ Stacks: each worker's data and return stacks hold task-data-cells and
 \ task-return-cells cells (at least the main task's, portability.fs's
 \ env-cells), less task-slack-cells for the worker's own
-\ words; job-stacks-cover? tells whether that covers a requirement, and
+\ words; after true stacks-least! ( flag -- ) (read when the pool starts, on Gforth 1.0)
+\ they and the locals' stack hold only least-cells, or the largest need stated, for a
+\ program with huge stacks of its own whose jobs need little;
+\ job-stacks-cover? tells whether that covers a requirement, and
 \ pool-start refuses settings that do not cover the needs modules stated
 \ with context-need (lib/context.fs) while they loaded. On
 \ Gforth 1.0 an overflow is a THROW (-3 or -5) behind a guard page. Gforth
@@ -90,14 +100,14 @@
 \ pool-start pool-stop pool-workers! pool-size pool-running?
 \ workers-running job-stacks-cover? spawn-limit! task-yield task+!;
 \ the settings
-\ task-data-cells task-return-cells task-slack-cells task-guard-cells
+\ task-data-cells task-return-cells stacks-least! task-slack-cells task-guard-cells
 \ task-queue-jobs task-cores task-workers; the host, task-host, one of
 \ task-serial task-cooperative task-threads; and the THROW codes
 \ task-unbalanced task-overflow task-refused task-queue-full
 \ task-no-worker task-stacks-small. The pool's records, queue, host words
 \ and workers are private (lf-lib-private, ADR 0010). Requires
 \ portability.fs, blocks.fs, bounds.fs, bytes.fs, context.fs, macro.fs,
-\ texts.fs and module.fs.
+\ process.fs, texts.fs and module.fs.
 \
 \ State: the pool record task-pool and the ring task-queue (shared; on
 \ Gforth 1.0 guarded by task-lock), and one ALLOCATEd job record per
@@ -110,6 +120,7 @@ require ./bounds.fs
 require ./bytes.fs   \ minus?
 require ./context.fs
 require ./module.fs
+require ./process.fs   \ uninterrupted
 
 \ The pool's interface is public (lf-lib); its records, queue, hosts and
 \ workers are private (lf-lib-private, ADR 0010).
@@ -136,6 +147,7 @@ lf-lib set-current
 \ (mixed-infer.fs); pool-start refuses settings that do not cover it.
 8192 s" STACK-CELLS" env-cells max value task-data-cells
 8192 s" RETURN-STACK-CELLS" env-cells max value task-return-cells
+8192 constant least-cells
 64 constant task-slack-cells      \ cells the worker's own words use
 1024 constant task-guard-cells    \ canary cells beyond each stack (0.7.3)
 lf-lib-private set-current
@@ -177,6 +189,7 @@ begin-structure /pool
   field: pool-stack-bytes \ bytes per stack of each worker (0.7.3)
   field: pool-threads     \ worker threads to join when stopping (1.0)
   field: pool-spawn-limit \ workers running beyond which the host refuses one
+  field: pool-least       \ true: stacks as small as the stated needs allow
 end-structure
 create task-pool /pool allot  task-pool /pool erase  true task-pool pool-spawn-limit !
 create task-queue task-queue-jobs cells allot
@@ -198,6 +211,7 @@ end-structure
 \ the driving task while it starts the pool, when no worker leaves.
 lf-lib set-current
 : spawn-limit! ( n -- ) task-pool pool-spawn-limit ! ;
+: stacks-least! ( flag -- ) task-pool pool-least ! ;
 lf-lib-private set-current
 : spawn-allowed? ( -- flag ) task-pool dup pool-live @ swap pool-spawn-limit @ u< ;
 \ What pthread_create gives when the host refuses a thread (EAGAIN).
@@ -243,6 +257,7 @@ cond task-change
 : change-broadcast ( -- ) task-change pthread_cond_broadcast drop ;
 : task-self ( -- task ) up@ ;
 : stacks-ior ( task -- ior ) drop 0 ;
+: undisturbed ( i*x xt -- j*x ) uninterrupted ;
 [else] [defined] task-serial-only 0= [defined] next-task and [defined] udp and [if]
 dup set-current require tasker.fs   \ Gforth's words, beside the loader's
 lf-lib set-current
@@ -312,6 +327,7 @@ task-host task-threads <> [if]
 : work-broadcast ( -- ) ;
 : change-wait ( -- ) task-yield ;
 : change-broadcast ( -- ) ;
+: undisturbed ( i*x xt -- j*x ) execute ;   \ (A job runs in there.)
 [then]
 
 \ The queue: a ring of task-queue-jobs cells, used under the pool lock.
@@ -367,8 +383,17 @@ task-host task-threads = [if]
 : strings-free ( -- ) stored-backtrace $free error-stack $free ;
 : worker-life ( -- ) strings-own worker-run strings-free ;
 : worker-start ( task -- errno ) (spawn) up! thread-init worker-life ;
-: worker-stacks ( -- u-data u-return u-fp u-locals )
-  stacksize4 2>r task-return-cells cells max swap task-data-cells cells max swap 2r> ;
+: least-stack ( cells -- u ) task-slack-cells + least-cells max cells ;
+\ (Gforth's manual gives newtask4's and stacksize4's sizes as data, return,
+\ floating-point, locals; in 1.0.0 and 1.0.2 the second is the floating-point stack's,
+\ the third the return stack's.)
+: least-stacks ( -- u-data u-fp u-return u-locals )
+  context-needs least-stack swap least-stack swap  stacksize4 2drop nip swap dup ;
+: usual-stacks ( -- u-data u-fp u-return u-locals )
+  stacksize4 {: d f r l :}
+  d task-data-cells cells max  f  r task-return-cells cells max  l ;
+: worker-stacks ( -- u-data u-fp u-return u-locals )
+  task-pool pool-least @ if least-stacks else usual-stacks then ;
 : task-make ( -- task ) worker-stacks newtask4 ;
 \ Worker threads are joinable (a set pthread-joinwait keeps Gforth's
 \ kill-task from detaching them); their ids are copied here, since a
@@ -464,8 +489,10 @@ lf-lib-private set-current
 : pool-halt ( -- )
   pool-lock true task-pool pool-stopping ! work-broadcast pool-drain
   false task-pool pool-stopping ! pool-unlock ;
+: pool-ended ( -- ) pool-halt workers-join ;
 lf-lib set-current
-: pool-stop ( -- ) lf-owner @ abort" pool-stop: inside a job" pool-halt workers-join ;
+: pool-stop ( -- )
+  lf-owner @ abort" pool-stop: inside a job"  ['] pool-ended undisturbed ;
 lf-lib-private set-current
 : pool-stacks? ( -- flag ) context-needs job-stacks-cover? ;
 \ A refusal after a worker was made leaves the pool running with fewer.
@@ -475,7 +502,7 @@ lf-lib-private set-current
 lf-lib set-current
 : pool-start ( -- ior )
   pool-running? if 0 exit then
-  context-seal pool-stacks? if pool-fresh else task-stacks-small then ;
+  context-seal pool-stacks? if ['] pool-fresh undisturbed else task-stacks-small then ;
 lf-lib-private set-current
 
 \ Submitting. job-refusal gives why a submission is refused before
@@ -497,12 +524,13 @@ task-host task-serial = [if]
 : job-drop ( job ior -- 0 ior ) swap free drop 0 swap ;
 \ The job stays on the return stack: on the serial host its word runs here.
 : job-launched ( job -- job ior ) dup >r job-launch r> swap ;
+: job-placed ( job -- job 0 | 0 ior )
+  dup job-claim 0= if task-refused job-drop exit then
+  job-launched dup if >r job-unclaim r> job-drop then ;
 lf-lib set-current
 : job-submit ( context xt -- job ior )
   job-refusal ?dup if nip nip 0 swap exit then
-  job-new ?dup if exit then
-  dup job-claim 0= if task-refused job-drop exit then
-  job-launched dup if >r job-unclaim r> job-drop then ;
+  job-new ?dup if exit then  ['] job-placed undisturbed ;
 lf-lib-private set-current
 
 \ Waiting. job-wait refuses inside a job, leaving the job alone, and for
@@ -510,10 +538,11 @@ lf-lib-private set-current
 : job-await ( job -- )
   pool-lock begin dup job-done @ 0= while change-wait repeat pool-unlock drop ;
 : wait-refused? ( job -- flag ) 0= lf-owner @ 0<> or ;
+: job-ended ( job -- ior )
+  dup job-await job-unclaim dup job-ior @ swap free first-nonzero ;
 lf-lib set-current
 : job-wait ( job -- ior )
-  dup wait-refused? if drop task-refused exit then
-  dup job-await job-unclaim dup job-ior @ swap free first-nonzero ;
+  dup wait-refused? if drop task-refused else ['] job-ended undisturbed then ;
 lf-lib-private set-current
 
 \ Waiting for the first of several jobs (a scheduler that keeps one job
@@ -533,7 +562,8 @@ lf-lib-private set-current
   pool-unlock ;
 lf-lib set-current
 : job-wait-any ( addr n -- k )
-  lf-owner @ if 2drop -1 exit then 2dup jobs-any? if jobs-await else 2drop -1 then ;
+  lf-owner @ if 2drop -1 exit then
+  2dup jobs-any? if ['] jobs-await undisturbed else 2drop -1 then ;
 
 \ The pool's size for the next start: n workers, kept between 1 and
 \ task-cores; a running pool is stopped first (its queued jobs finish).

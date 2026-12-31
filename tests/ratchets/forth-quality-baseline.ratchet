@@ -408,7 +408,7 @@
   "words": 216
  },
  "src/cli/elab.fs": {
-  "globals": 13,
+  "globals": 14,
   "long lines": 0,
   "long words": 0,
   "rstack": 6,

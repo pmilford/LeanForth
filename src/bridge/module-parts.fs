@@ -195,8 +195,7 @@ lf-bridge-private set-current
 : md-constants ( md -- a ) 2 ctor-get ;
 : module? ( md -- flag ) 5 cells ctor-get-uint8 0<> ;
 : there? ( s -- flag ) dup string-cstr swap string-size 1- file-status nip 0= ;
-: regions-read ( -- list ) mp mp-regions @ ?dup 0= if 0 box then ;
-: region+ ( region -- ) regions-read list-cons mp mp-regions ! ;
+: region+ ( region -- ) mp mp-regions @ ?dup 0= if 0 box then list-cons mp mp-regions ! ;
 : deps+ ( -- ) mp mp-regions @ hd dup inc mp mp-deps held+ ;
 \ The text of an IO error that holds one (IO.userError: its String), or 0.
 : error-string ( e -- s | 0 )
@@ -232,25 +231,9 @@ lf-bridge-private set-current
   dup if main server 2 pick outers! then ;
 \ readModuleDataPartsOfMod: the main part, then for a module its server and private parts;
 \ the module's data (the last part's), or 0 when refused.
-: parts-once ( mod s -- md | 0 ) {: mod s :}
+: parts-data ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
   dup if dup module? if mod s rot private-part then then  mp mp-deps held-go ;
-\ The files from the k-th on, and the regions before the list old, let go: what is known
-\ of them is as it was before the module. (A list of files shorter than that is a fault.)
-: files-cut ( k -- )
-  begin mp-files# over > while  mp mp-files held-pop  mp mp-folders held-pop repeat
-  mp-files# <> if slab-bad-cut throw then ;
-: region-back ( -- )   \ the newest region let go
-  regions-read dup hd dup inc swap tl dup inc  mp mp-regions held!  region-let-go ;
-: regions-cut ( old -- )
-  mp mp-deps held-go  begin regions-read over <> while region-back repeat drop ;
-\ A part that must be walked over one that was believed (region.fs, ADR 0039): the whole
-\ module is let go, read anew and walked.
-: parts-data ( mod s -- md | 0 )
-  mp-files# regions-read {: k old :}
-  2dup ['] parts-once catch ?dup 0= if nip nip exit then
-  dup region-unlooked <> if throw then  drop 2drop
-  old regions-cut  k files-cut  k regions-anew  parts-once ;
 \ A/B.olean, of the module A.B (modToFilePath), on s; and how much of its main part's path
 \ s is the folder that it was found in.
 : module-path+ ( s mod -- s' ) s" /" msg-parts+ s" .olean" msg+ ;
@@ -292,6 +275,8 @@ lf-bridge-private set-current
   0 box = ;
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
+\ Its marks: all, public, meta. (Of an object that has the three bytes.)
+: import-mark? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;
 : datum+ ( mod md -- ) counted mp mp-datas held+ counted mp mp-mods held+ ;
 lf-bridge set-current
 defer mp-read ( mod -- )

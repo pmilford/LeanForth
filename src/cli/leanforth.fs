@@ -1834,7 +1834,7 @@ defer cli-convert-run ( -- code )
   ."         [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
-  ."         [--no-machine-code] FILE.lean" cr ;
+  ."         [--loaders N] [--no-machine-code] FILE.lean" cr ;
 : cli-elab-kept. ( -- )
   ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
   ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;
@@ -1861,7 +1861,8 @@ defer cli-convert-run ( -- code )
 : cli-build-form. ( -- )
   ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
   ."         [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms]" cr
-  ."         [--json] [--no-machine-code] --source DIR -o NEW-DIR MODULE" cr ;
+  ."         [--json] [--no-machine-code]" cr
+  ."         --source DIR -o NEW-DIR MODULE" cr ;
 : cli-build-usage. ( -- ) cli-build-form.
   ."       the module files of MODULE and of all that it imports, elaborated from" cr
   ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;

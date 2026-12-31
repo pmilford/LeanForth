@@ -87,7 +87,8 @@
 \   tests (unready and forced are 0 unless the plan is wrong);
 \ - lf-sched-host-ok ( -- flag ): whether this host may run workers at once:
 \   threads only on x86-64, whose stores become visible in program order
-\   (ADR 0009, Amendment 2; no memory barriers are used); cooperative and
+\   (ADR 0009, Amendment 2; no memory barriers are used) and only where
+\   Ctrl-C can be held (lib/process.fs's process-copies?); cooperative and
 \   serial hosts always may;
 \ - lf-sched-pool-start ( -- ior ): size and start the pool before the run,
 \   so that a refusal (no threads) leaves the run to the serial one;
@@ -103,7 +104,8 @@
 \   a worker replaced after a THROW counts its replacement's only, a lost
 \   one 0); lf-sched-waited ( -- d ): the microseconds the driving task
 \   waited for a job to end (in job-wait-any);
-\ - lf-sched-free ( -- ): the worker contexts and every block freed.
+\ - lf-sched-free ( -- ): the jobs still running waited for, the pool stopped,
+\   the worker contexts and every block freed.
 \ Planted faults, for tests only: a test that defines lf-sched-fault-hooks
 \ before this file loads gets lf-sched-faults, a variable of bits
 \ (lf-fault-hasty: every declaration is ready at once; lf-fault-trusting:
@@ -127,6 +129,8 @@ require ../lib/slab.fs
 require ../lib/xt-table.fs
 require ../lib/u32.fs
 require ../lib/task.fs
+require ../lib/process.fs   \ uninterrupted, process-copies?
+require ../lib/bounds.fs    \ cell-take
 require ../lib/sort.fs
 require ../lib/pqueue.fs
 require ../core/terms.fs
@@ -475,7 +479,13 @@ variable lf-sched-faults  0 lf-sched-faults !
 : lf-sch-free-workers ( -- ) lf-sch-workers 0 ?do i lf-sch-free-worker loop ;
 \ Free the workers and every block, then start empty: lf-sched-init,
 \ before workers are added and the plan made, gives ok or full.
-: lf-sched-free ( -- ) lf-sch-free-workers lf-sch-slabs-free lf-sched /lf-sched erase ;
+\ The pool of a run that a THROW ended is stopped, so that no thread lives when
+\ the program ends; a free without workers leaves the pool alone, which is not
+\ this file's then.
+: lf-sch-pool-over ( -- ) lf-sch-workers if pool-stop then ;
+: lf-sch-freed ( -- )
+  lf-sch-free-workers lf-sch-pool-over lf-sch-slabs-free lf-sched /lf-sched erase ;
+: lf-sched-free ( -- ) ['] lf-sch-freed uninterrupted ;
 : lf-sched-init ( -- outcome ) lf-sched-free lf-sch-slabs-init ;
 
 \ ---- Finality, as the publisher left it (read raw: the driving task
@@ -559,10 +569,14 @@ variable lf-sched-faults  0 lf-sched-faults !
 : lf-sch-submitted ( job d k -- )
   tuck lf-sch-at ! lf-sch-job ! lf-sched lf-sch-running# lf-sch-count+
   lf-sched lf-sch-launched# lf-sch-count+ ;
-: lf-sch-submit ( d k -- )
+\ (Both this and lf-sch-job-over are done whole: the pool lets a Ctrl-C THROW
+\ at the end of its step, and the record of the job must be right then for
+\ lf-sched-free.)
+: lf-sch-handed-out ( d k -- )
   dup lf-sch-ctx @ ['] lf-sch-timed-check job-submit
   ?dup if 2drop 2drop 2 lf-sch-break exit then
   -rot over lf-sch-running swap lf-sch-state! lf-sch-submitted ;
+: lf-sch-submit ( d k -- ) ['] lf-sch-handed-out uninterrupted ;
 \ Before d is handed out, lf-sched-pre! 's word (plan step 6.2.5c4): 0,
 \ check it; 1, it published d itself (with its block); 2, ask again once
 \ every slot below d is final (at the frontier, check it: review of
@@ -609,8 +623,9 @@ variable lf-sched-faults  0 lf-sched-faults !
 : lf-sch-early? ( -- flag ) lf-env-early? lf-fault-careless lf-sch-fault? 0= and ;
 : lf-sch-settled ( ior k -- renew? )
   lf-sch-early? if lf-sch-rerun else lf-sch-hand then ;
+: lf-sch-job-over ( k -- ior ) lf-sch-job cell-take job-wait ;
 : lf-sch-settle ( k -- )
-  dup lf-sch-job @ job-wait 0 2 pick lf-sch-job ! -1 lf-sched lf-sch-running# +!
+  dup ['] lf-sch-job-over uninterrupted -1 lf-sched lf-sch-running# +!
   over lf-sch-in over lf-sch-settled lf-sch-home if lf-sch-renew else drop then ;
 \ The first job to end (its worker), the time waited for it counted.
 : lf-sch-any-end ( -- k ) lf-sched lf-sch-jobs slab-base lf-sch-workers job-wait-any ;
@@ -689,7 +704,8 @@ variable lf-sched-faults  0 lf-sched-faults !
   s" /proc/sys/kernel/arch" r/o open-file if drop pad 0 exit then
   >r pad dup 40 r@ read-line 0= and and r> close-file drop ;
 lf-sch-arch-read s" x86_64" compare 0= constant lf-sch-x86?
-task-host task-threads <> lf-sch-x86? or constant lf-sched-host-ok
+\ And only where Ctrl-C can be held during a wait for the pool (process.fs).
+task-host task-threads <> lf-sch-x86? process-copies? and or constant lf-sched-host-ok
 \ A slot final before the run, taken from a snapshot (env-import.fs, plan
 \ step SN4), is done and wakes the declarations that wait for it.
 : lf-sch-taken ( d -- )

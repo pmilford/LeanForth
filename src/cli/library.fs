@@ -138,12 +138,6 @@ end-structure
 : ls-run ( -- code )
   ls-begun ls-heads.  cli-olean cli-lean-path ['] ls-each lib-run ls-ended  lib-free
   cli-worst @ ;
-\ (No reading of a check believes a module file, ADR 0039: were one to, nothing counts.)
-: ?all-walked ( code -- code' )
-  regions-believed# 0= if exit then  drop
-  ." error: internal fault: a module file was not looked at; nothing counts" cr
-  exit-fault dup cli-code! ;
-:noname ( -- code )
-  cli-session? if ls-run else olean-command then  ?all-walked ; is cli-olean-run
+:noname ( -- code ) cli-session? if ls-run else olean-command then ; is cli-olean-run
 bridge-close
 base !

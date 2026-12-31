@@ -99,6 +99,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
+- `--loaders N`: N threads read the module files behind the file's imports at once ([below](#reading-the-module-files)); `--loaders 0`: one after the other. Without it: four, or as many as `LEANFORTH_LOADERS` says; never more than the machine has processors.
 - `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
   checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
   - **The checker** runs as machine code too, with `--final` as well, and the report says so in its last lines: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
@@ -749,6 +750,27 @@ counts every constant the kernel took, so also each `example` and what an attemp
 includes reading modules that Lean left out (the first check takes its imports without a verdict; its number says how many). "The rest" is the report and the comparison. The clock starts once
 LeanForth's own source is loaded. No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
 milliseconds.
+
+When threads read the module files ahead, a last line says how many files they made ready and how many of these Lean
+asked for (`module files read by workers: 8993, used: 8993`); with `--json` the object has `filesAhead` with `ready` and
+`taken`, both 0 without them. The processor seconds of "the imports" are those of all threads together, the wall seconds
+what you waited.
+
+### Reading the module files
+
+Before anything is proved, a run reads the module files behind the file's imports: 54,880 of them, 7.7 GB, for
+`import Mathlib`. Each is read whole into memory, hashed when the run needs its SHA-256 (`--kept`, `--final`), and every
+object in it is looked at. Several threads do that together, before any code of the file or of an import runs, and
+they are gone when it does. Lean's own loop then asks for the files one by one and gets those that lie ready. A file
+that could not be read ahead for whatever reason is read then, as without threads, so a damaged or missing file is
+reported in the same words and the same order.
+
+The report, the status, the kept proofs and the list of a final run are the same for every number of threads. `convert`
+and `warm` take the option too; `build` has none, as its files import only what it made itself. No thread is used with one
+processor, on Gforth 0.7.3, on a processor other than x86-64 (there LeanForth cannot make Ctrl-C wait for a moment, which
+the threads need), and, where hashes are needed, on a system that makes no SHA-256 itself. With little memory give
+`--loaders 0`: each thread holds the files that it is reading. `LEANFORTH_LOADERS=N` in the environment is the same for
+every run without the option; with `--all LIST --separate` each file's process gets the same number. Design: [ADR 0041](../adr/0041-loading-with-workers.md).
 
 ### The same constants as Lean's
 

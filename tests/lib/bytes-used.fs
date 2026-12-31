@@ -20,4 +20,14 @@ create sum 32 allot
 : summed ( name-addr name-u c-addr u -- ) 2drop 2drop sum bytes-sum! ;
 T{ bytes-sum@  ' summed bytes-used! tell bytes-sum@  ' seen bytes-used! tell bytes-sum@
    ' summed bytes-used! tell 0 bytes-used! tell bytes-sum@ -> 0 sum 0 0 }T
+\ Told by one who has the hash and no longer the bytes: the address is 0, and the hash is
+\ there for the listener alone, while it is told. Or the listener makes it of the bytes.
+create known 32 allot   known 32 7 fill   create got 32 allot   variable at-telling
+: hears ( name-addr name-u c-addr u -- ) bytes-known@ at-telling !  got told-sha256  whose 2! ;
+: got? ( digest -- flag ) got 32 tuck compare 0= ;
+T{ ' hears bytes-used! bytes-asked?  s" a.txt" 5 known bytes-summed  whose 2@ s" a.txt" compare
+   at-telling @ known =  known got?  bytes-known@ -> true 0 true true 0 }T
+s" hello" known span-sha256
+T{ tell at-telling @ known got? -> 0 true }T
+T{ ' seen bytes-used!  s" a.txt" 5 known bytes-summed bytes 2@  0 bytes-used! bytes-asked? -> 0 5 false }T
 cr .( tests/lib/bytes-used.fs: all tests passed) cr bye

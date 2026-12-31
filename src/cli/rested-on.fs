@@ -76,7 +76,7 @@ end-structure
 : rested# ( -- n ) rs rs-files @ ;
 : rested-opened# ( -- n ) rs rs-opened @ ;
 : digest$ ( c-addr u -- c-addr' u' )
-  rs rs-digest span-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+  rs rs-digest told-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 
 \ ---- Names.
 \ LeanForth's folder: this file's own path without its place there.

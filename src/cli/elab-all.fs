@@ -509,20 +509,24 @@ end-structure
   2dup lines-whole? if m string-text parts-read else 2drop false then  m dec ;
 
 \ ---- This way: the modules read, then two copies for each file.
-\ The names of the modules that the list's files import, a line each, by Lean's parser. It
-\ is Lean's own code, but reads what the files say, so a copy does it.
-: import-name+ ( slab import -- slab )
-  import-of ?dup if spelled 2 pick slab-append ?room
-    s\" \n" 2 pick slab-append ?room then ;
+\ The modules that the list's files import, a line each for lines-ahead, by Lean's parser.
+\ It is Lean's own code, but reads what the files say, so a copy does it.
+: import-line ( name module? import -- s )
+  swap need-mark s" " mk-string swap string-push  swap msg-name+ s\" \n" msg+ ;
+: import-name+ ( slab module? import -- slab module? )
+  {: slab module? import :}  import import-of ?dup if
+    module? import import-line dup string-text slab slab-append ?room  dec then
+  slab module? ;
 : header-names ( slab text -- slab )
-  header-syntax 1 syntax-imports ['] import-name+ array-each ;
+  header-syntax dup counted module-syntax? 0<> swap
+  1 syntax-imports ['] import-name+ array-each drop ;
 \ (A header that is wrong is its own file's to report.)
 : one-planned ( slab k -- )
   item dup it-file @ string-text el el-file 2!  it-text @ ?dup 0= if drop exit then
   ['] header-names catch if 2drop else drop then ;
 : planned ( item slab -- ) nip items# 0 ?do dup i one-planned loop drop ;
 : module-kept ( c-addr u -- )
-  mp-closure  dotted dup mp-read dec ;
+  mp-closure  line-name dotted dup mp-read dec ;
 \ Every module file the list's files need, kept for the whole run: after this nothing that
 \ a file's code does to them on the disk is seen. (One that cannot be read is reported by
 \ each file that needs it.)
@@ -781,17 +785,14 @@ end-structure
 \ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
   ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
-:noname ( -- n day ) modules-believed dup if believed-from else 0 then ; is not-walked
-\ (A wrong list of good module files: other verdicts of today may rest on it too.)
-: ?list-right ( -- )
-  modules-ended ?exit  doubted-text string-text exit-fault fail ;
+: modules-ahead ( c-addr u -- )   \ read, by workers first, and kept
+  keeps? if modules-begun then  2dup loaders lines-ahead  modules-kept
+  keeps? if modules-ended then ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
-  keeps? if may-believe? modules-begun then
-  modules-kept
-  keeps? if ?list-right then  ['] built-kept al al-items slab-each  copy-done ;
+  modules-ahead  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
 \ begun, and what the checks need is made beside them.
@@ -823,6 +824,8 @@ end-structure
 : way+ ( -- )   \ how it is run
   json? s" --json " option+  final-run? s" --final " option+
   el el-threaded @ s" --no-machine-code " option+ ;
+: loaders-option+ ( -- )
+  el el-loaders @ if s" --loaders " byte+ loaders count+ s"  " byte+ then ;
 : flags+ ( -- )
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
@@ -830,7 +833,8 @@ end-structure
 : seeds-option$ ( -- c-addr u )
   el el-own-seeds @ if s" --own-seeds " else s" --seeds " then ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then  way+ flags+
+  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then
+  way+ flags+ loaders-option+
   shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
@@ -932,12 +936,6 @@ end-structure
 : .over-kept ( -- )
   over-kept# ?dup if ." development run: proofs checked before were believed for "
     .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
-\ What the run did not look at itself, as an earlier one found it good (ADR 0039, C13):
-\ of the whole list. (So is why no kept proof was used: the planning process knows both.)
-: .parts-believed ( -- )
-  not-walked over 0= if 2drop exit then
-  ." development run: " .modules-good
-  ." . For the final check: elab --final --all LIST" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-checked# .decimal
@@ -963,7 +961,7 @@ end-structure
 : .unread ( -- )
   unread-why dup if ." kept proofs of earlier runs not used: " type cr else 2drop then ;
 : .all-checked ( -- )
-  .library .stated .handed  .unread .over-kept .parts-believed ;
+  .library .stated .handed  .unread .over-kept ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
@@ -972,7 +970,7 @@ end-structure
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then
-  unread-why j-why-unused  j-parts ;
+  unread-why j-why-unused ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n

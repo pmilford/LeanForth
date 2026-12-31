@@ -188,6 +188,9 @@ T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '
 T{ command-of s" --no-machine-code" holds  true el el-threaded !  command-of s"  --no-machine-code " holds
    -> false true }T
 false el el-threaded !
+T{ command-of s" --loaders" holds  1 el el-loaders !  command-of s"  --loaders 0 " holds
+   5 el el-loaders !  command-of s"  --loaders 4 " holds -> false true true }T
+0 el el-loaders !
 s" -Dx=1" define-arg
 T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s"  --json " holds command-of s"  --strict-axioms " holds

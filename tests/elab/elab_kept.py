@@ -17,7 +17,6 @@ import argparse
 import json
 import os
 import pathlib
-import re
 import resource
 import shutil
 import signal
@@ -164,11 +163,6 @@ def with_default(program, kept):
     return program
 
 
-def counted_out(report):
-    """A report without how many modules were not looked at again: one in a hundred is, picked by the clock (ADR 0039)."""
-    return re.sub(r"development run: \d+ of ", "development run: some of ", report)
-
-
 def not_by_default(expect, tree):
     """The other default: a run without a switch is that with --no-kept, and --kept is there by name."""
     tree.filled("Good.lean")
@@ -193,7 +187,7 @@ def default(expect, tree):
     expect(f"the first run keeps proofs {first.returncode}", first.returncode == 0 and "the checked proofs are kept for the next run in " in first.stdout)
     second, asked = tree.run(DEFAULT, "Good.lean"), tree.run("--kept", "Good.lean")
     expect("the second believes them, and is the run with --kept",
-           second.returncode == 0 and "development run: " in second.stdout and counted_out(second.stdout) == counted_out(asked.stdout))
+           second.returncode == 0 and "development run: " in second.stdout and second.stdout == asked.stdout)
     (tree.folder / "LIST").write_text("Good.lean\n")
     run = tree.run(DEFAULT, "--all", "LIST")
     expect("so does a list", run.returncode == 0 and "proofs checked before were believed for 1 files" in run.stdout)

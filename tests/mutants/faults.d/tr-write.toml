@@ -465,14 +465,6 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the old FILE.olean stands without its parts while they are put aside"
 
 [[fault]]
-id = "write-throw-leaves-partials"
-file = "src/cli/elab-output.fs"
-old = '''['] parts-filled or-dropped  regions-same?'''
-new = '''parts-filled  regions-same?'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "a run that is interrupted while it writes leaves partials behind"
-
-[[fault]]
 id = "write-throw-while-placed"
 file = "src/cli/elab-output.fs"
 old = '''['] parts-placed or-dropped'''

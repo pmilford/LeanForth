@@ -266,7 +266,6 @@ lf-bridge-private set-current
   drop 2dup well-named? 0= if 2drop exit then
   dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
 \ The imports. (The file's are Lean's own reading of the header, the module's any object.)
-: import-mark? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;   \ all, public, meta
 : import-marks ( import -- u ) 0 3 0 do 2* over i import-mark? - loop nip ;
 : unshaped-import? ( x -- flag )
   dup import-of 0<> swap 0 1 3 shaped? and 0= ;

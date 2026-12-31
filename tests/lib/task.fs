@@ -327,6 +327,19 @@ T{ c3 ' noop job-submit c3 context-idle? -> 0 task-stacks-small true }T
 normal-cells to task-data-cells  700 to task-return-cells
 T{ pool-start live -> task-stacks-small 0 }T
 normal-return to task-return-cells
+task-host task-threads = [if]
+\ The workers' return stacks are of task-return-cells, not of the main task's size alone.
+\ After stacks-least! the workers have room for what was stated, and not for much more.
+: down ( n -- ) ?dup if 1- recurse then ;
+variable n-down
+: nested ( n -- ior )   \ in a job of a pool made now
+  pool-stop pool-start throw  n-down !  c3 [: n-down @ down ;] job-submit throw job-wait ;
+least-cells 2* constant beyond
+T{ 400000 to task-return-cells  300000 nested  true stacks-least!  beyond nested 0=
+   context-needs nip nested -> 0 false 0 }T
+false stacks-least!  normal-return to task-return-cells
+pool-stop
+[then]
 T{ pool-start live c3 ' noop job-submit throw job-wait -> 0 pooled? task-cores and 0 }T
 c3 context-free throw
 T{ depth -> 0 }T
@@ -353,6 +366,27 @@ T{ a1 ' noop job-submit throw job-wait pool-size -> 0 pooled? 2 task-cores min a
 task-cores pool-workers!
 T{ a1 context-free a2 context-free -> 0 0 }T
 T{ depth -> 0 }T
+
+\ Ctrl-C during a wait of each kind, in a copy of this process that is ended when it hangs:
+\ it is heard, the pool stops, and a job of the next one runs.
+task-host task-threads = process-copies? and [if]
+: struck ( -- ) 100 ms  getpid 2 nr-kill call-2 drop  100 ms ;
+variable s1  context-new throw s1 !   variable struck-job
+: struck-by ( -- ) s1 @ ['] struck job-submit throw struck-job ! ;
+: one-waited ( -- ) struck-by struck-job @ job-wait drop ;
+: any-waited ( -- ) struck-by struck-job 1 job-wait-any drop ;
+: stop-waited ( -- ) struck-by pool-stop ;
+: next-job ( -- ior ) context-new throw ['] noop job-submit throw job-wait ;
+: goes-on ( xt -- n )   \ 1: Ctrl-C was heard; 2: and the next job is right; 4: no worker left
+  process-signals-plain 20 process-alarm! drop
+  catch -28 = 1 and  pool-stop  next-job 0= 2 and +  pool-stop pool-running? 0= 4 and + ;
+: in-a-copy ( xt -- n true | false )
+  pool-stop  process-fork dup 0= if drop goes-on process-end then
+  nip process-ended status-code ;
+T{ ' one-waited in-a-copy  ' any-waited in-a-copy  ' stop-waited in-a-copy
+   -> 7 true 7 true 7 true }T
+s1 @ context-free throw
+[then]
 
 ." task host " task-host . ." (0 serial, 1 cooperative, 2 threads), " pool-size .
 ." workers; recursive pass used "
