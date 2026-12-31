@@ -220,8 +220,8 @@ reason = "errors that Lean reported are hidden by a question about proofs"
 [[fault]]
 id = "final-own-source-late"
 file = "src/cli/final-run.fs"
-old = '''rested-own ['] in-this-run or-none-left'''
-new = '''['] in-this-run or-none-left rested-own'''
+old = '''rested-own  ['] ?no-more al al-beside !  ['] in-this-run or-none-left'''
+new = '''['] ?no-more al al-beside !  ['] in-this-run or-none-left rested-own'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "LeanForth's source is hashed after the file's code ran, so another one can be listed"
 

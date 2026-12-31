@@ -5,7 +5,7 @@ id = "opened-read-after-check"
 file = "src/cli/elab-all.fs"
 old = '''al al-beside @ ?dup if execute else drop then ;'''
 new = '''drop ;'''
-test = "$GFORTH tests/cli/elab.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a final run reads the files that the file's code opened only when the check is over"
 
 [[fault]]
