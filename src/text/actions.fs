@@ -58,8 +58,8 @@ bracket: unfit-signs | ]              \ what is done when a pattern does not fit
 : compound-done ( -- ) part-done last-step newest op-compound 2! ;
 : closes-own ( bracket -- ) ?open ?its-own compound-done ;
 : ?closing-word ( "word" -- )   \ for of `end for`
-  next-token newest-style bracket-close 2dup 2>r lfa-token= if 2rdrop exit then
-  s" this must be '" why+ 2r> why+ s" ', the block that is open" refuse ;
+  next-token newest-style bracket-close {: a u :}  a u lfa-token= if exit then
+  s" this must be '" why+ a u why+ s" ', the block that is open" refuse ;
 : named-end ( "word" -- ) ?closing-word compound-done ;
 ' named-end at-end inner-signs closes
 ' named-end at-end loop-signs closes

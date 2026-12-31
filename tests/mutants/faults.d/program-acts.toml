@@ -36,8 +36,8 @@ reason = "a value before ]do is dropped"
 [[fault]]
 id = "act-other-closer"
 file = "src/text/actions.fs"
-old = '''2dup 2>r lfa-token= if 2rdrop exit then'''
-new = '''2dup 2>r 2drop 2drop 2rdrop exit'''
+old = '''{: a u :}  a u lfa-token= if exit then'''
+new = '''{: a u :}  2drop exit'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "end try closes a loop"
 
