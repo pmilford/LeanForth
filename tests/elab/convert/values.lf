@@ -98,4 +98,23 @@ def partsOf
   px py + pz + q + do-return
 ]do
 end partsOf
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a237eed4d45ab8c8afaaf751122a17d8ea27f9c0761a6153ac64168b5e63b947
+\ a type behind an arrow, a field of a word that ends in a sign, universes behind @, a priority's name
+def typedParts
+  Nat MetaM explicit: x
+  Nat List explicit: xs
+  Nat MetaM
+:= do[
+  decl_name% .toString Core.checkSystem do-run
+  x do-let← a of[ Nat ]
+  a do-mut:= n
+  xs for: k of[ Nat ] n k + do-to:= n end for
+  n default eval_prio_ + low eval_prio_ + do-return
+]do
+end typedParts
+def differ.{u}
+  u Type implicit: α
+  α explicit:[ a b ]
+  Prop
+:= @Ne.{u+1} α $ a $ b $
+end differ
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e8231c9ad9a0859a61a75c06b09a9a78ecb324ac9c12fc0eef1e384f96b8355c

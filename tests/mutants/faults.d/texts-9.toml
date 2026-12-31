@@ -575,3 +575,59 @@ old = '''if k n here? ?words  a u exit then'''
 new = '''if a u exit then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that the reader takes for Lean's own form is written for another library's"
+
+[[fault]]
+id = "universe-of-a-scope"
+file = "src/text/open.fs"
+old = '''  2dup own-variable? if 2drop false exit then'''
+new = '''  2dup variable? if 2drop false exit then'''
+test = "$GFORTH tests/text/read.fs"
+reason = "where `variable` names a level u, Type u of `universe u` is refused, and the commands stay Lean text"
+
+[[fault]]
+id = "arrow-type-assigned"
+file = "src/text/actions.fs"
+old = '''2r> let-begins untyped-target swap is-value step+ ;'''
+new = '''2r> let-begins target swap is-value step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "x do-let:= a of[ T ] is let (a : T) := x, which Lean reads as a function of a without a name"
+
+[[fault]]
+id = "arrow-type-changed"
+file = "src/text/actions.fs"
+old = '''closed whole untyped-target swap is-value'''
+new = '''closed whole target swap is-value'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the same behind do-to:="
+
+[[fault]]
+id = "arrow-type-unwritten"
+file = "src/text/action-words.fs"
+old = '''  record-reading  dup named-parts? if drop true else ascribed-part? then ;'''
+new = '''  record-reading  named-parts? ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let (x : T) ← e has no words"
+
+[[fault]]
+id = "universes-behind-at"
+file = "src/text/read.fs"
+old = '''    1 /string  2dup with-universes? if name-part then  one-name?'''
+new = '''    1 /string one-name?'''
+test = "$GFORTH tests/text/read.fs"
+reason = "@Ne.{u+1} is refused, and stays Lean text"
+
+[[fault]]
+id = "field-behind-percent"
+file = "src/text/read.fs"
+old = '''  2dup s" %" text-ends? if 2drop true exit then'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "decl_name%.toString gets parentheses that Lean's text has not"
+
+[[fault]]
+id = "priority-unwritten"
+file = "src/text/words.fs"
+old = '''term-forms ' itself-out has-words prioLow'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "eval_prio low has no words"

@@ -135,9 +135,9 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | --- | --- | --- |
 | a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; one with a default does not count, nor does one behind it (they are given with `$`). A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
-| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
+| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command itself (one of an earlier `variable` may have the name) nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
-| `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
+| `@NAME`, `@NAME.{u}` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
 | `NAME.{u, v}` | as NAME | the name at these universes: `α Small.{u}`. All up to the `}` is one word, blanks too, in one line. `theorem NAME.{u, v}` declares NAME with universes of its own, and ends with `end NAME` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $`. A name behind the values that it takes is a whole value. So where f takes x and has a second argument with a default, `1 f` is f 1 with that default, and `1 f 2 $` applies the result to 2: Lean's `(f 1) 2`. To give the second argument itself, name it, `1 f 2 named: k $`, or give all with `$`: `' f 1 $ 2 $` is Lean's `f 1 2` |

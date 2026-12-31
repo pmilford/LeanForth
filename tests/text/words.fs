@@ -47,6 +47,7 @@ T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymou
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
 T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" x :)" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
+T{ s" prioLow[ 'low ]" s" low" term  s" prioDefault[ 'default ]" s" default" term -> true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T

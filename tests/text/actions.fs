@@ -90,6 +90,13 @@ T{ s" g do-let← x" s" ;1 let x ← g" lays
    s" a b do-let← x" s" this value is left over: an action takes one value" no-program
    s" do-let← x" s" a value is missing: 'do-let←' takes 1, and 0 stand before it" no-program
    -> true true true 12 true true true true 20 true 26 true true 0 true 0 true }T
+\ Behind an arrow a variable can have its type; behind := the type is the word's own value.
+T{ s" g do-let← x of[ T ]" s" ;1 let ( x : T ) ← g" lays  s" a for: x of[ T ] x do-run end for" s" ;1 for ( x : T ) in a do;2 x" lays
+   s" g do-let← x of[ T ] x do-run" s" ;1 let ( x : T ) ← g;1 x" lays
+   s" g do-let:= x of[ T ]" s" the type of x stands before its value" no-program nip
+   s" T g do-let←: x of[ T ]" s" the type of x stands before its value" no-program nip
+   s" g do-to:= x of[ T ]" s" the type of x stands before its value" no-program nip
+   s" g do-to← x of[ T ]" s" the type of x stands before its value" no-program nip -> true true true true true true true }T
 \ field some binds some, which takes nothing then; field some := a binds a.
 T{ s" 1 do-let:= struct[ field some ] some do-run" s" ;1 let { some } := 1;1 some" lays
    s" 1 do-let:= struct[ field some := a ] a some do-run" s" ;1 let { some := a } := 1;1 some a" lays -> true true }T

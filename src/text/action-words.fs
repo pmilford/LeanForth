@@ -80,11 +80,13 @@ term-forms ' nested-out has-words nestedAction
 term-forms ' value-returned-out has-words termReturn
 
 \ ---- let, let mut, and a variable that is changed.
-: aim-out ( stx -- )   \ x, _ , << a b >>, tuple[ a b ]
+: with-parts? ( stx -- flag )   \ or a type
+  record-reading  dup named-parts? if drop true else ascribed-part? then ;
+: aim-out ( stx -- )   \ x, _ , << a b >>, tuple[ a b ], x of[ T ]
   dup s" letId" kind-is? if 0 child-of then
   dup s" hole" kind-is? if stx-text word-out exit then
   dup ident? if variable-out exit then
-  dup odd-part? ?words  dup record-reading named-parts? 0= ?words  untyped-part ;
+  dup odd-part? ?words  dup with-parts? 0= ?words  untyped-part ;
 : base-word ( mut? -- c-addr u ) if s" do-mut" else s" do-let" then ;
 : optional-type-out ( null -- flag )   \ of `: T`
   dup children# 0<> swap type-if-given-out ;

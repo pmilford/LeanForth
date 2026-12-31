@@ -1360,8 +1360,8 @@ reason = "R[X], a notation of level 9000, puts its R in parentheses"
 id = "type-as-universe"
 file = "src/text/open.fs"
 old = '''2dup spelling if 2drop false exit then
-  2dup variable?'''
-new = '''2dup variable?'''
+  2dup own-variable?'''
+new = '''2dup own-variable?'''
 test = "$GFORTH tests/text/read.fs"
 reason = "Type Type → reads the first Type as the universe of the second"
 

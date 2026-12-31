@@ -97,8 +97,9 @@ defer pattern ( c-addr u -- p )
 
 \ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
 \ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a field b ].
-: names-or-pattern ( p c-addr u -- p )
-  opened-pattern if part+ else 2dup ?name name+ then ;
+: name-or-pattern ( c-addr u -- p )
+  opened-pattern 0= if 2dup ?name local+ here-token then ;
+: names-or-pattern ( p c-addr u -- p ) name-or-pattern part+ ;
 : one-untyped ( p "x" -- p ) next-token names-or-pattern ;
 : untyped-to ( p "names ]" -- p )
   0 {: n :}  begin next-token 2dup list-end? 0= while names-or-pattern n 1+ to n repeat

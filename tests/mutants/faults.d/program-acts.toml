@@ -78,8 +78,8 @@ reason = "what an action gives is read as the action"
 [[fault]]
 id = "act-type-lost"
 file = "src/text/actions.fs"
-old = '''2r> let-begins target rot typed ;'''
-new = '''2r> let-begins target rot drop ;'''
+old = '''2r> let-begins untyped-target rot typed ;'''
+new = '''2r> let-begins untyped-target rot drop ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the type of a let is dropped"
 

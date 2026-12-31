@@ -324,11 +324,14 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type by-parens ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
-\ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
+\ of nothing else. (In Type Type → both are types, and in ℕ Type → too.) One that an
+\ earlier `variable` gives is no obstacle: universe u, {u : Level}, and u Type is Type u.
+: own-variable? ( c-addr u -- flag )   \ of this very command
+  ['] variable?  rd rd-outer @ rd rd-hidden @ max  rd rd-hidden cell-with ;
 : universe-name? ( p -- flag )
   piece-text  2dup s" _" lfa-token= if 2drop true exit then
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
-  2dup variable? if 2drop false exit then
+  2dup own-variable? if 2drop false exit then
   2dup takes-of takes-unknown <> if 2drop false else sign-name? 0= then ;
 \ And what is made of them: 2, u v max, u 1 +.
 name-table: universe-signs

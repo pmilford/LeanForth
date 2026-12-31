@@ -377,10 +377,12 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : field? ( c-addr u -- flag )
   2dup s" ." string-prefix? 0= if 2drop false exit then  1 /string
   2dup decimal-digits? if 2drop true else name? then ;
-\ Behind these a dot goes on with no token: "abc".length, 'a'.toNat, 0xFF.succ.
+\ Behind these a dot goes on with no token: "abc".length, 'a'.toNat, 0xFF.succ,
+\ decl_name%.toString.
 : ends-itself? ( c-addr u -- flag )
   2dup s" 0x" string-prefix? if 2drop true exit then
-  2dup s\" \"" string-prefix? if 2drop true exit then  s" '" string-prefix? ;
+  2dup s\" \"" string-prefix? if 2drop true exit then
+  2dup s" %" text-ends? if 2drop true exit then  s" '" string-prefix? ;
 : ends-in-field? ( p -- flag )   \ a .fst, behind which .snd would be read .fst.snd
   last-part dup first-part if drop false exit then
   piece-text 2dup s" ." string-prefix? if 1 /string name? else 2drop false then ;
@@ -499,9 +501,10 @@ defer holed-sign? ( c-addr u -- flag )
   2dup sign-word? if 2drop false else one-name? then ;
 \ _≡_[MOD_] and ℕ+ begin as names do.
 : odd-name? ( c-addr u -- flag ) 2dup name? if all-name? 0= else 2drop false then ;
-\ @NAME: Lean's name with all its arguments, which `$` gives.
+\ @NAME and @NAME.{u}: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
-  2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
+  2dup s" @" string-prefix? if
+    1 /string  2dup with-universes? if name-part then  one-name? else 2drop false then ;
 \ $NAME, a proof that congr( ) takes in: Lean's own token. In a quotation it can have its
 \ category behind it, and the sign of a row: $e:term, $es,* and $es:term,* .
 : past-name ( c-addr u -- c-addr' u' ) 2dup name-size /string ;

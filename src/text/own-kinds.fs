@@ -41,6 +41,7 @@ forms: - MulActionHomLocal≺ MulDistribMulActionHomIdLocal≺ MulDistribMulActi
 forms: - MulSemiringActionHomIdLocal≺ MulSemiringActionHomLocal≺ adaptationNoteCmd
 forms: - boolIfThenElse char choice coeFunNotation coeNotation coeSortNotation group
 forms: - hygieneInfo interpolatedStrKind lemma null num rawNatLit scientific str
+forms: - prioDefault prioHigh prioLow prioMid
 forms: - tacticBy_cases_:_ tacticFunext___ term#[_,] termDepIfThenElse termIfLet
 forms: - termIfThenElse
 forms: - termS!_ term[_] term__[_] term__[_]_! term__[_]_? term{_:_//_} term{_}

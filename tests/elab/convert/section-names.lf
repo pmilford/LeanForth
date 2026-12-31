@@ -55,4 +55,16 @@ def first
     | none => [ ]
   ]
 end first
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 20b35e8fc3fc7e652b529ec9605dda72112a31645f67da4fb2db8b46b33ea5d8
+\ a universe and an earlier variable of one name
+universe u
+variable
+  Nat implicit: u
+end variable
+def named
+  u Type implicit: α
+  α explicit: a
+  u 0 = explicit: _
+  α
+:= a
+end named
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 86ac672e6d87aa9dc7e4b6f970f9bdceffb20bc611f0f1f26001e7c3b9fcb33c

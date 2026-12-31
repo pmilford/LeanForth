@@ -39,3 +39,11 @@ def partsOf (p : Pt) (ps : List Pt) : MetaM Nat := do
   for { px, .. } in ps do
     q := q + px + env.constants.map₁.size
   return px + py + pz + q
+-- a type behind an arrow, a field of a word that ends in a sign, universes behind @, a priority's name
+def typedParts (x : MetaM Nat) (xs : List Nat) : MetaM Nat := do
+  Core.checkSystem decl_name%.toString
+  let (a : Nat) ← x
+  let mut n := a
+  for (k : Nat) in xs do n := n + k
+  return n + eval_prio default + eval_prio low
+def differ.{u} {α : Type u} (a b : α) : Prop := @Ne.{u+1} α a b

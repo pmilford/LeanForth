@@ -119,21 +119,27 @@ is step-token
   2dup s" mut" lfa-token= if 2drop s" let" stands-for wrapped s" mut" +sign exit then
   stands-for wrapped ;
 \ (_ is Lean's _ here; have: _ has no name in Lean.)
-: target ( p "x" -- p )
-  next-token 2dup anonymous? if 2drop here-token part+ else names-or-pattern then ;
+: aim ( "x" -- p )
+  next-token 2dup anonymous? if 2drop here-token else name-or-pattern then ;
+: target ( p "x" -- p )   \ behind an arrow or for: with its type, x of[ T ]
+  aim begin s" of[" ahead? while typed-pattern repeat part+ ;
+\ (Lean reads let (x : T) := v as a function of x, without a name.)
+: untyped-target ( p "x" -- p )
+  aim part+  s" of[" ahead?
+  s" the type of x stands before its value: T v do-let: x" ?refuse ;
 : arrow+value ( p v -- p ) >r s" ←" +sign r> in-act part+ ;
 : valued-binding ( v c-addr u "x" -- )   \ do-let:= do-mut:=
-  2>r ?act-value 2r> let-begins target swap is-value step+ ;
+  2>r ?act-value 2r> let-begins untyped-target swap is-value step+ ;
 : valued-result ( v c-addr u "x" -- )   \ do-let← do-mut←
   2>r ?act-value 2r> let-begins target swap arrow+value step+ ;
 : typed-target ( T v c-addr u "x" -- v p )
-  2>r ?typed-act-value 2r> let-begins target rot typed ;
+  2>r ?typed-act-value 2r> let-begins untyped-target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;
 : typed-result ( T v c-addr u "x" -- ) typed-target swap arrow+value step+ ;
 : changed-to ( v "x" -- )   \ do-to:=
-  ?act-value level-max closed whole target swap is-value step+ ;
+  ?act-value level-max closed whole untyped-target swap is-value step+ ;
 : changed-by ( v "x" -- )   \ do-to←
-  ?act-value level-max closed whole target swap arrow+value step+ ;
+  ?act-value level-max closed whole untyped-target swap arrow+value step+ ;
 : had ( v c-addr u "h" -- )   \ do-have:=
   2>r ?act-value 2r> let-named valued+ ;
 : had-of-type ( T v c-addr u "h" -- )   \ do-have:

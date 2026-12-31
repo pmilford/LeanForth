@@ -290,6 +290,8 @@ T{ s" def f := .symm end f" s" a value is missing" refuses  s" def f := x .+ end
 \ A universe is a name that nothing else has.
 T{ s" x ⟮ x double ⟯" s" x ⟮ double x ⟯" valued  s" x double ⟮ 1 x ⟯ double" s" double ( double x ) ⟮ 1 , x ⟯" valued
    s" ![ 1 x ] double" s" double ![ 1 , x ]" valued -> true true true }T
+T{ s" @double.{u + 1} x $" s" @double.{u + 1} x" valued  s" def f := @1.{u} end f" s" '@1.{u}' is no word" refuses nip
+   s" decl_name% .symm" s" decl_name%.symm" valued -> true true true }T
 T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" valued -> true true }T
 T{ s" _ Type" s" Type _" valued -> true }T
 \ Neither a number with a point nor a Lean text is a universe.
@@ -298,6 +300,10 @@ T{ s" 2.5 Type add_comm" s" add_comm 2.5 Type" valued
 T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
 T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
    s" x 1 Type $" s" x ( Type 1 )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
+\ universe u and then variable {u : Level}: u Type is Type u all the same.
+scopes-new  s" u" scope-name+
+T{ s" u Type" s" Type u" valued  s" u double" s" double u" valued -> true true }T
+scopes-new
 
 \ ---- What stands before a declaration, and the other commands.
 : made-of ( c-addr u c-addr2 u2 -- flag ) gives command-name nip 0= and ;

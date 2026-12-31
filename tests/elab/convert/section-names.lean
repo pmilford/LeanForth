@@ -17,3 +17,7 @@ theorem of_file_again : dbl 5 = 10 := rfl
 def first (x : Option (List Nat)) : List Nat := match x with
   | some (y : List Nat) => (y : List Nat)
   | none => []
+-- a universe and an earlier variable of one name
+universe u
+variable {u : Nat}
+def named {α : Type u} (a : α) (_ : u = 0) : α := a

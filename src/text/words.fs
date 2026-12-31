@@ -265,6 +265,9 @@ defer term-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each
   dup kind-text notation-word ?own-word sign-word-out ;
 term-forms ' itself-out has-words sorry
+\ (Of eval_prio.)
+term-forms ' itself-out has-words prioDefault   term-forms ' itself-out has-words prioLow
+term-forms ' itself-out has-words prioMid       term-forms ' itself-out has-words prioHigh
 \ A node of Lean's around one part, as the steps of a `do` with one term alone.
 : full-child ( stx i -- i' )   \ the next child with a token, else children#
   begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
