@@ -109,6 +109,7 @@ require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/paired.fs
 require ../bridge/times.fs
+require ../bridge/snapshots.fs
 require ../bridge/load-ahead.fs
 require ./elab-output.fs
 require ./folder-closed.fs
@@ -139,11 +140,10 @@ previous
 
 bridge-open
 import: read-bytes IO.FS.readBinFile
-import: input-context Lean.Parser.mkInputContext._redArg
+import: input-context Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
 import: header-read Lean.Parser.parseHeader
 import: module-syntax? Lean.Elab.HeaderSyntax.isModule
 import: syntax-imports Lean.Elab.HeaderSyntax.imports
-import: messages-error? Lean.MessageLog.hasErrors
 import: option-set _private.Lean.Shell.0.Lean.setConfigOption
 import: path-from-env Lean.addSearchPathFromEnv
 import: initializers-on Lean.enableInitializersExecution
@@ -509,7 +509,7 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value ;
 : header-syntax ( s -- stx ) header-parsed 0 ctor-get ;
-: header-wrong? ( r -- flag ) 1 ctor-get 1 ctor-get counted messages-error? 0<> ;
+: header-wrong? ( r -- flag ) 1 ctor-get 1 ctor-get errors-in? 0<> ;
 : header-read! ( s -- )
   header-parsed dup header-wrong? el el-header-wrong !
   0 ctor-get dup counted module-syntax? 0<> el el-module !  el el-header held! ;

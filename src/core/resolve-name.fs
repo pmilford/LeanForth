@@ -97,7 +97,7 @@ end-structure
 
 : rn-stop ( why -- ) rn rn-why ! ;
 : rn-done? ( -- flag ) rn rn-found @ rn rn-why @ or ;
-: rn-one-part? ( -- flag ) rn rn-t 2@ [char] . byte-scan nip 0= ;
+: rn-one-part? ( -- flag ) rn rn-t 2@ dotted? 0= ;
 \ P.T in the scratch text (T alone for an empty P); too long: rn-long and
 \ an empty name, which no constant has.
 : rn-text ( -- c-addr u ) rn rn-scratch rn rn-scratch-u @ ;

@@ -159,3 +159,15 @@ src/kernel/whnf.fs:lf-whnf-asked@  the k-th name that the kernel noted, beside i
 src/text/patterns.fs:list-end?  the ] of a LeanForth text's lists; src/front is the parser of the other form of LeanForth text, which elab does not load
 src/lib/sparse.fs:sparse-page-of  the page of an index, 16 to a page, of a library file; so-key is a field of a simp set's word in src/front
 src/lib/sparse.fs:sparse-in-page  the place of an index in its page; lf-look-low is the kernel's low bits of another table's number
+src/bridge/compare.fs:lone-what  fields of our own object of lone-new, no Lean structure (2026-12-31-texts-9-forth-2.md)
+src/bridge/compare.fs:lone-name  fields of our own object of lone-new, no Lean structure (2026-12-31-texts-9-forth-2.md)
+src/bridge/module-parts.fs:md-entries  field 4 of ModuleData, beside its other fields (2026-12-31-texts-9-forth-2.md)
+src/bridge/lctx.fs:ldecl-name  field 2 of LocalDecl, the one place for it (2026-12-31-texts-9-forth-2.md)
+src/bridge/lctx.fs:ldecl-type  field 3 of LocalDecl, the one place for it (2026-12-31-texts-9-forth-2.md)
+src/rt/persistent.fs:array-root  field 0 of PersistentArray, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/rt/persistent.fs:array-tail  field 1 of PersistentArray, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/text/older.fs:term-lctx  field 1 of Lean's TermInfo, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/text/older.fs:step-mctx  field 1 of Lean's TacticInfo, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/text/older.fs:step-goals  field 2 of Lean's TacticInfo, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/text/older.fs:decl-lctx  field 1 of Lean's MetavarDecl, read nowhere else (2026-12-31-texts-9-forth-2.md)
+src/text/recorded.fs:state-log  field 1 of Lean's Command.State, read nowhere else (2026-12-31-texts-9-forth-2.md)

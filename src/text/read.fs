@@ -390,7 +390,7 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
   a u s" }" text-ends? 0= if false exit then
   a n one-name? ;
 : pattern-name? ( c-addr u -- flag )
-  2dup [char] . byte-scan nip if 2drop false else pattern-variable? then ;
+  2dup dotted? if 2drop false else pattern-variable? then ;
 : taken-by-pattern? ( c-addr u -- flag )
   rd rd-patterned @ if pattern-name? else 2drop false then ;
 \ (One that nobody knows takes none; takes-two when it is not one count.)

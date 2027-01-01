@@ -192,7 +192,7 @@ lf-bridge-private set-current
 \ entries; isModule a byte).
 : md-shaped? ( md -- flag ) 0 5 1 shaped? ;
 : md-imports ( md -- a ) 0 ctor-get ;        : md-names ( md -- a ) 1 ctor-get ;
-: md-constants ( md -- a ) 2 ctor-get ;
+: md-constants ( md -- a ) 2 ctor-get ;    : md-entries ( md -- a ) 4 ctor-get ;
 : module? ( md -- flag ) 5 cells ctor-get-uint8 0<> ;
 : there? ( s -- flag ) dup string-cstr swap string-size 1- file-status nip 0= ;
 : region+ ( region -- ) mp mp-regions @ ?dup 0= if 0 box then list-cons mp mp-regions ! ;

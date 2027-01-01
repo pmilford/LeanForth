@@ -50,7 +50,7 @@
 \ reader-pass reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
 \ behind plain-byte c1-control? type-plain
-\ minus? before-last-char after-last-char dotted-parent dotted-last
+\ minus? before-last-char after-last-char dotted? dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-cut utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
@@ -207,6 +207,8 @@ macro: byte-scan ( addr u char -- addr' u' ) scan ;macro
 \ A text up to its last byte char, left out; u' is 0 when there is none.
 : before-last-char ( addr u char -- addr u' )
   {: c :} begin dup while 1- 2dup chars + c@ c = until then ;
+\ Whether a text has a "." in it.
+: dotted? ( addr u -- flag ) [char] . byte-scan nip 0<> ;
 \ A dotted text's parent: addr u up to its last "." (A.B of A.B.c, the empty text of Nat).
 : dotted-parent ( addr u -- addr u' ) [char] . before-last-char ;
 lf-lib-private set-current

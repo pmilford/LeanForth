@@ -209,7 +209,6 @@ end-structure
 : cv-join ( p-addr p-u t-addr t-u -- c-addr u ) \ P.T (T alone for an empty P)
   2swap 0 cv-put-at cv-dot-at cv-put-at cv-top swap ;
 : cv-const? ( c-addr u -- flag ) cv-arity dup if nip then ;
-: cv-dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
 \ Lean's resolveGlobalName (core/resolve-name.fs, the authoring words'
 \ too) in the theorem's namespace (cv-ns, set by convert/command.fs) with
 \ its file's opens; every constant is the library's, so where its data
@@ -399,7 +398,7 @@ create cv-unresolved-whys
 \ frame: the function F f names for C (cv-member), v at the place of F's
 \ first explicit binder of type C (Lean's addLValArg).
 : cv-one-field ( f-addr f-u -- f-addr f-u )
-  2dup cv-dotted? if c" dot notation with several fields" cv-stop-here then ;
+  2dup dotted? if c" dot notation with several fields" cv-stop-here then ;
 : cv-placed ( k true | false -- at )
   0= if c" dot notation Lean's rule places nowhere" cv-stop-here then cv cv-from @ + ;
 : cv-member-call ( f-addr f-u v c-addr u -- )

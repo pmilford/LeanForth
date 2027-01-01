@@ -78,7 +78,6 @@ lf-text-private set-current
 : term-lctx ( terminfo -- lctx ) 1 ctor-get ;
 : step-mctx ( tacticinfo -- mctx ) 1 ctor-get ;   \ before the step
 : step-goals ( tacticinfo -- goals ) 2 ctor-get ;
-: decl-name ( localdecl -- name ) 2 ctor-get ;
 : decl-lctx ( metavardecl -- lctx ) 1 ctor-get ;
 lf-text set-current
 : met-each ( i*x xt -- j*x ) od od-met memo-each ;
@@ -96,7 +95,7 @@ lf-text set-current
 lf-text-private set-current
 \ The name of the variable in that context, a Name (borrowed), or 0: it is not there.
 : name-there ( id lctx -- name | 0 )
-  counted swap counted local-decl-find option-held  dup if decl-name then ;
+  counted swap counted local-decl-find option-held  dup if ldecl-name then ;
 : met-name ( a-addr -- name | 0 ) dup met-id @ swap met-info @ term-lctx name-there ;
 : in-lctx? ( lctx a-addr -- lctx a-addr flag )
   2dup met-as @ swap name-there dup 0= if exit then

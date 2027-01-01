@@ -38,12 +38,12 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/memo.fs
 require ../rt/persistent.fs
+require ../bridge/snapshots.fs
 require ./tree.fs
 require ./older.fs
 require ./read.fs
 
 bridge-open
-import: errors-in? Lean.MessageLog.hasErrors ( log -- u8 )
 text-open
 lf-text set-current
 begin-structure /seen
@@ -107,7 +107,7 @@ lf-text-private set-current
 defer task-clean? ( task -- flag )
 : tasks-clean? ( array -- flag ) ['] task-clean? array-every? ;
 :noname ( task -- flag )
-  3 ctor-get task-get
+  task-result
   dup 0 ctor-get 1 ctor-get 0 ctor-get errors-in? if drop false exit then
   1 ctor-get tasks-clean? ; is task-clean?
 : clean? ( command -- flag )

@@ -33,6 +33,9 @@
 \   ap ( f x -- e )  ap-locals ( f first n -- e )  ap-last ( f e m -- e' )
 \       f applied to x, to a telescope, to e's last m arguments
 \   re-head ( e f -- e' )           e's arguments given to f
+\   ldecl-name ldecl-type ( ldecl -- x )   ldecl-value ( ldecl -- e | 0 )
+\       fields of Lean's own LocalDecl, which local-decl-find (an import) gives; all
+\       borrowed, and 0 for one that is no let
 \   close ( e first n xt -- e' )    e under the telescope's binders, made by xt:
 \       expr-mk-forall or expr-mk-lambda (expr.fs)
 \
@@ -49,6 +52,11 @@ require ./bvars.fs
 bridge-open
 import: consume-annotations Lean.Expr.consumeTypeAnnotations ( e -- e' )
 import: local-decl-find Lean.LocalContext.find? ( lctx fvar-id -- option )
+lf-bridge set-current
+\ A LocalDecl (Lean/LocalContext.lean): index, fvarId, userName, type, and a let's value.
+: ldecl-name ( ldecl -- name ) 2 ctor-get ;
+: ldecl-type ( ldecl -- e ) 3 ctor-get ;
+: ldecl-value ( ldecl -- e | 0 ) dup obj-tag if 4 ctor-get else drop 0 then ;
 lf-bridge-private set-current
 begin-structure /lx
   field: lx-kept            \ every object the build made

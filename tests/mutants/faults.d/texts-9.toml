@@ -1460,3 +1460,11 @@ old = '''['] from-there? find-index if'''
 new = '''['] from-there? find-last-index if'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "of a name that is bound twice at one byte the other one is changed than is asked about"
+
+[[fault]]
+id = "dotted-at-the-end-unseen"
+file = "src/lib/bytes.fs"
+old = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 0<> ;'''
+new = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 1 > ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "batch ten (F2): a text whose only . is its last character counts as one without a ."

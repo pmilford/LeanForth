@@ -17,7 +17,6 @@ require ./module-parts.fs
 
 bridge-open
 lf-bridge-private set-current
-: md-entries ( md -- a ) 4 ctor-get ;
 : two-fields? ( x -- flag ) 0 2 0 shaped? ;
 : all-so? ( x xt -- flag )   \ an Array, xt ( elem -- flag ) true of all of it
   over array-shaped? if array-every? else 2drop false then ;

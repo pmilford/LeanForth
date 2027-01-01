@@ -259,7 +259,6 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ and with `equation: h`. (x, y) for two values gives them one name each.
 : one-word? ( p -- flag )
   dup first-part over piece piece-sign @ or if drop false else piece-text one-name? then ;
-: dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
 : made-new? ( p -- flag )   \ h : e, and e.1, of more than one part
   first-part next-part dup s" :" token-is?
   swap dup if piece-text s" ." string-prefix? then or ;

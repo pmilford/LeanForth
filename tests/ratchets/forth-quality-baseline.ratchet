@@ -206,8 +206,8 @@
   "over 25 tokens": 11,
   "rstack": 2,
   "shuffles": 1,
-  "tokens beyond 25": 43,
-  "words": 122
+  "tokens beyond 25": 42,
+  "words": 120
  },
  "src/bridge/believed.fs": {
   "globals": 0,
@@ -484,7 +484,7 @@
   "rstack": 0,
   "shuffles": 0,
   "tokens beyond 25": 0,
-  "words": 11
+  "words": 10
  },
  "src/bridge/kept-doubles.fs": {
   "locals": 1,
@@ -547,7 +547,7 @@
   },
   "shuffles": 2,
   "tokens beyond 25": 14,
-  "words": 25
+  "words": 28
  },
  "src/bridge/level.fs": {
   "globals": 1,
@@ -648,7 +648,7 @@
   },
   "shuffles": 12,
   "tokens beyond 25": 105,
-  "words": 132
+  "words": 133
  },
  "src/bridge/module-view.fs": {
   "locals": 7,
@@ -966,6 +966,18 @@
   "shuffles": 0,
   "tokens beyond 25": 7,
   "words": 44
+ },
+ "src/bridge/snapshots.fs": {
+  "globals": 1,
+  "locals": 0,
+  "locals without a reason": 0,
+  "long lines": 0,
+  "long words": 0,
+  "over 25 tokens": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "tokens beyond 25": 0,
+  "words": 1
  },
  "src/bridge/staged.fs": {
   "globals": 0,
@@ -1307,7 +1319,7 @@
   "tokens beyond 25": 30
  },
  "src/cli/elab.fs": {
-  "globals": 14,
+  "globals": 13,
   "locals": 47,
   "locals without a reason": 47,
   "long lines": 0,
@@ -1601,7 +1613,7 @@
   "words": 92
  },
  "src/cli/text.fs": {
-  "globals": 3,
+  "globals": 2,
   "locals": 14,
   "locals without a reason": 14,
   "long lines": 0,
@@ -1644,10 +1656,16 @@
   "words": 37
  },
  "src/cli/warm-marks.fs": {
+  "globals": 0,
   "locals": 5,
   "locals without a reason": 5,
+  "long lines": 0,
+  "long words": 0,
   "over 25 tokens": 1,
-  "tokens beyond 25": 10
+  "rstack": 0,
+  "shuffles": 1,
+  "tokens beyond 25": 10,
+  "words": 16
  },
  "src/cli/warm-request.fs": {
   "locals": 4,
@@ -1696,7 +1714,7 @@
   "rstack": 42,
   "shuffles": 9,
   "tokens beyond 25": 19,
-  "words": 138
+  "words": 172
  },
  "src/convert/dot.fs": {
   "locals": 0,
@@ -2041,10 +2059,16 @@
   "words": 35
  },
  "src/core/resolve-name.fs": {
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
+  "long lines": 0,
+  "long words": 0,
   "over 25 tokens": 3,
-  "tokens beyond 25": 16
+  "rstack": 10,
+  "shuffles": 3,
+  "tokens beyond 25": 16,
+  "words": 44
  },
  "src/core/scratch-marks.fs": {
   "globals": 2,
@@ -5174,7 +5198,7 @@
   },
   "shuffles": 17,
   "tokens beyond 25": 7,
-  "words": 74
+  "words": 106
  },
  "src/lib/c-heap.fs": {
   "locals": 0,
@@ -7243,7 +7267,7 @@
   "rstack": 3,
   "shuffles": 2,
   "tokens beyond 25": 0,
-  "words": 27
+  "words": 26
  },
  "src/text/open.fs": {
   "globals": 8,
@@ -7381,7 +7405,7 @@
   "words": 214
  },
  "src/text/recorded.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
@@ -7541,7 +7565,7 @@
   },
   "shuffles": 10,
   "tokens beyond 25": 28,
-  "words": 173
+  "words": 172
  },
  "src/text/strange.fs": {
   "locals": 1,

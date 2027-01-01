@@ -37,7 +37,6 @@ require ../text/round.fs
 require ../text/recorded.fs
 
 bridge-open
-import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
 import: log-add Lean.MessageLog.add ( msg log -- log' )
 import: log-messages Lean.MessageLog.toArray ( log -- array )
 lf-text order+ lf-text-private order+
@@ -74,7 +73,7 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   p 0 ctor-get unbox n>decimal msg+ s" :" msg+  p 1 ctor-get unbox n>decimal msg+  p dec ;
 : input-of-made ( -- ictx )
   command-text msg-new dup string-text nip box {: s end :}
-  s tx tx-input @ input-file counted 1 end input-of-text ;
+  s tx tx-input @ input-file counted 1 end input-context ;
 : parsed ( ictx -- r )   \ of the made text: (syntax, (state, log)); ictx borrowed
   counted tx tx-context @ counted 0 state-at log-empty lean-parse ;
 : r-at ( r -- offset ) tl hd hd unbox ;
