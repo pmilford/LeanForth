@@ -1593,9 +1593,9 @@ reason = "the type before by-obtain[ is dropped"
 id = "steps-with-arrow-lost"
 file = "src/text/steps.fs"
 old = '''s" <-" ahead? if s" ←" stands-for part+ then
-  patterns-to'''
+  bound# >r  patterns-to'''
 new = '''s" <-" ahead? drop
-  patterns-to'''
+  bound# >r  patterns-to'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "with[ <- h ] states the equation the other way round"
 
