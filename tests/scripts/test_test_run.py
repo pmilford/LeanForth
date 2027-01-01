@@ -455,9 +455,23 @@ class Rests(Base):
         olean.parent.mkdir(parents=True)
         olean.write_text("built")
         self.assertAgain("changed outside the tree: Mathlib/Mathlib.olean")
+        for variable, name in (("HAND_SNAPSHOT", "init-eqns.lfsn"), ("HAND_ELAB", "init-eqns.elab.ndjson")):
+            text = self.repo.path.joinpath("Makefile").read_text()
+            self.change({"Makefile": f"{variable} ?= {self.repo.top}/{name}\n" + text})
+            self.once()
+            pathlib.Path(self.repo.top, name).write_text("made again")
+            self.assertAgain(f"changed outside the tree: data/{name}")
         gforth = self.repo.path / ".tools/gforth-1.0.2/bin/gforth"
         os.utime(gforth, ns=(5, 5))
         self.assertAgain("changed outside the tree: Gforth/gforth")
+
+    def test_another_program_on_the_path(self):
+        self.once()
+        folder = pathlib.Path(self.repo.top, "programs")
+        folder.mkdir()
+        (folder / "node").write_text("#!/bin/sh\n")
+        (folder / "node").chmod(0o755)
+        self.assertAgain("changed outside the tree: PATH/node", PATH=f"{folder}:{os.environ['PATH']}")
 
     def test_the_same_tree_in_another_environment(self):
         self.once()
@@ -486,7 +500,9 @@ class Rests(Base):
         self.assertEqual(self.recorded("test-cli"), [])
 
     def test_the_runner(self):
-        self.assertRegex(self.run_all(), r"outside the tree: .*seeds/lean.seed 3")
+        out = self.run_all()
+        self.assertRegex(out, r"outside the tree: .*seeds/lean.seed 3")
+        self.assertNotIn("NO SEEDS", out)
         self.seed.write_text("new one")
         self.assertRegex(self.run_all(), r" [1-9]\d* jobs at")
         self.assertRegex(self.run_all(), r" 0 jobs at")
@@ -584,6 +600,17 @@ class Opened(Base):
         self.repo.commit("a link")
         self.assertCounts(False)
 
+    def test_a_new_file_with_nearly_the_name_of_an_opened_one(self):
+        """A file that a program tries first or beside: x.seed.manifest.json, x.partial, the same name elsewhere."""
+        self.program("import sys\nsys.stdin = open('te' + 'sts/li' + 'b/x.se' + 'ed')\n", {"tests/lib/x.seed": "1\n"})
+        self.change({"tests/more/y.seed": "other\n", "tests/more/x.seeds": "other\n"})
+        self.assertCounts(True)
+        for path in ("tests/lib/x.seed.partial", "tests/lib/x.index", "tests/more/x.seed"):
+            with self.subTest(path=path):
+                self.change({path: "new\n"})
+                self.assertCounts(False)
+                self.assertEqual(self.tool("record").returncode, 0)
+
     def test_a_new_file_that_no_text_names(self):
         for text in ("import os\nos.path.exists({})\n", "try:\n    open({})\nexcept OSError:\n    pass\n",
                      "import subprocess\nsubprocess.run(['sh', '-c', '[ -e \"$0\" ]', {}])\n"):
@@ -628,6 +655,15 @@ class Opened(Base):
                 self.assertEqual(self.tool("record").returncode, 0)
                 self.change({"src/main.fs": f"\\ changed {len(text)}\n"})
                 self.assertCounts(False)
+
+    def test_git_checkout_as_a_command_and_in_a_message(self):
+        for text, counts in (('print("this is not a git checkout")', True), ('os.system("git checkout HEAD -- docs")', False),
+                             ('os.system("true; git -C . checkout HEAD -- docs")', False)):
+            with self.subTest(text=text):
+                self.change({"tests/front/check_front.py": f"import os\n{text}\n"})
+                self.assertEqual(self.tool("record").returncode, 0)
+                self.change({"src/main.fs": f"\\ changed {len(text)}\n"})
+                self.assertCounts(counts)
 
     def test_a_run_of_two_targets(self):
         both = ("tested-tree.py", "record", "--", "make", "reference-front", "test-lib")
@@ -693,6 +729,19 @@ class Opened(Base):
         self.assertEqual(self.tool("record").returncode, 0)
         self.assertIn("scratch.pyc", self.recorded("reference-front")[-1]["opened"].get("unknown", [""])[0]
                       or self.recorded("reference-front")[0]["opened"].get("unknown", [""])[0])
+
+
+class RealTree(unittest.TestCase):
+    """This tree itself: a word too wide in changed-tests.py's UNRESOLVED ends all reuse without any test failing."""
+
+    def test_how_many_targets_can_never_use_a_pass_again(self):
+        code = ("import importlib.util as u, sys; s = u.spec_from_file_location('test_tier', 'scripts/test-tier.py'); "
+                "t = u.module_from_spec(s); sys.modules['test_tier'] = t; s.loader.exec_module(t); i = t.Inputs(); "
+                "n = [x for x in t.units(t.make_database()[0])[0] if i.target(x) is None]; print(len(n), *n)")
+        run = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                             env=tier_fixture.make_env())
+        count, *names = run.stdout.split() or ["none"]
+        self.assertTrue(count.isdigit() and 0 < int(count) <= 30, f"{run.stderr[-500:]} {count} without a digest: {names}")
 
 
 if __name__ == "__main__":

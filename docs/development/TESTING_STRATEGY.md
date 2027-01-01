@@ -967,7 +967,9 @@ counts when **all** of this holds (`Make.stale`):
 - no file was deleted (a page: none that an opened program names); no new file lies in a folder that was listed, or is
   one that the target might look for by the digest's wide list; and nothing is new at all (pages apart) when an opened
   program of `tests/` or the recipe asks for files that may not be there (`ASKS`: `exists`, a caught `OSError`, `[ -e`,
-  `open-file`, ...), because the name asked for shows nowhere;
+  `open-file`, ...), because the name asked for shows nowhere; and no new file (pages apart) has nearly the name of an opened one:
+  beside it with something added or with another ending, or the same name in another folder (3.5 % of the pairs of a new file and a
+  target, by the review's count);
 - nothing became a link, was one, or changed its mode;
 - the recipe and the variables that make exports are the same;
 - no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
@@ -981,8 +983,9 @@ A variable given the Makefile's own value (`SEED=` the default folder) counts as
 the full one.
 
 **Outside the tree.** Every record also says on what the run rested beside the tree (`Make.world`): under `outside` size
-and time of change of the seeds, of the programs and images of Gforth, of Lean and its libraries and of `Mathlib.olean`, the
-versions and places of Python, the shells, make; under `environment` a digest of the variables that can change a test, `LF_*`
+and time of change of the seeds, of the exports that recipes name (`HAND_SNAPSHOT`, `HAND_ELAB`, `OMEGA_*`), of the programs and
+images of Gforth, of Lean and its libraries, of `Mathlib.olean`, and place, size and time of Python, the shells, make, git, node, bwrap, gcc
+(`PROGRAMS`); under `environment` a digest of the variables that can change a test, `LF_*`
 and its like and every other that a program of the tree reads by its name (`PLACES`: those that only place a tool, a log or a
 limit, and what every shell has). Both must be equal in each way of reuse, **on the same tree too**, and a record
 that does not say them counts for nothing: all passes from before 2026-12-31 are void once. Data that change during a run
@@ -1040,7 +1043,8 @@ end. A job that then passes is told as **unsteady** and the run is not clean.
   then waits for ever. So each `timeout` of the Makefile has `-k 20` (no digest shows it, no pass is lost by it), and the
   runner ends a job in which a `timeout` is a minute over its time, or that takes over 8 times what it took last (at least
   1,800 s; 5 h when unknown, and for faults). All its processes get SIGKILL, those of its session without the run's mark
-  too, until none is left. Its state is `late`, never passed; it is tried once more at the end like a failed one.
+  too, until none is left. One kind stays: a child that has both an emptied environment and a session of its own bears neither sign
+  (no test starts one, 2026-12-31); while it works in the slot's worktree, the next run leaves that slot out. The job's state is `late`, never passed; it is tried once more at the end like a failed one.
 - **Stop and go on.** `touch OUT/STOP`, Ctrl-C, SIGTERM, a closed terminal or `--hours` starts nothing more and waits for what
   runs; a second signal ends it. The same command goes on with what has no pass (and takes `OUT/STOP` away). A runner that is killed takes its jobs with it: a small process beside it
   (`Guard`) sees its end and kills them; should that be gone too, the next runner does it, by the mark in the slot's lock file. `limit`

@@ -344,11 +344,13 @@ class Make:
 
     def world(self, variables, fresh=False):
         """What a run of a command rests on beside the tree and the versions: {"environment": a digest, "outside": the
-        size and the time of each file of the seeds, the installed Gforth, Lean and Mathlib, and Python's version}.
+        size and the time of each file of the seeds, of the exports that recipes name, of the installed Gforth, Lean and
+        Mathlib and of other programs, and Python's version}.
         A pass counts only while both are the same, on the same tree too. FRESH looks again."""
         def of(name):
             return variables.get(name) or os.environ.get(name) or self.default(name)
-        places = of("SEED"), of("MATHLIB"), variables.get("GFORTH") or default_gforth(), variables.get("LEAN") or default_lean()
+        data = tuple(map(of, ("HAND_SNAPSHOT", "HAND_ELAB", "OMEGA_EXPORT", "OMEGA_ELAB")))
+        places = of("SEED"), of("MATHLIB"), data, variables.get("GFORTH") or default_gforth(), variables.get("LEAN") or default_lean()
         if fresh or places not in self.worlds:
             self.worlds[places] = {"environment": environment(), "outside": outside(*places)}
         return self.worlds[places]
@@ -490,6 +492,8 @@ class Make:
                 return f"{path} was deleted"
             if status == "A" and (path in inputs.might_read(item)[0] or code and path in inputs.code_files()):
                 return f"{path} is new, and it might look for it"
+            if status == "A" and not page and resembles(path, opened):
+                return f"{path} is new, and {resembles(path, opened)}, which it opened, has nearly its name"
             if status == "A" and not page:
                 teller = self.asker(item, opened)
                 if teller:
@@ -560,7 +564,10 @@ def environment():
                                       if (TELLING.match(k) or k in named) and k not in PLACES and (k in given or exported.get(k) != v)))
 
 
-def outside(seed, mathlib, gforth, lean):
+PROGRAMS = ("python3", "bash", "sh", "make", "awk", "timeout", "git", "node", "bwrap", "gcc")
+
+
+def outside(seed, mathlib, data, gforth, lean):
     """{name: [size, time of change in ns]} of the data and programs outside the tree that the tests use. A file put in
     the place of another shows by its time; its content is not read (a pass is lost by a copy, never kept wrongly).
     seeds.index is left out: LeanForth makes it from the seeds and checks it itself."""
@@ -574,6 +581,7 @@ def outside(seed, mathlib, gforth, lean):
         note("seeds", *glob.glob(os.path.join(glob.escape(seed), "*.seed")))
     if mathlib:
         note("Mathlib", os.path.join(mathlib, ".lake/build/lib/lean/Mathlib.olean"))
+    note("data", *filter(None, data))
     if gforth.endswith(test_tier.MACHINE_CODE):   # a script of the tree, which starts the pinned one
         gforth = default_gforth()
     home = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which(gforth) or gforth)))
@@ -587,8 +595,23 @@ def outside(seed, mathlib, gforth, lean):
     program = os.path.realpath(shutil.which(lean) or lean)
     note("Lean", program, *glob.glob(glob.escape(os.path.dirname(os.path.dirname(program))) + "/lib/lean/*.so"))
     found["Python"] = version("python3")
-    found["found on PATH"] = [os.path.realpath(shutil.which(p) or "none") for p in ("python3", "bash", "sh", "make", "awk", "timeout")]
+    for name in PROGRAMS:
+        program = os.path.realpath(shutil.which(name) or "none")
+        state = os.stat(program) if os.path.exists(program) else None
+        found[f"PATH/{name}"] = [program, state and state.st_size, state and state.st_mtime_ns]
     return found
+
+
+def resembles(new, opened):
+    """The file of OPENED that a program may try NEW before or after, or None: NEW lies beside it and has its name with
+    something added or with another ending, or has its name in another folder."""
+    folder, name = os.path.split(new)
+    stem = os.path.join(folder, os.path.splitext(name)[0])
+    for path in sorted(opened):
+        if os.path.basename(path) == name or os.path.splitext(path)[0] == stem or \
+                new.startswith(path) and "/" not in new[len(path):]:
+            return path
+    return None
 
 
 def differs(record, chain):

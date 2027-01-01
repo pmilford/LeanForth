@@ -345,3 +345,27 @@ old = '''if not self.ended and self.crowded and'''
 new = '''if False and'''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
 reason = "a test that expects a failure passes because it could start nothing"
+
+[[fault]]
+id = "rests-hand-exports"
+file = "scripts/tested-tree.py"
+old = '''    note("data", *filter(None, data))'''
+new = '''    pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "the exports that reference-convert-hand reads are made again and its pass is used"
+
+[[fault]]
+id = "opened-nearly-the-name"
+file = "scripts/tested-tree.py"
+old = '''            if status == "A" and not page and resembles(path, opened):'''
+new = '''            if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that a program tries beside the one it opened appears"
+
+[[fault]]
+id = "digest-checkout-in-a-message"
+file = "scripts/changed-tests.py"
+old = '''|clone|archive|worktree|diff('''
+new = '''|clone|archive|worktree|checkout|diff('''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py RealTree"
+reason = "half of all targets never use a pass again, and nothing says so (2026-12-31)"

@@ -210,7 +210,10 @@ UNRESOLVED = (
     # A git command that reads more than HEAD's name (rev-parse) or whether the worktree is
     # clean (diff --quiet), which bin/leanforth and its tests print as information.
     (re.compile(r"""\bgit\b[^\n]*?[\s"'](?:log|show|ls-files|ls-tree|merge-base|rev-list|blame|status|"""
-                r"""cat-file|grep|init|clone|archive|worktree|checkout|diff(?!["',\s]+--quiet))\b"""), "reads git's index or history"),
+                r"""cat-file|grep|init|clone|archive|worktree|diff(?!["',\s]+--quiet))\b"""), "reads git's index or history"),
+    # git checkout only where a command begins: bin/leanforth says "not a git checkout" (2026-12-31: 169 of 342 targets
+    # could never use a pass again).
+    (re.compile(r"""(?:^|["'`;&|(]|\b(?:then|do|else)\b)[ \t]*git[ \t]+(?:-C[ \t]+\S+[ \t]+)?checkout\b""", re.M), "reads git's index or history"),
     # The same as a list of words that goes on in other lines (["git",<newline> "show", ...]).
     (re.compile(r"""["']git["']\s*,(?:[^()\[\]]*?,)??\s*["'](?:log|show|ls-files|ls-tree|merge-base|rev-list|blame|status|"""
                 r"""cat-file|grep|init|clone|archive|worktree|checkout)["']"""), "reads git's index or history"),
