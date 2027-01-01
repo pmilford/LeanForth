@@ -349,7 +349,7 @@ class Make:
         A pass counts only while both are the same, on the same tree too. FRESH looks again."""
         def of(name):
             return variables.get(name) or os.environ.get(name) or self.default(name)
-        data = tuple(map(of, ("HAND_SNAPSHOT", "HAND_ELAB", "OMEGA_EXPORT", "OMEGA_ELAB")))
+        data = tuple((name, of(name)) for name in EXPORTS)
         places = of("SEED"), of("MATHLIB"), data, variables.get("GFORTH") or default_gforth(), variables.get("LEAN") or default_lean()
         if fresh or places not in self.worlds:
             self.worlds[places] = {"environment": environment(), "outside": outside(*places)}
@@ -564,7 +564,9 @@ def environment():
                                       if (TELLING.match(k) or k in named) and k not in PLACES and (k in given or exported.get(k) != v)))
 
 
-PROGRAMS = ("python3", "bash", "sh", "make", "awk", "timeout", "git", "node", "bwrap", "gcc")
+PROGRAMS = ("python3", "bash", "sh", "make", "awk", "timeout", "git", "node", "bwrap", "gcc", "pdflatex", "sha256sum")
+# The Makefile's variables that name a file made outside the tree; each is told by its variable, as two may have one file name.
+EXPORTS = ("HAND_SNAPSHOT", "HAND_ELAB", "OMEGA_EXPORT", "OMEGA_ELAB", "INIT_SNAPSHOT", "INIT_ELAB")
 
 
 def outside(seed, mathlib, data, gforth, lean):
@@ -581,7 +583,8 @@ def outside(seed, mathlib, data, gforth, lean):
         note("seeds", *glob.glob(os.path.join(glob.escape(seed), "*.seed")))
     if mathlib:
         note("Mathlib", os.path.join(mathlib, ".lake/build/lib/lean/Mathlib.olean"))
-    note("data", *filter(None, data))
+    for variable, path in data:
+        note(f"data/{variable}", *filter(None, [path]))
     if gforth.endswith(test_tier.MACHINE_CODE):   # a script of the tree, which starts the pinned one
         gforth = default_gforth()
     home = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which(gforth) or gforth)))

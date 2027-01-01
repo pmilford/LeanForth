@@ -983,8 +983,8 @@ A variable given the Makefile's own value (`SEED=` the default folder) counts as
 the full one.
 
 **Outside the tree.** Every record also says on what the run rested beside the tree (`Make.world`): under `outside` size
-and time of change of the seeds, of the exports that recipes name (`HAND_SNAPSHOT`, `HAND_ELAB`, `OMEGA_*`), of the programs and
-images of Gforth, of Lean and its libraries, of `Mathlib.olean`, and place, size and time of Python, the shells, make, git, node, bwrap, gcc
+and time of change of the seeds, of the exports that recipes name (`EXPORTS`: `HAND_*`, `OMEGA_*`, `INIT_*`), of the programs and
+images of Gforth, of Lean and its libraries, of `Mathlib.olean`, and place, size and time of Python, the shells, make, git, node, bwrap, gcc, pdflatex, sha256sum
 (`PROGRAMS`); under `environment` a digest of the variables that can change a test, `LF_*`
 and its like and every other that a program of the tree reads by its name (`PLACES`: those that only place a tool, a log or a
 limit, and what every shell has). Both must be equal in each way of reuse, **on the same tree too**, and a record

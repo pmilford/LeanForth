@@ -339,6 +339,38 @@ test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
 reason = "make tier runs what is missing without a memory limit"
 
 [[fault]]
+id = "run-short-of-threads-at-the-end"
+file = "scripts/test-run.py"
+old = '''self.crowded or account_threads() > ROOM'''
+new = '''self.crowded'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner.test_short_of_threads_while_the_test_ran"
+reason = "a short job that could start no process ends between two looks and is recorded"
+
+[[fault]]
+id = "run-short-of-threads-while-it-ran"
+file = "scripts/test-run.py"
+old = '''                    job.run.crowded = True'''
+new = '''                    pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner.test_short_of_threads_while_the_test_ran"
+reason = "threads were short while a long job ran, not at its end, and its pass is recorded"
+
+[[fault]]
+id = "run-no-seeds-unsaid"
+file = "scripts/test-run.py"
+old = '''else ", NO SEEDS"'''
+new = '''else ""'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "a run without seeds skips their tests, and its plan does not say so"
+
+[[fault]]
+id = "rests-init-snapshot"
+file = "scripts/tested-tree.py"
+old = '''"OMEGA_ELAB", "INIT_SNAPSHOT", "INIT_ELAB")'''
+new = '''"OMEGA_ELAB")'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "make parallel-init writes the snapshot of Init anew and the passes of its readers stand"
+
+[[fault]]
 id = "run-short-of-threads"
 file = "scripts/test-run.py"
 old = '''if not self.ended and self.crowded and'''
@@ -349,8 +381,8 @@ reason = "a test that expects a failure passes because it could start nothing"
 [[fault]]
 id = "rests-hand-exports"
 file = "scripts/tested-tree.py"
-old = '''    note("data", *filter(None, data))'''
-new = '''    pass'''
+old = '''        note(f"data/{variable}", *filter(None, [path]))'''
+new = '''        pass'''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
 reason = "the exports that reference-convert-hand reads are made again and its pass is used"
 
