@@ -104,3 +104,11 @@ old = '''  keeping-begun  ['] seeds-loaded part-seeds during  keeping-ready'''
 new = '''  ['] seeds-loaded part-seeds during  keeping-begun  keeping-ready'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "proofs kept by a run with other seeds are believed by warm"
+
+[[fault]]
+id = "kept-lean-seed-unsummed"
+file = "src/cli/rested-on.fs"
+old = '''  digest$ hash+  rs rs-digest bytes-sum!'''
+new = '''  digest$  2over s" /lean.seed" search nip nip if 2drop else hash+ then  rs rs-digest bytes-sum!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "only the first seeds are in the sum: proofs kept with another lean.seed are believed"

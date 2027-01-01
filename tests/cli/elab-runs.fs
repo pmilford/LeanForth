@@ -109,10 +109,11 @@ T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
 \ A copy of the seeds with a malformed body that an initialiser needs: the seeds are at
 \ fault (4), not LeanForth (5).
 s" elab-runs-seeds" scratch-file 2constant bad-seeds$
-: seeds-copied ( -- )
-  pad 0 s" cp -r tests/cli/elab-seeds " bytes-append bad-seeds$ bytes-append system ;
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
+: seeds-copied ( c-addr u -- )   \ the three seeds into that folder, a new one
+  s" cp -r tests/cli/elab-seeds '" 2swap s+ s" '" s+ shell ;
 : bad-init$ ( -- c-addr u ) pad 0 bad-seeds$ bytes-append s" /init.seed" bytes-append ;
-seeds-copied
+bad-seeds$ seeds-copied
 s\" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc bad\nM Bad.A 0\nF Bad.c tobj 0\nV 1 tobj num 12a\nR 1\nend 1 1 0\n"
 bad-init$ written
 T{ s" good.lean" listed{ s" --seeds" arg+ bad-seeds$ arg+ ran$
@@ -503,9 +504,10 @@ T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":
    s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
    -> 0 true true true false }T
 \ Proofs kept with one set of own seeds are not believed with another, nor with the known ones: the report's word
-\ for both sets is the same, and only their bytes differ, by a name that nothing reads.
+\ for both sets is the same, and only the bytes of the last seed differ, by a name that nothing reads.
 : own-set ( c-addr u -- )   \ made in that folder, and named as it is
-  2>r  s" cp -r tests/cli/elab-seeds '" 2r@ s+ s" ' && sed -i '1s|[^ ]*$|" s+ 2r@ s+ s" |' '" s+ 2r> s+ s" /init.seed'" s+ system ;
+  2dup seeds-copied
+  s" sed -i '1s|[^ ]*$|" 2over s+ s" |' '" s+ 2swap s+ s" /lean.seed'" s+ shell ;
 s" elab-runs-own-1" scratch-file 2constant own-1$   own-1$ own-set
 s" elab-runs-own-2" scratch-file 2constant own-2$   own-2$ own-set
 : own-seeds, ( c-addr u -- ) s" --own-seeds" arg+ arg+ ;
