@@ -442,10 +442,10 @@
  "src/cli/leanforth.fs": {
   "globals": 7,
   "long lines": 10,
-  "long words": 16,
+  "long words": 20,
   "rstack": 21,
   "shuffles": 9,
-  "words": 527
+  "words": 579
  },
  "src/cli/machine-code.fs": {
   "globals": 1,
@@ -497,12 +497,12 @@
   "words": 65
  },
  "src/cli/text.fs": {
-  "globals": 4,
+  "globals": 3,
   "long lines": 0,
   "long words": 0,
   "rstack": 10,
   "shuffles": 4,
-  "words": 48
+  "words": 88
  },
  "src/cli/warm-attempt.fs": {
   "globals": 3,
@@ -3129,15 +3129,15 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 0,
-  "words": 34
+  "words": 93
  },
  "src/text/ask.fs": {
   "globals": 10,
   "long lines": 0,
   "long words": 0,
-  "rstack": 16,
-  "shuffles": 4,
-  "words": 93
+  "rstack": 17,
+  "shuffles": 3,
+  "words": 98
  },
  "src/text/blocks.fs": {"globals": 2, "rstack": 7, "shuffles": 1},
  "src/text/bound-words.fs": {"globals": 1},
@@ -3155,7 +3155,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 3,
-  "words": 36
+  "words": 71
  },
  "src/text/holes.fs": {"globals": 1, "rstack": 9, "shuffles": 3, "words": 22},
  "src/text/notation.fs": {
@@ -3166,21 +3166,29 @@
   "shuffles": 4,
   "words": 22
  },
+ "src/text/older.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 3,
+  "shuffles": 2,
+  "words": 19
+ },
  "src/text/open.fs": {
   "globals": 8,
   "long lines": 0,
   "long words": 0,
-  "rstack": 36,
+  "rstack": 37,
   "shuffles": 5,
-  "words": 112
+  "words": 139
  },
  "src/text/own-kinds.fs": {"globals": 4, "words": 9},
  "src/text/patterns.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 12,
-  "shuffles": 2,
+  "rstack": 14,
+  "shuffles": 3,
   "words": 16
  },
  "src/text/piece.fs": {
@@ -3197,9 +3205,9 @@
   "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 16,
+  "rstack": 14,
   "shuffles": 15,
-  "words": 184
+  "words": 207
  },
  "src/text/recorded.fs": {
   "globals": 1,
@@ -3207,7 +3215,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 3,
-  "words": 32
+  "words": 51
  },
  "src/text/rows.fs": {
   "globals": 9,
@@ -3234,12 +3242,12 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 20,
+  "globals": 19,
   "long lines": 0,
   "long words": 0,
-  "rstack": 30,
+  "rstack": 27,
   "shuffles": 11,
-  "words": 91
+  "words": 169
  },
  "src/text/structure.fs": {"globals": 1},
  "src/text/term-words.fs": {

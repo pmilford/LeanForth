@@ -6,8 +6,8 @@
 \   v unsafe_                             unsafe v
 \
 \   if-fitting ( e "pattern ]" -- )   if:[ ; its then-else is that of `if:`. The names
-\       of the pattern are known up to then-else. Lean knows them only in a, and
-\       reads in b what it always reads
+\       of the pattern are a's only, as in Lean: then-else gives those in b what they
+\       are outside (terms.fs)
 \   trying-value ( -- )   try[    any-catching ( "e" -- )   catch:
 \   tried-ended ( -- v )   ]try
 \   made-unsafe ( v -- v )   unsafe_
@@ -28,7 +28,7 @@ bracket: caught-signs catch: ]try
 
 : if-fitting ( e "pattern ]" -- )
   ?type  s" if" open-headed s" :=" fit-signs fitted
-  locals# swap pattern-bound  if-signs part-opened ;
+  locals# swap pattern-bound  if-signs part-opened  newest op-noted on ;
 ' if-fitting spelled if:[
 
 : trying-value ( -- ) ?open  s" try" open-headed 0 tried-signs acts-opened ;

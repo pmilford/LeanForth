@@ -199,8 +199,9 @@ bracket: fits-signs matches[ ]
 : names-kept ( -- n )   \ those of the conditions; the branch's own end with it
   newest op-names @  dup names-stay ;
 : otherwise ( -- )   \ else
-  ?open choice-signs ?its-own  names-kept >r  part-done >r  s" else" stands-for wrapped
-  2r@ drop otherwise-signs r> part-of  r> newest op-names ! ;
+  ?open choice-signs ?its-own  names-kept >r  part-done
+  s" else" stands-for wrapped  swap r> swap otherwise-signs swap part-of
+  locals# newest op-locals @ - newest op-names ! ;
 : ?further ( | c -- c )   \ else-if goes on where else began
   ?act-value  otherwise-signs newest-is? last-step 0= and 0=
   s" 'else' and one condition stand before this word" ?refuse ;

@@ -94,8 +94,8 @@ reason = "a runtime word not written yet ends as an internal fault, without the 
 [[fault]]
 id = "gaps-elab-usage-missing"
 file = "src/cli/leanforth.fs"
-old = '''cli-check-usage. cli-elab-usage. cli-other'''
-new = '''cli-check-usage. cli-other'''
+old = '''cli-old-text-usage. cli-elab-usage. cli-other'''
+new = '''cli-old-text-usage. cli-other'''
 test = "python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed"
 reason = "help does not name elab"
 

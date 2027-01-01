@@ -41,6 +41,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./piece.fs
 require ./scopes.fs
 require ../lib/decimal.fs
+require ../lib/find.fs
 require ../lib/name-table.fs
 require ../lib/sort.fs
 require ../core/lean-chars.fs
@@ -80,8 +81,9 @@ lf-text-private set-current
 4 constant in-end   \ only `end NAME` is missing
 1 constant of-pattern   2 constant of-actions   \ simproc_decl, initialize
 begin-structure /binding
-  2 cells +field binding-places   \ where the name begins, and the word that binds it
-  field: binding-over           \ the older variable of that name, where one was; else 0
+  field: binding-by             \ where the word begins that binds it, -1: nobody says so
+  field: binding-from           \ where the name begins in the text
+  field: binding-some           \ true: of p | q, and not in each of them
 end-structure
 begin-structure /reading
   2 cells +field rd-text
@@ -142,7 +144,9 @@ begin-structure /opened
   field: op-head       \ what stands before a block of steps, or a list; steps.fs
   field: op-steps      \ the block itself, or 0
   field: op-only       \ true: the block takes alternatives or fields, and no steps
-  field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
+  field: op-typed      \ true: a fact or a field has its type
+  field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=;
+                       \ if:[ and its names, which are the first value's only
   2 cells +field op-word   \ the fact's name, for its `end`; the pattern of do-let[
   field: op-acts       \ true: the block takes actions of a program; actions.fs
   field: op-names      \ how many names of conditions hold in it, up to `then`
@@ -254,7 +258,8 @@ defer variable-at ( c-addr u -- c-addr' | 0 )   \ the newest that has this name 
                                                 \ be named here: where it was bound
 : variable? ( c-addr u -- flag ) variable-at 0<> ;
 : as-variable? ( p -- p ) the-token variable-at over piece piece-local ! ;
-: here-token ( -- p ) the-token here-place token as-variable? ;
+: label-token ( -- p ) the-token here-place token ;   \ a name that stands for no variable
+: here-token ( -- p ) label-token as-variable? ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
 
@@ -335,42 +340,37 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
 : named-at? ( c-addr u k -- c-addr u flag )
   rd rd-locals slab-at 2@ unquoted 2over lfa-token= ;
-: newest-named ( c-addr u -- k | -1 )   \ of those that can be named
-  rd rd-locals slab-count begin
-    1- dup rd rd-hidden @ < if 3drop -1 exit then
-    dup >r named-at? r> swap
-  until nip nip ;
+: named-below ( c-addr u n -- k true | false )   \ the newest of the first n, if it can be
+  ['] named-at? find-last-index
+  if nip dup rd rd-hidden @ < if drop false else true then else drop false then ;
+: newest-named ( c-addr u -- k true | false ) rd rd-locals slab-count named-below ;
 \ (A _ names nothing.)
+: variable-below ( c-addr u n -- c-addr' | 0 )
+  >r dotted-first unquoted  2dup s" _" lfa-token= if 2drop rdrop 0 exit then
+  r> named-below if rd rd-locals slab-at 2@ drop else 0 then ;
 :noname ( c-addr u -- c-addr' | 0 )
-  dotted-first unquoted  2dup s" _" lfa-token= if 2drop 0 exit then
-  newest-named dup 0< if drop 0 else rd rd-locals slab-at 2@ drop then ; is variable-at
+  rd rd-locals slab-count variable-below ; is variable-at
 \ A name that the words of the text bind: cli/text.fs asks of each whether Lean bound it
 \ too (recorded.fs). name-known: one that only Lean's text, or a command before this one,
 \ may have bound.
 : name-known ( c-addr u -- ) rd rd-locals slab-2push ?room ;
 : text-offset ( c-addr -- from | -1 )   \ of a byte of this text
   rd rd-text 2@ drop -  dup rd rd-text @ u< 0= if drop -1 then ;
-: bound-by ( over from word -- )   \ both places in the text
-  rd rd-bound slab-claim-one ?room dup >r binding-places 2!  r> binding-over ! ;
-\ (Lean gives the name `this` to what has none: an older one can always be there.)
-: hidden-by ( c-addr u -- c-addr' | 0 | -1 )
-  2dup variable-at ?dup if nip nip else s" this" lfa-token= then ;
+: bound-by ( from word -- )   \ both places in the text
+  rd rd-bound slab-claim-one ?room
+  tuck binding-by !  tuck binding-from !  binding-some off ;
 : local+ ( c-addr u -- )
-  over text-offset 0< 0= if
-    2dup hidden-by  2 pick text-offset  rd rd-running @ bound-by then  name-known ;
+  over text-offset dup 0< if drop else rd rd-running @ bound-by then  name-known ;
 : nth-bound ( k -- a-addr ) rd rd-bound slab-at ;
-\ The names bound since rd-bound had n: Lean does not say of each that it binds it.
-: may-be-older ( n -- )
-  rd rd-bound slab-count swap ?do 0 i nth-bound binding-over ! loop ;
-\ A name that stands twice in one list, by-split-ifs with[ h x h ], is one for each of two
-\ goals: the second hides what the first hides.
-: as-the-first ( n c-addr -- n c-addr' )   \ c-addr: the older one of a name
-  rd rd-bound slab-count 2 pick ?do
-    dup text-offset i nth-bound binding-places cell+ @ = if
-      drop i nth-bound binding-over @ leave then loop ;
-: each-for-a-goal ( n -- )   \ of the names bound since rd-bound had n
-  rd rd-bound slab-count over ?do
-    i nth-bound binding-over @ as-the-first i nth-bound binding-over ! loop drop ;
+: bound# ( -- n ) rd rd-bound slab-count ;
+\ The names bound since there were n: the word at that byte gives them.
+: given-at ( word n -- ) bound# swap ?do dup i nth-bound binding-by ! loop drop ;
+\ One of p | q that not all of them give: a goal of another one can have an older x.
+: given-in-some ( c-addr -- )
+  text-offset bound# 0 ?do
+    dup i nth-bound binding-from @ = if i nth-bound binding-some on then loop drop ;
+\ Each of them can be the older variable of that name itself.
+: may-be-older ( n -- ) -1 swap given-at ;
 \ What is bound so far belongs to the commands behind this one.
 : locals-outer ( -- ) rd rd-locals slab-count rd rd-outer ! ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
@@ -450,8 +450,9 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : name-token ( "name" -- c-addr u ) next-token 2dup ?name ;
 \ What may stand behind a tick: a name, one with its universes, or .NAME, whose first part
 \ Lean finds from the type.
-: dot-name? ( c-addr u -- flag )
-  2dup s" ." string-prefix? if 1 /string one-name? else 2drop false then ;
+: name-behind? ( c-addr u c-addr2 u2 -- flag )   \ one name behind that sign
+  2over 2over string-prefix? if nip /string one-name? else 2drop 2drop false then ;
+: dot-name? ( c-addr u -- flag ) s" ." name-behind? ;
 : ?tickable ( c-addr u -- )
   2dup with-universes? if 2drop exit then  2dup dot-name? if 2drop else ?name then ;
 
@@ -461,9 +462,10 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
-: none-taken ( -- )
+: header-none ( -- )
   0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  rd rd-optional off
-  false rd rd-record !  rd rd-valueless off  rd rd-form off
+  false rd rd-record !  rd rd-valueless off  rd rd-form off ;
+: none-taken ( -- ) header-none
   0 rd rd-hidden !  rd rd-patterned off
   rd rd-outer @ rd rd-locals slab-cut  rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
@@ -672,11 +674,12 @@ defer passed-over? ( "text" c-addr u -- flag )
   locals-ready  2 cells rd rd-acts slab-ready
   2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
   openings-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+: command-none ( -- )
+  between rd rd-phase !  rd rd-done off  rd rd-closing off  0 rd rd-before ! ;
+: lean-none ( -- ) 0 rd rd-lean !  0 rd rd-pictures !  rd rd-lean-header off ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
-  0 rd rd-lean !  0 rd rd-pictures !  false rd rd-lean-header !
-  between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
-  none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;
+  lean-none command-none none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 \ ---- The bytes of a whole text.
 \ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)

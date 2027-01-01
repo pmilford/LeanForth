@@ -1465,8 +1465,10 @@ reason = "Lean's rule that no blank stands before a sign is not seen"
 [[fault]]
 id = "structure-field-no-name"
 file = "src/text/arms.fs"
-old = '''inductive? 0= and if a u local+ then ;'''
-new = '''0 and if a u local+ then ;'''
+old = '''  record? inductive? 0= and 0= if drop 2drop exit then
+'''
+new = '''  record? inductive? and 0= if drop 2drop exit then
+'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a field is no name for the fields behind it: another meaning, or a refusal"
 
@@ -1976,8 +1978,10 @@ reason = "generalize of two values is written with one"
 [[fault]]
 id = "constructor-as-local"
 file = "src/text/arms.fs"
-old = '''record? inductive? 0= and if a u local+'''
-new = '''record? if a u local+'''
+old = '''  record? inductive? 0= and 0= if drop 2drop exit then
+'''
+new = '''  record? 0= if drop 2drop exit then
+'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a constructor's name is taken for a variable behind it"
 

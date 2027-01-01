@@ -6,6 +6,9 @@
 \   lean-map-each ( i*x xt map -- j*x )   the same on each value of a PersistentHashMap,
 \       in no order that a caller may rely on
 \
+\   item-given ( i*x xt value -- j*x xt )   xt on one value, and xt again: for a walk that
+\       passes some of its values by
+\
 \ Example:  ['] drop array lean-array-each       \ goes over it and leaves nothing
 \
 \ Cost: one call of xt a value; the return stack is as deep as the table, 7 nodes at most.
@@ -16,8 +19,9 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./array.fs
 
 rt-open
-lf-rt-private set-current
+lf-rt set-current
 : item-given ( i*x xt value -- j*x xt ) over >r swap execute r> ;
+lf-rt-private set-current
 \ An array's node: nodes (tag 0) or values (tag 1).
 : array-node-each ( i*x xt node -- j*x xt ) recursive
   dup 0 ctor-get swap obj-tag if ['] item-given else ['] array-node-each then

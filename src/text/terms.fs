@@ -36,8 +36,18 @@ bracket: let-signs let: in
 : if-begun ( p "h" -- )   \ if:
   ?type  locals# {: before :}  s" if" open-headed  named s" :" +sign  swap +alone
   before if-signs part-opened ;
+\ Where the second value of if:[ begins only then-else can tell. A name of the pattern is
+\ in that value the one that it is outside, as for Lean.
+: same-local? ( c-addr k -- c-addr flag ) rd rd-locals slab-at 2@ drop over = ;
+: of-this-word? ( c-addr -- flag )   \ a name that the word still open gives
+  locals# ['] same-local? find-last-index if newest op-locals @ >= else false then ;
+: named-outside ( p -- false )
+  dup piece piece-local @ of-this-word?
+  if dup piece-text newest op-locals @ variable-below over piece piece-local ! then
+  drop false ;
 : if-ended ( a b -- v )   \ then-else
   ?open if-signs ?its-own  s" two values stand before this word" 2 ?at-most 2 ?values
+  newest op-noted @ if dup ['] named-outside anywhere? drop then
   {: a b :}  newest op-head @ newest-forgotten
   s" then" +sign a +alone s" else" +sign b +alone ;
 

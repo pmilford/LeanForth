@@ -264,9 +264,13 @@ bracket: tuple-signs ( )
 \ ( "names ]" -- ): names that are there.
 ' names-given spelled by-unfold[
 ' names-given spelled by-delta[
-' names-given spelled by-subst[
-' names-given spelled by-clear[
-' names-given spelled by-revert[
+\ The same, and the step takes them away; and ( v -- ), for one.
+' names-gone spelled by-subst[
+' names-gone spelled by-clear[
+' names-gone spelled by-revert[
+' value-gone spelled by-subst
+' value-gone spelled by-clear
+' value-gone spelled by-revert
 \ ( v "pattern ]" -- )
 ' taken-apart spelled by-rcases[
 ' equation spelled equation:

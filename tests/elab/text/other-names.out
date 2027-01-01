@@ -12,16 +12,16 @@ other-names.lf:33:43: error: one field alone says its pattern here: field NAME :
 other-names.lf:9:59: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:11:60: error: field gives the name 'zero' here, and Lean reads the constant Nat.zero
 other-names.lf:12:59: error: field gives the name 'zero' here, and Lean reads the constant Nat.zero
-other-names.lf:12:72: error: 'zero' is a variable by the words of the text, and Lean reads the constant Nat.zero; for Lean field gives no such name at 12:59
+other-names.lf:12:72: error: 'zero' is a variable by the words of the text, which field gives at 12:59, and Lean reads the constant Nat.zero
 other-names.lf:14:37: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:15:44: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:16:71: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:17:71: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:18:58: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
 other-names.lf:19:69: error: field gives the name 'fast' here, and Lean reads the constant Mode.fast
-other-names.lf:21:68: error: 'fast' is a variable by the words of the text, and Lean reads the constant Mode.fast; for Lean by-obtain[ gives no such name at 21:58
-other-names.lf:22:54: error: 'fast' is a variable by the words of the text, and Lean reads the constant Mode.fast; for Lean by-rintro[ gives no such name at 22:44
-other-names.lf:23:81: error: 'fast' is a variable by the words of the text, and Lean reads the constant Mode.fast; for Lean by-rcases[ gives no such name at 23:68
+other-names.lf:21:68: error: 'fast' is a variable by the words of the text, which by-obtain[ gives at 21:58, and Lean reads the constant Mode.fast
+other-names.lf:22:54: error: 'fast' is a variable by the words of the text, which by-rintro[ gives at 22:44, and Lean reads the constant Mode.fast
+other-names.lf:23:81: error: 'fast' is a variable by the words of the text, which by-rcases[ gives at 23:68, and Lean reads the constant Mode.fast
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted

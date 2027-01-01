@@ -183,6 +183,9 @@ T{ s" some" meant 1 varies  s" rfl" meant 1 varies  s" one" meant 1 varies  0 va
 T{ s" one" meant s" some" meant 2 varies  s" some" meant s" one" meant 2 varies  s" some" meant-field 1 varies -> false false true }T
 :noname context [: s" n" pattern-variable? drop ;] asking ; constant asks-pattern
 T{ asks-pattern leaked-by -> 0 }T
+\ The namespace is asked for and given back.
+: space-held ( -- n ) context [: 2 asked rc@ ;] asking ;
+T{ space-held asks-pattern execute asks-pattern execute space-held = -> true }T
 \ Of `def A.f` the constructors of A are meant; what n takes is asked as before.
 : space-for ( c-addr u -- c-addr' u' )   \ of a declaration of that name
   rd rd-name 2!  asks-pattern execute  0 0 rd rd-name 2!  s" " mk-string space-asked @ msg-name+ string-text ;
@@ -1011,6 +1014,9 @@ s" g" meant constant means-g
 means-f means-g 2 list-of meanings' !
 T{ two-texts read-all dup eoi? swap r-errors -> true 0 }T
 T{ tx tx-order @ array-size tx tx-ended @ tx tx-lean @ -> 2 true 0 }T
+\ Lean elaborates the end too, as a command: nobody read that one, and its state is not asked for.
+:noname ( stx cmds ctx ref w -- r ) 2drop 2drop drop 7 ; is lean-elaborates
+T{ 0 box dup dup dup dup elaborates -> 7 }T
 T{ s" g" name text-declared record-place s" f" name text-declared -> 21 0 }T
 means-g 1 list-of meanings' !
 T{ two-texts end-says s" in the text, but not declared:" string-prefix? -> 1 4 true }T

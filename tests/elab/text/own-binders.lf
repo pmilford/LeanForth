@@ -70,3 +70,64 @@ def both  Nat Option := do[ do-lean[
     let some b := some 1 | none
     pure b
   ]lean c some do-run ]do end both
+\ The label of an alternative is a case's name, whatever hypothesis is called so; and two
+\ of them side by side give none.
+theorem labels  Mode Prop → implicit: P  P ' Mode.fast $ explicit: fast  P ' Mode.slow $ explicit: slow  Mode explicit: m  P m $
+:= by
+  m by-induction-with
+  | fast => fast by-exact
+  | slow => slow by-exact
+  by-end
+by-end
+end labels
+theorem beside  Mode explicit: m  m m = := by m by-cases-with | fast | slow => rfl by-exact by-end by-end end beside
+theorem labelled  Mode explicit: m  m m = := by m by-cases by-case: fast => rfl by-exact by-end by-case: slow => rfl by-exact by-end by-end end labelled
+\ A field without a type is one of A, which gets its value here, and no new name.
+structure A where field n Nat end A
+structure B extends[ A ] where field n := 3 field k Nat end B
+\ Each goal has a variable of its own for a name, and each reading of it has the right one.
+def each  Mode Mode Sum explicit: u  Mode := by u by-rcases[ fast | fast ] <;> fast by-exact by-end end each
+def either  Mode explicit: m  Mode Mode Sum explicit: u  Mode := match[ u | m Sum.inl | m Sum.inr => m ] end either
+\ The names of an alternative are others for Lean once the equations are used up.
+theorem chains  Nat explicit:[ a b ]  a b ≤ explicit: h  a b 1 + ≤
+:= by
+  h by-induction-with
+  | refl => a Nat.le_succ by-exact
+  | step h ih => h Nat.le.step Nat.le.step by-exact
+  by-end
+by-end
+end chains
+\ A variable that was there without a name gets one: it is no older one of that name.
+def renames  Mode Mode → := by by-intro by-rename-i: m m by-exact by-end end renames
+\ A later fact without a name is this, whatever a word before it gave or lost.
+theorem later  Nat explicit:[ a b ]  a b = explicit: h  Unit explicit: u  b a =
+:= by u by-rcases[ << this >> ]  h.symm by-have:= _  this by-exact by-end
+end later
+\ h is given for the first goal only, and is the older one in the second.
+theorem one_goal  Nat explicit:[ a b ]  a b = explicit: h  b a =
+:= by a b Nat.lt_or_ge by-rcases[ h | h' ] { by-omega } h.symm by-exact by-end
+end one_goal
+\ Behind by-clear the name is the older one's again, in the block that has it.
+theorem cleared  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  by-clear[ h ]  h.symm by-exact by-end
+end cleared
+theorem cleared_one  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  h by-clear  h.symm by-exact by-end
+end cleared_one
+theorem cleared_in  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  { by-clear[ h ]  h.symm by-exact } by-end
+end cleared_in
+\ Behind a step that takes h apart h is free again, for a constant too.
+theorem apart  Nat explicit:[ a b ]  a b = explicit: h  a b = a b = ∧ explicit: k  b a =
+:= by k by-have:= h  h by-rcases[ << p q >> ]  h.symm by-exact by-end
+end apart
+theorem apart_cases  Nat explicit:[ a b ]  a b = explicit: h  a b = a b = ∧ explicit: k  b a =
+:= by k by-have:= h  h by-cases  h.symm by-exact by-end
+end apart_cases
+def apart_constant  Mode Mode × explicit: fast  Mode := by fast by-rcases[ << a b >> ]  fast by-exact by-end
+end apart_constant
+\ The names of if:[ are the first value's only; what the second one binds itself stays.
+def outside  Mode explicit: m  Mode Option explicit: o  Mode := o if:[ m some ] m m then-else end outside
+def outside_let  Nat Option explicit: o  Nat Option := o if:[ k some ] k some 3 let:= k k some in then-else end outside_let
+def outside_fun  Nat explicit: n  Nat Option explicit: o  Nat Nat → := o if:[ n some ] var: k k n + fun var: k k n + fun then-else end outside_fun
+def outside_twice  Nat explicit: n  Nat Option explicit: o  Nat := o if:[ n some ] n  o if:[ n some ] n n then-else  then-else end outside_twice

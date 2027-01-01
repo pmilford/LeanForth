@@ -534,7 +534,7 @@
   "tokens": 17
  },
  "465b1376b48b": {
-  "copies": 6,
+  "copies": 7,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-left",
@@ -542,7 +542,8 @@
    "src/front/infer.fs:if-induct-data",
    "src/front/tactic-run.fs:lfr-any-end",
    "src/kernel/defeq.fs:lf-lz-unknown",
-   "src/present/log-check.fs:lf-lc-declaration?"
+   "src/present/log-check.fs:lf-lc-declaration?",
+   "src/text/recorded.fs:name-syntax"
   ],
   "reason": "false positive: a two-way choice on a test of the top item (dup X if Y else Z then), each with its own test and words; a word taking three xts would be no shorter",
   "tokens": 7

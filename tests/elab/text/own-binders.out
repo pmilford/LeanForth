@@ -268,7 +268,132 @@ index: accepted; axioms: none; uses 9 imported constants, all checked in this ru
     uses of this file: Of
 both: accepted; axioms: propext; uses 434 imported constants, all checked in this run
   type: Option Nat
+labels: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  proved: ∀ {P : Mode → Prop}, P Mode.fast → P Mode.slow → ∀ (m : Mode), P m
+    uses of this file: Mode, Mode.fast, Mode.slow
+beside: accepted; axioms: none; uses 6 imported constants, all checked in this run
+  proved: ∀ (m : Mode), m = m
+    uses of this file: Mode
+labelled: accepted; axioms: none; uses 6 imported constants, all checked in this run
+  proved: ∀ (m : Mode), m = m
+    uses of this file: Mode
+A: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+A.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → A
+    uses of this file: A
+A.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : A → Sort u} → ((n : Nat) → motive (A.mk n)) → (t : A) → motive t
+    uses of this file: A, A.mk
+A.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : A → Sort u} → (t : A) → ((n : Nat) → motive (A.mk n)) → motive t
+    uses of this file: A, A.mk
+A.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : A → Sort u} → (t : A) → ((n : Nat) → motive (A.mk n)) → motive t
+    uses of this file: A, A.mk
+A.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: A → Nat
+    uses of this file: A
+A.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → A → A → Sort u
+    uses of this file: A
+A.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : A} → t = t' → A.noConfusionType P t t'
+    uses of this file: A, A.noConfusionType
+A.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {n n' : Nat} → A.mk n = A.mk n' → (n = n' → P) → P
+    uses of this file: A, A.mk
+A.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (n : Nat), sizeOf (A.mk n) = 1 + sizeOf n
+    uses of this file: A, A._sizeOf_inst, A.mk
+A.mk.inj: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ {n n_1 : Nat}, A.mk n = A.mk n_1 → n = n_1
+    uses of this file: A, A.mk
+A.mk.injEq: accepted; axioms: propext; uses 14 imported constants, all checked in this run
+  proved: ∀ (n n_1 : Nat), (A.mk n = A.mk n_1) = (n = n_1)
+    uses of this file: A, A.mk
+A.n: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: A → Nat
+    uses of this file: A
+B: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+B.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: A → Nat → B
+    uses of this file: A, B
+B.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : B → Sort u} → ((toA : A) → (k : Nat) → motive (B.mk toA k)) → (t : B) → motive t
+    uses of this file: B, A, B.mk
+B.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : B → Sort u} → (t : B) → ((toA : A) → (k : Nat) → motive (B.mk toA k)) → motive t
+    uses of this file: B, A, B.mk
+B.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : B → Sort u} → (t : B) → ((toA : A) → (k : Nat) → motive (B.mk toA k)) → motive t
+    uses of this file: B, A, B.mk
+B.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: B → Nat
+    uses of this file: B
+B.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → B → B → Sort u
+    uses of this file: B
+B.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : B} → t = t' → B.noConfusionType P t t'
+    uses of this file: B, B.noConfusionType
+B.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {toA : A} → {k : Nat} → {toA' : A} → {k' : Nat} → B.mk toA k = B.mk toA' k' → (toA = toA' → k = k' → P) → P
+    uses of this file: A, B, B.mk
+B.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (toA : A) (k : Nat), sizeOf (B.mk toA k) = 1 + sizeOf toA + sizeOf k
+    uses of this file: A, B, B._sizeOf_inst, B.mk, A._sizeOf_inst
+B.mk.inj: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: ∀ {toA : A} {k : Nat} {toA_1 : A} {k_1 : Nat}, B.mk toA k = B.mk toA_1 k_1 → toA = toA_1 ∧ k = k_1
+    uses of this file: A, B, B.mk
+B.mk.injEq: accepted; axioms: propext; uses 20 imported constants, all checked in this run
+  proved: ∀ (toA : A) (k : Nat) (toA_1 : A) (k_1 : Nat), (B.mk toA k = B.mk toA_1 k_1) = (toA = toA_1 ∧ k = k_1)
+    uses of this file: A, B, B.mk
+B.toA: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: B → A
+    uses of this file: B, A
+B.k: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: B → Nat
+    uses of this file: B
+each: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  type: Mode ⊕ Mode → Mode
+    uses of this file: Mode
+either: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  type: Mode → Mode ⊕ Mode → Mode
+    uses of this file: Mode
+chains: accepted; axioms: none; uses 43 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a ≤ b → a ≤ b + 1
+renames: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+later: accepted; axioms: none; uses 14 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → ∀ (u : Unit), b = a
+one_goal: accepted; axioms: propext, Quot.sound; uses 1469 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = a
+cleared: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = b → b = a
+cleared_one: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = b → b = a
+cleared_in: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = b → b = a
+apart: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → a = b ∧ a = b → b = a
+apart_cases: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → a = b ∧ a = b → b = a
+apart_constant: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode × Mode → Mode
+    uses of this file: Mode
+outside: accepted; axioms: propext; uses 389 imported constants, all checked in this run
+  type: Mode → Option Mode → Mode
+    uses of this file: Mode
+outside_let: accepted; axioms: propext; uses 389 imported constants, all checked in this run
+  type: Option Nat → Option Nat
+outside_fun: accepted; axioms: propext; uses 389 imported constants, all checked in this run
+  type: Nat → Option Nat → Nat → Nat
+outside_twice: accepted; axioms: propext; uses 389 imported constants, all checked in this run
+  type: Nat → Option Nat → Nat
 Can change what the words after it mean: lean[ (7), open[ (1), do-lean[ (2); the first at 3:0
-accepted: 95 declarations and 27 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
-imported constants: 680 reached and checked in this run; the other 207278 were not reached and not checked
+accepted: 141 declarations and 37 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
+imported constants: 1583 reached and checked in this run; the other 206375 were not reached and not checked
 status 0

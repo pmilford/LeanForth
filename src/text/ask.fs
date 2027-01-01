@@ -99,11 +99,12 @@ lf-text-private set-current
   over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
 : meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name
   dup tl scalar? if hd count-of joined else drop then ;
-: namespace-now ( -- name ) 2 asked counted ;   \ owned
-: meanings-in ( c-addr u space -- list )   \ space owned
-  >r mk-string name-of-text  asked-env counted asked-options r> opens-now
-  4 roll names-meant ;
-: meanings ( c-addr u -- list ) namespace-now meanings-in ;
+: text-name ( c-addr u -- name ) mk-string name-of-text ;   \ owned, as the next two
+: namespace-now ( -- name ) 2 asked counted ;
+: in-namespace ( name -- name' ) namespace-now swap name-joined ;   \ N.x of x
+: name-meant ( name space -- list )   \ both owned
+  2>r asked-env counted asked-options r> opens-now r> names-meant ;
+: meanings ( c-addr u -- list ) text-name namespace-now name-meant ;
 :noname ( c-addr u -- n )
   meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
 \ Whether an explicit argument of a name has a value of its own, (k : Nat := 5).
@@ -129,13 +130,13 @@ lf-text-private set-current
 \ (Lean.Elab.Command.expandNamespacedDeclaration).
 : own-space ( -- name )   \ owned
   rd rd-name 2@ dotted-parent dup if
-    mk-string name-of-text namespace-now swap name-joined
+    text-name in-namespace
   else 2drop namespace-now then ;
 : pattern-meaning ( flag pair -- flag' ) ['] in-patterns? or-meaning ;
 :noname ( c-addr u -- flag )
   2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
   2dup variable? if 2drop true exit then
-  own-space meanings-in
+  text-name own-space name-meant
   false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
 
 \ ---- How a sign binds.

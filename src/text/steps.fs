@@ -284,8 +284,13 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   unnamed?
   s" Lean gives a variable no new name here: write by-have:= NAME, or take it apart"
   ?refuse ;
+\ A step that takes h away or apart, h by-clear, h by-rcases[ p ]: behind it h is an older
+\ one, if anything. So no word of the text gives that name.
+: name-taken ( v -- )
+  lone-text 2dup newest-named if drop name-known else 2drop then ;
+: values-taken ( | v1 .. vn -- | v1 .. vn ) values 0 ?do i pick name-taken loop ;
 : taken-apart ( v1 .. vn "pattern ]" -- )   \ by-rcases[ : rcases a, b with p
-  ?steps 1 ?values with-more  values 0 closed whole listed
+  ?steps 1 ?values  values-taken  with-more  values 0 closed whole listed
   s" rcases" stands-for wrapped over part+  s" with" stands-for part+
   just-pattern rot over ?new-names  part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
@@ -296,6 +301,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   begin next-token 2dup list-end? 0= while ?name here-token part+ repeat 2drop ;
 : names-given ( "names ]" -- )
   bracket-head known-names-to step+ ;
+: names-gone ( "names ]" -- ) bracket-head names-only step+ ;
+: value-gone ( | v -- ) values-taken step-name plain-step ;
 \ Behind a step that ends with steps Lean gives what follows to the last of them.
 : ?step-closed ( p -- )
   ends-in-steps? 0= if exit then
@@ -319,17 +326,12 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ by-filter-upwards[ h ] with[ x hx ]  e by-using: e can name x and hx.
 : using-given ( | v -- )   \ by-using
   ?open ?one-taken 1 ?values {: v :}  to-last v 5 using+ drop ;
-\ Steps that bind names and do not say so to Lean, so that nobody can ask Lean whether
-\ it gave them; they give each of them or fail (docs/user/LF_TEXT.md names these). Not
-\ split_ifs, which is silent too: a name that it does not need is lost with a warning.
-name-table: untold-steps   untold-steps these-names injection wlog wlog!
-: ?told ( p n -- p )   \ n: the names bound before this step
-  over leftmost piece-text untold-steps name-table-find
-  if may-be-older else drop then ;
-: with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
-  rd rd-bound slab-count >r  to-last s" with" stands-for part+
+\ with[ ; Lean's `with ← h` has the arrow too. The step gives the names, and what stands
+\ between the two can be read when it has given some: by-split-ifs at[ h ] with[ p q ].
+: with-names ( "patterns ]" -- )
+  to-last s" with" stands-for part+
   s" <-" ahead? if s" ←" stands-for part+ then
-  patterns-to r@ each-for-a-goal r> ?told drop ;
+  bound# >r  patterns-to leftmost piece-place drop  r> given-at ;
 : generalized ( "names ]" -- )   \ generalizing[
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>
@@ -367,9 +369,12 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
   here-token part+  ?brace  names goal-signs block-opened ;
 : goal-ended ( -- )   \ }
   ?open goal-signs ?its-own  newest op-word @ if else-begun else steps-done step+ then ;
-\ The names of a case, up to =>; the first is its tag.
+\ What a case is called, its tag: a label, whatever hypothesis has that name too.
+: tag+ ( p "tag" -- p )
+  next-token 2dup all-explicit? if 2drop else ?name then label-token part+ ;
+\ The names of a case, up to =>, or those of several: | inl x | inr y =>.
 : case-token ( p n c-addr u -- p n' )
-  2dup s" |" lfa-token= if 2drop here-token rot swap part+ swap exit then
+  2dup s" |" lfa-token= if 2drop swap here-token part+ tag+ swap exit then
   2dup all-explicit? 0= if 2dup ?name then
   2dup anonymous? if 2drop else local+ 1+ then  here-token rot swap part+ swap ;
 : arrow-read? ( -- flag ) the-token s" =>" lfa-token= ;
@@ -379,8 +384,6 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
 : arrow+ ( p n -- p' n ) swap here-token part+ swap ;
 : names-to-arrow ( p "names =>" -- p n )
   names-to-end  arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+ ;
-: tag+ ( p "tag" -- p )
-  next-token 2dup all-explicit? if 2drop else ?name then here-token part+ ;
 : case-begun ( "tag names =>" -- )   \ by-case:
   ?steps ?no-values s" case" stands-for wrapped tag+ names-to-arrow
   block-signs block-opened ;
@@ -390,7 +393,7 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
 \ ---- Alternatives: h by-cases-with | inl a => ... | inr b => ... by-end
 \ Several values are taken apart together: a b by-induction-with using: P.
 : over-values ( | v1 .. vn -- p )
-  ?steps 1 ?values with-more  values
+  ?steps 1 ?values  values-taken  with-more  values
   step-name s" -with" ending-cut drop head-of commas+ ;
 : values-step ( | v1 .. vn -- ) over-values step+ ;   \ without alternatives
 : cases-begun ( | v1 .. vn -- )
@@ -442,15 +445,14 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
   {: a u :}  ?value-taken a u let-named valued+ ;
 \ v by-obtain[ p ], T v by-obtain[ p ]: obtain p := v, obtain p : T := v.
 : obtain-pattern ( v "pattern ]" -- v p )
-  s" obtain" stands-for wrapped just-pattern
+  dup name-taken  s" obtain" stands-for wrapped just-pattern
   2 pick alone wrapped over ?new-names  part+ ;
 : obtained ( v | T v "pattern ]" -- )
   ?steps s" its type and what is taken apart stand before this word" 2 ?at-most  1 ?values
   values 1 > if obtain-pattern rot typed else obtain-pattern then valued+ ;
 : this-had ( e -- ) ?value-taken s" have" stands-for wrapped valued+ ;
 : by-cases-named ( p c-addr u "name" -- )   \ by-cases: and by-cases!:
-  rd rd-bound slab-count >r  2>r ?value-taken 2r> stands-for wrapped named
-  r> ?told  s" :" stands-for part+
+  2>r ?value-taken 2r> stands-for wrapped named  s" :" stands-for part+
   swap alone part+ step+ ;
 
 \ T e by-suffices: h is suffices h : T from e, or by ... where e is steps. by-tfae-have:
@@ -488,7 +490,8 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
   op-piece @ fact-header drop opened-at op-head @ swap part+ drop ;
 : fact-stated ( | T k -- )
   1+ ['] into-fact variables-from  ?one-statement
-  newest op-head @ values 1 > if swap typed then drop  newest op-noted on ;
+  newest op-head @  values 1 > dup newest op-typed !  if swap typed then drop
+  newest op-noted on ;
 : fact-assigned ( | T k -- )
   fact-stated  newest op-head @ here-token part+ drop ;
 : ?fact-name ( c-addr u -- )

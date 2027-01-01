@@ -46,7 +46,19 @@ defer pattern ( c-addr u -- p )
 : bars ( p -- p )
   begin the-token s" |" lfa-token= while
     here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
-: one-pattern ( c-addr u -- p ) single wrapped bars ;
+\ Each of p | q | r is for a goal of its own, and has the names that it gives.
+: bars# ( p -- n )
+  1 swap first-part begin dup while swap 1+ swap next-part repeat drop 2/ ;
+: local-text ( k -- c-addr u ) rd rd-locals slab-at 2@ unquoted ;
+: named-alike? ( k j -- k flag ) over local-text rot named-at? nip nip ;
+: times-named ( k from -- n )   \ the name of place k, in the list from there on
+  over swap ['] named-alike? count-index
+  swap locals# ['] named-alike? count-index  swap - ;
+: names-of-some ( n from -- )   \ those of fewer than n
+  over 1 = if 2drop exit then  locals# over ?do  2dup i swap times-named >
+    if i local-text drop given-in-some then  loop 2drop ;
+: one-pattern ( c-addr u -- p )
+  locals# >r  single wrapped bars  dup bars# r> names-of-some ;
 : this-pattern ( -- p ) the-token one-pattern ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
 \ The parts of a pattern in brackets: ends? ( c-addr u -- flag ) tells the word that

@@ -163,9 +163,10 @@ defer pattern-bound ( p -- )
 : name-there? ( c-addr u -- c-addr u flag )   \ false at the ]
   2dup s" ]" lfa-token= if false exit then
   2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name true ;
-: names-read ( p xt "names ]" -- p )   \ xt ( p c-addr u -- p )
-  locals# 2>r  begin next-token name-there? while 2r@ drop execute repeat 2drop
-  2r> nip locals# = s" a name must stand between the brackets" ?refuse ;
+: names-with ( p xt "names ]" -- p )   \ xt ( p c-addr u -- p )
+  >r begin next-token name-there? while r@ execute repeat 2drop rdrop ;
+: names-read ( p xt "names ]" -- p )   \ one at least
+  locals# >r names-with  r> locals# = s" a name must stand between the brackets" ?refuse ;
 : names-to ( p "names ]" -- p ) ['] name+ names-read ;
 \ Names that are there already, as open[ and hiding[ take them (variables-each has them).
 : listed+ ( p c-addr u -- p ) 2drop here-token part+ the-token name-known ;
@@ -180,7 +181,7 @@ defer pattern-bound ( p -- )
   over untyped? if 2drop exit then if typed else alone part+ then ;
 \ xt ( p "names" -- p ) reads the names.
 : bracket-names ( T style xt -- T p )   \ (x) without a type can be the x that is there
-  rd rd-bound slab-count >r  swap bracket-open stands-for wrapped swap execute
+  bound# >r  swap bracket-open stands-for wrapped swap execute
   over untyped? if r> may-be-older else rdrop then ;
 : group-open ( T style xt -- p )
   locals# >r  bracket-names swap  locals# r> - type+ ;

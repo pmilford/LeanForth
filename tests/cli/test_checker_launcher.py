@@ -108,6 +108,14 @@ class Text(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertIn("identity: accepted", out)
 
+    def test_the_checker_runs_no_command_of_the_front_end(self):
+        said = {"convert": "error: bin/leanforth-checker checks exports and snapshots only; parse a Lean file with bin/leanforth\n"}
+        for command in ("elab", "convert", "run", "warm", "build", "seeds"):
+            with self.subTest(command=command):
+                [(code, out, err, _)] = run(CHECKER, [[command, LF]])
+                expected = said.get(command, f"error: an unknown command: {command}\ntry: leanforth help\n")
+                self.assertEqual((code, out), (4, expected), err)
+
 
 NOTE = "note: the checker ran as machine code; to check all of it as Forth: --no-machine-code\n"
 UNUSED = "note: machine code not used: it is for an export, on gforth-fast and x86-64\n"

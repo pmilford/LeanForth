@@ -257,8 +257,121 @@ The rest of the Forth review's changes (44 words without locals) as such; the tr
 - **The kind is closed, not the cases.** What Lean made of each name is asked of Lean's own record, the info trees that an editor shows (`src/text/recorded.fs`; LF_TEXT, "Every name that a text gives is asked of Lean"). Refused is a name that the text gives or uses as given where Lean has a constant, and one that is used though Lean gave it to nothing. So the lists of `every-word.fs` need not be complete; they stay as a help for the writer of a new word.
 - **Not built as "every name given must be recorded as given".** Lean does not elaborate the alternatives of `first` that it does not reach, steps without a goal, or quotations; measured, this rule would refuse right texts. A name that Lean gives to nothing and that the text then uses is always seen at its use.
 - **Silent steps.** `wlog`, `injection`, `split_ifs` and a name without a type that is there already (`variable (R)`) record nothing. So a name that Lean gave to nothing is refused at its use only if it hid an older variable (the reader notes that when the word gives it, `binding-over`; `this` always counts as there); where none is older, Lean can mean only the new one. `wlog`, `wlog!` and `injection` are not asked even where they hide one: each gives its name or fails (read in their source). `split_ifs` drops a name with a warning only, so it is asked: a right text whose `split_ifs with h` hides an older h is refused, and a new name helps. This is the one place where a list still counts, and a missing row refuses a right text, never the other way round.
-- **D1**: `{ a := a }` is written as it stands, the seventh difference is gone from the round trip, and one field alone without `:=`, which is no pattern for Lean behind `fun` and `let`, is refused with the right form (fault `field-alone-implicit`). With the guard `struct[ field a field b ]`, the spelling that the owner approved, is read in patterns again.
+- **D1**: `{ a := a }` is written as it stands, the seventh difference is gone from the round trip, and one field alone without `:=`, which is no pattern for Lean behind `fun` and `let`, is refused with the right form (fault `field-alone-implicit`). With the guard `struct[ field a field b ]`, is read in patterns again.
 - **D2**: refused by the guard, with the name and the place where the word gave it; `r4` (`«a.b»`) too.
 - `v5`, `q1`, `q3`, `s1`, `r3` are in `tests/elab/text/other-names.lf` and refused by the guard alone; `c1` is there and is refused by Lean, since the text means now what it says. `own-binders.lf` has what must not be refused. Of the words of the table above, `do-result←`, `membership:`, `do-let[`, `do-let←[`, `if-let[`, `if:[`, `matches[` and the two `|` are in `bound-names.lf` with a theorem each or in `other-names.lf`; `by-case:` was there.
 - The constant behind `by-obtain[ ]` and `struct[ field a field b ]` as a value are in plan row 9.4.10q.
 - **Checked on this head:** of the cases of this look `v5`, `q1`, `q3`, `s1`, `r3`, `r4` and `m5` are refused by the guard, `c1` and `a1` by Lean (the text now means what it says), `c4` by the reader; `a2`, `a3`, `c2`, `c3`, `d2`, `d3` and `m1` are accepted, rightly; `m6` is refused by Lean as before; `m3` and `m4` are no texts for the reader; `m2` was not run, a module of Mathlib is not built here. False refusals, time and memory: [the design](../../design/LEANFORTH_TEXTS_9.md), "Measured" under "Names are asked of Lean".
+
+## Fourth look: c3be12e5e..ddb002e10, `src/text/recorded.fs` (2026-12-31)
+
+**FIX FIRST.** E1 (a name given for one goal and lost for another) and E2 (right texts refused, 5 of 23 files of
+Mathlib) before the merge; both repairs are small, and that of E1 was tried. The launcher patch closes `check`.
+
+Run on a private copy of ddb002e10 (`tree5`), one process at a time. Cases: `review-compare-class/fourth/`.
+The eight named cases `v5 q1 q3 s1 r3 r4 m5` (guard) and `c1` (Lean, 7) are refused; `a2 a3 c2 d3` accepted, rightly.
+
+### E1, medium: one place, two goals (or two alternatives)
+
+The guard adds up what Lean recorded at a place. Lean reads one place several times: a step behind `<;>` or in
+`by-all-goals` once for each goal, the value of `| p | q => v` once for each pattern. If the name is given in one and
+lost in the other, the sum has both, and nothing is refused. All with status 0:
+
+| Case | Text (Mode and Box as in s1) | Reads as | Is | Shown by |
+| --- | --- | --- | --- | --- |
+| `h3`, `h3b` | `by by-constructor <;> by-rintro[ << fast >> ] <;> fast by-exact` for `Unit Mode → Box Mode → ×` | both give back their part | the first is the constant Mode.fast | the definition's value only |
+| `h1`, `g3b` | `u by-rcases[ << << fast >> >> \| fast ] <;> fast by-exact` | the same | the same | the definition's value only |
+| `h2`, `g5` | the same with an older variable m in place of fast | the part of u | the older m | the definition's value only |
+| `h17` | `match[ u \| m Sum.inl \| _ Sum.inr => m ]` | the m of the pattern | in the second, the older m | the definition's value |
+| `g4` | the same **in a theorem's statement** | n of the pattern | the n outside | the statement as Lean and the kernel have it |
+| `j1` | `o if:[ m some ] m m then-else` | the reader takes both for the new m | the second is the older m; LF_PROGRAMS line 188 says so | the value or the statement |
+
+`g3` (the lost one last) is refused and `g3b` (the lost one in the middle) is not: the order decides.
+
+**Weight.** A theorem's proof cannot be harmed: the kernel checks the statement. In h1 to h3 a *definition* made by
+steps has another value than its words say, and a theorem about it (`ft` in each case, by rfl) is true of that value;
+its own statement does not show it, the definition's value printed does. In h17, g4 and j1 the printed term shows it.
+Lean's own text has the same trap. So medium, not high; but LF_TEXT says "every name that a text gives is asked of
+Lean", and that is not so.
+
+### Can the approach hold? Yes, in the same place, with another question
+
+`recorded.fs` is the right place: only Lean knows, and the info trees say it. What does not hold is the question by
+place and kind (a sum of three flags, and the reader's guess whether an older name was there). Ask by **identity**:
+each record of a variable has Lean's own id. A use is wrong if, in **any** of its records,
+
+1. it is a constant, and the name in the text has no dot (`h.symm` is two things at one place); or
+2. it is a variable whose id Lean recorded at a place before the word's name, and not at that name itself. Places of
+   names that the same word gives count as the name itself (`by-rcases[ h | h ]`).
+
+Tried: `repair-5.patch` (a trial, with slow loops; not to be merged as it is). h1, h2, h3, h3b, g3b, g4, g5, h17 and
+j1 are refused, `own-binders.lf` and `bound-names.lf` are accepted, and of 23 files of Mathlib it refuses none that the
+branch accepts. Silent steps need no list for rule 2, since their new variable has no record before them; the exemption
+of names without a type (`_ implicit: k`) is still needed. For j1 the reader should also end the names of `if:[` before
+the second value, or the page should say that an older one of that name is refused.
+
+### E2, medium: right texts refused
+
+Files that `convert` writes and the head before the guard (d4d4ba34b) accepts are refused now. 5 of the 23 files of
+Mathlib that I took: `Logic/Relation`, `Order/Defs/PartialOrder`, `Data/List/Chain`, `Data/Set/Finite/Basic`,
+`Data/Nat/Init`. Three kinds:
+
+- **A label of an alternative that is called like a hypothesis** (`k1`): `| fast => fast by-exact` behind
+  `m by-induction-with`, with a hypothesis fast. The label is the case's name and stands for no variable; the reader
+  notes it as a use of the hypothesis. Common in Mathlib (`refl`, `single`, `empty`).
+- **Labels side by side** (`Data/List/Chain`, lines 226 and 950): `| nil | singleton =>` with `using:
+  twoStepInduction`, "| gives the name 'singleton' here, and Lean reads the constant List.singleton".
+- **A default for an inherited field** (`k2`, without Mathlib): `structure B extends[ A ] where field n := 3`. This
+  gives no name either; Lean's `n` is A.n.
+
+Repair: labels of `by-induction-with` and `by-cases-with` are neither given nor used, and `field NAME :=` without a
+type in a structure is `name-known`. A test for each. The measurement over 129 files did not meet these: sweep again
+with files that have `induction .. with` and `extends`, and keep the five.
+
+### E3, low: an older variable that the reader does not know
+
+- `h8`, `g6`: `n Vec explicit: v  Unit explicit: u .. u by-obtain[ << n >> ] n by-exact`, n bound by Lean itself
+  (auto-bound): the n given back is that of `Vec n`. Status 0. In a definition's value; its type shows n. The trial does
+  not see it: in the body n has another id. Repair: a name of the header that the words do not bind and that Lean
+  records as a variable counts as there (`binding-over` not 0) for the words behind it. Not tried.
+- `g1`, `g2`: the older name comes from a macro with `set_option hygiene false`, or from `tactic.hygienic false`. Only
+  with such a Lean text in the file; say so on the page beside `this` ("Only `this` is known to come so" is not true).
+
+### The named gaps
+
+- `injection`: no hole. Lean's source fails with "too many identifiers" for each name it does not give, also when the
+  goal is solved; `w1` is refused so.
+- `wlog`, `wlog!`: no hole by their source (`MVarId.wlog` introduces h in both goals); not run.
+- Steps not tried and steps without a goal: no harm found; no record, and no part of the result. Quotations: read only.
+- Macros of the file (`g7`): `macro_rules` for `exact` gives Mode.fast for `p by-exact`, status 0. Named in
+  LF_TEXT ("they can make something else of a sign"), stands in Lean text in the file; no matter of this guard.
+
+### The launcher (`launcher-texts-9.patch`)
+
+Run before and after, with real Gforth. **With the patch `check` on `bin/leanforth-checker` never starts the front
+end**: 4 for `t.lf`, `./t.lf`, `'a b.lf'`, `./-d.lf`, a folder `d.lf`, a missing file, a link named `.lf`, options before the
+file (`--jobs 2`, `--lean-path /x`, `--final`, `--old-text`), `--`, two files; 4 as an export that is none for `T.LF`,
+`x.txt`, a link without `.lf`, `/dev/stdin`, `-`; the same through the PATH, a link called `leanforth`, from `/` and
+with `bash`. `bin/leanforth check t.lf` stays 0.
+
+One thing is left, low and older than the branch: `bin/leanforth-checker elab t.lf` still runs the front end (0), and so do
+`convert`, `run`, `warm`, `build` and `seeds`. `launcher-5.patch` puts the same line behind the `esac`, for all commands:
+then each gives 4 ("an unknown command: elab"), `check`, `version` and `help` as before. I recommend it in place of the other.
+
+### Not done
+
+Mathlib's own steps beyond m5 (`choose`, `lift`, `peel`, `ext` with a name too many: my texts `h18`, `h18b` were not
+well formed), `do-trace`, files with `--final`, parallel proofs beyond what the 23 files have, time and memory of the
+trial. No suite of the repository was run.
+
+### Answers to the fourth look
+
+- **E1: by the variable's id, as the trial showed, and with the context besides** (`src/text/older.fs`). A use is wrong if the variable that Lean has there is not at the name that the text gives, and was there by the same name in the last context that Lean recorded up to the word that gives the name: for a step the goals before it, for a term its own. The trial asked for a record of the variable at an earlier place; the context has the variable of a `variable` command too, which no name in the command need have mentioned (`v3` in `tests/elab/text/two-goals.lf`).
+- **A constant** is refused in any reading, as in the trial. For `h.symm` it is not asked whether the text has a dot: Lean records `Eq.symm` at the whole and h by itself below it, and a whole without h below it is a constant's name. So `fast.toNat` is refused where one goal has Mode.fast (`c5`).
+- **All cases of `fourth/`:** `h1`, `h2`, `h3`, `h3b`, `g3`, `g3b`, `g4`, `g5`, `h17`, `h6` are refused; so are `h8` and `g6` (E3: the step's own goals have the n that Lean bound) and `g1` and `g2` (the variable of a macro, `tactic.hygienic false`), which the look had left open. `h10`, `k1`, `k2`, `k3`, `j1`, `j3` and `g7` are accepted; `k4` asks for `' List.singleton`, as before; `w1` and `j2` are Lean's errors. In the tests: `two-goals.lf` and the end of `own-binders.lf`.
+- **E2:** the label of a case stands for no variable and gives none, also the second of two side by side (`tag+`); a field without a type is an inherited one and no new name.
+- **Found by the sweep, after the trial's 23 files:** a name of one alternative only (`a b lt_or_ge by-rcases[ h | h' ]`, in the second goal the older h is meant: `SetTheory/Ordinal/Notation`), a name behind `by-clear[ h ]` (`Topology/Instances/CantorSet`) or `h by-obtain[ .. ]` (`LinearAlgebra/RootSystem/GeckConstruction/Basic`, where h is then a function of the file), and `by-split-ifs at[ h ] with[ p q ]`, whose `h` Lean reads again when p is there (`Basic/Sign/Defs`, `Measure/Typeclasses/ZeroOne`). Repaired, each with tests and faults; the first one leaves a gap that the design names.
+- **What fell away:** the list of silent steps, the reader's guess whether an older name was there, `this`, and a name twice in one list.
+- **`if:[`:** the first of the two ways that the look names: the names end before the second value (`named-outside`, `src/text/terms.fs`), so `j1` is accepted and means what the page says. Refusing it, as first built here, refused `outer` of `tests/elab/convert/values.lean`, a text that was right.
+- **The launcher** is the reviewer's second patch, with a test for each of the six commands (`test_checker_launcher.py`, fault `checker-elab-runs`).
+- **Measured again:** 251 files of Mathlib read on one commit with the code of these answers, 152 of them those of the looks before and 99 new ones with `induction .. with`, `extends`, `<;>` or many patterns: 249 accepted on trust (`--trust-imports`); `RingTheory/WittVector/MulP` stops in the checker as before, with no name refused; `Topology/EMetricSpace/Paracompact` is refused, and was accepted before. There `rfl` in a pattern takes the i of the fact `Hgt` away, and the i behind it is for Lean an older one, from around the fact: the text, as Mathlib's own, reads as if it were the fact's. With another name for the fact's i the file is accepted.

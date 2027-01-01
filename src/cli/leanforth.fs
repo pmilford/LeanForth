@@ -1786,7 +1786,8 @@ defer cli-convert-run ( -- code )
   ."       exporter version in format 3.1.0, its verdicts still Lean 4.35.0's;" cr
   ."       --machine-code asks that the checker run as machine code (the report" cr
   ."       says whether it did); --no-machine-code runs it as Forth;" cr
-  ."       --save-snapshot FILE writes the checked environment to FILE" cr
+  ."       --save-snapshot FILE writes the checked environment to FILE" cr ;
+: cli-olean-usage. ( -- )
   ."   check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources]" cr
   ."         [--save-snapshot FILE] [...]" cr
   ."       the same for the constants of MODULE's module files (.olean) and those" cr
@@ -1794,7 +1795,8 @@ defer cli-convert-run ( -- code )
   ."       unsafe and partial constants are left out and counted" cr
   ."   check --olean MODULE --lean-path DIR --session [--constants N]" cr
   ."       the same constants (the first N) one after another in one session of" cr
-  ."       the kernel, with the time and memory at every 10,000" cr
+  ."       the kernel, with the time and memory at every 10,000" cr ;
+: cli-snapshot-usage. ( -- )
   ."   check --snapshot FILE [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--no-manifest] [--jobs N] [--snapshot LAYER]... [--snapshot-stale-ok]" cr
   ."         [EXPORT]" cr
@@ -1806,10 +1808,12 @@ defer cli-convert-run ( -- code )
   ."       of one of the two verdict versions before this build's, what this" cr
   ."       build's changes can reach is checked again, the rest carried;" cr
   ."       --snapshot-stale-ok shows instead what is not carried, or every" cr
-  ."       result of an older one, labelled stale, never this build's verdict" cr
+  ."       result of an older one, labelled stale, never this build's verdict" cr ;
+: cli-record-usage. ( -- )
   ."   check [--no-manifest] [--fuel N] [--fast] [--strict-axioms]" cr
   ."         --record RECORD EXPORT" cr
-  ."       the same for a small export, and write its run record to RECORD" cr
+  ."       the same for a small export, and write its run record to RECORD" cr ;
+: cli-old-text-usage. ( -- )
   ."   check --old-text | --env EXPORT | --snapshot FILE" cr
   ."         [--fuel N] [--resources] [--jobs N]" cr
   ."         [--strict-axioms] [--no-manifest] [--memory-per-check MB]" cr
@@ -1910,7 +1914,9 @@ defer cli-convert-run ( -- code )
   ."   help           this text" cr ;
 : cli-usage. ( -- )
   ." usage: leanforth COMMAND [OPTION]... [FILE]..." cr
-  cli-text-usage. cli-check-usage. cli-elab-usage. cli-other-usage.
+  cli-text-usage. cli-check-usage.
+  cli-olean-usage. cli-snapshot-usage. cli-record-usage.
+  cli-old-text-usage. cli-elab-usage. cli-other-usage.
   cli-verify-usage. cli-verify-meaning.
   cli-info-usage. cli-engine-usage. ;
 : cli-codes. ( -- )

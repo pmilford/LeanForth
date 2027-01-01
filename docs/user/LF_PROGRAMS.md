@@ -185,7 +185,7 @@ A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values 
 | `unsafe_` | `( v -- v )` | `unsafe v` | `n fastImpl unsafe_` |
 | `match-dependent` | actions | `match (dependent := true) x with` in a `do` | as `match-with`: `x match-dependent \| p => s end match` |
 
-In `if:[ p ] a b then-else` Lean knows the names of p only in a. In b the same name is what it is outside, for Lean reads the line, not the reader; only what the word would take from the stack is that of the variable, nothing.
+In `if:[ p ] a b then-else` Lean knows the names of p only in a. In b the same name is what it is outside, for Lean reads the line, not the reader. `o if:[ m some ] m m then-else` with an m in the header gives the m of the option, or the one of the header.
 
 ## Functions behind a value
 

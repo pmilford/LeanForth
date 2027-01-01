@@ -200,6 +200,9 @@ case ${1:-} in
       case $lf_arg in --syntax | --env | --snapshot | --elab-data | --decl) lf_route= ;; esac
     done ;;
 esac
+# bin/leanforth-checker has no front end: it refuses a text, and each of these commands,
+# itself, with exit 4.
+[ "$lf_entry" = "$root/src/main.fs" ] || lf_route=
 case $lf_route:$version in
   elab:'gforth 0.'*) no_engine "$GFORTH is ${version%%$'\n'*}, which cannot run $1" ;;
 esac

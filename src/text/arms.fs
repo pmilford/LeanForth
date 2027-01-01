@@ -103,15 +103,19 @@ bracket: start-signs ← end             \ the actions of initialize
 : field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
   struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
 \ The fields of a structure being declared: name, variables, type, and := and a value or
-\ none. Those behind it can name it, and it takes nothing there.
+\ none. Those behind it can name it, and it takes nothing there. (One without a type is an
+\ inherited one, whose value this is: no new name.)
 1 constant with-fields   2 constant with-constructors
 : record? ( -- flag ) rd rd-record @ 0<> ;
 : inductive? ( -- flag ) rd rd-record @ with-constructors = ;
+: field-name-had ( c-addr u typed? -- )   \ for the fields behind it
+  record? inductive? 0= and 0= if drop 2drop exit then
+  if local+ else name-known then ;
 : field-closed ( -- )
-  newest dup op-head @ swap op-word 2@ {: p a u :}
-  newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
+  newest op-word 2@  newest op-typed @  newest op-head @  newest-forgotten
+  field+  field-name-had ;
 : field-noted ( a-addr -- )
-  -1 swap  dup op-word 2@ drop text-offset swap op-at @ bound-by ;
+  dup op-word 2@ drop text-offset swap op-at @ bound-by ;
 : field-binds ( -- )   \ in a pattern
   newest field-noted  newest op-word 2@ drop  newest op-head @ first-part binds-itself ;
 : field-named ( -- )   \ field b, whose value has its name

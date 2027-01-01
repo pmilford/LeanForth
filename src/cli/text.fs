@@ -188,9 +188,9 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 : record-words? ( record -- flag ) 3 ctor-get unbox 0<> ;
 \ (_root_.x is x, whatever namespace is open.)
 : full-name ( c-addr u -- name )
-  2dup s" _root_." string-prefix? if 7 /string msg-new name-of-text exit then
-  msg-new name-of-text  2 asked counted swap name-joined ;
-: variable+ ( names a-addr -- names' ) 2@ msg-new name-of-text array-push ;
+  2dup s" _root_." string-prefix? if 7 /string text-name exit then
+  text-name in-namespace ;
+: variable+ ( names a-addr -- names' ) 2@ text-name array-push ;
 : bound-names ( stx -- names )
   mk-empty-array ['] variable+ variables-each  dup array-size if nip exit then
   swap bound-first ?dup if counted array-push then ;
@@ -278,13 +278,12 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 : bound-here ( a-addr -- s )
   s" " msg-new over word-of+  s"  gives the name " msg+  over seen-from @ named+
   s"  here, and Lean reads " msg+  swap constant+ ;
-: not-given+ ( s a-addr -- s' )   \ where Lean gave that name to nothing
-  swap s" ; for Lean " msg+  over word-of+  s"  gives no such name at " msg+
-  swap seen-from @ file-place+ ;
+: given-by+ ( s a-addr -- s' )   \ of a name that the text binds
+  swap s" , which " msg+  over word-of+
+  s"  gives at " msg+  swap seen-from @ file-place+ ;
 : stands-otherwise ( a-addr -- s )
-  s" " msg-new over seen-from @ named+
-  s"  is a variable by the words of the text, and Lean reads " msg+  over constant+
-  swap lost-name ?dup if not-given+ then ;
+  s" " msg-new over seen-from @ named+  s"  is a variable by the words of the text" msg+
+  over given-by ?dup if given-by+ then  s" , and Lean reads " msg+  swap constant+ ;
 : otherwise-told ( a-addr -- )
   dup seen-word @ 0< if dup stands-otherwise else dup bound-here then
   swap seen-from @ error-at told ;
@@ -311,12 +310,13 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   3 pick input-file lf-name? 0= if lean-file-parse exit then
   ['] parse-text catch ?text-full ;
 
-\ ---- What Lean has made of a command of the text, kept until the text's end.
+\ ---- What Lean has made of a command of the text, kept until the text's end. (Lean
+\ elaborates that end too, as a command of its own: nobody read it, and nothing is kept.)
 defer lean-elaborates ( stx cmds ctx ref w -- r )   \ elabCommandTopLevel
 : state-kept ( ref -- ) st-ref-get dup command-kept dec ;
 : elaborates ( stx cmds ctx ref w -- r )
   over dup inc >r  lean-elaborates  r>
-  tx tx-order @ if dup state-kept then dec ;
+  tx tx-order @  tx tx-ended @ 0=  and if dup state-kept then dec ;
 
 \ ---- The hook, when the seeds are bound.
 order- order-

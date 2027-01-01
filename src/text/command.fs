@@ -91,8 +91,7 @@ name-table: programs
   quiet? 0= if rd rd-from @ by-attribute act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
   over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
-: less-one? ( c-addr u -- flag )
-  2dup s" -" string-prefix? if 1 /string one-name? else 2drop false then ;
+: less-one? ( c-addr u -- flag ) s" -" name-behind? ;
 : attribute-here ( c-addr u -- p )
   2dup lean-opener? if 2drop lean-part exit then  attribute-read
   2dup s" [[" text-ends? if 2 - 2dup tactic-name? if argued exit then then
