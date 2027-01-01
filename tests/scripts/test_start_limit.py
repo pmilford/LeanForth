@@ -114,12 +114,16 @@ class Options(unittest.TestCase):
             strict = subprocess.run([str(ROOT / "scripts/gforth-strict.sh"), "x.fs"],
                                     env={**os.environ, "LEANFORTH_GFORTH": str(fake)},
                                     capture_output=True, text=True, timeout=60)
-            launched = subprocess.run([str(ROOT / "bin/leanforth"), "check", "x.lf"],
-                                      env={**os.environ, "GFORTH": str(fake)},
-                                      capture_output=True, text=True, timeout=60)
+            export, older, text = (subprocess.run(
+                [str(ROOT / "bin/leanforth"), "check", *names], env={**os.environ, "GFORTH": str(fake)},
+                capture_output=True, text=True, timeout=60).stdout
+                for names in (["x.ndjson"], ["--old-text", "x.lf"], ["x.lf"]))
         self.assertEqual(strict.stdout, f"args: {options} x.fs\n")
-        self.assertEqual(launched.stdout,
-                         f"args: {options} {ROOT}/src/main.fs -e cli-main check x.lf\n")
+        self.assertEqual(export, f"args: {options} {ROOT}/src/main.fs -e cli-main check x.ndjson\n")
+        self.assertEqual(older, f"args: {options} {ROOT}/src/main.fs -e cli-main check --old-text x.lf\n")
+        # A LeanForth text is elab's, with the larger stacks that Lean's code needs.
+        self.assertRegex(text, rf"^args: (-[mdrl] \d+[GM] ){{4}}{ROOT}/src/load/elab\.fs "
+                               r"-e caller-shut text-check-run \(bye\) x\.lf\n$")
 
     def test_every_option_with_a_value_may_stand_before_lean_path(self):
         """The launcher takes --lean-path itself, among the leading options: it must know which of
