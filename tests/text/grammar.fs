@@ -37,13 +37,14 @@ T{ s\" macro \"one\" double : term := 1 double end macro" s\" macro \"one\" doub
 T{ s" macro := 1 end macro" s" a pattern stands before ':='" refused-with nip  s\" macro \"a\" : term := end macro" s" a value is missing: 'end' takes 1" refused-with nip
    s\" macro \"a\" : term 1 end macro" s" no ':=' ends this pattern" refused-with nip  s\" macro \"a\" : term := 1 end elab" s" this must be 'macro'" refused-with nip
    -> true true true true }T
-\ Nothing stands behind <= : Lean refuses it, and no name is looked for. (What lies before the
-\ record of pieces is an address here that is none: a piece 0 would be read from there.)
+\ Nothing stands behind <= : Lean refuses it, and no name is looked for. (A piece 0 would be
+\ read before the first one: here double lies there, and would be a variable then.)
 lf-lib-private order+
-create no-pieces 4000 cells allot   no-pieces 4000 cells -1 fill
+create with-none 4000 cells allot   with-none 4000 cells erase
 T{ pc pc-pieces slab-block @ pc pc-pieces slab-room-units @
-   no-pieces /piece + pc pc-pieces slab-block !  4000 cells /piece / 1- pc pc-pieces slab-room-units !
-   s\" macro \"one\" : term <= := 1 end macro" s\" macro \"one\" : term <= => 1" reads >r
+   with-none /piece + pc pc-pieces slab-block !  4000 cells /piece / 1- pc pc-pieces slab-room-units !
+   s" double" 0 piece piece-word 2!
+   s\" macro \"one\" : term <= := 1 double end macro" s\" macro \"one\" : term <= => double 1" reads >r
    pc pc-pieces slab-room-units !  pc pc-pieces slab-block !  r> -> true }T
 previous
 \ What its names were is over with it.
