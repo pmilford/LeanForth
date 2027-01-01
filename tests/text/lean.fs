@@ -1002,6 +1002,13 @@ T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: a character" str
 T{ s" d.lf" closed-text 0 command drop  s" d.lf" closed-text 0 next-command dup eoi? swap r-errors
    -> true 0 }T
 
+\ A process that gets another text forgets the one before, a refused one too; and then there
+\ is nothing to forget.
+: another-text ( text-addr text-u -- r ) 2>r text-forgotten s" d.lf" 2r> 0 next-command ;
+T{ s" d.lf" closed-text 0 command drop  s" def f := 1 end f" another-text dup outcome 3 roll drop -> false 0 16 }T
+T{ tx tx-order @ array-size  s\" def g := 1 end g \\ \x07" another-text r-errors -> 1 1 }T
+T{ text-forgotten text-forgotten  tx /tx 1 cells / cells-zero? -> true }T
+
 \ ---- What is kept of each theorem and def, and each of them there at the end.
 : read-all ( text-addr text-u -- r )   \ one command after the other, as Lean's loop asks
   {: a u :} s" d.lf" a u 0 command

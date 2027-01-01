@@ -23,7 +23,7 @@
 \
 \ Example:  bin/leanforth elab box.lf      \ docs/user/LF_TEXT.md
 \
-\ State: one record in the task's context, tx, for one text in a run.
+\ State: one record in the task's context, tx, for one text at a time (text-forgotten).
 
 base @ decimal
 require ./elab.fs
@@ -173,6 +173,11 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 : records-ready ( -- )
   mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
   1 1 tx tx-by-name memo-init ?room  records-new  imports-noted ;
+\ Before a process gets another text (cli/warm-attempt.fs): what it kept of an earlier one
+\ is no part of that. While the record stands, the next text counts as begun.
+: text-forgotten ( -- )
+  tx tx-log held-go  tx tx-imports held-go  tx tx-acts held-go  tx tx-tables held-go
+  tx tx-order held-go  tx tx-by-name memo-free  tx /tx erase ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
   input-text bad-place dup 0< if drop exit then

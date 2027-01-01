@@ -176,8 +176,12 @@ texts-end constant warm-words
 : base-of ( s -- n )   \ how many steps down the chain the attempt of that id is, or 0
   wm wm-bases slab-count 0 ?do
     dup i wm wm-bases slab-at @ string-eq if drop i 1+ unloop exit then loop drop 0 ;
+\ (A LeanForth text begins at the start file: Lean goes on with what the same bytes came
+\ to, and behind a Lean text they were read as Lean.)
+: lean-asked? ( -- flag ) 1 item it-file @ lf-name? 0= ;
 : steps-asked ( -- n )
-  rq rq-after @ dup if base-of dup bases-most = if drop 0 then then ;
+  rq rq-after @ lean-asked? and
+  dup if base-of dup bases-most = if drop 0 then then ;
 : base-noted ( -- )   \ after an attempt that was asked to be kept
   wm wm-went @ bases-cut  ap ap-kept @ 0<> dup wm wm-goable !
   if rq rq-id @ counted wm wm-bases slab-push ?room then ;
@@ -186,8 +190,14 @@ texts-end constant warm-words
 : keep-told ( -- )
   rq rq-keep @ if s" kept" jl jw-key  wm wm-goable @ jl jw-bool then ;
 : differs-told ( -- ) wm wm-differs @ if differs-text s" note" jl-text then ;
+\ (Its time is that of the whole text: who asked for less has to see why.)
+: lf-text-alone ( -- c-addr u )
+  s" a LeanForth text goes on from no earlier attempt: all of it was run" ;
+: not-after-told ( -- )
+  rq rq-after @ 0<>  lean-asked? 0= and if lf-text-alone s" notAfter" jl-text then ;
 : went-on ( -- )
   wm wm-after @ ?dup if string-text s" after" jl-text then
+  not-after-told
   keep-told
   wm wm-steps @ if s" after" else s" alone" then s" judged" jl-text
   differs-told ;

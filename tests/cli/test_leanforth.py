@@ -33,8 +33,8 @@
      inside a check, or with the publisher made to throw mid-run);
    7 accepted but not all as in Lean's module file, only with elab
      --compare: tests/cli/elab.fs and tests/elab/elab_compare.py;
-   6 all accepted but some NOT PROVED, only with --strict-axioms (by
-     default NOT PROVED keeps Lean's 0): an export's own axiom
+   6 all accepted but some NOT PROVED, here with --strict-axioms (an
+     export's NOT PROVED keeps Lean's 0 without it): an export's own axiom
      (composition-postulate.ndjson); tests/cli/leanforth.fs also plants
      an axiom in a slot, and the schema is tested here with planted
      reports too.

@@ -495,7 +495,7 @@ Options:
   `--record` (status 4).
 - `--strict-axioms` (`check` and [`elab`](ELAB.md)) makes a run whose declarations are all
   accepted, some of them NOT PROVED, exit with status 6 instead of Lean's
-  0 ([axioms and NOT PROVED](#what-check-prints)).
+  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it.
 - `--any-lean-version` (`check` and `print`, not with `--record`) reads an
   export whose metadata names another exporter or Lean version, as long as
   its format version is 3.1.0, the format LeanForth reads; by default only
@@ -2080,14 +2080,14 @@ both reads check it.
 
 | Status | Meaning | Comes from |
 | --- | --- | --- |
-| 0 | Every declaration accepted or skipped (or, for the other commands, done); NOT PROVED ones too, as Lean, unless `--strict-axioms` | every verdict *ok* or *skipped* |
+| 0 | Every declaration accepted or skipped (or, for the other commands, done); NOT PROVED ones too, as Lean, unless status 6 is for them | every verdict *ok* or *skipped* |
 | 1 | Something rejected: Lean's kernel rejects it too | *rejected* |
 | 2 | Unsupported or unknown: LeanForth cannot decide it yet | *unsupported*, *unknown* |
 | 3 | A resource limit: out of fuel or out of room, also a Forth stack, the dictionary or the heap running out inside a LeanForth text's run (error 300) | *exhausted*, *full* |
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
 | 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way; also no Gforth 1.0.2: none found, or Gforth 1.0.0, which is no longer supported, or Gforth 0.7.3 for `elab`, `warm`, `build` and `convert`, which it cannot run (the message says how to install 1.0.2) | — |
-| 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
-| 7 | Only with `elab --compare`: accepted, but the constants are not all those of Lean's module file | — |
+| 6 | With `--strict-axioms`, with `--final`, and always for a LeanForth text with `check` (of either reader): every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
+| 7 | Only with `--compare` (`elab`, and `check FILE.lf`): accepted, but the constants are not all those of Lean's module file | — |
 
 ### Files written are never files read
 

@@ -153,6 +153,7 @@ variable closure-steps   closure-steps off   \ made of a closure, by the process
   s" FORTHS" in-text? if 2 bodies-refused +! then
   s" AXIOM" in-text? if by-axiom exit then
   s" STATE" in-text? if state-told then
+  s" RECORD" in-text? if ." record: " tx tx-order @ 0<> . cr then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
   s" USES" in-text? if uses then
@@ -405,6 +406,27 @@ T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-impo
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"a\",\"text\":\"LOOPS\",\"after\":\"g\",\"seconds\":1}\n{\"id\":\"b\",\"text\":\"ENDS\",\"after\":\"g\"}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n" asked$
    s\" \"after\":\"g\"" told#  s\" \"id\":\"a\",\"status\":\"limit\"" told?  s\" \"id\":\"m\",\"status\":\"accepted\"" told?
    judged# -> 0 3 true true 3 1 }T
+\ The start file can be a LeanForth text, and what its reader kept of it is not there for an
+\ attempt: not for one that ends, nor for one that others can go on from.
+: text-began ( -- ) mk-empty-array tx tx-order ! ;
+T{ warm{ ' text-began is import-world
+   s\" {\"text\":\"RECORD GOOD\"}\n{\"id\":\"g\",\"text\":\"RECORD GOOD\",\"keep\":true}\n" asked$
+   s" record: 0 " told#  s" record: -1 " told# -> 0 2 0 }T
+\ Nobody goes on from a LeanForth text, and one goes on from nothing, a Lean text least of
+\ all. (What they are worth is tests/elab/elab_warm.py's: no reader has read them here, so
+\ that the report has nothing to print of them.)
+T{ s" start.lf" warm-of{
+   s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"TELLS LESS\",\"after\":\"g\",\"quick\":true}\n" asked$
+   s\" ,\"kept\":false" told#  s\" \"after\":" told?  s" texts: 1 " told#
+   s\" \"notAfter\":\"a LeanForth text goes on from no" told# -> 0 2 false 1 1 }T
+: try.lf ( -- c-addr u ) s" elab-warm-try.lf" scratch-file ;
+: lf-after-lean ( -- c-addr u )
+  s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"after\":\"g\",\"keep\":false,\"quick\":true,\"file\":\"" try.lf s+ s\" \"}\n" s+ ;
+s" TELLS LESS" try.lf written
+T{ warm{ lf-after-lean asked$  s\" \"after\":" told?  s" texts: 1 " told#  s\" \"notAfter\":" told#
+   -> 0 false 1 1 }T
+try.lf delete-file throw
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"LESS\",\"after\":\"g\",\"keep\":false}\n" asked$  s\" \"notAfter\":" told? -> 0 false }T
 \ More than there may be: the next one begins at the start file.
 : chain$ ( n -- c-addr u )
   s\" {\"id\":\"0\",\"text\":\"GOOD\",\"keep\":true}\n" rot 1 do

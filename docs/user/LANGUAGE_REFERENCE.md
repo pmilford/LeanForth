@@ -83,7 +83,7 @@ elaborator stops with error 139. Most words below work in both forms; the
 | [C. Proofs](#c-proofs) | proof terms |
 | [D. Tactics](#d-tactics) | `:= by ... end`, every `by-` word |
 | [E. Vocabulary tools](#e-vocabulary-tools) | finding words and names |
-| [F. File input](#f-file-input) | `bin/leanforth check FILE.lf` |
+| [F. File input](#f-file-input) | `bin/leanforth check --old-text FILE.lf` |
 | [G. Pretty printing](#g-pretty-printing) | `print`, outlines, `--latex`, notation |
 
 ---

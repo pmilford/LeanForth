@@ -24,7 +24,7 @@ reach the checker from Lean exports ([workflows](WORKFLOWS.md#checking-a-theorem
 
 **Trust.** The words decide nothing. They only build terms; only the
 checker can accept a theorem, and the checked statement can always be
-printed back for you to read. `leanforth check FILE.lf` runs the text in
+printed back for you to read. `leanforth check --old-text FILE.lf` runs the text in
 the checker's own Gforth, with only LeanForth's words visible to it (ADR
 0017 Amendment 1, A5), and hands the declarations to the kernel as export
 records; the kernel's modules themselves never load `src/author/` (a test

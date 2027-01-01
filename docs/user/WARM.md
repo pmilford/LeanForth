@@ -1,7 +1,7 @@
 # bin/leanforth warm: one attempt after the other, the imports loaded once
 
 `warm` is for trying a proof again and again, by hand or by an AI tool. It loads LeanForth and the imports of one
-Lean file, the *start file*, and then waits. Each attempt is a Lean file, or its text, with the same imports. It is elaborated by
+Lean file, the *start file*, and then waits. Each attempt is a Lean file or a [LeanForth text](#leanforth-texts), with the same imports. It is elaborated by
 Lean's own code from the point where the imports are loaded, checked by LeanForth's kernel, and answered with one line of JSON.
 
 **The answer is that of [`elab --kept`](ELAB.md#kept-proofs):** the same verdicts, axioms and status codes. It is not a final run: proofs
@@ -105,12 +105,12 @@ It is written by the process that checked, from the kernel's own memory, and cos
 
 ## Requests
 
-A request is one line of at most 4 MiB. A line that begins with `{` is a JSON object; any other line is the name of a Lean file.
+A request is one line of at most 4 MiB. A line that begins with `{` is a JSON object; any other line is the name of a file, a Lean file or, when it ends in `.lf`, a LeanForth text.
 
 | Member | Meaning |
 |---|---|
-| `text` | the whole text of the attempt, header included; messages and names are made as for the start file |
-| `file` | or the name of a plain file, read once when the request comes. Its name is not looked at otherwise: `elab` and Lean refuse a file `nul.lean`, `warm` does not |
+| `text` | the whole text of the attempt, header included; messages and names are made as for the start file, whose ending also says what it is: behind `Start.lf` it is LeanForth text |
+| `file` | or the name of a plain file, read once when the request comes. One whose name ends in `.lf` is a [LeanForth text](#leanforth-texts). The name is not looked at otherwise: `elab` and Lean refuse a file `nul.lean`, `warm` does not |
 | `id` | a text of 1 to 200 bytes that the answer repeats; one that was used before is refused |
 | `keep` | `true`: later attempts may go on from this one; it needs an `id` then. When it is not given: yes with `after`, else no |
 | `after` | the `id` of an earlier attempt that was kept: Lean goes on from there ([below](#going-on-from-an-earlier-attempt)) |
@@ -147,6 +147,16 @@ on the disk and reads it can meet its other run there, as it could meet two `lea
 - If the attempt named is gone or was not kept, this one begins at the start file, and its answer has no `after`. The chain that was there is given up then: name an attempt whose answer said `"kept":true`.
 - What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
   nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
+
+### LeanForth texts
+
+An attempt can be a [LeanForth text](LF_TEXT.md): a `file` whose name ends in `.lf`, behind any start file with the same imports, or a `text` behind a start file `.lf`. It is read by the reader
+of `elab FILE.lf`, and the answer is that of `elab --kept FILE.lf`: what `elab` refuses, such as a character that does not show, is `rejected`, and `accepted` says that the kernel accepted each
+theorem and definition of the text. As with a Lean file it is no final run, and with `sorry` or an axiom of your own it is `not-proved`, with code 0 unless `--strict-axioms` is given: for the last word on a
+finished text run [`bin/leanforth check FILE.lf`](COMMAND_LINE.md#checking-leanforth-text).
+
+A LeanForth text is always judged by itself, from the start file. `after` is not refused: all of the text is run, which takes the time of the whole text, and the answer has `notAfter`, a sentence that says so, in place of `after`. With `keep` it says `"kept":false`: nothing goes on from it, and the chain that was there is
+given up, unless the request says `"keep":false`. (Until 2027-01-01 `warm` went on here, and behind a start file `.lf`, or in such a chain, it accepted texts that `elab` refuses, and refused right ones.)
 - Not kept (`"kept":false`): an attempt that was stopped, one of which the kernel refused something, one that asked for something that LeanForth does not support, and one that sets `internal.cmdlineSnapshots`. One with another header (`other-imports`) is not kept either.
 - Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
 

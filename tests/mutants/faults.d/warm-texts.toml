@@ -1,0 +1,41 @@
+# Planted faults of LeanForth texts in bin/leanforth warm (review of the joins of batch 10, J1 and J2).
+
+[[fault]]
+id = "warm-text-not-forgotten"
+file = "src/cli/warm-attempt.fs"
+old = '''{: slab :}  text-forgotten  wa'''
+new = '''{: slab :}  wa'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "behind a start file .lf no attempt is looked at for characters that do not show, and none has to hold its theorems"
+
+[[fault]]
+id = "warm-text-gone-on-from"
+file = "src/cli/warm-attempt.fs"
+old = '''text-known? and  lf-file? 0= and ;'''
+new = '''text-known? and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a right LeanForth text that goes on from another is refused: its first names are declared already"
+
+[[fault]]
+id = "warm-text-after-lean"
+file = "src/cli/warm.fs"
+old = '''rq rq-after @ lean-asked? and'''
+new = '''rq rq-after @'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a LeanForth text whose beginning was read as Lean before is accepted-after, and elab refuses it"
+
+[[fault]]
+id = "text-refusal-stays"
+file = "src/cli/text.fs"
+old = '''tx tx-by-name memo-free  tx /tx erase ;'''
+new = '''tx tx-by-name memo-free ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "after a text that is refused as a whole nothing of the next one is read"
+
+[[fault]]
+id = "warm-text-alone-unsaid"
+file = "src/cli/warm.fs"
+old = '''if lf-text-alone s" notAfter" jl-text then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt takes the time of the whole text although after was given, and the answer does not say why"
