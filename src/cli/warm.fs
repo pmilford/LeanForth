@@ -146,7 +146,7 @@ texts-end constant warm-words
   c" data" seen-json member-text drop s" text" jl-text  jl jw-close-object ;
 : printed+ ( slab c-addr u -- slab )
   2dup msg-new {: s :} lean-message? 0= if   \ (a text that is parsed can be changed)
-    s string-text 2 pick slab-append ?room  s\" \n" 2 pick slab-append ?room then  s dec ;
+    s string-text 2 pick slab-line+ ?room then  s dec ;
 
 \ Each line of a copy, as reading JSON changes it.
 : printed-lines ( i*x xt -- j*x )

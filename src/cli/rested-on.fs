@@ -175,7 +175,7 @@ texts-end constant start-scripts
   rs rs-fault @ ?dup 0= if exit then  outcome-invalid = if odd-refused then
   s" no memory for the list of what the run rested on" exit-limit fail ;
 : list+ ( c-addr u -- ) rs rs-list slab-append ?room ;
-: remark ( c-addr u -- ) s" # " list+ list+ s\" \n" list+ ;
+: remark ( c-addr u -- ) s" # " list+ rs rs-list slab-line+ ?room ;
 : .options ( -- )
   ." options: --final" el el-json @ if ."  --json" then
   el el-olean 2@ nip if ."  --compare" then

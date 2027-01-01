@@ -198,7 +198,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : file-noted? ( name-addr name-u as-addr as-u -- name-addr name-u true | false )
   2dup fn-new? if fn-named  2dup fn-marked true else 2drop 2drop false then ;
-: noted-ended ( c-addr u -- ) fn-put  s\" \n" fn-put ;
+: noted-ended ( c-addr u -- ) fn fn-lines slab-line+ ?room ;
 : file-opened ( name-addr name-u -- ) 2dup file-noted? if 2drop s" -" noted-ended then ;
 : files-opened$ ( -- c-addr u )
   fn fn-lines slab-live? if fn fn-lines slab-data else s" " then ;

@@ -582,8 +582,8 @@ reason = "the second name of a rename is in no record"
 [[fault]]
 id = "packages-list-kept"
 file = "src/cli/packages.fs"
-old = ''': list-let-go ( c-addr -- ) free drop ;'''
-new = ''': list-let-go ( c-addr -- ) drop ;'''
+old = '''['] list-told [: free drop ;] finally'''
+new = '''['] list-told [: drop ;] finally'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "the bytes of the list are never freed (the review's tenth fault)"
 

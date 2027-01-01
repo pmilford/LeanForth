@@ -74,7 +74,7 @@ order-
 : body-kind ( -- c-addr u ) s" f " ;
 : constant-kind ( -- c-addr u ) s" c " ;
 : told-line+ ( slab c-addr u kind-addr kind-u -- slab )
-  2swap 2>r learned+ 2r> learned+ s\" \n" learned+ ;
+  2swap 2>r learned+ 2r> 2 pick slab-line+ ?room ;
 lf-il order+
 : learned-body+ ( slab info -- slab ) info-name@ body-kind told-line+ ;
 order-

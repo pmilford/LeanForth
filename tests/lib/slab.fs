@@ -506,6 +506,17 @@ T{ s" x" joined slab-append s" " joined slab-append joined slab-count
    -> outcome-full outcome-ok 20 }T
 T{ joined slab-data s" Nat.le, then 14 more" compare -> 0 }T
 T{ here -1 joined slab-append joined slab-count -> outcome-invalid 20 }T
+\ ---- slab-line+: a text and its line feed, both or neither.
+: line-data ( -- c-addr u ) joined slab-data ;
+T{ joined slab-clear s" Nat" joined slab-line+ s" " joined slab-line+ line-data s\" Nat\n\n" compare
+   -> outcome-ok outcome-ok 0 }T
+T{ s" fifteen and all" joined slab-line+ joined slab-count -> outcome-full 5 }T   \ (the text, and not its end)
+T{ line-data s\" Nat\n\n" compare -> 0 }T
+T{ s" fifteen or all" joined slab-line+ line-data s\" Nat\n\nfifteen or all\n" compare
+   -> outcome-ok 0 }T
+T{ s" " joined slab-line+ joined slab-count -> outcome-full 20 }T
+T{ joined slab-clear here -1 joined slab-line+ joined slab-count -> outcome-invalid 0 }T
+T{ here -2 joined slab-line+ joined slab-count -> outcome-invalid 0 }T
 \ Many units one after another, over every growth of the block, each where it belongs.
 joined slab-free  1 cells 5000 joined slab-init drop
 : thousand ( -- ) 1000 0 do i pad ! i pad cell+ ! pad 2 joined slab-append throw loop ;
@@ -516,4 +527,5 @@ create two-pairs 1 , 2 , 3 , 4 ,
 T{ two-pairs 2 joined slab-append 1 joined slab-at 2@ joined slab-count -> outcome-ok 4 3 2 }T
 joined slab-free
 T{ s" x" joined slab-append -> outcome-invalid }T
+T{ s" x" joined slab-line+ -> outcome-invalid }T
 bye

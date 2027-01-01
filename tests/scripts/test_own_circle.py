@@ -164,7 +164,8 @@ class Circle(unittest.TestCase):
 
     def test_the_key_has_everything_that_a_step_rests_on(self):
         checkout = self.top / "checkout"
-        for name in ("src/a.fs", "bin/leanforth", "scripts/leanforth-run.sh", "docs/a.md"):
+        page = "/".join(("docs", "a.md"))   # (in one piece check-doc-links.py takes it for a document of ours)
+        for name in ("src/a.fs", "bin/leanforth", "scripts/leanforth-run.sh", page):
             (checkout / name).parent.mkdir(parents=True, exist_ok=True)
             (checkout / name).write_text(name)
         with unittest.mock.patch.object(oc, "ROOT", checkout):
@@ -184,7 +185,7 @@ class Circle(unittest.TestCase):
                     self.assertNotEqual(old["b1"], circle.key("b1"))
                     path.unlink() if text is None else path.write_text(text)
                     self.assertEqual(old["b1"], circle.key("b1"))
-            (checkout / "docs/a.md").write_text("no step sees it")
+            (checkout / page).write_text("no step sees it")
             self.assertEqual(old["b1"], circle.key("b1"))
             self.assertNotIn(str(checkout), circle.shut_in([], []))
             (self.top / "leans/Lean.B.olean").write_text("one more")

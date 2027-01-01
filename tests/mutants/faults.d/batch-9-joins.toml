@@ -1,0 +1,26 @@
+# Planted faults of the repairs made while the parts of batch 9 were joined (2026-12-31).
+
+[[fault]]
+id = "slab-line-no-end"
+file = "src/lib/slab.fs"
+old = '''2dup + 10 swap c! swap move ;'''
+new = '''swap move ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a line is claimed with its end, and what an old one left there stands in the place of the line feed"
+
+[[fault]]
+id = "slab-line-negative"
+file = "src/lib/slab.fs"
+old = '''  over 0< if 3drop outcome-invalid exit then
+  over 1+'''
+new = '''  over 1+'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a length of -1 claims nothing and writes before the slab's end"
+
+[[fault]]
+id = "options-asked-of-the-list"
+file = "src/cli/packages.fs"
+old = '''over c" options" swap member-there?'''
+new = '''c" options" 0 member-there?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the options of a package are asked of the whole list, where they never stand"

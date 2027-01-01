@@ -105,7 +105,7 @@ end-structure
 : text-anew ( -- ) 1 wa wa-text units-anew ;
 : msgs+ ( c-addr u -- ) wa wa-text slab-append ?room ;
 : text-n+ ( n -- ) u>decimal msgs+ s"  " msgs+ ;
-: text-line+ ( c-addr u -- ) msgs+ s\" \n" msgs+ ;
+: text-line+ ( c-addr u -- ) wa wa-text slab-line+ ?room ;
 : line-off ( c-addr u -- c-addr' u' c-addr n )   \ the rest, and the first line
   2dup 10 after-char 2swap 10 before-char ;
 : n-taken ( c-addr u -- c-addr' u' n )

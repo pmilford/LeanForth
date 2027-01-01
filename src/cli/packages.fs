@@ -124,7 +124,7 @@ s" options" text,  texts-end constant pack-members
   pk-roots dup rot c" roots" swap member-at ['] root-held texts-held
   @ array-size 0= ?bad ;
 : settings-held ( object pack -- )
-  c" options" 2 pick member-there? 0= if 2drop exit then
+  over c" options" swap member-there? 0= if 2drop exit then
   pk-options swap c" options" swap member-at ['] setting-held texts-held ;
 : pack-read ( object -- )
   dup pack-members ?members  pack-new  mk-empty-array over pk-roots !
@@ -148,8 +148,7 @@ s" options" text,  texts-end constant pack-members
   packs packs-file @ string-text file-slurped 0= if
     s" --packages: cannot read '" list-wrong then ;
 : list-told ( u c-addr -- ) swap 2dup sum-of-text packs packs-sum held!  list-parsed ;
-: list-let-go ( c-addr -- ) free drop ;
-: list-taken ( -- ) list-bytes swap ['] list-told ['] list-let-go finally ;
+: list-taken ( -- ) list-bytes swap ['] list-told [: free drop ;] finally ;
 : packages-read ( c-addr u -- )
   packs-begun  msg-new packs packs-file held!  ['] list-taken catch
   dup units-malformed <> if throw exit then  drop
