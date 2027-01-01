@@ -6,7 +6,7 @@ by Lean is read. The files are meant to be Lean's own, byte for byte, and for th
 
 **What it does today:** all of Lean's `Init`, 653 files, and all of `Std`, 494: each of the 5,735 module files is Lean's own, byte for byte (M 2026-12-30: 17 and 24 minutes with
 two jobs, at most 1.9 GB in one process, on a PC that did other work too). Of `Lean`'s 1,227 files 1,045 have been tried and accepted; one of them, `Lean.Elab.App`, is Lean's own only with [`--as-stage0`](#as-the-lean-that-made-the-release).
-Mathlib has not been tried: it is one of the [next slices](../design/OWN_CIRCLE.md).
+Of Mathlib a first part was built on 2026-12-31: 1,723 modules, 146 of them Mathlib's and the others those of its packages and of Lean that they need, in 91 minutes with two jobs on a busy PC. Every file is the published one, byte for byte, but for `Lean.Elab.App`. That was with the code before a record said what a module's code [asked about](#several-packages); with the code of today it has not been run again. All of Mathlib has not been built: it is one of the [next slices](../design/OWN_CIRCLE.md).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there
 later, in another process and from nothing: `bin/leanforth check --olean MODULE --lean-path DIR --session`.
 
@@ -101,7 +101,7 @@ The whole list for Mathlib is [mathlib-packages.json](mathlib-packages.json) (sc
 - **Another `workspace`, another file.** A name that a file's code gives relatively is recorded as one of the workspace. A later run asks for it in *its* workspace, and makes the module again when the file there is another one, or when the run has none (`--source`).
 - **A file that the code only asks about** is in the record too, with the answer: whether it is there, whether it is a file, a folder or a link, and a file's length (`asked` in `NAME.json`). A later run asks again, in its own workspace, and one other answer has the module made again. So a check that says nothing because a file is not there is made anew when the file comes.
 - What is in no record stands under [Going on](#going-on). The environment is the one that matters here: Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
-- No module of Mathlib has been built this way yet. The example above was run with `--limit 30` only (2026-12-31): all 30 are modules of `Init`; none is of Mathlib.
+- All of Mathlib has not been built this way yet; a first part with 146 of its modules was, with earlier code (2026-12-31, at the top of this page). With the code of today the example was run with `--limit 30` only: all 30 are modules of `Init`; none is of Mathlib.
 
 **Files that are used ready-made.** Some sources take in other files, as ProofWidgets does with JavaScript that draws pictures in an editor. They are not made here and no proof rests on them. The report names each one, once: `read besides the sources, used as they are, not made here:`, and the JSON has them as `readBesides`.
 
