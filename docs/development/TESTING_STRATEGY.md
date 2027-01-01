@@ -1121,7 +1121,8 @@ first three in `check-forth-quality`, the index in `check-docs`); each has unit 
   locals, and those without a comment `\ locals: REASON`; none may grow. The forms of locals that
   [the style guide](FORTH_STYLE.md) rules out (section 4) fail in every word that the baseline does not name under `ruled out`.
   A baseline that grew since the merge base with `--base` fails too, until a review page that the branch adds or extends says
-  `Ratchet, accepted:` with the file and the words ([FORTH_REVIEWER.md](FORTH_REVIEWER.md)). The
+  `Ratchet, accepted:` with the file and the words ([FORTH_REVIEWER.md](FORTH_REVIEWER.md)). Without a merge base it fails; where it has
+  nothing to compare with (a merge base older than this rule, or HEAD itself) it says `NOT COMPARED, because ...`, and the pre-tier shows it. The
   message names the words that are new or changed since the merge base with `--base`, their tokens, and what the guide proposes.
   Both checks run in the cheap part of `make pre-tier`.
 - `scripts/check-forth-quality.py` also fails for a row of `forth-reviews/LOG.md` dated 2026-11-13 or later whose

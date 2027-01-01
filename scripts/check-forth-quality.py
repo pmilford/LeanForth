@@ -21,7 +21,8 @@ Usage: python3 scripts/check-forth-quality.py [--update-baseline] [--strict | --
    branch's own baseline says, until the branch adds to a page of docs/development/forth-reviews/ the line
        Ratchet, accepted: `src/x/file.fs`: `word`, `other-word`: why
    with each of the words that made the number grow (only the file for globals and long lines). The reviewer writes it.
-   A merge base older than this rule is not compared, and the last line says so.
+   No merge base is an error. A line NOT COMPARED says why no number was compared: the merge base is older than this rule,
+   or it is HEAD itself. scripts/pre-tier.sh shows that line beside its ok; scripts/push.sh compares with origin/main.
    What is too much is told word by word: those new or changed since the merge base.
    The forms of locals that FORTH_STYLE.md, section 4, rules out (a second list in a word, a list inside IF or a loop or
    after >R, locals pushed back in the same order at once, any in src/kernel and src/core) are an error in every word that the
@@ -222,10 +223,19 @@ def changed_words(fork, name, key):
     return [d for d in DEFINITIONS.get(name, []) if counted(d) and (d["name"], tuple(d["body"])) not in old]
 
 
+def not_compared(base, fork, before):
+    """Why no number is compared with the merge base FORK with BASE, whose baseline is BEFORE; None when they are."""
+    if before is None:
+        return f"the merge base with {base} ({fork[:9]}) is older than the rule that a reviewer accepts what grows"
+    if fork == asked(ROOT, "rev-parse", "HEAD").strip():
+        return f"the merge base with {base} is HEAD itself: of no commit is it said whether it raised a number"
+    return None
+
+
 def baseline_at(fork):
-    """The baseline of the commit FORK; None without git and when it is older than the rule that a reviewer accepts what
+    """The baseline of the commit FORK; None when it is older than the rule that a reviewer accepts what
     grows (2026-12-31, of one age with the count EXCESS): what was raised before had another kind of yes."""
-    text = asked(ROOT, "show", f"{fork}:{BASELINE.relative_to(ROOT)}") if fork else ""
+    text = asked(ROOT, "show", f"{fork}:{BASELINE.relative_to(ROOT)}")
     base = json.loads(text) if text else {}
     return base if any(EXCESS in entry for entry in base.values()) else None
 
@@ -310,7 +320,12 @@ def main(argv):
         failed = True
     told = {problem[:3] for problem in problems}
     fork = fork_of(ROOT, base)
+    if not fork:
+        print(f"forth quality ratchet: there is no merge base of `{base}` and HEAD to compare the numbers with (--base, else BASE, else main)")
+        return 1
     before = baseline_at(fork)
+    if not_compared(base, fork, before):
+        print("NOT COMPARED, because " + not_compared(base, fork, before))
     raised = [] if before is None else [problem for problem in unaccepted(fork, before, table) if problem[:3] not in told]
     if raised:
         print(f"forth quality ratchet: the baseline was raised without a review (a page that this branch adds to {REVIEWS}/ "
@@ -319,8 +334,7 @@ def main(argv):
         failed = True
     if not failed:
         print(f"forth quality: ratchet holds; review log covers Forth changes since {START}"
-              + ("" if not missing else " except the warned commits")
-              + ("" if before is not None else f"; not compared with the merge base with {base}, which has no such baseline"))
+              + ("" if not missing else " except the warned commits"))
     return 1 if failed else 0
 
 

@@ -148,3 +148,37 @@ old = '''t in ("|", "--"):'''
 new = '''t in ():'''
 test = "python3 tests/scripts/test_check_duplicates.py Loose"
 reason = "a list that names its result hides a copy"
+
+[[fault]]
+id = "style-no-merge-base-passes"
+file = "scripts/check-forth-quality.py"
+old = '''    if not fork:
+        print('''
+new = '''    if False:
+        print('''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a base that does not exist compares nothing and passes"
+
+[[fault]]
+id = "style-head-with-itself"
+file = "scripts/check-forth-quality.py"
+old = '''    if fork == asked(ROOT, "rev-parse", "HEAD").strip():'''
+new = '''    if False:'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "main is compared with main, and nothing says so"
+
+[[fault]]
+id = "style-not-compared-hidden"
+file = "scripts/pre-tier.sh"
+old = '''grep '^NOT COMPARED' <<<"$out" | sed 's/^/        /'; '''
+new = ''''''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "the pre-tier prints ok for a check that compared nothing"
+
+[[fault]]
+id = "style-push-compares-main"
+file = "scripts/push.sh"
+old = '''--strict --base origin/main; q=$?'''
+new = '''--strict; q=$?'''
+test = "python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
+reason = "the last gate compares main with itself"

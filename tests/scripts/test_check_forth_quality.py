@@ -149,14 +149,14 @@ class Source(unittest.TestCase):
         self.assertIn("new-one: locals pushed back in the same order at once", self.said)
 
 
-    def check(self):
+    def check(self, base="main"):
         """main's status, and in self.said what it says; the rows of LOG.md are no part of it here."""
         saved, cfq.unreviewed, cfq.LOG = (cfq.unreviewed, cfq.LOG), lambda: [], self.root / "LOG.md"
         cfq.LOG.write_text("")
         out = io.StringIO()
         try:
             with contextlib.redirect_stdout(out):
-                code = cfq.main(["--warn", "--base", "main"])
+                code = cfq.main(["--warn", "--base", base])
         finally:
             cfq.unreviewed, cfq.LOG = saved
         self.said = out.getvalue()
@@ -187,7 +187,12 @@ class Source(unittest.TestCase):
             with self.subTest(line=line):
                 self.write(new, f"# A review\n{line}\n")
                 self.assertEqual(self.check(), code, self.said)
-        self.assertNotIn("not compared", self.said)
+        self.git("add", ".")
+        self.git("commit", "-qm", "work")
+        self.assertEqual(self.check(), 0, self.said)
+        self.assertNotIn("NOT COMPARED", self.said)
+        self.git("reset", "-q", "--soft", "main")
+        self.git("reset", "-q")
         (self.root / new).unlink()
         self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\nAnother line.\n")
         self.assertEqual(self.check(), 1, "the page is extended, its accepting line is an old one")
@@ -202,7 +207,17 @@ class Source(unittest.TestCase):
         cfq.BASELINE.write_text(json.dumps({"src/a.fs": {k: v for k, v in base["src/a.fs"].items() if "tokens" not in k}}))
         self.git("commit", "-qam", "an older check")
         self.assertEqual(self.raised(self.OLD + self.LONG), 0)
-        self.assertIn("not compared with the merge base with main", self.said)
+        self.assertRegex(self.said, r"(?m)^NOT COMPARED, because the merge base with main \([0-9a-f]{9}\) is older than the rule")
+
+    def test_no_merge_base_is_an_error(self):
+        for base in ("mian", ""):
+            with self.subTest(base=base):
+                self.assertEqual(self.check(base), 1)
+                self.assertIn(f"there is no merge base of `{base}` and HEAD", self.said)
+
+    def test_a_merge_base_that_is_head_is_said(self):
+        self.assertEqual(self.check(), 0)
+        self.assertIn("NOT COMPARED, because the merge base with main is HEAD itself", self.said)
 
     def test_a_form_ruled_out_written_in_by_hand_is_refused(self):
         self.write(f"{cfq.REVIEWS}/2026-01-02.md", "Ratchet, accepted: `src/a.fs`: `new-one`: why\n")
