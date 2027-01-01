@@ -889,10 +889,12 @@ defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here ha
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready  0 strange-told! ;
+-524 constant ior-no-memory   \ ENOMEM, as Gforth's ALLOCATE gives it
 \ A THROW that is no fault: Ctrl-C, and no memory, or the text would hang on what is free.
 : ends-run? ( n -- flag )
   case user-interrupt of true endof  text-full of true endof
-    rt-internal-panic of true endof  -59 of true endof  false swap endcase ;
+    rt-internal-panic of true endof  -59 of true endof  ior-no-memory of true endof
+    false swap endcase ;
 : fault-noted ( n -- )   \ n: of a THROW; no-words is no fault
   dup ends-run? if throw then
   dup no-words = if drop else ww ww-fault ! then ;

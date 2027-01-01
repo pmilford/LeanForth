@@ -1624,3 +1624,11 @@ old = '''  1 wt wt-faults +!  swap'''
 new = '''  swap'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the report does not say that the writer failed at a command"
+
+[[fault]]
+id = "convert-allocate-kept"
+file = "src/text/words.fs"
+old = '''ior-no-memory of true endof'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "an ALLOCATE that fails counts as a fault of the writer: the text hangs on the free memory"

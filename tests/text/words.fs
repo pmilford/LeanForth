@@ -256,8 +256,10 @@ T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false
 T{ ' fails is takes-of  s" x" example-of wordless fault-taken fault-taken  s" k[ 'x ]" wordless fault-taken
    ' interrupts is takes-of  s" x" example-of ' written catch nip nip fault-taken
    ' takes-double is takes-of -> true 77 0 true 0 user-interrupt 0 }T
-T{ user-interrupt ends-run?  text-full ends-run?  rt-internal-panic ends-run?  -59 ends-run?  -9 ends-run?  rt-bad-tag ends-run?  -5 ends-run?
-   -> true true true true false false false }T
+T{ user-interrupt ends-run?  text-full ends-run?  rt-internal-panic ends-run?  -59 ends-run?  -524 ends-run?  -9 ends-run?  rt-bad-tag ends-run?  -5 ends-run?
+   -> true true true true true false false false }T
+\ ALLOCATE's own code is among them, on this host too.
+T{ -1 1 rshift allocate nip ends-run? -> true }T
 \ A node or nothing at all where a form has a leaf: no words, and no read outside the tree.
 T{ s" k[ x ]" tree-of ' leaf-text catch nip  0 box ' leaf-text catch nip  s" x" tree-of leaf-text s" x" is=
    -> no-words no-words true }T
