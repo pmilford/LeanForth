@@ -515,13 +515,14 @@ lf-rt-private set-current
 \ (io-answers!, io.fs) says it here too, also of a region that is kept.
 : code-has? ( fname -- flag )
   string-text io-answer  dup answer-disk = swap answer-file = or ;
+: read-unkept ( fname deps -- r )
+  kept kept-only @ if drop not-kept exit then
+  2dup made-elsewhere ?dup if nip nip else read-new then ?keep ;
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r )
   over code-has? 0= if drop not-kept exit then
-  over region-kept ?dup if nip nip read-kept exit then
-  kept kept-only @ if drop not-kept exit then
-  2dup made-elsewhere ?dup if nip nip else read-new then ?keep ;
+  over region-kept ?dup if nip nip read-kept else read-unkept then ;
 : region-from ( fname deps c-addr u -- r )
   {: a u :}  new-reading {: rd :}  a rd rd-from !  u rd rd-size !  rd read-made ;
 : regions-kept-all ( regions -- flag )

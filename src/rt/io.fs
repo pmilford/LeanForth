@@ -261,15 +261,17 @@ stdout std-handle constant stdout-handle
 stderr std-handle constant stderr-handle
 lf-rt-private set-current
 : answered? ( c-addr u -- flag ) io-answer 0<> dup if noted-closed op-note then ;
-: shut? ( c-addr u mode -- flag )   \ (mode 0 only reads)
-  if io-closed? else answered? then ;
-: file-opened ( c-addr u mode -- fid ior )
-  >r  2dup r@ shut? if rdrop 2drop 0 ior-closed exit then
-  r@ if 2dup io-acted then  2dup bytes-wanted  r> cells open-modes + @ execute ;
+: shut-to-write? ( c-addr u -- flag )   \ when it is not: an act, and told as one
+  2dup io-closed? if 2drop true else io-acted false then ;
+: shut? ( mode c-addr u -- flag )   \ (mode 0 only reads)
+  rot if shut-to-write? else answered? then ;
+: file-opened ( mode c-addr u -- fid ior )
+  3dup shut? if 3drop 0 ior-closed exit then
+  2dup bytes-wanted  rot cells open-modes + @ execute ;
 lf-rt set-current
 \ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
 : io-prim-handle-mk ( fname mode -- r )
-  over io-own-name {: mode own :}  own string-text mode file-opened  own dec
+  over io-own-name  tuck string-text file-opened  rot dec
   ?dup if nip swap io-error exit then
   nip handle-class swap alloc-external io-result-mk-ok ;
 \ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
@@ -399,11 +401,13 @@ lf-rt-private set-current
     answer-folder of drop 0 answer-made endof
     answer-none = if errno-none else errno-denied then
     swap decode-io-error io-result-mk-error 0 endcase ;
+: stat-asked ( fname follow? -- r )
+  /stat allocate throw  ['] stat-result [: free drop ;] finally ;
 : asked-metadata ( fname follow? -- r )
   over string-text nul-inside? if drop nul-error exit then
   over string-text 2 pick io-asked
   over string-text io-answer ?dup if nip answer-given exit then
-  /stat allocate throw dup >r stat-result  r> free drop ;
+  stat-asked ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;
 [else] : now-ns ( -- u ) utime drop 1000 * ; [then]

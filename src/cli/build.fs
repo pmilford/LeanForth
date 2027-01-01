@@ -383,7 +383,8 @@ defer walk ( name -- )
 : gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
 : believed ( name-addr name-u xt -- name-addr name-u xt' )
   >r 2dup says-nothing? if rdrop ['] gone-answer else r> then ;
-: noted-under ( name-addr name-u xt s -- ) dup >r string-text file-noted-as  r> dec ;
+: noted-under ( name-addr name-u xt s -- )
+  dup >r string-text rot file-noted-as  r> dec ;
 : noted-here ( name-addr name-u xt mark-addr mark-u -- )
   2>r believed  >r 2dup r> -rot  2r> noted-name noted-under ;
 : opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;

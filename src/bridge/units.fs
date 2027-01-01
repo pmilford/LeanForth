@@ -55,7 +55,7 @@
 \       units-write and units-stopped hand over each name once
 \   file-noted ( name-addr name-u xt -- )  the same with its sum: xt ( name-addr name-u --
 \       c-addr u ), a text without a space, run when the name is new, before it is opened
-\   file-noted-as ( name-addr name-u xt as-addr as-u -- )  the same under another
+\   file-noted-as ( name-addr name-u as-addr as-u xt -- )  the same under another
 \       name, for whoever reads the list from another folder
 \   files-opened$ ( -- c-addr u )  their lines so far, for units-files
 \   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u mark sum-addr sum-u
@@ -128,6 +128,7 @@ end-structure
 begin-structure /fn         \ the files opened: this process's, whatever text is made
   /slab +field fn-lines
   /memo +field fn-once  \ by the hash of the name, so that each is there once
+  field: fn-says        \ the xt that says the rest of the line being written
 end-structure
 /fn context-record: fn
 1 cells context-record: tt    \ what texts-told gave, or 0
@@ -193,13 +194,14 @@ lf-bridge set-current
 : ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
 lf-bridge-private set-current
 : fn-named ( as-addr as-u -- ) ?fn-open  s" w " fn-put  fn fn-lines field-append ?room ;
-: fn-told ( name-addr name-u xt -- )   \ the rest of the line: its mark, and what xt says
-  >r  s"  " fn-put  2dup file-mark u>decimal fn-put
-  s"  " fn-put  r> execute fn-put  s\" \n" fn-put ;
+: fn-told ( name-addr name-u -- )   \ the rest of the line: the mark, then fn-says
+  s"  " fn-put  2dup file-mark u>decimal fn-put
+  s"  " fn-put  fn fn-says @ execute fn-put  s\" \n" fn-put ;
+: fn-noted ( name-addr name-u as-addr as-u -- )
+  2dup fn-new? if fn-named fn-told else 2drop 2drop then ;
 lf-bridge set-current
-: file-noted-as ( name-addr name-u xt as-addr as-u -- )
-  2dup fn-new? if fn-named fn-told else 2drop 3drop then ;
-: file-noted ( name-addr name-u xt -- ) >r 2dup r> -rot file-noted-as ;
+: file-noted-as ( name-addr name-u as-addr as-u xt -- ) fn fn-says ! fn-noted ;
+: file-noted ( name-addr name-u xt -- ) fn fn-says !  2dup fn-noted ;
 : file-opened ( name-addr name-u -- ) [: 2drop s" -" ;] file-noted ;
 : files-opened$ ( -- c-addr u )
   fn fn-lines slab-live? if fn fn-lines slab-data else s" " then ;

@@ -228,8 +228,8 @@ reason = "LeanForth's source is hashed after the file's code ran, so another one
 [[fault]]
 id = "final-opened-not-told"
 file = "src/rt/io.fs"
-old = '''2dup bytes-wanted  r> cells'''
-new = '''r> cells'''
+old = '''2dup bytes-wanted  rot cells'''
+new = '''rot cells'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a file that the Lean file's own code reads is in no list"
 

@@ -323,11 +323,12 @@ reason = "a record begins with what an old one left there"
 [[fault]]
 id = "noted-as-other-file"
 file = "src/bridge/units.fs"
-old = ''': file-noted-as ( name-addr name-u xt as-addr as-u -- )
+old = ''': fn-noted ( name-addr name-u as-addr as-u -- )
   2dup fn-new? if fn-named fn-told else'''
-new = ''': fn-marked-as ( name-addr name-u xt mark -- )
-  s"  " fn-put  u>decimal fn-put  s"  " fn-put  execute fn-put  s\" \n" fn-put ;
-: file-noted-as ( name-addr name-u xt as-addr as-u -- )
+new = ''': fn-marked-as ( name-addr name-u mark -- )
+  s"  " fn-put  u>decimal fn-put
+  s"  " fn-put  fn fn-says @ execute fn-put  s\" \n" fn-put ;
+: fn-noted ( name-addr name-u as-addr as-u -- )
   2dup fn-new? if 2dup file-mark >r fn-named r> fn-marked-as else'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "the mark is asked of the name and not of the file"
@@ -619,8 +620,8 @@ reason = "a name that is refused gives its region"
 [[fault]]
 id = "opened-below-dir"
 file = "src/rt/io.fs"
-old = '''if io-closed? else answered? then ;'''
-new = '''if io-closed? else 2drop false then ;'''
+old = '''if shut-to-write? else answered? then ;'''
+new = '''if shut-to-write? else 2drop false then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module file is opened to read by its place, a link or /proc"
 
@@ -659,8 +660,8 @@ reason = "what a file's code did to the disk is taken for a question: one whose 
 [[fault]]
 id = "io-open-act-untold"
 file = "src/rt/io.fs"
-old = '''r@ if 2dup io-acted then  2dup bytes-wanted'''
-new = '''2dup bytes-wanted'''
+old = '''if 2drop true else io-acted false then'''
+new = '''if 2drop true else 2drop false then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "a file opened to be written is recorded as one that was read"
 
