@@ -51,7 +51,9 @@ against the coverage classes of [the coverage review](TEST_COVERAGE_REVIEW.md) a
    - a word that takes more than about three stack items or uses `PICK`/`ROLL`;
    - per-module status codes plus translation words where the shared outcome
      vocabulary would do, or a status consumed as a flag;
-   - locals used where factoring would serve.
+   - locals (style guide, section 4; owner, 2026-12-31): list every new or
+     changed word that has them, with its stated reason. No reason, or a form
+     that the section rules out, blocks; give the word without them.
    Also suggest named helpers for distinct responsibilities, and check
    initialization and re-entrancy of any state that legitimately stays global.
    Do not shorten code by dropping validation, obscuring control flow,
