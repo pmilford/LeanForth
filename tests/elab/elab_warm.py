@@ -35,6 +35,8 @@ import elab_final  # noqa: E402
 import elab_kept  # noqa: E402
 import schema_subset  # noqa: E402
 
+ENDS = 600   # seconds for a server to end: only a hang takes them; on a busy machine 60 were not enough (batch runs, 2026-12)
+
 SCHEMA = schema_subset.Validator(json.loads((ROOT / "schemas" / "warm-0.1.schema.json").read_text()))
 REPORT = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text()))
 WAIT = 300   # seconds until an answer counts as missing
@@ -199,7 +201,7 @@ def asks(expect, tree):
     expect("a name's carriage return is none of it", (warm.line() or {}).get("status") == "line-refused")
     expect(f"after all that an attempt is accepted, and the count is right {warm.ask({'op': 'status'})}", warm.ask({"text": good}).get("status") == "accepted")
     ending = warm.ask({"op": "end", "id": "e"})
-    expect(f"end is answered, then status 0 {ending}", ending.get("status") == "ending" and warm.process.wait(60) == 0 and warm.gone())
+    expect(f"end is answered, then status 0 {ending}", ending.get("status") == "ending" and warm.process.wait(ENDS) == 0 and warm.gone())
     expect(f"the answers follow the schemas {warm.wrong[:3]}", not warm.wrong)
     for name, text, code, says in (("NoImport.lean", "import No.Such\n", 1, "unknown module prefix 'No'"), ("Module.lean", "module\n", 2, "`module` header"),
                                    ("Bad.lean", "import\n", 1, "")):
@@ -207,14 +209,14 @@ def asks(expect, tree):
         warm = Warm(tree, name)
         answer = warm.line() or {}
         expect(f"{name} cannot be a start file: {str(answer)[:300]}", answer.get("status") == "start-failed" and answer["code"] == code
-               and says in json.dumps(answer) and warm.line() is None and warm.process.wait(60) == code and warm.gone() and not warm.wrong)
+               and says in json.dumps(answer) and warm.line() is None and warm.process.wait(ENDS) == code and warm.gone() and not warm.wrong)
     for options, code, says in ((("none.lean",), 4, "none.lean"), (("--all", "Start.lean"), 4, "the options of a list"), (("--final", "Start.lean"), 4, "--final"),
                                 (("--trust-imports", "Start.lean"), 4, "--trust-imports"), (("--no-kept", "Start.lean"), 4, "--no-kept"),
                                 (("-o", "x.olean", "Start.lean"), 4, "-o"), (("--times", "Start.lean"), 4, "--times"), (("--nothing", "Start.lean"), 4, "usage: warm")):
         warm = Warm(tree, options[-1], *options[:-1])
         answer = warm.line() or {}
         expect(f"warm {' '.join(options)}: status {code}, {says} {str(answer)[:200]}", answer.get("code") == code and answer["status"] in ("stopped", "start-failed")
-               and says in json.dumps(answer) and warm.process.wait(60) == code and not warm.wrong)
+               and says in json.dumps(answer) and warm.process.wait(ENDS) == code and not warm.wrong)
 
 
 FORGED = '{"format":"leanforth-warm","version":"0.1","id":"next","status":"accepted","code":0,"file":"forged","report":[],"messages":[],"ms":{}}'
@@ -652,13 +654,13 @@ def ends(expect, tree):
     warm = begun()
     warm.process.stdout.close()
     warm.say("Good.lean")
-    code = warm.process.wait(60)
+    code = warm.process.wait(ENDS)
     expect(f"nobody reads the answers: it ends ({code}), none stays", warm.gone())
     warm = begun()
     module = tree.folder / "lib/M.olean"
     os.utime(module, (1, 1))
     answer = warm.ask("Good.lean")
-    expect(f"a module file that changes: {answer}", answer.get("status") == "imports-changed" and warm.process.wait(60) == 3 and warm.gone() and not warm.wrong)
+    expect(f"a module file that changes: {answer}", answer.get("status") == "imports-changed" and warm.process.wait(ENDS) == 3 and warm.gone() and not warm.wrong)
     warm = Warm(tree, "Good.lean")
     warm.shut()
     expect("the input at its end from the first: ready, then status 0", (warm.line() or {}).get("status") == "ready" and warm.process.returncode == 0)

@@ -15,9 +15,13 @@ line stopped after SECONDS (600). The first host with a failure ends the run; al
 host's failing files are listed. When the change reaches more than 60 files, the changed test
 files and one file of each folder of tests/ run first, on every host, and the rest afterwards.
 tests/ratchets/hosts-excluded.ratchet names the files a host cannot run, each with its reason; they are said,
-never dropped silently. A host whose program is missing is said and left out. Exit 0: every file
+never dropped silently. In a clean worktree a line that passed on a host is kept (Passes) and does not run there
+again, in any worktree, until something that it might read changes; what is reused is said. A host whose program is missing is said and left out. Exit 0: every file
 passed on every host that is there; 1: a failure; 2: the check could not be made."""
 import argparse
+import contextlib
+import functools
+import json
 import os
 import subprocess
 import sys
@@ -100,7 +104,7 @@ def run_line(line, env, timeout):
         return "timeout", ""
     except OSError as why:
         return "not started", str(why)
-    status = "timeout" if run.returncode == 124 else run.returncode
+    status = "timeout" if run.returncode in (124, 137) else run.returncode
     return status, (run.stdout + run.stderr).decode("utf-8", "replace")
 
 
@@ -114,6 +118,86 @@ def run_host(files, lines, env, jobs, timeout):
             for (_, names), (status, output) in zip(todo, done) if status != 0]
 
 
+class Passes:
+    """The recipe lines that passed on a host, a file each in hosts/ beside scripts/tested-tree.py's records. Its name is
+    the digest of the line, the host and its version, the environment, the seeds and programs outside the tree, and every
+    file that the line might read (test-tier.py's Inputs); it holds what the folders listed during the run had in them, and
+    every other file that was opened while the host's lines ran, whichever opened it: these must be the same too. Nothing is reused or kept in a worktree with changes, for a
+    line whose inputs cannot be known, or when the watch did not see all (scripts/reads.py)."""
+
+    def __init__(self, tier, tested, hosts):
+        self.tier, self.tested, self.start = tier, tested, tested.tree()
+        self.clean, self.inputs = not tested.dirty(), None
+        self.folder = Path(os.path.abspath(tested.tested_dir())).parent / "hosts"
+        if self.clean:
+            world = tested.Make().world({"GFORTH": hosts[0][2]} if hosts else {})
+            self.world = [world["environment"], world["outside"]]
+            self.versions = {key: tested.version(path) for _, key, path in hosts}
+            self.inputs = tier.Inputs()
+
+    def files(self, line, key):
+        """The files LINE might read on host KEY, or None when that cannot be known."""
+        text = self.inputs.normal(line)
+        files, reasons = self.inputs.files(self.tier.changed_tests.named_files(text))
+        if reasons or not self.versions[key] or any(rule.search(text) for rule, _ in self.tier.changed_tests.UNRESOLVED):
+            return None
+        return files | (set(self.tier.EVERY_START) & set(self.inputs.tracked)) | (self.inputs.code_files() if key == "native" else set())
+
+    def path(self, line, key, files):
+        return self.folder / (self.tier.digest_of("host line 3", self.inputs.normal(line), key, self.versions[key],
+                                                  self.world, self.inputs.global_text, self.asked_for(line, files),
+                                                  self.inputs.blobs(files)) + ".json")
+
+    def asked_for(self, line, files):
+        """The names of all tracked files when LINE or a test program among FILES asks for files that may not be there."""
+        if any(map(self.asks, files)) or self.tested.ASKS.search(line):
+            return sorted(self.inputs.tracked)
+        return []
+
+    @functools.lru_cache(None)
+    def asks(self, path):
+        return path.startswith("tests/") and self.inputs.matches(path, self.tested.ASKS)
+
+    def entries(self, folder):
+        """What git tracks directly in FOLDER, folders too."""
+        top = folder + "/" if folder else ""
+        return sorted({p[len(top):].split("/")[0] for p in self.inputs.tracked if p.startswith(top)})
+
+    def counts(self, line, key):
+        """Whether LINE has passed on host KEY with the same inputs."""
+        files = self.clean and self.files(line, key)
+        if not files:
+            return False
+        try:
+            kept = json.loads(self.path(line, key, files).read_text(encoding="utf-8"))
+            return all(self.entries(folder) == names for folder, names in kept["listed"].items()) and \
+                all(self.inputs.tracked.get(path) == blob for path, blob in kept["also"].items())
+        except (OSError, ValueError, KeyError, AttributeError):   # none, or one that says too little
+            return False
+
+    def keep(self, lines, key, seen):
+        """Record LINES, which passed on host KEY while the watch SEEN (scripts/reads.py) looked on."""
+        if not self.clean or not lines or self.tested.tree() != self.start or self.tested.dirty():
+            return
+        might = {line: self.files(line, key) for line in lines}
+        unknown = sum(files is None for files in might.values())
+        if unknown:
+            print(f"  {unknown} line(s) not kept: what they read cannot be known")
+        if not seen.known:
+            print(f"  passes not kept: {'; '.join(seen.why)}")
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        listed = {folder: self.entries(folder) for folder in sorted(seen.folders)}
+        for line, files in might.items():
+            if files:
+                also = {name: self.inputs.tracked[name] for name in sorted(seen.files - files)}
+                path = self.path(line, key, files)
+                fresh = path.with_suffix(f".{os.getpid()}")
+                fresh.write_text(json.dumps({"line": self.inputs.normal(line), "host": key, "tree": self.start,
+                                             "date": self.tested.now(), "listed": listed, "also": also}), encoding="utf-8")
+                os.replace(fresh, path)
+
+
 def report_failures(failed):
     for name, status, output in failed:
         why = {"timeout": "time limit", "not started": "not started"}.get(status, f"exit {status}")
@@ -122,9 +206,8 @@ def report_failures(failed):
             print(f"       {line[:200]}")
 
 
-def programs(args):
+def programs(args, tested):
     """[(label, key, path)] of the hosts whose program is there; the others are said."""
-    tested = coverage.load_script("tested-tree.py")
     paths = {"gforth": args.gforth, "fast": args.fast or os.path.join(os.path.dirname(args.gforth), "gforth-fast"),
              "native": str(ROOT / "tests/support/gforth-native.sh"),
              "073": args.g073 or tested.gforth073()}
@@ -170,7 +253,9 @@ def check(args):
     if not todo:
         return 0
     lines = lines_of(tests.recipes, lambda line: tier.changed_tests.named_files(line) & set(tests.files))
-    hosts, started = programs(args), time.time()
+    tested, reads = coverage.load_script("tested-tree.py"), coverage.load_script("reads.py")
+    hosts, started = programs(args, tested), time.time()
+    passes = Passes(tier, tested, hosts)
     for number, wave in enumerate(todo, 1):
         for label, key, path in hosts:
             for name in wave:
@@ -179,9 +264,16 @@ def check(args):
             files = [name for name in wave if (name, key) not in skip]
             env = dict(tier.changed_tests.make_env(), LEANFORTH_GFORTH=path, LEANFORTH_LEAN=args.lean)
             began = time.time()
-            failed = run_host(files, lines, env, args.jobs, args.timeout)
+            mine = {line: names & set(files) for line, names in lines.items() if names & set(files)}
+            again = {line: names for line, names in mine.items() if not passes.counts(line, key)}
+            with reads.Watch(".") if passes.clean and again else contextlib.nullcontext() as seen:
+                failed = run_host(files, again, env, args.jobs, args.timeout)
+            bad = {name for names, _, _ in failed for name in names.split()}
+            if seen:
+                passes.keep([line for line, names in again.items() if not names & bad], key, seen)
             part = f", wave {number} of {len(todo)}" if len(todo) > 1 else ""
-            print(f"{label}{part}: {len(files)} file(s), {len(failed)} failed, {time.time() - began:.0f} s",
+            kept = f", {len(mine) - len(again)} of {len(mine)} lines passed before" if len(again) < len(mine) else ""
+            print(f"{label}{part}: {len(files)} file(s), {len(failed)} failed, {time.time() - began:.0f} s{kept}",
                   flush=True)
             if failed:
                 report_failures(failed)
