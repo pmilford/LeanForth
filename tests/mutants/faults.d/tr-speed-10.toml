@@ -43,8 +43,8 @@ reason = "a process that others go on from is changed by what the attempts after
 [[fault]]
 id = "learned-size-believed"
 file = "src/cli/warm-learn.fs"
-old = '''n 0< rest# 0< or if exit then'''
-new = '''n 0< if exit then'''
+old = '''2dup min 0< if 2drop exit then'''
+new = '''dup 0< if 2drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "an attempt names a size longer than its message, and what lies before it is read as its text"
 

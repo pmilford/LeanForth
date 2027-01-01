@@ -105,39 +105,43 @@ order-
 : never-taught ( -- ) true wl wl-never ! ;
 : never-taught? ( -- flag ) wl wl-never @ ;
 : learned-none ( -- ) 1 wl wl-text units-anew  ks-others-met# wl wl-others ! ;
+\ The last line says how long those before it are: what is left without them, and that.
+: lines-said ( c-addr u -- rest# n )   \ one of them negative: it says no such thing
+  2dup 10 after-last-char tuck bytes-said >r  - nip r@ -  r> ;
 : learned-cut ( c-addr u -- c-addr u' )
-  learned-none  2dup 10 after-last-char {: a u last last# :}
-  last last# bytes-said {: n :}  u last# - n - {: rest# :}
-  a u  n 0< rest# 0< or if exit then
-  drop rest#  a rest# + n wl wl-text slab-append drop ;
+  learned-none  2dup lines-said 2dup min 0< if 2drop exit then
+  {: a u rest# n :}  a rest# + n wl wl-text slab-append drop  a rest# ;
 : late? ( -- flag ) steady-us wl wl-until @ - 0> ;
 lf-il order+
 : learn-body ( c-addr u -- ) info-find ?dup if made drop then ;
 order-
 \ (Run after each step of the kernel's session, where a THROW leaves it whole.)
 : ?enough ( -- ) late? if learned-enough throw then ;
+: asked-for ( names -- code ) ['] ks-need-names catch dup if nip then ;
+: ?forgotten ( code -- )   \ no answer is left that the next question would find
+  if true else cl-ok? 0= then if cl-forget then ;
 : brought ( name -- )   \ taken; the constant and what it needs, or a part of that
-  mk-empty-array swap array-push {: names :}
-  names ['] ks-need-names catch dup if nip then  names dec
-  dup if cl-forget else cl-ok? 0= if cl-forget then then
+  mk-empty-array swap array-push  dup asked-for  swap dec  dup ?forgotten
   true wl wl-taught !  dup learned-enough <> and throw ;
 : more-slots? ( -- flag ) ks-slots# slots-most < ;
 : learn-constant ( c-addr u -- )
   dotted dup kenv-finds 0<> more-slots? and if brought else dec then ;
 \ xt ( c-addr u -- ) on the name of each line that begins with kind.
 : learned-line ( kind kind# xt c-addr u -- kind kind# xt )
-  late? if 2drop exit then  {: kind kind# xt a u :}
-  a u kind kind# string-prefix? u kind# > and if a u kind# /string xt execute then
-  kind kind# xt ;
+  late? if 2drop exit then  {: kind kind# xt a u :}  kind kind# xt
+  a u kind kind# string-prefix? if a u kind# /string xt execute then ;
 : kind-each ( kind kind# xt -- ) wl wl-text slab-data ['] learned-line lines-each 3drop ;
 : names-asked ( -- ) constant-kind ['] learn-constant kind-each ;
-: constants-learned ( -- )
-  never-taught? if exit then
-  file-kenv ?dup 0= if exit then  dup ks-enter ok? 0= if drop exit then
+: session-taught ( kenv -- )   \ it is entered
   ['] ?enough ks-after!  ['] names-asked ks-apart  0 ks-after!  ks-leave ;
-: learn ( -- )
-  wl wl-text slab-count 0= if exit then  steady-us learn-us + wl wl-until !
-  body-kind ['] learn-body kind-each  constants-learned
-  wl wl-text slab-clear  ks-broken? if exit-fault process-end then ;
+: constants-learned ( -- )
+  never-taught? if exit then  file-kenv ?dup 0= if exit then
+  dup ks-enter ok? if session-taught else drop then ;
+: ?session-whole ( -- ) ks-broken? if exit-fault process-end then ;
+: lines-learned ( -- )
+  steady-us learn-us + wl wl-until !
+  body-kind ['] learn-body kind-each  constants-learned  wl wl-text slab-clear
+  ?session-whole ;
+: learn ( -- ) wl wl-text slab-count if lines-learned then ;
 bridge-close
 base !
