@@ -187,18 +187,22 @@ class Source(unittest.TestCase):
             with self.subTest(line=line):
                 self.write(new, f"# A review\n{line}\n")
                 self.assertEqual(self.check(), code, self.said)
+        self.assertNotIn("not compared", self.said)
         (self.root / new).unlink()
+        self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\nAnother line.\n")
+        self.assertEqual(self.check(), 1, "the page is extended, its accepting line is an old one")
         self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\nRatchet, accepted: `src/a.fs`: `long-one`: why\n")
         self.assertEqual(self.check(), 0, self.said)
         self.git("add", ".")
         self.git("commit", "-qm", "all of it")
         self.assertEqual(self.check(), 0, self.said)
 
-    def test_a_count_that_the_merge_base_does_not_know_is_left_out(self):
+    def test_a_merge_base_older_than_the_rule_is_not_compared_and_that_is_said(self):
         base = json.loads(cfq.BASELINE.read_text())
         cfq.BASELINE.write_text(json.dumps({"src/a.fs": {k: v for k, v in base["src/a.fs"].items() if "tokens" not in k}}))
         self.git("commit", "-qam", "an older check")
         self.assertEqual(self.raised(self.OLD + self.LONG), 0)
+        self.assertIn("not compared with the merge base with main", self.said)
 
     def test_a_form_ruled_out_written_in_by_hand_is_refused(self):
         self.write("docs/development/forth-reviews/2026-01-02.md", "Ratchet, accepted: `src/a.fs`: `new-one`: why\n")

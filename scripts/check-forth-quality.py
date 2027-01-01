@@ -21,6 +21,7 @@ Usage: python3 scripts/check-forth-quality.py [--update-baseline] [--strict | --
    branch's own baseline says, until the branch adds to a page of docs/development/forth-reviews/ the line
        Ratchet, accepted: `src/x/file.fs`: `word`, `other-word`: why
    with each of the words that made the number grow (only the file for globals and long lines). The reviewer writes it.
+   A merge base older than this rule is not compared, and the last line says so.
    What is too much is told word by word: those new or changed since the merge base.
    The forms of locals that FORTH_STYLE.md, section 4, rules out (a second list in a word, a list inside IF or a loop or
    after >R, locals pushed back in the same order at once, any in src/kernel and src/core) are an error in every word that the
@@ -221,17 +222,19 @@ def changed_words(fork, name, key):
     return [d for d in DEFINITIONS.get(name, []) if counted(d) and (d["name"], tuple(d["body"])) not in old]
 
 
-def unaccepted(fork, table):
-    """The problems of TABLE against the baseline of the commit FORK that no new review page accepts. A count that this
-    baseline does not know at all is left out: the check is younger than the branch."""
+def baseline_at(fork):
+    """The baseline of the commit FORK; None without git and when it is older than the rule that a reviewer accepts what
+    grows (2026-12-31, of one age with the count EXCESS): what was raised before had another kind of yes."""
     text = asked(ROOT, "show", f"{fork}:{BASELINE.relative_to(ROOT)}") if fork else ""
     base = json.loads(text) if text else {}
-    known = {key for entry in base.values() for key in entry}
-    lines = [names for page in accepted(ROOT, fork).values() for names in page] if base else []
+    return base if any(EXCESS in entry for entry in base.values()) else None
+
+
+def unaccepted(fork, base, table):
+    """The problems of TABLE against BASE, the baseline of the commit FORK, that no new review page accepts."""
+    lines = [names for page in accepted(ROOT, fork).values() for names in page]
     problems = []
     for name, key, word, said in grown(base, table):
-        if ("ruled out" if word else key) not in known:
-            continue
         needed = set() if word else {d["name"] for d in changed_words(fork, name, key)}
         told = set().union(*(names for names in lines if name in names))
         if word:
@@ -306,7 +309,9 @@ def main(argv):
         print("\n".join(explained(problems, base)))
         failed = True
     told = {problem[:3] for problem in problems}
-    raised = [problem for problem in unaccepted(fork_of(ROOT, base), table) if problem[:3] not in told]
+    fork = fork_of(ROOT, base)
+    before = baseline_at(fork)
+    raised = [] if before is None else [problem for problem in unaccepted(fork, before, table) if problem[:3] not in told]
     if raised:
         print(f"forth quality ratchet: the baseline was raised without a review (a page that this branch adds to {REVIEWS}/ "
               "says so in a line `Ratchet, accepted: FILE: WORD, ...: why`, each name in backquotes):")
@@ -314,7 +319,8 @@ def main(argv):
         failed = True
     if not failed:
         print(f"forth quality: ratchet holds; review log covers Forth changes since {START}"
-              + ("" if not missing else " except the warned commits"))
+              + ("" if not missing else " except the warned commits")
+              + ("" if before is not None else f"; not compared with the merge base with {base}, which has no such baseline"))
     return 1 if failed else 0
 
 
