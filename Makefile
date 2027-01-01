@@ -241,7 +241,7 @@ check-portable-forth:
 
 # Forth review log and style ratchet (docs/development/forth-reviews/LOG.md,
 # tests/ratchets/forth-quality-baseline.ratchet): fails on main for an unreviewed Forth change; also the lib-caller and
-# duplicate checks (plan 9.4.8f), and the shape of each step given to ok-apply, ok-apply2 or ok-apply3
+# duplicate checks (plan 9.4.8f), the table of the words that reach files (docs/development/FILE_WORDS.md), and the shape of each step given to ok-apply, ok-apply2 or ok-apply3
 # (scripts/check-outcome-steps.py; review of cleanup-families-3, H1). Of scripts/check-verdict-version.py only
 # its tests: the check compares a branch with its base, in scripts/pre-tier.sh and push.sh.
 check-forth-quality:
@@ -251,6 +251,8 @@ check-forth-quality:
 	$(RUN) python3 scripts/check-forth-quality.py
 	$(RUN) python3 tests/scripts/test_check_lib_callers.py
 	$(RUN) python3 scripts/check-lib-callers.py
+	$(RUN) python3 tests/scripts/test_check_file_words.py
+	$(RUN) python3 scripts/check-file-words.py
 	$(RUN) python3 tests/scripts/test_check_duplicates.py
 	$(RUN) python3 tests/scripts/test_duplicates_extract.py
 	$(RUN) python3 scripts/check-duplicates.py

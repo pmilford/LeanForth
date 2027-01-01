@@ -230,6 +230,25 @@ def main():
         read("the other one not asked for", {"ReadMid": (0, True), "ReadA": (1, False), "NotA": (0, True)})
         shutil.rmtree(out)
         read("the other one not there", {"ReadMid": (0, False), "ReadA": (1, False), "NotA": (0, False)})
+        # Code whose theorem is true because it could not write, save or move a file into a folder that is not there. Such
+        # an act is done again each time, so the module is refused when the folder has come.
+        acts, done = {"Write": ("sub/z", "open refused", "wrote"), "Save": ("sub/x.olean", "not saved", "saved"),
+                      "Move": ("sub/y", "move refused", "movedIn")}, top / "acts-out"
+        for module, (name, answer, word) in acts.items():
+            (mine / "My" / f"{module}.lean").write_text(asks(module, name, answer, word))
+
+        def acted(what, accepted):
+            status, lines = build("My.Write", lists["work"], done, "My.Save", "My.Move")
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", all(told[f"My.{name}"] == (0 if accepted else 1, False) for name in acts))
+
+        acted("acts into a folder that is not there", True)
+        records = [json.loads((done / "My" / f"{name}.json").read_text())["asked"] for name in acts]
+        expect(f"their records: {records}", all({"name": f"@/{name}", "answer": "gone"} in record
+                                                for record, (name, _, _) in zip(records, acts.values())))
+        acted("again", True)
+        (top / "packages" / "work" / "sub").mkdir()
+        acted("the folder has come", False)
         if options.packages_only:
             return 1 if failures else 0
 

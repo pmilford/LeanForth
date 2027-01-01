@@ -385,10 +385,15 @@ defer walk ( name -- )
 : answer$ ( name-addr name-u -- c-addr u ) true name-answer string-text ;
 : itself$ ( name-addr name-u -- c-addr u ) false name-answer string-text ;
 \ What the code of a file asks about: nothing below DIR, where its imports alone answer.
-: asked-here ( name-addr name-u follow? -- )
-  {: a u f :}  a u below-dir? if exit then
-  a u  2dup io-answer if ['] gone-answer else f if ['] answer$ else ['] itself$ then then
-  f if s" ?" else s" ?!" then noted-here ;
+\ An act that changes the disk is never believed later, but done again.
+: ask-mark ( how -- c-addr u )
+  dup asks-act = if drop s" ?*" else if s" ?=" else s" ?!" then then ;
+: how-answered ( name-addr name-u how -- xt )
+  {: how :}  io-answer 0<>  how asks-act = or if ['] gone-answer exit then
+  how if ['] answer$ else ['] itself$ then ;
+: asked-here ( name-addr name-u how -- )
+  {: a u how :}  a u below-dir? if exit then
+  a u  2dup how how-answered  how ask-mark noted-here ;
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : files-noted ( -- ) ['] opened-here bytes-wanted!  ['] asked-here io-asks! ;

@@ -483,16 +483,16 @@ reason = "/proc/self/cwd/x is asked in another folder than the code's"
 [[fault]]
 id = "asks-one-mark"
 file = "src/cli/build.fs"
-old = '''f if s" ?" else s" ?!" then noted-here'''
-new = '''s" ?" noted-here'''
+old = '''if s" ?=" else s" ?!" then then ;'''
+new = '''drop s" ?=" then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "of two questions on one name one is lost"
 
 [[fault]]
 id = "asks-refused-answered"
 file = "src/cli/build.fs"
-old = '''a u  2dup io-answer if ['] gone-answer else'''
-new = '''a u  false if ['] gone-answer else'''
+old = '''io-answer 0<>  how asks-act = or if'''
+new = '''2drop  how asks-act = if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a refused name is recorded as if the disk had answered"
 
@@ -564,7 +564,7 @@ reason = "the questions on names are told to nobody"
 [[fault]]
 id = "io-remove-untold"
 file = "src/rt/io.fs"
-old = '''  2dup false io-asked  2dup io-closed?'''
+old = '''  2dup io-acted  2dup io-closed?'''
 new = '''  2dup io-closed?'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "by removing a name code learns whether it was there, and no record knows"
@@ -572,8 +572,8 @@ reason = "by removing a name code learns whether it was there, and no record kno
 [[fault]]
 id = "io-rename-one-told"
 file = "src/rt/io.fs"
-old = '''a u false io-asked  b v false io-asked'''
-new = '''a u false io-asked'''
+old = '''a u io-acted  b v io-acted'''
+new = '''a u io-acted'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "the second name of a rename is in no record"
 
@@ -588,7 +588,7 @@ reason = "the bytes of the list are never freed (the review's tenth fault)"
 [[fault]]
 id = "io-rights-untold"
 file = "src/rt/io.fs"
-old = '''  {: a u mode :}  a u true io-asked'''
+old = '''  {: a u mode :}  a u io-acted'''
 new = '''  {: a u mode :}'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "by changing a file's rights code learns whether it is there, and no record knows"
@@ -641,3 +641,29 @@ old = '''  1 folder bd bd-near path!  mod'''
 new = '''  mod'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module without imports finds no DIR"
+
+[[fault]]
+id = "asks-act-believed"
+file = "src/cli/build.fs"
+old = '''io-answer 0<>  how asks-act = or if'''
+new = '''io-answer 0<> if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what a file's code did to the disk is taken for a question: one whose write failed is taken over when the folder has come (U1)"
+
+[[fault]]
+id = "io-open-act-untold"
+file = "src/rt/io.fs"
+old = '''  mode if 2dup io-acted then  2dup bytes-wanted'''
+new = '''  2dup bytes-wanted'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file opened to be written is recorded as one that was read"
+
+[[fault]]
+id = "region-save-untold"
+file = "src/rt/region-write.fs"
+old = '''  io-own-name {: own :}  own string-text 2dup io-acted
+'''
+new = '''  io-own-name {: own :}  own string-text
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "a module file saved by its path is in no record (U1)"

@@ -306,7 +306,8 @@ lf-rt-private set-current
   fname why string-text unwritten  why dec ;
 \ (A name that the file's code may not write, io.fs's io-closed?, is such a one.)
 : part-filled ( c-addr u fname -- flag )   \ false: the file being written is not made
-  io-own-name {: own :}  own string-text io-closed? if 2drop own dec false exit then
+  io-own-name {: own :}  own string-text 2dup io-acted
+  io-closed? if 2drop own dec false exit then
   own string-text saves save-file partial-filled 0=  own dec ;
 : part-written ( fname c-addr u -- r | 0 )
   {: fname a u :}

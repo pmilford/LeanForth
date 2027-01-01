@@ -661,13 +661,19 @@ T{ s" Two" packed runs -> 5 false false true }T
 s" w/not" in-packs delete-file throw
 s" longer" s" w/here" pack-source
 T{ three -> 0 false true false }T
-\ Another name asked about by removing it; one below /proc, there or by a link, says nothing.
+\ What the code does to the disk is done again each time, however it ended; one below /proc, there or by a link, says nothing.
 : gone-says ( c-addr u -- ) msg-new files-noted
-  dup io-metadata drop  dup io-remove-file io-result-is-ok drop dec  noted-units ;
+  dup io-metadata drop  dup io-symlink-metadata drop  dup io-remove-file drop dec  noted-units ;
 s\" - Base\nran One s\" no-file\" gone-says sends One" s" a/One.lean" pack-source
-T{ three 2drop drop  three  s" One.json" out-file slurp-file s\" \"name\":\"@/no-file\",\"answer\":\"itself-none\"" holds
-   s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/no-file\",\"answer\":\"none\"}," holds
-   -> 0 0 false false false true true }T
+: no-file-asked? ( c-addr u -- flag )   \ the record begins so
+  s" One.json" out-file slurp-file 2swap s\" \"asked\":[{\"name\":\"@/no-file\",\"answer\":" 2swap s+ holds ;
+T{ three 2drop drop  s\" \"none\"},{\"name\":\"@/no-file\",\"answer\":\"itself-none\"},{\"name\":\"@/no-file\",\"answer\":\"gone\"}]"
+   no-file-asked?  three -> 0 true 0 false true false }T
+\ (The questions alone: taken over.)
+: only-asks ( c-addr u -- )
+  msg-new files-noted  dup io-metadata drop  dup io-symlink-metadata drop dec  noted-units ;
+s\" - Base\nran One s\" no-file\" only-asks sends One" s" a/One.lean" pack-source
+T{ three 2drop drop  s\" \"none\"},{\"name\":\"@/no-file\",\"answer\":\"itself-none\"}]" no-file-asked?  three -> 0 true 0 false false false }T
 s\" - Base\nran One s\" /proc/self/cwd/here\" there-says needs sends One" s" a/One.lean" pack-source
 s" ln -s /proc/self/cwd '" packs-in s+ s" /w/way'" s+ shell
 s\" - Base\nran Two s\" way/here\" there-says needs s\" way/here\" says-here sends Fine" s" b/Two.lean" pack-source

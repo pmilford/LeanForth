@@ -39,6 +39,13 @@ instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
   match Lean.CompactedRegion.read (α := Nat) a (Array.mkEmpty 0) True.intro with | .ok _ => "read\n" | _ => "not read\n"
 @[noinline] def listed (a : String) : String :=
   match System.FilePath.readDir a True.intro with | .ok _ => "listed\n" | _ => "not listed\n"
+@[extern "lean_compacted_region_save"] opaque Lean.CompactedRegion.save {α : Type} (f : @& String) (key : Lean.Name)
+  (d : @& α) (deps : @& Array Nat) (prev : Option Nat) (allow : Bool) (w : True) : EOut EHandle
+@[noinline] def saved (a : String) : String :=
+  match Lean.CompactedRegion.save a Lean.Name.anonymous "x" (Array.mkEmpty 0) none false True.intro with
+  | .ok _ => "saved\n" | _ => "not saved\n"
+@[noinline] def wrote (a : String) : String := written a "x" .write
+@[noinline] def movedIn (a : String) : String := moved "absent.txt" a
 /-- Told on the output. -/
 @[noinline] def told (text : String) : String := written "/dev/stdout" text .write
 @[noinline] def then' (a b : String) : String :=

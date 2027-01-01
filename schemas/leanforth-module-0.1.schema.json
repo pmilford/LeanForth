@@ -184,7 +184,7 @@
      }
     }
    },
-   "description": "the names that the file's code asked about without opening them, or removed or renamed. A later build asks again, and one other answer has the module made again. A record without it is of an older LeanForth and is not gone on from"
+   "description": "the names that the file's code asked about without opening them; and those that it wrote, saved a module to, removed, renamed or gave rights, these always with gone. A later build asks again, and one other answer has the module made again. A record without it is of an older LeanForth and is not gone on from"
   },
   "constants": {
    "type": "integer",

@@ -181,12 +181,15 @@ lf-rt-private set-current
 \   io-answers! ( xt | 0 -- )  xt ( c-addr u -- n ) says what is there under a name for
 \       such code, and the disk is not asked: 1 nothing, 2 a file, 3 a folder; 4 what may
 \       not be asked; 0 for a name that the disk answers. No name that has an answer is
-\       opened for reading either. They are answer-disk (0), answer-none, answer-file,
-\       answer-folder and answer-refused;
-\   io-asks! ( xt | 0 -- )  xt ( c-addr u follow? -- ) gets each name that such code asks
-\       about without opening it, before the answer: whether it is there and what it is
-\       (follow?: of what a link leads to), or by removing it, renaming it or changing
-\       its rights
+\       opened for reading either; a module read by its path (region.fs) is given for
+\       a name that is a file or the disk's. They are answer-disk (0), answer-none,
+\       answer-file, answer-folder and answer-refused;
+\   io-asks! ( xt | 0 -- )  xt ( c-addr u how -- ) gets each name that such code asks
+\       about without opening it, before the answer: whether it is there and what it is,
+\       asks-itself, or asks-through of what a link leads to; and asks-act: each name
+\       that it is about to write, save a module to, remove, rename or give rights, for
+\       how such an act ends hangs on more than the name
+\ Which word tells what, and which tells nothing: docs/development/FILE_WORDS.md.
 begin-structure /io-state
   field: io-way-out         \ the command's own way out, or 0
   field: io-refused         \ the operations refused, a bit for each
@@ -204,8 +207,10 @@ lf-rt set-current
 : io-answers! ( xt | 0 -- ) io-state io-answers ! ;
 : io-answer ( c-addr u -- n ) io-state io-answers @ asked-or-0 ;
 : io-asks! ( xt | 0 -- ) io-state io-asks ! ;
-: io-asked ( c-addr u follow? -- )
+0 constant asks-itself  -1 constant asks-through  1 constant asks-act
+: io-asked ( c-addr u how -- )
   io-state io-asks @ ?dup if execute else drop 2drop then ;
+: io-acted ( c-addr u -- ) asks-act io-asked ;
 : io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
 : io-closed? ( c-addr u -- flag )
   io-state io-closed @ ?dup 0= if 2drop false exit then
@@ -260,7 +265,7 @@ lf-rt-private set-current
   if io-closed? else answered? then ;
 : file-opened ( c-addr u mode -- fid ior )
   {: mode :}  2dup mode shut? if 2drop 0 ior-closed exit then
-  2dup bytes-wanted  mode cells open-modes + @ execute ;
+  mode if 2dup io-acted then  2dup bytes-wanted  mode cells open-modes + @ execute ;
 lf-rt set-current
 \ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
 : io-prim-handle-mk ( fname mode -- r )
@@ -335,9 +340,9 @@ lf-rt set-current
 \ ---- Files by name, time, randomness, environment, exit
 lf-rt-private set-current
 : removed ( c-addr u -- ior )
-  2dup false io-asked  2dup io-closed? if 2drop ior-closed else delete-file then ;
+  2dup io-acted  2dup io-closed? if 2drop ior-closed else delete-file then ;
 : renamed ( c-addr u c-addr2 u2 -- ior )
-  {: a u b v :}  a u false io-asked  b v false io-asked
+  {: a u b v :}  a u io-acted  b v io-acted
   a u io-closed?  b v io-closed? or
   if ior-closed else a u b v rename-file then ;
 \ The name in an error of a rename, both (io.cpp's lean_io_rename): owned.
@@ -359,7 +364,7 @@ lf-rt-private set-current
 : nul-error ( fname -- r )
   22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
 : rights-put ( c-addr u mode -- errno | 0 )
-  {: a u mode :}  a u true io-asked
+  {: a u mode :}  a u io-acted
   a u io-closed? if errno-denied else a u mode name-mode! then ;
 lf-rt set-current
 \ lean_chmod (borrows fname): the rights of a file, as chmod's, a UInt32.

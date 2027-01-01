@@ -156,18 +156,21 @@ T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-
    -> true false true }T
 0 io-closed!
 \ The names that are asked about and not opened are told (io-asks!), before the answer: by the two
-\ questions, by removing, by renaming both, by changing the rights; no opening is told so.
-variable told-asks   2variable told-name   variable told-follow
-: asks-told ( c-addr u follow? -- ) told-follow !  told-name 2!  1 told-asks +! ;
-: told-b? ( -- n follow? flag ) told-asks @ told-follow @ told-name 2@ file-b compare 0=  0 told-asks ! ;
+\ questions; as acts by writing, removing, renaming both, changing the rights; no reading is told so.
+variable told-asks   2variable told-name   variable told-how
+: asks-told ( c-addr u how -- ) told-how !  told-name 2!  1 told-asks +! ;
+: told-b? ( -- n how flag ) told-asks @ told-how @ told-name 2@ file-b compare 0=  0 told-asks ! ;
 made-b  ' asks-told io-asks!  0 told-asks !
 [defined] process-copies? [if] process-copies? [if]
-T{ name-b io-metadata drop told-b?  name-b io-symlink-metadata drop told-b? -> 1 true true 1 false true }T
-T{ name-b 420 chmod drop told-b? -> 1 true true }T
+T{ name-b io-metadata drop told-b?  name-b io-symlink-metadata drop told-b? -> 1 asks-through true 1 asks-itself true }T
+T{ name-b 420 chmod drop told-b? -> 1 asks-act true }T
 [then] [then]
 T{ name-b 0 io-prim-handle-mk ok-value dec  told-asks @ -> 0 }T
-T{ name-a name-b io-rename drop told-b? -> 2 false true }T
-T{ name-b io-remove-file drop told-b? -> 1 false true }T
+T{ name-a name-b io-rename drop told-b? -> 2 asks-act true }T
+T{ name-b io-remove-file drop told-b? -> 1 asks-act true }T
+: told-mode? ( mode -- n how flag ) name-b swap io-prim-handle-mk drop told-b? ;
+T{ 1 told-mode?  2 told-mode? -> 1 asks-act true 1 asks-act true }T
+T{ 3 told-mode?  4 told-mode? -> 1 asks-act true 1 asks-act true }T
 0 io-asks!
 T{ name-b io-remove-file drop told-asks @ -> 0 }T
 made-b

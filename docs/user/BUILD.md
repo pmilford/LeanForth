@@ -182,7 +182,8 @@ as if they were new**. The line of the module then ends with `; its parts are of
   SHA-256 taken as they were opened. With another `--source` it is that folder's file which is asked. A file that was changed after it was opened, was not there, was named relatively without a list of
   packages, or whose name leads through `/proc` has no sum, and its module is made again each time. What Lean code asks about a file *without opening it* is recorded and asked again; a question about a name that is relative without a list of packages,
   or that leads through `/proc`, has no usable answer in the record, and its module is made again each time too.
-- No record knows the environment, the clock, random numbers, the process's number, a file's times or number of links, the length of a folder, nor what another program changes while the file is being compiled; after a change of that kind use `--final`.
+- A module whose code writes, moves or removes a file, saves a module by its path or changes a file's rights is made again each time, whether that went well or not.
+- No record knows the environment, the clock, random numbers, the process's number, a file's times or number of links, the length of a folder, nor what another program changes while the file is being compiled, nor `DIR`'s own name, when code has it written in it and `DIR` is moved; after a change of that kind use `--final`.
 - **While a file is compiled its code sees only the modules that it imports, directly or not; Lean would also show it others that happen to be built already.** That is so for the question whether a module file is there and for reading one by its path.
 - Everything is made again, without a word why, when LeanForth, its seeds or Gforth are others than those of the record, and with `--no-machine-code` after a build without it (or the other way round).
 - The counts and axioms in `NAME.json` are for the reader: a later build does not ask them, and tells its own.

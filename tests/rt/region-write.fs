@@ -175,6 +175,14 @@ T{ a-class 0 alloc-external s" external objects cannot be compacted" refused? ->
 : itself ( -- r ) 0 box ref-of dup dup ref-m-value ! dup inc dup inc ;
 T{ itself s" an object that holds itself cannot be compacted" refused?
    -> true }T
+\ The name of the file is told as one that will be written (io-asks!), also when that fails.
+variable told-how   2variable told-name
+: told ( c-addr u how -- ) told-how !  save-mem told-name 2! ;
+' told io-asks!
+T{ hi saved  told-how @  told-name 2@ out compare  0 told-how ! -> asks-act 0 }T
+T{ hi none s" /nonexistent/x.olean" save-as io-result-is-ok  told-how @  told-name 2@ s" /nonexistent/x.olean" compare
+   -> false asks-act 0 }T
+0 io-asks!
 \ A Compactor goes on after a refusal as if that part had not been: what was begun for it
 \ is forgotten, its bytes are Lean's, and the same object is refused again, not pointed to.
 : next-part ( x cp -- r ) dup inc option-some out-2 save-as ;

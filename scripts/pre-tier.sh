@@ -22,6 +22,7 @@ run "new small copies"          python3 scripts/check-duplicates.py --new-words 
 run "forth quality + review log" python3 scripts/check-forth-quality.py
 run "verdict version"           python3 scripts/check-verdict-version.py --base "$B"
 run "library callers"           python3 scripts/check-lib-callers.py
+run "file words"                python3 scripts/check-file-words.py
 run "outcome steps"             python3 scripts/check-outcome-steps.py
 run "progress"                  python3 scripts/check-progress.py
 run "agent sync"                python3 scripts/check-agent-sync.py

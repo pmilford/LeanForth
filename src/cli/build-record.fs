@@ -268,13 +268,12 @@ end-structure
 : question-held ( r c-addr u answer-addr answer-u -- )
   {: r n u b v :}
   r n u r rc-asked name-held  if b v else s" gone" then r rc-asked held-text ;
-\ A name that was asked about stands with ? before it, and ?! when the question was of a
-\ link: so the lines of one name, opened and asked about, are three.
-: past-mark ( c-addr u -- c-addr' u' )
-  1 /string  2dup s" !" string-prefix? if 1 /string then ;
+\ A name that was asked about stands behind a ? and a character for the kind of question:
+\ so one name can have a line for each, and one for being opened.
+: past-mark ( c-addr u -- c-addr' u' ) 2 /string ;
 : line-held ( r c-addr u mark text-addr text-u -- r )
   {: r n u mark b v :}
-  n u s" ?" string-prefix? if r n u past-mark b v question-held
+  n u s" ?" string-prefix?  u 1 > and if r n u past-mark b v question-held
   else r n u mark b v opened-one then  r ;
 : record-opened ( c-addr u r -- ) -rot ['] line-held units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
