@@ -1,0 +1,371 @@
+# scripts/reads.py, the passes keyed to what a run opened (scripts/tested-tree.py) and scripts/test-run.py
+# (owner, 2026-12-31). A pass that is used again although something it rests on changed is the worst of them.
+
+[[fault]]
+id = "reads-overflow-unnoticed"
+file = "scripts/reads.py"
+old = "            if mask & IN_Q_OVERFLOW:"
+new = "            if False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "events that Linux dropped leave files out of the list"
+
+[[fault]]
+id = "reads-untracked-unnoticed"
+file = "scripts/reads.py"
+old = "            elif path in self.before and path not in LEFT_OUT:"
+new = "            elif False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a run that read an old build product counts as known"
+
+[[fault]]
+id = "reads-compiled-module-lost"
+file = "scripts/reads.py"
+old = "            made = COMPILED.match(path)"
+new = "            made = None"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a module that Python takes from its compiled file is not listed"
+
+[[fault]]
+id = "reads-deaf-watch"
+file = "scripts/reads.py"
+old = "            self.still_told()"
+new = "            pass"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a watch that tells nothing gives an empty list that counts as whole"
+
+[[fault]]
+id = "reads-moved-folder-unnoticed"
+file = "scripts/reads.py"
+old = "            elif mask & (IN_DELETE_SELF | IN_MOVE_SELF):"
+new = "            elif False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "what is opened in a folder put in the place of a watched one is not seen"
+
+[[fault]]
+id = "opened-file-changed"
+file = "scripts/tested-tree.py"
+old = "            if path in opened or path in test_tier.EVERY_START:"
+new = "            if False:"
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that the run opened changes and its pass is used again"
+
+[[fault]]
+id = "opened-older-rules-alone"
+file = "scripts/tested-tree.py"
+old = "            return seen is not None"
+new = "            return False"
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a digest that does not know of a file which the run opened decides"
+
+[[fault]]
+id = "opened-every-start"
+file = "scripts/test-tier.py"
+old = '''EVERY_START = ("scripts/gforth-options", "scripts/start-limit.sh")'''
+new = '''EVERY_START = ()'''
+test = "python3 tests/scripts/test_test_run.py EveryStart"
+reason = "other stack options for every run of Gforth, and all passes are used again (so until 2026-12-31)"
+
+[[fault]]
+id = "opened-listed-folder"
+file = "scripts/tested-tree.py"
+old = "        return folder if folder in folders else None"
+new = "        return None"
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a new file in a folder that the test lists does not make it run"
+
+[[fault]]
+id = "opened-new-file"
+file = "scripts/tested-tree.py"
+old = '''            if status == "A" and (path'''
+new = '''            if False and (path'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that the test looks for appears and its pass is used again"
+
+[[fault]]
+id = "opened-deleted-file"
+file = "scripts/tested-tree.py"
+old = '''            if status == "D" and (not page'''
+new = '''            if False and (not page'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file of the test is deleted and its pass is used again"
+
+[[fault]]
+id = "opened-other-recipe"
+file = "scripts/tested-tree.py"
+old = '''        if frame is None or seen["frames"].get(item) != frame:'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a pass of another command is used"
+
+[[fault]]
+id = "opened-other-environment"
+file = "scripts/tested-tree.py"
+old = '''    for key, name in (("gforth", "Gforth"), ("lean", "Lean"), ("environment", "the environment")):'''
+new = '''    for key, name in (("gforth", "Gforth"), ("lean", "Lean")):'''
+test = "python3 tests/scripts/test_test_run.py Rests"
+reason = "a pass made with other settings in the environment is used"
+
+[[fault]]
+id = "opened-outside-the-tree"
+file = "scripts/tested-tree.py"
+old = '''        if outside:
+            return'''
+new = '''        if False:
+            return'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a program that asks git is taken for one that reads only the files it opened"
+
+[[fault]]
+id = "run-ended-counts-as-passed"
+file = "scripts/test-run.py"
+old = "        return 137 if self.ended else run"
+new = "        return 0 if self.ended else run"
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a test that expects a failure passes because Linux ended its program"
+
+[[fault]]
+id = "run-limit-not-kept"
+file = "scripts/test-run.py"
+old = "memory_mb=self.limit,"
+new = "memory_mb=math.inf,"
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a program without an end takes the machine's memory (2026-12-31: 20 GB)"
+
+[[fault]]
+id = "run-gate-open"
+file = "scripts/test-run.py"
+old = "        if not self.args.go_on and any("
+new = "        if False and any("
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "hours of long tests run although a cheap check has failed"
+
+[[fault]]
+id = "run-unsteady-told-as-passed"
+file = "scripts/test-run.py"
+old = '''    bad = [j for j in jobs if j.state in (*BAD, "unsteady")]'''
+new = '''    bad = [j for j in jobs if j.state in BAD]'''
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a test that fails now and then is not told"
+
+[[fault]]
+id = "run-hang-not-seen"
+file = "scripts/test-run.py"
+old = "any(overdue(p) for p in"
+new = "any(False for p in"
+test = "timeout -k 5 100 python3 tests/scripts/test_test_run.py Late.test_a_deaf_child_under_a_timeout_without_kill"
+reason = "a program that SIGTERM does not end holds up the run for hours (2026-12-31: 55 minutes)"
+
+[[fault]]
+id = "run-leaves-processes"
+file = "scripts/test-run.py"
+old = "                if int(session) in sessions and"
+new = "                if False and"
+test = "timeout -k 5 200 python3 tests/scripts/test_test_run.py Late"
+reason = "a process without the run's mark stays behind when its job is ended"
+
+[[fault]]
+id = "run-late-told-as-failed"
+file = "scripts/test-run.py"
+old = "Error (?:124|137)$"
+new = "Error (?:125)$"
+test = "timeout -k 5 100 python3 tests/scripts/test_test_run.py Late"
+reason = "a job that its time limit ended is told as a fault of the product"
+
+[[fault]]
+id = "make-timeout-without-kill"
+file = "Makefile"
+old = "timeout -k 20 $(TEST_TIMEOUT)"
+new = "timeout $(TEST_TIMEOUT)"
+test = "python3 tests/scripts/test_test_run.py Late.test_every_time_limit_of_the_makefile_ends_in_sigkill"
+reason = "a Gforth that hangs in SIGTERM's handler holds up make for ever"
+
+[[fault]]
+id = "rests-other-data"
+file = "scripts/tested-tree.py"
+old = '''    if new is not None and old != new:'''
+new = '''    if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "a pass on the old seeds counts for the new ones, on the same tree too"
+
+[[fault]]
+id = "rests-changed-meanwhile"
+file = "scripts/tested-tree.py"
+old = '''    if after != world:'''
+new = '''    if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "a pass is recorded for data that were replaced while the test ran"
+
+[[fault]]
+id = "rests-environment-by-name"
+file = "scripts/tested-tree.py"
+old = '''(TELLING.match(k) or k in named)'''
+new = '''TELLING.match(k)'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "a switch that only one program reads is not seen"
+
+[[fault]]
+id = "rests-run-ends-clean"
+file = "scripts/test-run.py"
+old = '''    if bad or changed:'''
+new = '''    if bad:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "seeds were replaced in the middle of the full run and it ends clean"
+
+[[fault]]
+id = "opened-link-or-mode"
+file = "scripts/tested-tree.py"
+old = '''            if status == "X":'''
+new = '''            if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a link that points elsewhere is not opened itself and nothing notices"
+
+[[fault]]
+id = "opened-asked-for"
+file = "scripts/tested-tree.py"
+old = '''self.asker(item, opened)'''
+new = '''None'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that the test asked for under a hidden name appears"
+
+[[fault]]
+id = "opened-makefile-in-recipe"
+file = "scripts/tested-tree.py"
+old = '''"its recipe" if name in inputs.recipe(item) or RUNS_MAKE.search(inputs.recipe(item)) else next('''
+new = '''next('''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a recipe reads the Makefile itself"
+
+[[fault]]
+id = "opened-by-one-of-two"
+file = "scripts/tested-tree.py"
+old = '''            self.refused[key] = bool(opened - set().union(*named))'''
+new = '''            self.refused[key] = False'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a run of two targets hides which of them opened the changed file"
+
+[[fault]]
+id = "reads-moved-file-unnoticed"
+file = "scripts/reads.py"
+old = '''            elif mask & (IN_OPEN | IN_MOVED_FROM) and'''
+new = '''            elif mask & IN_OPEN and'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a file is read under another name"
+
+[[fault]]
+id = "run-killed-leaves-its-jobs"
+file = "scripts/test-run.py"
+old = '''            (sessions.add if line[0] == "+" else sessions.discard)(int(line[1:]))
+        sweep(mark, sessions)'''
+new = '''            pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "Linux ends the runner and its jobs go on without a limit"
+
+[[fault]]
+id = "run-second-signal-ignored"
+file = "scripts/test-run.py"
+old = '''                job.run.end("stopped")'''
+new = '''                pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "the run cannot be stopped"
+
+[[fault]]
+id = "run-deaf-to-hangup"
+file = "scripts/test-run.py"
+old = '''(signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(name, queue'''
+new = '''(signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, queue'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "a closed terminal ends the runner in the middle of its bookkeeping"
+
+[[fault]]
+id = "run-two-in-one-slot"
+file = "scripts/test-run.py"
+old = '''            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)'''
+new = '''            pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "two runners change the same worktree"
+
+[[fault]]
+id = "run-slot-with-a-stranger"
+file = "scripts/test-run.py"
+old = '''        if self.users():'''
+new = '''        if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "a process left over still writes in the worktree of the next run"
+
+[[fault]]
+id = "run-dead-runner-forgotten"
+file = "scripts/test-run.py"
+old = '''            sweep(old, set())'''
+new = '''            pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Signals"
+reason = "what a dead runner left keeps the worktree and the memory"
+
+[[fault]]
+id = "run-gate-forgotten"
+file = "scripts/test-run.py"
+old = '''gates = [] if args.only else gate_jobs(args, usage, make)'''
+new = '''gates = gate_jobs(args, usage, make) if jobs and not args.only else []'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
+reason = "after --no-gates no later run asks for the cheap checks"
+
+[[fault]]
+id = "run-item-without-target"
+file = "scripts/test-run.py"
+old = '''    if missing - held:
+'''
+new = '''    if False:
+'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
+reason = "an item that no single target holds is never tested"
+
+[[fault]]
+id = "run-closing-tier-fails"
+file = "scripts/test-run.py"
+old = '''    return 1 if closing else 0'''
+new = '''    return 0'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
+reason = "make tier finds something and the run is called clean"
+
+[[fault]]
+id = "run-closing-tier-unlimited"
+file = "scripts/test-run.py"
+old = '''    if left:
+        queue.say(f"NOT CLEAN'''
+new = '''    if False:
+        queue.say(f"NOT CLEAN'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
+reason = "make tier runs what is missing without a memory limit"
+
+[[fault]]
+id = "run-short-of-threads"
+file = "scripts/test-run.py"
+old = '''if not self.ended and self.crowded and'''
+new = '''if False and'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner"
+reason = "a test that expects a failure passes because it could start nothing"
+
+[[fault]]
+id = "rests-hand-exports"
+file = "scripts/tested-tree.py"
+old = '''    note("data", *filter(None, data))'''
+new = '''    pass'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Rests"
+reason = "the exports that reference-convert-hand reads are made again and its pass is used"
+
+[[fault]]
+id = "opened-nearly-the-name"
+file = "scripts/tested-tree.py"
+old = '''            if status == "A" and not page and resembles(path, opened):'''
+new = '''            if False:'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that a program tries beside the one it opened appears"
+
+[[fault]]
+id = "digest-checkout-in-a-message"
+file = "scripts/changed-tests.py"
+old = '''|clone|archive|worktree|diff('''
+new = '''|clone|archive|worktree|checkout|diff('''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py RealTree.test_the_programs_that_half_of_all_targets_start"
+reason = "half of all targets never use a pass again, and nothing says so (2026-12-31)"

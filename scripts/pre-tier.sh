@@ -4,7 +4,8 @@
 # never the first place a bookkeeping failure shows. Run in a checkout or worktree:
 #   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] [BASE=main] [JOBS=4] scripts/pre-tier.sh
 # Exit 0 only if every check passed; prints one line per check, then runs the unit tests the branch
-# reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
+# reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many). With --cheap it
+# ends before those: make pre-tier-cheap, the first job of scripts/test-run.py.
 set -u
 prlimit --core=1:1 --pid $$ 2>/dev/null   # no crash dump of a test (scripts/core_limit.py)
 . "$(dirname "$0")/start-limit.sh"
@@ -92,6 +93,10 @@ for f in subprocess.run(["git", "ls-files", "tests/*.py", "scripts/*.py"], captu
     if und: print("undefined", f, sorted(und)); bad = 1
 sys.exit(bad)
 PY
+if [ "${1:-}" = --cheap ]; then
+  echo; [ $fail -eq 0 ] && echo "pre-tier: the cheap checks passed" || echo "pre-tier: FAILED"
+  exit $fail
+fi
 # Last, so that the cheap checks have been read by then, and not through run(), which holds the
 # output back: the unit tests of the files the branch reaches, on gforth, gforth-fast and Gforth
 # 0.7.3 (whose whole run is make daily's alone; a word it lacks broke main on 2026-12-19).

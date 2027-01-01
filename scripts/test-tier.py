@@ -102,12 +102,16 @@ MAIN = "src/main.fs"
 MACHINE_CODE = "tests/support/gforth-native.sh"   # as GFORTH: LeanForth's words as machine code
 CODE_SUPPORT = ("tests/support/all-native.fs", "tests/support/code-made.fs", "tests/support/native_line.py",
                 "tests/support/of-src.fs", "tests/ratchets/hosts-excluded.ratchet")   # what it runs
+# Read at every start of Gforth through a path that the finder of changed-tests.py does not follow ("$1/gforth-options"):
+# a change of one of them voids every earlier pass (found 2026-12-31 by scripts/reads.py; no digest had them).
+EVERY_START = ("scripts/gforth-options", "scripts/start-limit.sh")
 FAULTS = "tests/mutants/faults.toml"
 FAULTS_DIR = "tests/mutants/faults.d"   # read with FAULTS as one list (scripts/mutants.py)
 COVERAGE_BASELINE = "tests/ratchets/coverage-baseline.ratchet"
 SOURCE_RULE_TARGETS = ("smoke", "check-portable-forth", "check-forth-quality")
 FRONT_TARGETS = ("test-front", "test-front-e2e", "reference-front", "reference-mathlib-slice")
 FORTH_LOAD = re.compile(r"\b(?:require|include|needs)\s+(\S+\.fs)\b", re.IGNORECASE)
+NAMES_NOTHING = "its recipe names no file of the tree, so what it reads is unknown"
 TARGET_VARIABLE = changed_tests.TARGET_VARIABLE
 # The engines unit tests run on besides Gforth 1.0 (owner, 2026-11-14): gforth-fast, the
 # users' default, and Gforth 0.7.3, CI's portability host (only at the push and in the daily
@@ -366,7 +370,7 @@ class Reach:
 DIGEST_VERSION = 1
 # Make lines that change how every recipe runs (the shell, exported variables come from make).
 MAKE_SPECIAL = re.compile(r"^\s*(?:SHELL|\.SHELLFLAGS|\.ONESHELL|\.POSIX|\.EXPORT_ALL_VARIABLES|unexport|"
-                          r"vpath|-?include|MAKEFLAGS)\b.*$", re.MULTILINE)
+                          r"vpath|-?include|MAKEFLAGS)\b.*$|^[^\s#:=][^:=]*:\s*export\b.*$", re.MULTILINE)
 # Toolchain placeholders: a record's Gforth, Lean and cache mode are keyed by their versions and
 # mode (scripts/tested-tree.py), so a digest names none of their paths.
 PLACEHOLDERS = ("GFORTH=@GFORTH@", "GFORTH_FAST=@GFORTH_FAST@", "LEAN=@LEAN@", "LEAN_CACHE=1")
@@ -404,14 +408,17 @@ class Inputs:
         self.tracked = changed_tests.tracked_files()
         self.index = changed_tests.file_index(self.tracked)
         self.cache, self.recipes, self.digests, self.reasons = {}, {}, {}, {}
-        self.code = None
+        self.code, self.reached, self.uses, self.loads = None, {}, {}, {}
         exported = self.environment()
+        self.exported = exported
         makefile = read_worktree("Makefile") or ""
         self.global_text = exported + "\n".join(MAKE_SPECIAL.findall(makefile))
         self.global_files, self.global_reasons = changed_tests.input_files(
             changed_tests.named_files(exported), self.tracked, self.cache, self.index)
 
     def normal(self, text):
+        """TEXT without the checkout's path, and without timeout's -k, which changes nothing in a run that passes."""
+        text = re.sub(r"\btimeout -k \d+ ", "timeout ", text)
         return text.replace(self.top + "/", "").replace(self.top, ".")
 
     def environment(self):
@@ -470,11 +477,55 @@ class Inputs:
                 files, reasons = self.files(named)
                 reasons = [f"its recipe {why}" for rule, why in changed_tests.UNRESOLVED if rule.search(text)] + reasons
                 if not named & set(self.tracked):
-                    reasons.append("its recipe names no file of the tree, so what it reads is unknown")
+                    reasons.append(NAMES_NOTHING)
             self.reasons[name] = reasons
             self.digests[name] = None if reasons else digest_of(DIGEST_VERSION, "target", text, self.global_text,
                                                                  self.blobs(files))
         return self.digests[name]
+
+    # What a recorded run opened (scripts/reads.py) decides more finely than the digest above, which names every file a
+    # target might read. These say what the watch cannot see: the recipe and the environment, the files that programs
+    # name, the files that would be looked for if they were there, and the programs that read what is not in the tree.
+
+    def frame(self, name):
+        """The digest of target NAME's recipe and of the variables make exports to it, or None."""
+        text = self.recipe(name)
+        return text and digest_of(DIGEST_VERSION, "frame", text, self.global_text)
+
+    def might_read(self, name):
+        """(every file that target NAME might read, the reasons why its inputs are not only files of the tree)."""
+        if name not in self.reached:
+            self.reached[name] = self.files(changed_tests.named_files(self.recipe(name) or ""))
+        return self.reached[name]
+
+    def names(self, name, more=()):
+        """The files that target NAME's recipe names or that the programs it runs name or load; MORE starts too."""
+        key = (name, tuple(more))
+        if key not in self.uses:
+            start = changed_tests.named_files((self.recipe(name) or "") + self.exported) | set(more)
+            self.uses[key] = changed_tests.closure(start, self.loads)
+        return self.uses[key]
+
+    def outside(self, name, opened):
+        """Why a run of target NAME that OPENED these files read more than files of the tree: its recipe's reasons
+        and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)"""
+        text, reached = self.recipe(name) or "", self.might_read(name)
+        why = [f"its recipe {w}" for rule, w in changed_tests.UNRESOLVED if rule.search(text)]
+        if not changed_tests.named_files(text) & set(self.tracked):
+            why.append(NAMES_NOTHING)
+        why += [r for r in reached[1] if r.split(" ", 1)[0] in opened]
+        for path in opened - reached[0]:
+            if path in self.tracked and changed_tests.kind(path) in changed_tests.COMMENT:
+                if path not in self.cache:
+                    self.cache[path] = changed_tests.program_entry(path, self.tracked, self.index)
+                why += self.cache[path][2]
+        return [w for w in why if not w.endswith(changed_tests.LISTED)]
+
+    def matches(self, path, rule):
+        """Whether the regular expression RULE finds something outside the comments of the program PATH."""
+        if changed_tests.kind(path) not in changed_tests.COMMENT:
+            return False
+        return bool(rule.search(changed_tests.code_of(path, read_worktree(path) or "")))
 
     def fault(self, entry):
         """The digest of a planted fault: its entry, its file and what its test command reads, and
@@ -643,7 +694,7 @@ def full_result(result, changed, base_rev):
 
 def changed_since(rev):
     """[(status, path)] between commit REV and HEAD (committed changes only)."""
-    lines = git("diff", "--name-status", "--no-renames", rev, "HEAD").splitlines()
+    lines = git("-c", "core.quotePath=off", "diff", "--name-status", "--no-renames", rev, "HEAD").splitlines()
     return sorted((line.split("\t", 1)[0][0], line.split("\t", 1)[1]) for line in lines)
 
 

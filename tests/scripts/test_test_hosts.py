@@ -54,9 +54,10 @@ FILES = {
 NAMES = ("gforth10", "gforthfast", "machine", "gforth073")
 STUB = """\
 #!/bin/sh
+if [ "$1" = --version ]; then echo "%(name)s stub"; exit 0; fi
 echo "%(name)s $*" >> "$STUB_LOG"
 case "%(name)s $*" in *"${STUB_SLEEP_ON:-never}"*) sleep 30 ;; esac
-case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exit 1 ;; esac
+case "%(name)s $*" in *"${STUB_FAIL_ON:-$(cat .git/fail-on 2>/dev/null || echo never)}"*) echo "boom from %(name)s"; exit 1 ;; esac
 exit 0
 """
 PROGRAMS = {"gforth10": ".tools/gforth-1.0.2/bin/gforth", "gforthfast": ".tools/gforth-1.0.2/bin/gforth-fast",
@@ -125,6 +126,62 @@ class Hosts(unittest.TestCase):
         status, out = self.check()
         self.assertEqual((status, self.ran()), (0, []), out)
         self.assertIn("no unit test file loads src/lib/alone.fs", out)
+
+    def test_a_pass_is_kept_until_something_it_might_read_changes(self):
+        self.change()
+        self.repo.commit("a change")
+        self.assertEqual(self.check()[0], 0)
+        first = self.ran()
+        status, out = self.check()
+        self.assertEqual((status, self.ran()), (0, first), out)
+        self.assertIn("3 of 3 lines passed before", out)
+        for name, again in (("tests/core/c.fs", {"tests/core/c.fs"}), ("src/lib/used.fs", {"tests/lib/a.fs", "tests/lib/b.fs", "tests/core/c.fs"})):
+            with self.subTest(name=name):
+                before = len(self.ran())
+                self.change(name)
+                self.repo.commit("another change")
+                self.assertEqual(self.check()[0], 0)
+                self.assertEqual({f for _, f in self.ran()[before:]}, again)
+                self.assertEqual({h for h, _ in self.ran()[before:]}, set(NAMES))
+        before = len(self.ran())
+        for kept in (self.repo.records.parent / "hosts").iterdir():
+            kept.write_text('{"listed": {}}')
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(len(self.ran()) - before, 12, "a record that says too little is none")
+        before = len(self.ran())
+        self.repo.write("src/lib/used.fs", ": used 3 ;\n")   # not committed: nothing is taken from before
+        self.check()
+        self.assertEqual(len(self.ran()) - before, 12)
+
+    def test_what_was_opened_beside_and_what_was_listed(self):
+        gforth = self.repo.path / PROGRAMS["gforth10"]
+        gforth.write_text(gforth.read_text().replace(
+            "case", "[ ! -f src/program/beside.txt ] || cat src/program/beside.txt\nls schemas >/dev/null 2>&1\ncase", 1))
+        self.repo.write("src/program/beside.txt", "1")
+        self.repo.write("schemas/one.json", "1")
+        self.change()
+        self.repo.commit("a change")
+        self.assertEqual(self.check()[0], 0)
+        for path in ("src/program/beside.txt", "schemas/two.json"):
+            with self.subTest(path=path):
+                before = len(self.ran())
+                self.repo.write(path, "2")
+                self.repo.commit("another")
+                self.assertEqual(self.check()[0], 0)
+                self.assertEqual([h for h, _ in self.ran()[before:]], ["gforth10"] * 3)
+                self.check()
+                self.assertEqual(len(self.ran()), before + 3)
+
+    def test_a_failure_is_not_kept(self):
+        self.change()
+        self.repo.commit("a change")
+        sign = self.repo.path / ".git" / "fail-on"   # (a variable that the stub reads would make every line run again)
+        sign.write_text("gforth10 -r 1M tests/lib/a.fs", encoding="utf-8")
+        self.assertEqual(self.check()[0], 1)
+        sign.unlink()
+        before = len(self.ran())
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual({f for h, f in self.ran()[before:] if h == "gforth10"}, {"tests/lib/a.fs"}, "the two others had passed")
 
     def test_a_failure_on_073_lists_every_failing_file_there(self):
         self.change()
@@ -340,7 +397,7 @@ class RealTree(unittest.TestCase):
         lines = tool.lines_of(tests.recipes, lambda line: tier.changed_tests.named_files(line) & set(tests.files))
         self.assertEqual(set().union(*lines.values()), set(tests.files))
         report = [line for line, names in lines.items() if names == {"tests/bridge/report.fs"}]
-        self.assertTrue(report and all("-l 1M" in line and "timeout 77" in line for line in report), report)
+        self.assertTrue(report and all("-l 1M" in line and "timeout -k 20 77" in line for line in report), report)
 
 
 if __name__ == "__main__":
