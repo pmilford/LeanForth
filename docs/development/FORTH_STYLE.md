@@ -46,6 +46,11 @@ as automatic verdicts.
 - The return stack is for short, local parking: every `>R` has its `R>` in the
   same word on every path, never across `EXIT` without `R>`/`RDROP` first, and
   never across `DO ... LOOP` boundaries unless the loop is entirely inside.
+  This holds also for a branch that never comes back (it ends the process, or
+  THROWs): either it leaves the return stack alone (`R@`, not `R>`), or it ends
+  with `EXIT` after its `R>`. Otherwise the text after `THEN` takes a cell too
+  many, and the machine-code generator refuses the word as one that uses its
+  caller's return address.
 - Accepted idiom: a word that runs a caller's xt in a loop may keep the xt
   as the index of an outer loop that runs once and read it with `J` in the
   inner loop (`dup 1+ swap ?do ... ?do i j execute ... loop loop`), so the

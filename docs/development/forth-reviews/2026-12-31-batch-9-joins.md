@@ -111,3 +111,58 @@ The suites and their recorded runs; the rest of `elab_build.py` (the fifty files
 | J6 | plan row 9.4.9zzzzc |
 | J7 | the patch's `printed+`, by the line above |
 | J8 | the patch's splits, but without `still-as-told?`, the tenth copy of a shape that check-duplicates.py knows: its line stands in `record-fits?` as before, which has 24 tokens; the three faults have their new text. `j-modules` and `record-free` stay as they are: the ratchet holds |
+
+## Third look: f45db1347 (aab92a3ac..f45db1347), `copy-made` and `?dumped`
+
+**GO** for the log row of f45db1347: 0 high, 0 medium, 2 low.
+
+- **`copy-made`, in the copy:** `?dup 0= if` leaves `w1 w2 xt copy`, `r>` takes the old signal set, `2swap` gives `in-copy` its four, as before. `in-copy` ends in `process-end` (the system's exit call), so `exit` is never reached; if it were, it would return with an even return stack, where the old text
+  ran on and took the caller's return address for the signal set. **In the parent** not a word changed. A THROW behaves as before in both: `in-copy` catches what the copy's work throws, and CATCH puts the return stack back elsewhere. The four signals are held and given back inside `process-fork`, which did not change.
+- **`made-summed`:** `file-slurped` gives `c-addr u true` or `false`; `r@ swap ?dumped` takes the path and the flag and leaves `c-addr u`, or ends the run by the same `cannot` with the same text and status 5. `cannot` THROWs, so the path stays on neither stack (its String is not let go, as before: the run ends).
+- **Run** (1.0.2): `tests/lib/copies.fs`, `tests/cli/seeds.fs`, and `tests/cli/machine-code.fs` on gforth-fast pass. Own faults, all caught: without the `exit` (by machine-code.fs), `?dumped` that always ends the run, and one that is not asked (both by seeds.fs).
+- **Low, K1:** the limit in machine-code.fs is `160 <` and the count is 159: the next word without machine code fails the test, whatever the reason. Raise it with a reason, or name the words that make the number.
+- **Low, K2:** the rule is written nowhere. FORTH_STYLE.md, section 2, says "every `>R` has its `R>` in the same word on every path", which an author can take as kept here. Proposed, after that sentence:
+
+  > This holds also for a branch that never comes back (it ends the process, or THROWs): either it leaves the return stack alone (`R@`, not `R>`), or it ends with `EXIT` after its `R>`. Otherwise the text after `THEN` takes a cell too many, and the machine-code generator refuses the word as one that uses its caller's return address.
+
+Answers (the integrator): K1: the limit stays; the 159 words are named below and in plan row 9.4.12, so that the next one is repaired and not allowed. K2: the sentence stands in FORTH_STYLE.md, section 2.
+
+## The 159 words without machine code at f45db1347
+
+Of the class `translated-word` with all of `elab` loaded, gforth-fast 1.0.2, as tests/cli/machine-code.fs counts them (`why-threaded` gives the reason). No mark: refused after it was read to its end (-4146). `*`: a body that the generator cannot read (-4144). `!`: it uses its caller's return address (-4143). `?` alone: a word without a name.
+
+| File | Words | Names |
+|---|---:|---|
+| src/bridge/kept-store.fs | 7 | `all-out` `mine-alone?` `modules-found` `put-mine` `rows-joined` `stored-each`* `whole-rows?` |
+| src/bridge/session.fs | 1 | `base-staged` |
+| src/bridge/staged.fs | 1 | `staged-put` |
+| src/cli/build-lock.fs | 1 | `lock-shut` |
+| src/cli/build.fs | 3 | `?summed` `parts-summed`* `run-there`* |
+| src/cli/check-run.fs | 1 | `ck-producing` |
+| src/cli/packages.fs | 2 | `?member`* `?members` |
+| src/cli/warm-attempt.fs | 2 | `served` `text-kept` |
+| src/cli/warm-learn.fs | 2 | `?session-whole` `lines-learned` |
+| src/cli/warm.fs | 1 | `ways-apart` |
+| src/import/snapshot-tier.fs | 2 | `tf-loading` `tier-read`! |
+| src/import/stage-session.fs | 2 | `stage-step` `step-staged`! |
+| src/import/stage.fs | 4 | `stage-produce` `stage-read` `stage-read-unchecked` `stage-reading`! |
+| src/kernel/env-snapshot.fs | 1 | `snap-tier` |
+| src/lib/area.fs | 3 | `area-go`* `area-made`* `area-new` |
+| src/lib/c-heap.fs | 4 | `c-heap-shared` `c-heap-small-steps` `c-word`* `heap-set`* |
+| src/lib/copies.fs | 10 | `apart` `copies-apart` `copies-own-shut` `copy-made` `fd-shut` `in-copy` `limited` `memory-limited` `sent` `two-pipes` |
+| src/lib/folders.fs | 1 | `any-listed?`* |
+| src/lib/helper.fs | 1 | `hp-begun` |
+| src/lib/module.fs | 6 | `evaluate-in`* `module-close`* `module-open`* `named-in`* `order+`* `order-`* |
+| src/lib/native/noted.fs | 7 | `note-primitive`* `note-room`* `noted-each`* `noted-end`* `notes-begun`* `notes-count`* `notes-doubled`* |
+| src/lib/native/translate.fs | 2 | `given-back`* `words-translated` |
+| src/lib/partial.fs | 1 | `open-stream?` |
+| src/lib/process.fs | 45 | `?` `?` `?set` `again-3` `call-1`* `call-2`* `call-3`* `call-4`* `ended` `events-anew` `events-fd?`* `fd-close` `fd-moved`* `fd-onto` `fd-stat` `fds-of`* `fds-open` `fds-shut-but` `fid-stat`* `file-claimed` `file-placed`* `file-rights!` `file-stat` `input-none` `link-text` `lock-stands?` `locked-or-shut` `name-placed` `pipe-ends-told` `pipe-open` `process-alarm!` `process-closed?` `process-dies-with-parent` `process-dumpable!` `process-dumpable?` `process-end` `process-fork` `process-limit!` `process-limit@` `process-stop` `process-user` `signal-plain` `signals-mask` `steady-us` `waits` |
+| src/lib/span-sha256.fs | 5 | `hasher-open` `hasher-shut` `message-hashed` `message-open` `named?` |
+| src/lib/task.fs | 21 | `(spawn)`* `change-broadcast`* `change-wait`* `job-await` `job-finish` `job-next` `job-queue` `job-serve` `jobs-await` `pool-drain` `pool-ended` `pool-halt` `task+!`* `work-broadcast`* `work-signal`* `work-wait`* `worker-left` `worker-loop` `worker-start`* `worker-try` `workers-join`* |
+| src/lib/text-run.fs | 1 | `floats-drop-to` |
+| src/rt/float.fs | 7 | `float-2^` `float-get` `float-put` `float-sat-s` `float-sat-u` `float32-get` `float32-put` |
+| src/rt/math.fs | 7 | `cbrt-r` `ceil-r` `exp2-r` `float-scaleb` `log2-r` `newton` `round-r` |
+| src/rt/object.fs | 1 | `little-endian?` |
+| src/rt/tasks.fs | 1 | `go-to` |
+| tests/support/checks.fs | 4 | `case-failed`* `cases-done`* `rs-checked`* `run-case`* |
+| tests/support/tester.fs | 2 | `host-checks-depth?`* `lf-test-fail`* |
