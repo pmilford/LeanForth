@@ -244,6 +244,15 @@ variable seen-beats
 : beats-of ( w -- v ) drop heartbeats@ seen-beats ! 0 box ;
 T{ ' beats-of c1 0 box task-spawn 1000 heartbeats! task-get-own heartbeats@ seen-beats @
    -> 0 box 1000 0 }T
+\ A `sync` task that runs where the one before it is finished goes on with that count, and
+\ what it uses itself (500 here) stays in it: to set it back, or to take that off again,
+\ would give a declaration more than its maxHeartbeats.
+: 500-used ( -- ) 500 0 do 0 0 16 alloc-small free-object loop ;
+: beats-met ( v -- v' ) heartbeats@ seen-beats !  500-used ;
+: near? ( n m -- flag ) dup 100 + within ;
+T{ promised-task to ta  ta inc  ' beats-met c1 ta 0 box true task-map to tb
+   1000 heartbeats!  5 box ta task-resolve  heartbeats@ 1500 near?  seen-beats @ 1000 near?
+   tb task-get-own  ta dec -> true true 5 box }T
 
 \ ---- Tasks spawning tasks; stack effects.
 : spawn-inside ( w -- v ) drop 4 0 spawned task-get-own add1 ;

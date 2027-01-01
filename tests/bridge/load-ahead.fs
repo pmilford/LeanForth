@@ -25,7 +25,7 @@ T{ s" X" nm s" m" flagged dup true need-mark swap false need-mark -> char , char
 T{ s" ,A.B" line-name s" A.B" compare -> 0 }T
 
 \ ---- Loaded: how many files lie ready then, and what Lean gets.
-: tree ( -- imports ) s" A" plainly 1 exprs ;
+s" A" plainly 1 exprs constant tree   \ (one for all: each load only borrows it)
 : loaded-by ( imports module? n -- ready )
   loaded# >r load-ahead loaded# r> - ;
 : got ( deps c-addr u -- region | 0 )   \ as Lean reads a file; 0: an error
@@ -141,6 +141,14 @@ ahead-left
 \ ---- What the file's own code could reach is let go when the imports are made.
 T{ tree false 1 loaded-by  runtime-first-marked 0=
    mk-empty-array runtime-mark-persistent drop  [: none s" A.olean" got drop ;] used -> 12 true 0 }T
+\ The count of blocks is right when a worker allocates beside this process.
+: blocks-busy ( -- ) 200000 0 do 64 allocate throw free throw loop ;
+: blocks-busy-beside ( -- )
+  pool-start throw  context-new throw dup ['] blocks-busy job-submit throw
+  blocks-busy  job-wait throw  context-free throw  pool-stop ;
+task-host task-threads = [if]
+T{ live-blocks @ blocks-busy-beside live-blocks @ = -> true }T
+[then]
 \ Nothing stays behind: blocks, contexts, threads, files.
 : loaded-and-left ( -- )   \ (Lean itself lets go of the one that it got)
   tree false 1 loaded-by drop  none s" A.olean" got ref compacted-region-free drop  ahead-left ;

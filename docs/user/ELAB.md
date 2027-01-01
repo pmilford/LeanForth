@@ -82,7 +82,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
   run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
-  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. Each run compares the seeds with the ones that LeanForth was made for:
+  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` uses it too since 2026-12-31. Each run compares the seeds with the ones that LeanForth was made for:
   [below](#other-seeds).
 - `--own-seeds DIR`: the same for seeds that you made or changed yourself; of several of the two options the last one counts. Not with `--final`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
@@ -179,7 +179,7 @@ Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth 
 
 A final run computes the SHA-256 of two groups of files:
 
-1. what the check rested on: LeanForth's own source and start scripts, the three seeds (read whole, never by their index), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds (each hashed whole; `seeds.index` is not named, as the number is the same without it, and LeanForth's source has its hash), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
 2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
    decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
 
@@ -1188,7 +1188,7 @@ The check of one declaration, imported or the file's own, stops after 1,000,000,
 Of all of Mathlib's declarations the dearest needs 226 million. For the first check of the file's own declarations the limit follows `maxHeartbeats`,
 five steps for each heartbeat, which gives the same number for Lean's default of 200,000 (thousands); set higher or lower in the file, it moves with it,
 and Lean's message is `(kernel) deterministic timeout`. Steps are not heartbeats (Lean counts its memory allocations), so near the limit the
-two can differ: a file that sets `maxHeartbeats` low can pass here where Lean reports a timeout, and the other way round. The second check, over the real constants of the imports, always has the 1,000,000,000.
+two can differ: a file that sets `maxHeartbeats` low can pass here where Lean reports a timeout, and the other way round. This is the kernel's limit; Lean's tactics and elaborator stop at the same `maxHeartbeats` as in Lean, in all seven kinds of declaration that were compared (2026-12-31). The second check, over the real constants of the imports, always has the 1,000,000,000.
 In a file with a `module` header the first check takes the imports without a verdict, and the body of one can reduce without end. The first declaration or question of the file that meets such a one runs out of its steps
 (about 13 minutes); after that each later one has at most 100,000,000 (about 80 seconds). So an honest file loses nothing by it, unless one of its declarations has run out already: status 3 in any case.
 **A hostile import can still keep `elab` busy, for hours or days:** the second check gives each imported constant the full 1,000,000,000 steps, as right imports can need more than 100,000,000: up to half an hour (an estimate) for each that

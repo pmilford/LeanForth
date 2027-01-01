@@ -37,11 +37,13 @@ begin-structure /wm
   field: wm-failed          \ true: the start file's own answer was given
   field: wm-told            \ the item that an answer is of: 1, or 0 for the start file
   sha-digest-bytes +field wm-sum   64 +field wm-hex
-  field: wm-elaborate   field: wm-check   \ milliseconds
   /slab +field wm-bases   \ the ids, Strings, of the attempts that can be gone on from:
                           \ each from the one before it, the first from the start file
+  0 +field wm-attempt     \ from here to the end: of one attempt, cleared before each
+  field: wm-elaborate   field: wm-check   \ milliseconds
   field: wm-steps         \ how many of them the run goes on from that is the answer
   field: wm-went          \ and the attempt's first run
+  field: wm-after         \ the id of the attempt that it went on from, a String, or 0
   field: wm-goable        \ true: later attempts can go on from this one
   field: wm-again         \ true: the answer is of the second run, alone
   field: wm-differs       \ true: Lean reports errors in that one and did not in the first
@@ -58,7 +60,7 @@ end-structure
   begin dup wm wm-bases slab-count < while
     wm wm-bases slab-pop dec repeat drop ;
 : wm-free ( -- )
-  0 bases-cut  wm wm-bases slab-free
+  0 bases-cut  wm wm-bases slab-free  wm wm-after held-go
   wm wm-lines fd-lines-end  wm wm-files slab-free  wm /wm erase ;
 ' wm-free context-teardown
 
@@ -181,11 +183,14 @@ texts-end constant warm-words
   if rq rq-id @ counted wm wm-bases slab-push ?room then ;
 : differs-text ( -- c-addr u )
   s" going on from the earlier attempt Lean found no error, in the text alone it does" ;
+: keep-told ( -- )
+  rq rq-keep @ if s" kept" jl jw-key  wm wm-goable @ jl jw-bool then ;
+: differs-told ( -- ) wm wm-differs @ if differs-text s" note" jl-text then ;
 : went-on ( -- )
-  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
-  rq rq-keep @ if s" kept" jl jw-key  wm wm-goable @ jl jw-bool then
+  wm wm-after @ ?dup if string-text s" after" jl-text then
+  keep-told
   wm wm-steps @ if s" after" else s" alone" then s" judged" jl-text
-  wm wm-differs @ if differs-text s" note" jl-text then ;
+  differs-told ;
 
 \ ---- The answer to an attempt that was judged, or stopped.
 : nothing-text ( -- c-addr u )
@@ -296,10 +301,21 @@ texts-end constant warm-words
   rq rq-seconds @ wa wa-seconds !  rq rq-megabytes @ wa wa-megabytes !
   wm wm-steps @ wa wa-steps !  rq rq-keep @ wm wm-again @ 0= and wa wa-keep !
   1 item it-file @ string-text wa wa-file 2!  rq rq-text @ string-text wa wa-body 2! ;
-: heard? ( alone -- flag )
+: heard-once? ( alone -- flag )
   question!  ms-asked attempt-asked ok? 0= if false exit then
   ms-asked attempt-heard if heard-parts else false then ;
-: no-base? ( -- flag ) ap ap-status @ 0=  ap-units no-base compare 0= and ;
+\ The waiting processes that attempts could go on from are gone, and the answer says so.
+: no-bases ( -- ) 0 wm wm-steps !  false wm wm-goable !  0 bases-cut ;
+\ A text that what earlier attempts needed stood in the way of (cli/warm-learn.fs) is run
+\ again, alone, by a waiting process that learned nothing, with all of its time: the clock
+\ of the attempt starts when the imports are there again.
+: heard-anew? ( -- flag )
+  never-taught  no-bases  attempts-end start-begun  start-waits?
+  ms-of-item wm wm-earlier +!  item-anew drop  if 0 heard-once? else false then ;
+: heard? ( alone -- flag )
+  heard-once? dup if
+    misled-text no-units? never-taught? 0= and if drop heard-anew? then then ;
+: no-base? ( -- flag ) no-base no-units? ;
 \ An attempt that goes on from another, and is to be answered by a run of its own.
 : went-quickly? ( -- flag ) wm wm-steps @ 0<>  rq rq-quick @ 0= and ;
 : beside? ( -- flag ) went-quickly? helped? and ;
@@ -324,13 +340,14 @@ texts-end constant warm-words
   true wm wm-again !  0 wm wm-steps !
   alone-heard? run-timed 0= if helper-lost exit then
   lean-failed? wm wm-differs !  heard-told ;
+\ (A String of the answer's own: the chain can be gone before it is told.)
+: after-noted ( -- )
+  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ counted wm wm-after held! then ;
 : tried-anew ( -- )
-  item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
-  false wm wm-again !  false wm wm-differs !
-  0 wm wm-first !  0 wm wm-first-spent !  0 wm wm-earlier ! ;
+  item-anew drop  wm wm-after held-go  wm wm-attempt  wm /wm +  over - erase ;
+: first-tried ( -- flag ) tried? run-timed  wm wm-steps @ wm wm-went !  after-noted ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers
-  tried-anew  tried? run-timed  wm wm-steps @ wm wm-went !
-  0= if helper-lost exit then  rq rq-keep @ if base-noted then
+  tried-anew  first-tried 0= if helper-lost exit then  rq rq-keep @ if base-noted then
   goes-again? if tried-alone else heard-told then ;
 
 \ ---- The start.

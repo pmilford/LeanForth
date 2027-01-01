@@ -115,6 +115,7 @@ begin-structure /al
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
+  field: al-beside          \ xt ( item -- ), run while a file's check runs, or 0
   field: al-refused         \ the files' machineCodeRefused, their sum
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
@@ -617,8 +618,13 @@ end-structure
     if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
   one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
-\ (With --kept the index stays, which says what the rows are of.)
-: library-apart ( -- ) keeps? if library-session-left else ?two-proofs library-left then ;
+\ The index of the module files stays with --kept, which says what the rows are of, and
+\ in a final run: this process's maker, which runs no code of a file, made it of the
+\ bytes that it read before that code began. It says which constant a name means; each
+\ is checked here.
+: index-stays? ( -- flag ) keeps? final-one? or ;
+: library-apart ( -- )
+  index-stays? if library-session-left else ?two-proofs library-left then ;
 : whole-given ( item -- ) [: @ kept-whole ;] swap it-whole slab-each ;
 : ?rowless ( item -- )
   it-rowless @ kept-on? and if s" the statements alone did not do" kept-off then ;
@@ -638,7 +644,10 @@ end-structure
   slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
-: check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
+\ (What al-beside does with the item's units no copy sees: the check has its own of them.)
+: check-begun ( k -- )
+  dup ['] second-copy copy-made  item it-checks over it-state !
+  al al-beside @ ?dup if execute else drop then ;
 : over-limit ( -- s )
   s" the process of this file passed its limit of time or memory" msg-new
   s" , or sent too much" msg+ ;

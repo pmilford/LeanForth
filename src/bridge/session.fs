@@ -148,6 +148,9 @@
 \   ks-left ( -- )  the constants that the session holds stay held for good, also when
 \       it closes: for a copy of the process that ends soon, as counting each down would
 \       first copy the memory it is in
+\   ks-others-met# ( -- n )  how often this context refused something because the session
+\       has a constant of another Environment than the one that is asked about;
+\       ks-other-met ( -- ) once more
 \   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step,
 \       when a copy of the process may be made
 \   ks-ahead! ( xt | 0 -- )  from now on xt ( -- outcome ) has each unit of the closure
@@ -492,7 +495,13 @@ lf-bridge-private set-current
   swap kenv-find if one-constant? else drop false then ;
 : all-same? ( -- flag )
   true [: ( flag val -- flag' ) known-same? and ;] unit-each ;
+1 cells context-record: others-met
+lf-bridge set-current
+: ks-others-met# ( -- n ) others-met @ ;
+: ks-other-met ( -- ) 1 others-met +! ;
+lf-bridge-private set-current
 : other-known ( -- outcome )
+  ks-other-met
   s" LeanForth has checked another constant of that name, of another environment that "
   msg-new s" the file's code used" msg+ outcome-unsupported tuck cl-refuse ;
 \ The emit hook of a pass that only asks what is needed: nothing is written.
@@ -703,10 +712,16 @@ lf-bridge set-current
 : ks-take ( d -- ) ks ks-taken slab-push ?room ;
 : ks-taken! ( cinfo -- ) known! ;
 : ks-set-ready ( -- outcome ) ['] library-set step-set step-in nip ;
-: ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps during-imported ;
+\ (The checks of what the file imports are no work of Lean's: they leave its heartbeats as
+\ they were, whether a constant was checked for this declaration or before.)
+lf-bridge-private set-current
+: unmetered ( i*x xt -- j*x )
+  heartbeats@ [: drop during-imported ;] ['] heartbeats! finally ;
+lf-bridge set-current
+: ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps unmetered ;
 : ks-need ( e -- ) false ks-need-for ;
 : ks-need-eq ( -- ) cl cl-eq @ counted 0 box expr-mk-const dup ks-need dec ;
-: ks-need-names ( names -- ) true cl-asking! ['] cl-names during-imported ;
+: ks-need-names ( names -- ) true cl-asking! ['] cl-names unmetered ;
 : ks-dump-for ( name marked? -- ) cl-asking! ['] cl-dump during-imported ;
 : ks-dump ( name -- ) false ks-dump-for ;
 

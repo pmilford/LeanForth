@@ -1,0 +1,259 @@
+# Planted faults of branch tr-speed-10 (2026-12-31); read with faults.toml as one list.
+
+[[fault]]
+id = "opened-read-after-check"
+file = "src/cli/elab-all.fs"
+old = '''al al-beside @ ?dup if execute else drop then ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run reads the files that the file's code opened only when the check is over"
+
+[[fault]]
+id = "opened-read-twice"
+file = "src/cli/final-run.fs"
+old = '''rested-whole? if drop else no-more then ;'''
+new = '''no-more ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the files that the file's code opened stand twice in the list of a final run"
+
+[[fault]]
+id = "opened-never-begun-anew"
+file = "src/cli/rested-on.fs"
+old = '''false rs rs-whole !  ['] rested+ bytes-used! ;'''
+new = '''['] rested+ bytes-used! ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a second list of one process lacks the files that the file's code opened"
+
+[[fault]]
+id = "learned-nothing"
+file = "src/cli/warm-learn.fs"
+old = '''  if wl wl-bodies slab-push then drop ;'''
+new = '''  drop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "each attempt of warm compiles again what the one before it compiled"
+
+[[fault]]
+id = "learned-by-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''false wa wa-learns !'''
+new = '''true wa wa-learns !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a process that others go on from is changed by what the attempts after it say"
+
+[[fault]]
+id = "learned-size-believed"
+file = "src/cli/warm-learn.fs"
+old = '''2dup min 0< if 2drop exit then'''
+new = '''dup 0< if 2drop exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt names a size longer than its message, and what lies before it is read as its text"
+
+[[fault]]
+id = "learned-without-end"
+file = "src/cli/warm-learn.fs"
+old = '''late? if 2drop exit then  rot dup'''
+new = '''rot dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one attempt keeps the waiting process of warm at work for as long as it likes"
+
+[[fault]]
+id = "learned-with-broken-session"
+file = "src/cli/warm-learn.fs"
+old = '''ks-broken? if exit-fault process-end then ;'''
+new = '''ks-broken? drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process of warm goes on with a kernel's session that is half done"
+
+[[fault]]
+id = "final-index-anew"
+file = "src/cli/elab-all.fs"
+old = '''keeps? final-one? or ;'''
+new = '''keeps? ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the judge of a final run asks the disk where each module lies, after the file's code has run"
+
+[[fault]]
+id = "learned-no-constant"
+file = "src/cli/warm-learn.fs"
+old = '''and if brought else dec then ;'''
+new = '''and if dec else dec then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the constants that an attempt needed are not learned"
+
+[[fault]]
+id = "learned-strangers"
+file = "src/cli/warm-learn.fs"
+old = '''dotted dup kenv-finds 0<> more-slots? and if'''
+new = '''dotted more-slots? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a name that the imports do not have leaves a slot that stands for it"
+
+[[fault]]
+id = "learned-slots-unbounded"
+file = "src/cli/warm-learn.fs"
+old = '''kenv-finds 0<> more-slots? and if'''
+new = '''kenv-finds 0<> if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process takes constants without end"
+
+[[fault]]
+id = "learned-names-noted"
+file = "src/cli/warm-learn.fs"
+old = '''['] names-asked ks-apart  0 ks-after!'''
+new = '''drop names-asked  0 ks-after!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process notes the learned names as those of a file"
+
+[[fault]]
+id = "learned-misled-unseen"
+file = "src/cli/warm-learn.fs"
+old = '''wl wl-others @ <> and ;'''
+new = '''wl wl-others @ <> and 0<> 0 and ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a text gets another answer because of what an earlier one needed"
+
+[[fault]]
+id = "learned-closure-whole"
+file = "src/cli/warm-learn.fs"
+old = '''late? if learned-enough throw then ;'''
+new = '''late? drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one constant with a large closure keeps the waiting process for longer than a second"
+
+[[fault]]
+id = "misled-not-anew"
+file = "src/cli/warm.fs"
+old = '''    misled-text no-units? never-taught? 0= and if drop heard-anew? then then ;'''
+new = '''  then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt that what others needed stood in the way of is answered as it is"
+
+[[fault]]
+id = "others-met-unnoted"
+file = "src/bridge/session.fs"
+old = ''': ks-other-met ( -- ) 1 others-met +! ;'''
+new = ''': ks-other-met ( -- ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "nobody learns that a constant of another environment was the reason"
+
+[[fault]]
+id = "misled-by-the-last-one"
+file = "src/cli/warm-learn.fs"
+old = '''units-anew  ks-others-met# wl wl-others ! ;'''
+new = '''units-anew ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "what was met before counts against each later attempt, which is then run twice"
+
+[[fault]]
+id = "misled-each-time"
+file = "src/cli/warm.fs"
+old = '''never-taught  no-bases'''
+new = '''no-bases'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one text sent again and again has the imports loaded each time"
+
+[[fault]]
+id = "misled-clock-early"
+file = "src/cli/warm.fs"
+old = '''start-waits?
+  ms-of-item wm wm-earlier +!  item-anew drop  if'''
+new = '''ms-of-item wm wm-earlier +!  item-anew drop
+  start-waits? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "loading the imports again is taken from the attempt's time, which then ends in a limit"
+
+[[fault]]
+id = "imports-count-as-lean"
+file = "src/bridge/session.fs"
+old = '''  heartbeats@ [: drop during-imported ;] ['] heartbeats! finally ;'''
+new = '''  during-imported ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/session.fs"
+reason = "checking what the file imports uses up the file's heartbeats"
+
+[[fault]]
+id = "answer-names-what-is-gone"
+file = "src/cli/warm.fs"
+old = ''': no-bases ( -- ) 0 wm wm-steps !  false wm wm-goable !  0 bases-cut ;'''
+new = ''': no-bases ( -- ) 0 wm wm-steps !  0 bases-cut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer says that an attempt can be gone on from whose process is gone"
+
+[[fault]]
+id = "answer-from-freed-id"
+file = "src/cli/warm.fs"
+old = '''slab-at @ counted wm wm-after held! then ;'''
+new = '''slab-at @ counted dec then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer does not say from which attempt its own went on"
+
+[[fault]]
+id = "attempt-keeps-the-last-ones"
+file = "src/cli/warm.fs"
+old = '''  item-anew drop  wm wm-after held-go  wm wm-attempt  wm /wm +  over - erase ;'''
+new = '''  item-anew drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer has what was said of the attempt before"
+
+[[fault]]
+id = "learned-constants-unbounded"
+file = "src/cli/warm-learn.fs"
+old = '''ks-slots# wl wl-from @ learn-most + min wl'''
+new = '''ks-slots# wl'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt tells of all constants that it made, and the process that waits has them all checked"
+
+[[fault]]
+id = "final-two-proofs-not-asked"
+file = "src/cli/elab-all.fs"
+old = '''mp-two-proofs? if apart-two al al-apart ! then ;'''
+new = '''final-one? 0= if mp-two-proofs? if apart-two al al-apart ! then then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "which of two proofs over different axioms Lean has is guessed, and an axiom can be missing from a final report"
+
+[[fault]]
+id = "needs-count-as-lean"
+file = "src/bridge/session.fs"
+old = '''cl-asking! ['] cl-deps unmetered ;'''
+new = '''cl-asking! ['] cl-deps during-imported ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/session.fs"
+reason = "checking the imported constants that a declaration needs uses up the file's heartbeats"
+
+[[fault]]
+id = "sync-task-sets-beats-back"
+file = "src/rt/tasks.fs"
+old = '''drop dup current-task !  imp imp-closure'''
+new = '''drop dup current-task !  0 heartbeats!  imp imp-closure'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
+reason = "the count that maxHeartbeats is compared with starts again in the middle of a declaration"
+
+[[fault]]
+id = "worker-goes-on-with-beats"
+file = "src/rt/tasks.fs"
+old = '''drop  0 heartbeats!  run-task ;'''
+new = '''drop  run-task ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
+reason = "a task that is waited for begins with the count of the one that waits"
+
+[[fault]]
+id = "sync-task-beats-taken-off"
+file = "src/rt/tasks.fs"
+old = '''drop dup current-task !  imp imp-closure cell-take apply-unit ;'''
+new = '''drop dup current-task !  heartbeats@ >r imp imp-closure cell-take apply-unit r> heartbeats! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
+reason = "what a sync task uses inside a declaration is not counted for it"
+
+[[fault]]
+id = "copy-stays-deaf-to-ctrl-c"
+file = "src/lib/copies.fs"
+old = '''?dup 0= if r> interrupts-back  2swap in-copy then'''
+new = '''?dup 0= if r> drop  2swap in-copy then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "a copy inherits Ctrl-C held and nothing gives it back"
+
+[[fault]]
+id = "body-refused-says-nothing"
+file = "src/il/load.fs"
+old = '''dup info-em emit-why why-text .not-compiled ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "a function of the seed that does not compile fails without its reason"

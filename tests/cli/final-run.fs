@@ -175,6 +175,17 @@ s" abc" opened-file put-in
 T{ with-opened s\" # opened while the file's code ran, as its process says:\nba7816bf8f01cfea" holds
    with-opened s\" 015ad  opened-file\n# not read after the run: no/such\n# not read after the run: /dev/zero\n" holds
    with-opened s\" # files 1\n" holds  rested# rested-opened# -> true true true 1 1 }T
+\ Asked twice, beside the check and at the end, they are in it once.
+: twice-asked ( -- c-addr u )
+  fresh /item 10 al al-items slab-init drop  s" f.lean" item+  rested-begin tells
+  1 0 item it-units slab-open drop  units-of 0 item it-units slab-append drop
+  rested-whole?  0 item ?no-more  0 item ?no-more  rested-opened# rested-whole?
+  s" " 0 rested-list ;
+: again? ( c-addr u c-addr2 u2 -- flag )   \ the second text stands twice in the first
+  2swap 2over search 0= if 2drop 2drop false exit then  1 /string 2swap holds ;
+T{ twice-asked 2dup s" # opened while" holds -rot s" # opened while" again?
+   -> false 1 true true false }T
+T{ rested-begin rested-whole? rested-end -> false }T
 T{ opened-file plain-file?  s" /dev/zero" plain-file?  s" src" plain-file?  s" no/such" plain-file?
    -> true false false false }T
 \ One that is there and cannot be read has none either.
@@ -222,6 +233,9 @@ T{ s" none/such" hashed-file s" unknown" is-text  true gforth-file nip  false gf
 \ place, and what a list's process of its own is started with.
 : one ( final? -- item ) fresh el el-final-run !  /item 10 al al-items slab-init drop  s" f.lean" item+  0 item ;
 T{ true one from-nothing?  false one from-nothing? -> true false }T
+\ Its judge goes on with the index of the modules, that of a list's file with none.
+: in-a-list ( final? -- ) one drop true el el-all ! ;
+T{ true one drop index-stays?  false one drop index-stays?  true in-a-list index-stays? -> true false false }T
 : stands? ( final? -- flag ) one 1 pk part-status ! may-stand? ;
 T{ true stands? false stands? -> true false }T
 : apart ( why final? -- state status ) one tuck set-apart dup it-state @ swap it-status @ ;

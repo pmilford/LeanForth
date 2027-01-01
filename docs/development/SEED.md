@@ -178,7 +178,8 @@ For the seeds of the table above it has 10,743,808 bytes: a row for each of the 
 name, the hash of its text, its place) and the seeds' other records; the form is at the head of `src/il/seed-index.fs`. The same
 seeds give the same bytes. LeanForth knows that one index by the SHA-256 of its header (`index-pinned` in
 `src/il/seed-pins.fs`; to be changed with the seeds or the index's form: the maker prints the new one when it is not the known one). Without an index, or with any other, `elab`
-reads the seeds whole as before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
+reads the seeds whole as before and says so on standard error. `leanforth run` and a list of 12 files or more never use it; `--final` does since 2026-12-31.
+`tests/elab/seed_index_rows.py DIR` checks that the index says what the seeds hold, with a reader of its own (part of `make test-elab-index`). By the index a
 constant without an initialiser is computed at its first read, not at the start.
 
 Compiling them all (the capacity test of the design's amendment 1, gforth-fast of Gforth

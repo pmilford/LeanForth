@@ -291,5 +291,8 @@ T{ seed-refusals 0> -> true }T
 T{ line{ s" Cli.spoiled" arg+ s" 5" arg+ }line
    s" does not compile: Cli.spoiled" err-has? s" its body in the seed file is malformed" err-has?
    -> 4 true true }T
+\ The same for a body that is read and does not compile.
+T{ line{ s" Cli.bad" arg+ s" 5" arg+ }line drop  s" does not compile: Cli.bad" err-has?
+   s" the reason: a call of a name with no usable declaration" err-has? -> true true }T
 T{ line{ s" Cli.pit" arg+ s" 5" arg+ }line  s" is nested too deep" err-has? -> 3 true }T
 bye

@@ -232,7 +232,8 @@ lf-bridge set-current
   mp-many? if mp mp-clash ! 2drop else mp-start then ;
 : mp-imports-only ( imports -- )
   mp-many? 0= if mp-imports exit then
-  mp-view 0= if s" a module that the file imports is not in this run's index" msg-new
-    outcome-unsupported cl-refuse then ;
+  mp-view 0= if
+    s" a module that the file imports is not in this run's index, or its parts differ"
+    msg-new outcome-unsupported cl-refuse then ;
 bridge-close
 base !

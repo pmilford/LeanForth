@@ -2797,3 +2797,21 @@ LeanForth's own build makes all module files from Lean source; to make this Java
 **Answered** (2026-12-31, about 12:31): "yes to all 4."
 
 **What follows.** `leanforth build` reads these files as they are. Its report names each one as read besides the sources, used as it is and not made here. This closes question 4 of [OWN_BUILD.md](../design/OWN_BUILD.md#questions-for-the-owner).
+
+## Three steps to a faster final run and a faster `warm` (2026-12-31)
+
+Written down by the agent of branch `tr-speed-10`; the coordinating agent asked the questions and passed on the owner's words.
+
+**What was asked** (2026-12-31), as the coordinating agent worded it: "May I (1) let `warm` reuse library facts checked by a waiting clean process, (2) let `--final` use the start files' index when its SHA-256 matches, (3) let `--final` share the first process's list of module files". (A fourth question of the same message was not about this branch.)
+
+What the owner had been told of it:
+
+- For (1): the answer lists these facts separately; anything but a full yes is checked again without them; it is built only if the first part saves at least 0.3 s an attempt.
+- For (2): the match is with the value in our source.
+- For (3): the file's own code cannot change the list.
+
+**Answered** (2026-12-31, between 12:29 and 12:40): "yes to all 4."
+
+- A yes to the three as they were described, with the conditions of the trust review of the same day. They are written down in [ADR 0035](../adr/0035-warm.md) (Amendment 1a), [ADR 0036](../adr/0036-seed-index.md) (amendment) and [ADR 0029](../adr/0029-kept-results.md) (amendment of 2026-12-31).
+- (1) was then measured and is not built: it saves at most 0.28 s an attempt with `ring` over Mathlib and 0.05 s with a small import (busy machine), under the 0.3 s of the answer.
+- Not covered: anything beyond that, such as writing what the waiting process checked into the file of kept proofs, or several processors by default for one file.

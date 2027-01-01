@@ -363,13 +363,14 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 \ (Seen in the index of the run alone: a copy that lets it go knows nothing of it.)
 : two-proofs-seen ( -- ) [: mp-many? ;] ['] mp-two-proofs? replace-word ;
 \ Where that cannot be found out, as when a module can be in no view, it is not answered
-\ here either, nor by a file checked again from nothing: that says so of itself.
+\ here either, nor by a file checked again from nothing: that says so of itself. (A final
+\ run asks the index that it goes on with, once: a fault in that is one of the run.)
 variable asked#
 : question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if -9 throw then false ;
 : question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
 ' question-refused is before-run
-T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
-T{ s\" \nerror: whether two of its modules prove one theorem over different axioms is not known\n" told?
+T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 5 }T
+T{ s\" \nerror: internal fault; nothing of the file counts\n" told?
    s" accepted" told? -> true false }T
 \ (The first check of a list ends here, so that the file is checked again; then its own
 \ process is asked, which the double of it here does not know: 5.)
@@ -426,6 +427,16 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
 T{ list$ slurp-file s\"   Makefile\n# not read after the run: no/such\n" holds
    list$ slurp-file s\"   AGENTS.md\n" holds  list$ slurp-file s\"   good.lean\n" holds -> true true true }T
 T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0 true }T
+\ These are read while the check runs: they are in the list, once, when its report comes.
+: tells-whole ( -- )
+  [: rested-whole? if ." files in the list before the report: " rested-opened# .decimal cr then ;]
+  ['] ?rows-saved replace-word ;
+' tells-whole is before-run
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   s\" said by the file\n\n---- " told?  s\" files in the list before the report: 2\n" told? -> 0 true true }T
+T{ list$ slurp-file s" # opened while" search nip nip  list$ slurp-file s" # opened while" search drop
+   1 /string s" # opened while" holds -> true false }T
+' noop is before-run
 ' noop is by-name'
 \ (A run that stops early leaves no list of an earlier one.)
 T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T

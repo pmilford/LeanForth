@@ -60,7 +60,10 @@ VERDICTS = {
     "Forges.lean": (FORGES, 6, "wrong: accepted; NOT PROVED: depends on no"),
     "Spoils.lean": ('import M\n#eval IO.FS.writeFile "lib/M.olean" "gone"\n'
                     "theorem after (a : Nat) : twice a = a + a := twice_eq a\n", 0, "after: accepted"),
+    "Shadows.lean": ('import M\n#eval IO.FS.writeFile "first/M.olean" "gone"\n'
+                     "theorem after (a : Nat) : twice a = a + a := twice_eq a\n", 0, "after: accepted"),
 }
+CHANGE_THE_DISK = ("Spoils.lean", "Shadows.lean")   # each once, after the others
 
 
 class Tree:
@@ -69,9 +72,12 @@ class Tree:
     def __init__(self, folder, options, program=ROOT):
         self.folder, self.options, self.program = folder, options, program
         (folder / "lib").mkdir(parents=True)
+        (folder / "first").mkdir()   # empty, and looked in before lib
         (folder / "seeds").mkdir()
         for seed in pathlib.Path(options.seeds).resolve().glob("*.seed"):
             (folder / "seeds" / seed.name).symlink_to(seed)
+        subprocess.run([ROOT / "scripts" / "make-seeds.sh", "--index", folder / "seeds"], check=True, stdout=subprocess.DEVNULL,
+                       env=dict(os.environ, GFORTH=options.gforth))
         self.library = subprocess.run([options.lean, "--print-prefix"], check=True, capture_output=True,
                                       text=True).stdout.strip() + "/lib/lean"
         for module, text in {"M": MODULE, "F": FALSE_IMPORT}.items():
@@ -89,7 +95,7 @@ class Tree:
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
             [self.program / "bin" / "leanforth", "elab", way or ("--final" if final else "--no-kept"), "--seeds",
-             str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'lib'}:{self.library}", *more],
+             str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'first'}:{self.folder / 'lib'}:{self.library}", *more],
             cwd=self.folder, env=environment, capture_output=True, text=True, **{"stdin": subprocess.DEVNULL, **started})
 
     def number(self, file="Good.lean"):
@@ -112,8 +118,8 @@ def one_byte(path, old, new):
 
 def verdicts(expect, tree, schemas):
     for file, (_, status, says) in VERDICTS.items():
-        if file == "Spoils.lean":
-            continue   # last, in a run of its own: the module file is gone after it
+        if file in CHANGE_THE_DISK:
+            continue
         run = tree.elab(file)
         report = run.stdout.rpartition("---- LeanForth's report ----\n")[2]
         expect(f"{file}: status {status} ({run.returncode}), {says}",
@@ -144,6 +150,12 @@ def verdicts(expect, tree, schemas):
     run = tree.elab("--compare", "lib/M.olean", "M.lean")
     expect(f"--compare goes with --final: status 0 ({run.returncode})",
            run.returncode == 0 and "compared with M.olean" in run.stdout)
+    # The judge goes on with the index that was made of what was read before: where a module lies is not asked again.
+    _, status, says = VERDICTS["Shadows.lean"]
+    run = tree.elab("Shadows.lean")
+    expect(f"Shadows.lean: a module file that the file's code puts into an earlier folder is not looked at: status {run.returncode}",
+           run.returncode == status and says in run.stdout and (tree.folder / "first/M.olean").exists())
+    (tree.folder / "first/M.olean").unlink(missing_ok=True)
     _, status, says = VERDICTS["Spoils.lean"]
     run = tree.elab("Spoils.lean")
     expect(f"Spoils.lean: a module file that the file's code writes over was read before: status {run.returncode}",
@@ -323,7 +335,8 @@ def lists(expect, tree, schemas):
     run = tree.elab("Sibling.lean")
     expect(f"an axiom behind a sibling's constructor: status 2 ({run.returncode}), and why",
            run.returncode == 2 and "prove one theorem over different axioms" in run.stdout)
-    # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029.
+    # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029. (The index that the
+    # first process made refuses the module whole, whatever the file uses of it.)
     tree.compiled("PD", PARTS)
     data = bytearray((tree.folder / "lib/PD.olean").read_bytes())
     expect("PD.olean is as the pinned Lean writes it", len(data) == PARTS_SIZE and data[PARTS_BYTE] == 0)
@@ -332,7 +345,7 @@ def lists(expect, tree, schemas):
     (tree.folder / "Hidden.lean").write_text("import T2\nimport T1\nimport PD\ntheorem u : 1 + 1 = 2 := tw\n")
     run = tree.elab("Hidden.lean")
     expect(f"a module whose parts disagree beside two proofs: status 2 ({run.returncode}), and why",
-           run.returncode == 2 and "prove one theorem over different axioms is not known" in run.stdout
+           run.returncode == 2 and "is not in this run's index, or its parts differ" in run.stdout
            and "accepted" not in run.stdout.replace(SAID, ""))
     asked = {"Good.lean": 0, "Sorry.lean": 6, "Wrong.lean": 1, "Exits.lean": 2, "Two.lean": 2, "Hidden.lean": 2}
     (tree.folder / "list").write_text("".join(f"{file}\n" for file in asked))
