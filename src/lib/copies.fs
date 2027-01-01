@@ -276,7 +276,7 @@ lf-lib-private set-current
 \ (Ctrl-C waits until the number of the copy is noted: nobody could end it else.)
 : copy-made ( w1 w2 xt copy -- outcome )
   flushed  interrupts-held >r  dup copy-of @ fork-scored
-  ?dup 0= if r> interrupts-back  2swap in-copy then
+  ?dup 0= if r> interrupts-back  2swap in-copy exit then
   swap copy-noted nip  -rot fd-close fd-close  r> interrupts-back ;
 lf-lib set-current
 : copy-start ( item xt copies -- outcome )

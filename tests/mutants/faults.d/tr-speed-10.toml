@@ -245,8 +245,8 @@ reason = "what a sync task uses inside a declaration is not counted for it"
 [[fault]]
 id = "copy-stays-deaf-to-ctrl-c"
 file = "src/lib/copies.fs"
-old = '''?dup 0= if r> interrupts-back  2swap in-copy then'''
-new = '''?dup 0= if r> drop  2swap in-copy then'''
+old = '''?dup 0= if r> interrupts-back  2swap in-copy exit then'''
+new = '''?dup 0= if r> drop  2swap in-copy exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "a copy inherits Ctrl-C held and nothing gives it back"
 

@@ -191,9 +191,10 @@ end-structure
   dup whole-status? if drop else ss ss-why @ counted swap status-fail then ;
 
 \ ---- What came out.
+: ?dumped ( path flag -- )   \ or the run ends
+  if drop exit then  string-text s" the dump did not write '" exit-fault cannot ;
 : made-summed ( k -- )
-  ss ss-new @ seed-file >r  r@ string-text file-slurped 0= if
-    r> string-text s" the dump did not write '" exit-fault cannot then
+  ss ss-new @ seed-file >r  r@ string-text file-slurped r@ swap ?dumped
   2dup sum-of-text ss ss-made held+  drop free drop  r> dec ;
 : made-sum ( k -- c-addr u ) ss ss-made @ swap array-uget-borrowed string-text ;
 : made-known? ( k -- flag ) dup made-sum rot seed-pin hex$ compare 0= ;
