@@ -6,8 +6,8 @@
   "long lines": 0,
   "long words": 2,
   "over 25 tokens": 3,
-  "rstack": 52,
-  "shuffles": 16,
+  "rstack": 50,
+  "shuffles": 14,
   "tokens beyond 25": 19,
   "words": 57
  },
@@ -54,7 +54,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 6,
+  "rstack": 4,
   "shuffles": 3,
   "tokens beyond 25": 9,
   "words": 104
@@ -78,7 +78,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 27,
+  "rstack": 26,
   "shuffles": 5,
   "tokens beyond 25": 5,
   "words": 47
@@ -103,7 +103,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 14,
-  "shuffles": 9,
+  "shuffles": 7,
   "tokens beyond 25": 0,
   "words": 47
  },
@@ -138,7 +138,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 15,
+  "rstack": 13,
   "shuffles": 5,
   "tokens beyond 25": 0,
   "words": 35
@@ -156,7 +156,7 @@
   "words": 31
  },
  "src/author/words.fs": {
-  "globals": 67,
+  "globals": 52,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 1,
@@ -186,17 +186,16 @@
   "words": 116
  },
  "src/bridge/ahead.fs": {
-  "locals": 7,
-  "locals without a reason": 7,
-  "over 25 tokens": 10,
+  "locals": 6,
+  "locals without a reason": 6,
+  "over 25 tokens": 9,
   "ruled out": {
    "locals pushed back in the same order at once": [
-    "chunk-new",
     "step-noted-ahead",
     "text-whole?"
    ]
   },
-  "tokens beyond 25": 82
+  "tokens beyond 25": 69
  },
  "src/bridge/ask.fs": {
   "globals": 1,
@@ -223,7 +222,7 @@
     "imports-shown"
    ]
   },
-  "shuffles": 1,
+  "shuffles": 0,
   "tokens beyond 25": 14,
   "words": 20
  },
@@ -333,7 +332,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 6,
-  "rstack": 19,
+  "rstack": 17,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "names="
@@ -350,7 +349,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 11,
-  "rstack": 11,
+  "rstack": 9,
   "ruled out": {
    "a second list of locals": [
     "app-line",
@@ -611,14 +610,14 @@
   "words": 26
  },
  "src/bridge/module-export.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 20,
-  "shuffles": 13,
+  "rstack": 0,
+  "shuffles": 1,
   "tokens beyond 25": 3,
   "words": 149
  },
@@ -677,7 +676,7 @@
     "resolvable-pending?"
    ]
   },
-  "shuffles": 8,
+  "shuffles": 5,
   "tokens beyond 25": 239,
   "words": 120
  },
@@ -827,8 +826,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 29,
-  "shuffles": 4,
+  "rstack": 19,
+  "shuffles": 2,
   "tokens beyond 25": 17,
   "words": 60
  },
@@ -981,7 +980,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 12,
-  "rstack": 2,
+  "rstack": 0,
   "ruled out": {
    "a second list of locals": [
     "exported-row",
@@ -1010,11 +1009,11 @@
  },
  "src/bridge/units.fs": {
   "globals": 1,
-  "locals": 25,
-  "locals without a reason": 25,
+  "locals": 23,
+  "locals without a reason": 23,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 11,
+  "over 25 tokens": 9,
   "rstack": 2,
   "ruled out": {
    "a list inside IF or a loop": [
@@ -1036,12 +1035,11 @@
     "meant-by",
     "refusal-read",
     "replaced-read",
-    "unit-read",
     "unowned-line"
    ]
   },
   "shuffles": 2,
-  "tokens beyond 25": 109,
+  "tokens beyond 25": 92,
   "words": 82
  },
  "src/bridge/words.fs": {
@@ -1073,26 +1071,21 @@
   "tokens beyond 25": 0
  },
  "src/cli/build-record.fs": {
-  "locals": 11,
-  "locals without a reason": 11,
+  "locals": 8,
+  "locals without a reason": 7,
   "over 25 tokens": 5,
   "ruled out": {
-   "a second list of locals": [
-    "opened-one-same?"
-   ],
    "locals pushed back in the same order at once": [
-    "lasting-name",
-    "opened-one-same?",
     "record-begun",
     "record-ended"
    ]
   },
-  "tokens beyond 25": 43
+  "tokens beyond 25": 23
  },
  "src/cli/build.fs": {
-  "locals": 45,
-  "locals without a reason": 45,
-  "over 25 tokens": 32,
+  "locals": 42,
+  "locals without a reason": 42,
+  "over 25 tokens": 26,
   "ruled out": {
    "a list inside IF or a loop": [
     "parts-summed"
@@ -1113,7 +1106,6 @@
     "file-judged",
     "files-named",
     "first-look",
-    "given-out",
     "headers-heard",
     "judged-one",
     "older-record",
@@ -1121,13 +1113,12 @@
     "parts-placed-at",
     "parts-written",
     "record-gone",
-    "record-got",
     "units-made-text",
     "verdict-asked",
     "verdict-got"
    ]
   },
-  "tokens beyond 25": 233
+  "tokens beyond 25": 195
  },
  "src/cli/check-json.fs": {
   "globals": 2,
@@ -1154,14 +1145,14 @@
   "words": 61
  },
  "src/cli/check-run.fs": {
-  "globals": 20,
+  "globals": 19,
   "locals": 0,
   "locals without a reason": 0,
-  "long lines": 5,
+  "long lines": 4,
   "long words": 0,
   "over 25 tokens": 11,
-  "rstack": 61,
-  "shuffles": 13,
+  "rstack": 46,
+  "shuffles": 9,
   "tokens beyond 25": 39,
   "words": 384
  },
@@ -1191,8 +1182,8 @@
  },
  "src/cli/elab-all.fs": {
   "globals": 0,
-  "locals": 51,
-  "locals without a reason": 51,
+  "locals": 50,
+  "locals without a reason": 50,
   "long lines": 0,
   "long words": 1,
   "over 25 tokens": 38,
@@ -1213,7 +1204,6 @@
     "again-begun",
     "apart-of",
     "in-that?",
-    "item+",
     "no-plain-file?",
     "output-named",
     "parts-read",
@@ -1225,7 +1215,7 @@
     "text-read"
    ]
   },
-  "shuffles": 19,
+  "shuffles": 17,
   "tokens beyond 25": 307,
   "words": 216
  },
@@ -1236,8 +1226,8 @@
   "tokens beyond 25": 12
  },
  "src/cli/elab-output.fs": {
-  "locals": 13,
-  "locals without a reason": 13,
+  "locals": 11,
+  "locals without a reason": 11,
   "over 25 tokens": 8,
   "ruled out": {
    "a second list of locals": [
@@ -1246,17 +1236,15 @@
    ],
    "locals pushed back in the same order at once": [
     "ending-cut",
-    "old-noted",
-    "part-adopted",
-    "part-new"
+    "part-adopted"
    ]
   },
   "tokens beyond 25": 30
  },
  "src/cli/elab.fs": {
   "globals": 14,
-  "locals": 49,
-  "locals without a reason": 49,
+  "locals": 48,
+  "locals without a reason": 48,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 22,
@@ -1272,15 +1260,15 @@
     "seeds-by-index"
    ]
   },
-  "shuffles": 2,
+  "shuffles": 1,
   "tokens beyond 25": 165,
   "words": 327
  },
  "src/cli/final-run.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 3,
-  "tokens beyond 25": 15
+  "over 25 tokens": 2,
+  "tokens beyond 25": 8
  },
  "src/cli/folder-closed.fs": {
   "locals": 4,
@@ -1358,7 +1346,7 @@
   "long words": 0,
   "over 25 tokens": 5,
   "rstack": 8,
-  "shuffles": 2,
+  "shuffles": 1,
   "tokens beyond 25": 22,
   "words": 32
  },
@@ -1441,29 +1429,28 @@
   "long lines": 1,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 24,
+  "rstack": 21,
   "shuffles": 9,
   "tokens beyond 25": 23,
   "words": 26
  },
  "src/cli/rested-on.fs": {
-  "locals": 10,
-  "locals without a reason": 10,
-  "over 25 tokens": 4,
+  "locals": 8,
+  "locals without a reason": 8,
+  "over 25 tokens": 3,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "below-folder",
     "hashed-file",
     "own-file+",
-    "read-after+",
     "short-name"
    ]
   },
-  "tokens beyond 25": 27
+  "tokens beyond 25": 24
  },
  "src/cli/seeds.fs": {
-  "locals": 5,
-  "locals without a reason": 5,
+  "locals": 4,
+  "locals without a reason": 4,
   "over 25 tokens": 10,
   "ruled out": {
    "a second list of locals": [
@@ -1471,12 +1458,11 @@
    ],
    "locals pushed back in the same order at once": [
     "dump-heard",
-    "made-summed",
     "part-ours?",
     "seed-closed"
    ]
   },
-  "tokens beyond 25": 68
+  "tokens beyond 25": 65
  },
  "src/cli/statement.fs": {
   "globals": 4,
@@ -1502,7 +1488,7 @@
     "with-field"
    ]
   },
-  "shuffles": 5,
+  "shuffles": 4,
   "tokens beyond 25": 41,
   "words": 52
  },
@@ -1565,29 +1551,25 @@
  },
  "src/cli/warm-attempt.fs": {
   "globals": 3,
-  "locals": 17,
-  "locals without a reason": 17,
+  "locals": 15,
+  "locals without a reason": 15,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 13,
+  "over 25 tokens": 11,
   "rstack": 4,
   "ruled out": {
    "a second list of locals": [
-    "became",
     "copy-told",
-    "header-end",
-    "start-first"
+    "header-end"
    ],
    "locals pushed back in the same order at once": [
     "alone-told",
-    "became",
     "goes-on?",
-    "header-end",
-    "start-first"
+    "header-end"
    ]
   },
   "shuffles": 4,
-  "tokens beyond 25": 76,
+  "tokens beyond 25": 53,
   "words": 37
  },
  "src/cli/warm-marks.fs": {
@@ -1610,7 +1592,7 @@
  "src/cli/warm.fs": {
   "locals": 13,
   "locals without a reason": 13,
-  "over 25 tokens": 23,
+  "over 25 tokens": 20,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "answer-parts",
@@ -1619,7 +1601,7 @@
     "printed-lines"
    ]
   },
-  "tokens beyond 25": 194
+  "tokens beyond 25": 168
  },
  "src/convert/command.fs": {
   "globals": 0,
@@ -1640,7 +1622,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 43,
+  "rstack": 42,
   "shuffles": 9,
   "tokens beyond 25": 19,
   "words": 138
@@ -1658,7 +1640,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 4,
-  "rstack": 10,
+  "rstack": 8,
   "shuffles": 3,
   "tokens beyond 25": 12,
   "words": 64
@@ -1700,8 +1682,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 6,
-  "rstack": 98,
-  "shuffles": 16,
+  "rstack": 96,
+  "shuffles": 15,
   "tokens beyond 25": 45,
   "words": 89
  },
@@ -1845,7 +1827,7 @@
   "long words": 2,
   "over 25 tokens": 6,
   "rstack": 13,
-  "shuffles": 12,
+  "shuffles": 11,
   "tokens beyond 25": 58,
   "words": 117
  },
@@ -1949,7 +1931,7 @@
   "globals": 3,
   "locals": 0,
   "locals without a reason": 0,
-  "long lines": 3,
+  "long lines": 2,
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 17,
@@ -2066,14 +2048,14 @@
   "words": 17
  },
  "src/core/terms.fs": {
-  "globals": 8,
+  "globals": 7,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 1,
   "long words": 3,
   "over 25 tokens": 10,
-  "rstack": 53,
-  "shuffles": 26,
+  "rstack": 50,
+  "shuffles": 23,
   "tokens beyond 25": 88,
   "words": 204
  },
@@ -2102,7 +2084,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 38,
+  "rstack": 36,
   "shuffles": 14,
   "tokens beyond 25": 0,
   "words": 99
@@ -2115,7 +2097,7 @@
   "long words": 0,
   "over 25 tokens": 6,
   "rstack": 9,
-  "shuffles": 4,
+  "shuffles": 3,
   "tokens beyond 25": 38,
   "words": 60
  },
@@ -2132,8 +2114,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 16,
-  "shuffles": 5,
+  "rstack": 2,
+  "shuffles": 4,
   "tokens beyond 25": 11,
   "words": 59
  },
@@ -2156,8 +2138,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 37,
-  "shuffles": 11,
+  "rstack": 34,
+  "shuffles": 10,
   "tokens beyond 25": 6,
   "words": 76
  },
@@ -2186,7 +2168,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 52,
+  "rstack": 44,
   "shuffles": 18,
   "tokens beyond 25": 17,
   "words": 172
@@ -2204,7 +2186,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 30,
+  "rstack": 25,
   "shuffles": 10,
   "tokens beyond 25": 9,
   "words": 71
@@ -2271,7 +2253,7 @@
   "long words": 0,
   "over 25 tokens": 5,
   "rstack": 19,
-  "shuffles": 14,
+  "shuffles": 9,
   "tokens beyond 25": 24,
   "words": 102
  },
@@ -2283,7 +2265,7 @@
   "long words": 0,
   "over 25 tokens": 4,
   "rstack": 34,
-  "shuffles": 9,
+  "shuffles": 8,
   "tokens beyond 25": 26,
   "words": 91
  },
@@ -2373,7 +2355,7 @@
   "long words": 0,
   "over 25 tokens": 16,
   "rstack": 8,
-  "shuffles": 19,
+  "shuffles": 18,
   "tokens beyond 25": 88,
   "words": 151
  },
@@ -2408,7 +2390,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 10,
+  "rstack": 9,
   "shuffles": 1,
   "tokens beyond 25": 17,
   "words": 42
@@ -2426,8 +2408,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 4,
-  "shuffles": 3,
+  "rstack": 2,
+  "shuffles": 0,
   "tokens beyond 25": 3,
   "words": 72
  },
@@ -2439,7 +2421,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 8,
-  "shuffles": 4,
+  "shuffles": 3,
   "tokens beyond 25": 0,
   "words": 40
  },
@@ -2474,8 +2456,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 26,
-  "shuffles": 15,
+  "rstack": 11,
+  "shuffles": 10,
   "tokens beyond 25": 10,
   "words": 162
  },
@@ -2486,7 +2468,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 25,
+  "rstack": 13,
   "shuffles": 4,
   "tokens beyond 25": 1,
   "words": 72
@@ -2498,8 +2480,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 10,
-  "shuffles": 4,
+  "rstack": 4,
+  "shuffles": 1,
   "tokens beyond 25": 10,
   "words": 37
  },
@@ -2559,7 +2541,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 20,
-  "shuffles": 2,
+  "shuffles": 1,
   "tokens beyond 25": 0,
   "words": 44
  },
@@ -2589,7 +2571,7 @@
   "long words": 0,
   "over 25 tokens": 8,
   "rstack": 34,
-  "shuffles": 11,
+  "shuffles": 10,
   "tokens beyond 25": 57,
   "words": 170
  },
@@ -2637,7 +2619,7 @@
   "long words": 0,
   "over 25 tokens": 2,
   "rstack": 9,
-  "shuffles": 9,
+  "shuffles": 8,
   "tokens beyond 25": 9,
   "words": 138
  },
@@ -2654,7 +2636,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 2,
+  "rstack": 0,
   "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 30
@@ -2852,8 +2834,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 4,
-  "rstack": 26,
-  "shuffles": 2,
+  "rstack": 19,
+  "shuffles": 1,
   "tokens beyond 25": 24,
   "words": 238
  },
@@ -2870,8 +2852,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 9,
-  "shuffles": 2,
+  "rstack": 5,
+  "shuffles": 1,
   "tokens beyond 25": 13,
   "words": 64
  },
@@ -2972,7 +2954,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 6,
+  "rstack": 4,
   "shuffles": 2,
   "tokens beyond 25": 0,
   "words": 53
@@ -3056,8 +3038,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 24,
-  "shuffles": 7,
+  "rstack": 15,
+  "shuffles": 3,
   "tokens beyond 25": 0,
   "words": 49
  },
@@ -3068,14 +3050,14 @@
   "tokens beyond 25": 0
  },
  "src/front/simp/simprocs/fixed.fs": {
-  "globals": 2,
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 52,
-  "shuffles": 22,
+  "rstack": 44,
+  "shuffles": 18,
   "tokens beyond 25": 0,
   "words": 71
  },
@@ -3092,7 +3074,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 7,
+  "rstack": 5,
   "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 5
@@ -3146,7 +3128,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 24,
-  "rstack": 35,
+  "rstack": 34,
   "shuffles": 9,
   "tokens beyond 25": 107,
   "words": 190
@@ -3169,14 +3151,6 @@
   "tokens beyond 25": 0,
   "words": 16
  },
- "src/front/tactic-basic.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 10,
-  "shuffles": 0,
-  "words": 104
- },
  "src/front/tactic-core.fs": {
   "globals": 0,
   "locals": 0,
@@ -3189,27 +3163,11 @@
   "tokens beyond 25": 0,
   "words": 6
  },
- "src/front/tactic-induction.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 2,
-  "words": 113
- },
  "src/front/tactic-msg.fs": {
   "locals": 0,
   "locals without a reason": 0,
   "over 25 tokens": 0,
   "tokens beyond 25": 0
- },
- "src/front/tactic-rewrite.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 0,
-  "words": 61
  },
  "src/front/tactic-run.fs": {
   "globals": 2,
@@ -3321,7 +3279,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 0,
-  "shuffles": 1,
+  "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 14
  },
@@ -3411,7 +3369,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 2,
-  "shuffles": 1,
+  "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 16
  },
@@ -3530,14 +3488,14 @@
   "words": 10
  },
  "src/front/tactics/have.fs": {
-  "globals": 4,
+  "globals": 3,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 11,
-  "shuffles": 3,
+  "shuffles": 2,
   "tokens beyond 25": 0,
   "words": 28
  },
@@ -3747,7 +3705,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 0,
-  "shuffles": 1,
+  "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 16
  },
@@ -3758,7 +3716,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 2,
+  "rstack": 0,
   "shuffles": 1,
   "tokens beyond 25": 0,
   "words": 10
@@ -3770,7 +3728,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 3,
+  "rstack": 0,
   "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 6
@@ -3956,7 +3914,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 9,
+  "rstack": 8,
   "shuffles": 3,
   "tokens beyond 25": 4,
   "words": 23
@@ -4087,11 +4045,11 @@
  },
  "src/il/load.fs": {
   "globals": 2,
-  "locals": 14,
-  "locals without a reason": 14,
+  "locals": 13,
+  "locals without a reason": 13,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 9,
+  "over 25 tokens": 8,
   "rstack": 24,
   "ruled out": {
    "a second list of locals": [
@@ -4101,17 +4059,16 @@
    "locals pushed back in the same order at once": [
     "bind",
     "body-at",
-    "body-compile",
     "load-sum",
     "r-init"
    ]
   },
   "shuffles": 5,
-  "tokens beyond 25": 64,
+  "tokens beyond 25": 56,
   "words": 35
  },
  "src/il/native/calls.fs": {
-  "globals": 2,
+  "globals": 0,
   "locals": 3,
   "locals without a reason": 3,
   "long lines": 0,
@@ -4140,7 +4097,7 @@
   "words": 36
  },
  "src/il/native/places.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 2,
   "locals without a reason": 2,
   "long lines": 0,
@@ -4179,7 +4136,7 @@
     "number-in-rax,"
    ]
   },
-  "shuffles": 5,
+  "shuffles": 4,
   "tokens beyond 25": 53,
   "words": 41
  },
@@ -4239,13 +4196,13 @@
   "words": 58
  },
  "src/il/run.fs": {
-  "globals": 8,
+  "globals": 7,
   "locals": 22,
   "locals without a reason": 22,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 16,
-  "rstack": 33,
+  "rstack": 31,
   "ruled out": {
    "a second list of locals": [
     "loader-switch",
@@ -4290,7 +4247,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 4,
-  "rstack": 36,
+  "rstack": 34,
   "ruled out": {
    "a second list of locals": [
     "seed-head",
@@ -4367,7 +4324,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 6,
-  "rstack": 94,
+  "rstack": 93,
   "shuffles": 20,
   "tokens beyond 25": 32,
   "words": 91
@@ -4379,7 +4336,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 16,
+  "rstack": 14,
   "shuffles": 3,
   "tokens beyond 25": 10,
   "words": 58
@@ -4403,8 +4360,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 10,
-  "rstack": 244,
-  "shuffles": 40,
+  "rstack": 242,
+  "shuffles": 39,
   "tokens beyond 25": 36,
   "words": 243
  },
@@ -4432,7 +4389,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 37,
+  "rstack": 34,
   "shuffles": 11,
   "tokens beyond 25": 4,
   "words": 150
@@ -4511,7 +4468,7 @@
   "long words": 1,
   "over 25 tokens": 6,
   "rstack": 50,
-  "shuffles": 19,
+  "shuffles": 18,
   "tokens beyond 25": 37,
   "words": 98
  },
@@ -4565,7 +4522,7 @@
   "long words": 2,
   "over 25 tokens": 14,
   "rstack": 74,
-  "shuffles": 52,
+  "shuffles": 51,
   "tokens beyond 25": 181,
   "words": 162
  },
@@ -4577,7 +4534,7 @@
   "long words": 3,
   "over 25 tokens": 16,
   "rstack": 79,
-  "shuffles": 57,
+  "shuffles": 55,
   "tokens beyond 25": 114,
   "words": 97
  },
@@ -4600,8 +4557,8 @@
   "long lines": 3,
   "long words": 1,
   "over 25 tokens": 5,
-  "rstack": 18,
-  "shuffles": 12,
+  "rstack": 16,
+  "shuffles": 10,
   "tokens beyond 25": 17,
   "words": 183
  },
@@ -4625,7 +4582,7 @@
   "long words": 1,
   "over 25 tokens": 4,
   "rstack": 6,
-  "shuffles": 3,
+  "shuffles": 2,
   "tokens beyond 25": 38,
   "words": 35
  },
@@ -4636,8 +4593,8 @@
   "long lines": 0,
   "long words": 2,
   "over 25 tokens": 30,
-  "rstack": 184,
-  "shuffles": 102,
+  "rstack": 182,
+  "shuffles": 101,
   "tokens beyond 25": 272,
   "words": 250
  },
@@ -4662,7 +4619,7 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 3,
+  "long words": 2,
   "over 25 tokens": 19,
   "rstack": 87,
   "shuffles": 26,
@@ -4686,10 +4643,10 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 4,
+  "long words": 3,
   "over 25 tokens": 8,
-  "rstack": 18,
-  "shuffles": 9,
+  "rstack": 16,
+  "shuffles": 8,
   "tokens beyond 25": 55,
   "words": 177
  },
@@ -4698,7 +4655,7 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 6,
+  "long words": 4,
   "over 25 tokens": 14,
   "rstack": 56,
   "shuffles": 19,
@@ -4902,10 +4859,10 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 2,
+  "long words": 1,
   "over 25 tokens": 3,
-  "rstack": 16,
-  "shuffles": 11,
+  "rstack": 15,
+  "shuffles": 10,
   "tokens beyond 25": 48,
   "words": 94
  },
@@ -4913,10 +4870,10 @@
   "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
-  "long lines": 1,
+  "long lines": 0,
   "long words": 1,
   "over 25 tokens": 3,
-  "rstack": 25,
+  "rstack": 21,
   "shuffles": 10,
   "tokens beyond 25": 15,
   "words": 73
@@ -4988,14 +4945,14 @@
   "words": 37
  },
  "src/kernel/reduce-nat.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
-  "long lines": 1,
+  "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 27,
-  "shuffles": 5,
+  "rstack": 0,
+  "shuffles": 1,
   "tokens beyond 25": 0,
   "words": 50
  },
@@ -5006,7 +4963,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 20,
+  "rstack": 9,
   "shuffles": 4,
   "tokens beyond 25": 5,
   "words": 21
@@ -5016,7 +4973,7 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 1,
+  "long words": 0,
   "over 25 tokens": 4,
   "rstack": 24,
   "shuffles": 7,
@@ -5036,14 +4993,14 @@
   "words": 14
  },
  "src/kernel/whnf.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 2,
   "long words": 3,
   "over 25 tokens": 12,
   "rstack": 120,
-  "shuffles": 28,
+  "shuffles": 27,
   "tokens beyond 25": 105,
   "words": 128
  },
@@ -5083,7 +5040,7 @@
   "long words": 0,
   "over 25 tokens": 22,
   "rstack": 399,
-  "shuffles": 73,
+  "shuffles": 72,
   "tokens beyond 25": 103,
   "words": 247
  },
@@ -5173,30 +5130,28 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 21,
+  "rstack": 19,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "member-colon"
    ]
   },
-  "shuffles": 6,
+  "shuffles": 5,
   "tokens beyond 25": 0,
   "words": 76
  },
  "src/lib/copies.fs": {
-  "locals": 21,
-  "locals without a reason": 21,
-  "over 25 tokens": 13,
+  "locals": 20,
+  "locals without a reason": 20,
+  "over 25 tokens": 12,
   "ruled out": {
    "a second list of locals": [
     "copy-given",
-    "copy-made",
     "piece-read",
     "sent",
     "worked"
    ],
    "locals pushed back in the same order at once": [
-    "copy-made",
     "copy-message",
     "copy-new",
     "ended-one",
@@ -5205,7 +5160,7 @@
     "piece-read"
    ]
   },
-  "tokens beyond 25": 137
+  "tokens beyond 25": 120
  },
  "src/lib/dates.fs": {
   "locals": 2,
@@ -5225,7 +5180,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 6,
+  "rstack": 4,
   "shuffles": 2,
   "tokens beyond 25": 0,
   "words": 23
@@ -5407,8 +5362,8 @@
   "long lines": 0,
   "long words": 1,
   "over 25 tokens": 4,
-  "rstack": 48,
-  "shuffles": 7,
+  "rstack": 46,
+  "shuffles": 6,
   "tokens beyond 25": 48,
   "words": 41
  },
@@ -5483,8 +5438,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 3,
-  "rstack": 19,
-  "shuffles": 3,
+  "rstack": 17,
+  "shuffles": 2,
   "tokens beyond 25": 44,
   "words": 44
  },
@@ -5529,7 +5484,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 5,
-  "rstack": 22,
+  "rstack": 16,
   "ruled out": {
    "a second list of locals": [
     "form-kept",
@@ -5540,7 +5495,7 @@
     "laid-down"
    ]
   },
-  "shuffles": 3,
+  "shuffles": 2,
   "tokens beyond 25": 70,
   "words": 100
  },
@@ -5777,7 +5732,7 @@
   "long words": 0,
   "over 25 tokens": 4,
   "rstack": 40,
-  "shuffles": 10,
+  "shuffles": 9,
   "tokens beyond 25": 40,
   "words": 20
  },
@@ -5813,7 +5768,7 @@
     "z-asked"
    ]
   },
-  "shuffles": 4,
+  "shuffles": 3,
   "tokens beyond 25": 27,
   "words": 37
  },
@@ -5836,13 +5791,13 @@
   "long lines": 0,
   "long words": 1,
   "over 25 tokens": 3,
-  "rstack": 45,
+  "rstack": 43,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "sec-finish"
    ]
   },
-  "shuffles": 18,
+  "shuffles": 13,
   "tokens beyond 25": 26,
   "words": 100
  },
@@ -5940,7 +5895,7 @@
   "long words": 0,
   "over 25 tokens": 4,
   "rstack": 69,
-  "shuffles": 17,
+  "shuffles": 16,
   "tokens beyond 25": 34,
   "words": 86
  },
@@ -5951,8 +5906,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 33,
-  "shuffles": 10,
+  "rstack": 31,
+  "shuffles": 9,
   "tokens beyond 25": 0,
   "words": 130
  },
@@ -6258,7 +6213,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 18,
+  "rstack": 17,
   "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 33
@@ -6294,7 +6249,7 @@
   "long lines": 0,
   "long words": 2,
   "over 25 tokens": 9,
-  "rstack": 149,
+  "rstack": 145,
   "shuffles": 16,
   "tokens beyond 25": 67,
   "words": 157
@@ -6352,7 +6307,7 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
-  "long words": 2,
+  "long words": 1,
   "over 25 tokens": 0,
   "rstack": 13,
   "shuffles": 0,
@@ -6378,7 +6333,7 @@
   "long lines": 2,
   "long words": 9,
   "over 25 tokens": 19,
-  "rstack": 35,
+  "rstack": 31,
   "shuffles": 12,
   "tokens beyond 25": 139,
   "words": 172
@@ -6388,10 +6343,10 @@
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 1,
-  "long words": 4,
+  "long words": 3,
   "over 25 tokens": 3,
-  "rstack": 4,
-  "shuffles": 6,
+  "rstack": 2,
+  "shuffles": 2,
   "tokens beyond 25": 22,
   "words": 34
  },
@@ -6528,7 +6483,7 @@
   "words": 12
  },
  "src/rt/array.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 5,
   "locals without a reason": 5,
   "long lines": 0,
@@ -6544,18 +6499,18 @@
     "slice-into"
    ]
   },
-  "shuffles": 27,
+  "shuffles": 18,
   "tokens beyond 25": 1,
   "words": 90
  },
  "src/rt/closure.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 1,
   "locals without a reason": 1,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 18,
+  "rstack": 10,
   "ruled out": {
    "a second list of locals": [
     "over-n"
@@ -6589,13 +6544,13 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 22,
+  "rstack": 0,
   "ruled out": {
    "locals pushed back in the same order at once": [
     "slice-text"
    ]
   },
-  "shuffles": 6,
+  "shuffles": 3,
   "tokens beyond 25": 0,
   "words": 45
  },
@@ -6613,12 +6568,12 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 16,
-  "shuffles": 7,
+  "shuffles": 5,
   "tokens beyond 25": 0,
   "words": 23
  },
  "src/rt/float.fs": {
-  "globals": 2,
+  "globals": 1,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
@@ -6636,8 +6591,8 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 1,
-  "shuffles": 1,
+  "rstack": 0,
+  "shuffles": 0,
   "tokens beyond 25": 0,
   "words": 2
  },
@@ -6654,26 +6609,25 @@
   "words": 36
  },
  "src/rt/io.fs": {
-  "globals": 7,
-  "locals": 14,
-  "locals without a reason": 14,
+  "globals": 5,
+  "locals": 8,
+  "locals without a reason": 8,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 1,
+  "over 25 tokens": 0,
   "rstack": 18,
   "ruled out": {
    "a second list of locals": [
     "rename-result"
    ],
    "locals pushed back in the same order at once": [
-    "asked-metadata",
     "io-remove-file",
     "metadata-of",
     "rename-result"
    ]
   },
-  "shuffles": 35,
-  "tokens beyond 25": 3,
+  "shuffles": 25,
+  "tokens beyond 25": 0,
   "words": 114
  },
  "src/rt/ir.fs": {
@@ -6690,24 +6644,24 @@
   "long words": 0,
   "over 25 tokens": 4,
   "rstack": 25,
-  "shuffles": 15,
+  "shuffles": 11,
   "tokens beyond 25": 20,
   "words": 36
  },
  "src/rt/nat.fs": {
-  "globals": 3,
+  "globals": 2,
   "locals": 2,
   "locals without a reason": 2,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 1,
-  "rstack": 16,
+  "rstack": 6,
   "shuffles": 11,
   "tokens beyond 25": 7,
   "words": 105
  },
  "src/rt/object.fs": {
-  "globals": 7,
+  "globals": 3,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
@@ -6742,8 +6696,8 @@
   "tokens beyond 25": 51
  },
  "src/rt/region-write.fs": {
-  "locals": 27,
-  "locals without a reason": 27,
+  "locals": 26,
+  "locals without a reason": 26,
   "over 25 tokens": 14,
   "ruled out": {
    "a second list of locals": [
@@ -6762,7 +6716,6 @@
     "copied",
     "new-compactor",
     "open-object",
-    "part-filled",
     "part-text",
     "write-object"
    ]
@@ -6775,8 +6728,8 @@
   "locals without a reason": 8,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 3,
-  "rstack": 39,
+  "over 25 tokens": 2,
+  "rstack": 37,
   "ruled out": {
    "a second list of locals": [
     "region-from"
@@ -6787,8 +6740,8 @@
     "told-it"
    ]
   },
-  "shuffles": 11,
-  "tokens beyond 25": 10,
+  "shuffles": 10,
+  "tokens beyond 25": 8,
   "words": 123
  },
  "src/rt/share.fs": {
@@ -6811,7 +6764,7 @@
   "long words": 0,
   "over 25 tokens": 4,
   "rstack": 49,
-  "shuffles": 26,
+  "shuffles": 19,
   "tokens beyond 25": 33,
   "words": 93
  },
@@ -6834,7 +6787,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 0,
-  "rstack": 4,
+  "rstack": 2,
   "shuffles": 7,
   "tokens beyond 25": 0,
   "words": 27
@@ -6979,8 +6932,8 @@
  },
  "src/text/ask.fs": {
   "globals": 9,
-  "locals": 25,
-  "locals without a reason": 25,
+  "locals": 24,
+  "locals without a reason": 24,
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 22,
@@ -6994,7 +6947,6 @@
     "writes?"
    ],
    "locals pushed back in the same order at once": [
-    "behind",
     "form-sign?",
     "in-kind?",
     "kind-asked",
@@ -7061,7 +7013,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 4,
-  "shuffles": 8,
+  "shuffles": 6,
   "tokens beyond 25": 0,
   "words": 20
  },
@@ -7145,11 +7097,11 @@
  },
  "src/text/open.fs": {
   "globals": 7,
-  "locals": 17,
-  "locals without a reason": 17,
+  "locals": 16,
+  "locals without a reason": 16,
   "long lines": 0,
   "long words": 0,
-  "over 25 tokens": 8,
+  "over 25 tokens": 7,
   "rstack": 27,
   "ruled out": {
    "locals pushed back in the same order at once": [
@@ -7158,11 +7110,11 @@
    ]
   },
   "shuffles": 0,
-  "tokens beyond 25": 82,
+  "tokens beyond 25": 52,
   "words": 112
  },
  "src/text/own-kinds.fs": {
-  "globals": 4,
+  "globals": 3,
   "locals": 3,
   "locals without a reason": 3,
   "over 25 tokens": 1,
@@ -7422,7 +7374,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 9,
-  "rstack": 13,
+  "rstack": 10,
   "ruled out": {
    "a second list of locals": [
     "line-around",
@@ -7434,7 +7386,7 @@
     "with-info"
    ]
   },
-  "shuffles": 6,
+  "shuffles": 5,
   "tokens beyond 25": 41,
   "words": 64
  },
@@ -7445,7 +7397,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 27,
-  "rstack": 38,
+  "rstack": 35,
   "ruled out": {
    "a second list of locals": [
     "alike-from?",
