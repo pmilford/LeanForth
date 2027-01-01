@@ -974,9 +974,14 @@ T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 \ ---- --times: a line for each part, after all else and whatever became of the file; no
 \ verdict or status changes; the second check's parts only for a file with one.
 : with-times ( -- n ) times-on ['] elab-file catch ?dup if stopped else 0 then ?times ;
+\ Each digit of a text made 0: how long a part took is the machine's (a busy one needs more
+\ than half a millisecond for nothing), that it took under 10 seconds is not. The numbers
+\ themselves are compared below, from values set by hand.
+: zeros ( c-addr u -- c-addr u )
+  2dup bounds ?do i c@ decimal-digit? if [char] 0 i c! then loop ;
 : timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
 s" 0" shell-loaders 2!   \ (starting them takes time)
-T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
+T{ ' good timed zeros s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
 0 0 shell-loaders 2!
 T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
 T{ ' good timed s"   the file's own: " holds -> 0 true }T
@@ -991,9 +996,10 @@ T{ ' good s" times" says -> 0 false }T
 : part! ( k -- ) >r r@ 100000 * dup 1000000 + swap 2000000 +
   r> tm tm-watch [ lf-lib-private >order ] sw-charge [ previous ] cell-pair! ;
 : counts! ( -- ) 4 0 do i 5 + i cells el el-checked + ! loop ;
-: hand-times ( module? -- c-addr u )
+: by-hand ( module? xt -- c-addr u ) swap
   el el-module !  counts!  0 la la-files !  tm /tm erase  #times-parts 0 do i part! loop
-  ['] t-times >string-execute  tm /tm erase  el /el erase ;
+  >string-execute  tm /tm erase  el /el erase ;
+: hand-times ( module? -- c-addr u ) ['] t-times by-hand ;
 : first-lines ( -- )
   ." times, processor and wall:" cr
   ."   the seeds: 1.100 s, 2.100 s" cr ."   the imports: 1.200 s, 2.200 s" cr
@@ -1008,13 +1014,30 @@ T{ ' good s" times" says -> 0 false }T
 : hand-lines ( module? -- c-addr u )
   [: first-lines if second-lines then last-lines ;] >string-execute ;
 T{ true hand-times true hand-lines compare  false hand-times false hand-lines compare -> 0 0 }T
+\ The same as JSON.
+: hand-json ( module? -- c-addr u ) ['] j-times by-hand ;
+: first-objects ( -- )
+  .\" {\"times\":[{\"part\":\"seeds\",\"cpuMs\":1100,\"wallMs\":2100}"
+  .\" ,{\"part\":\"imports\",\"cpuMs\":1200,\"wallMs\":2200}"
+  .\" ,{\"part\":\"leanCode\",\"cpuMs\":1300,\"wallMs\":2300}"
+  .\" ,{\"part\":\"importedConstants\",\"cpuMs\":1400,\"wallMs\":2400,\"constants\":5}"
+  .\" ,{\"part\":\"ownConstants\",\"cpuMs\":1500,\"wallMs\":2500,\"constants\":6}" ;
+: second-objects ( -- )
+  .\" ,{\"part\":\"importedConstantsAgain\",\"cpuMs\":1600,\"wallMs\":2600,\"constants\":7}"
+  .\" ,{\"part\":\"ownConstantsAgain\",\"cpuMs\":1700,\"wallMs\":2700,\"constants\":8}" ;
+: last-objects ( -- )
+  .\" ,{\"part\":\"rest\",\"cpuMs\":1000,\"wallMs\":2000}]"
+  .\" ,\"filesAhead\":{\"ready\":0,\"taken\":" loaded-used# .decimal ." }}" cr ;
+: hand-objects ( module? -- c-addr u )
+  [: first-objects if second-objects then last-objects ;] >string-execute ;
+T{ true hand-json true hand-objects compare  false hand-json false hand-objects compare -> 0 0 }T
 \ Lean's code runs in its part.
 variable ran-in
 : notes-part ( -- ) tm tm-watch [ lf-lib-private >order ] sw-part [ previous ] @ ran-in !  0 ends ;
 T{ ' notes-part timed 2drop ran-in @ part-lean = -> 0 true }T
 : json-times ( -- n ) true el el-json ! with-times ;
 : timed-json ( xt -- n c-addr u ) fresh ['] json-times >string-execute  0 to-times-off ;
-T{ ' imports timed-json s\" {\"times\":[{\"part\":\"seeds\",\"cpuMs\":0,\"wallMs\":0},{\"part\":\"imports\"," holds -> 0 true }T
+T{ ' imports timed-json s\" {\"times\":[{\"part\":\"seeds\",\"cpuMs\":" holds -> 0 true }T
 T{ ' imports timed-json s\" {\"part\":\"importedConstants\",\"cpuMs\":" holds -> 0 true }T
 T{ ' imports timed-json s\" ,\"constants\":1},{\"part\":\"ownConstants\"," holds -> 0 true }T
 T{ ' imports timed-json s" ownConstantsAgain" holds -> 0 false }T

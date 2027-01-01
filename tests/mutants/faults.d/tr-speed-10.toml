@@ -241,3 +241,19 @@ old = '''drop dup current-task !  imp imp-closure cell-take apply-unit ;'''
 new = '''drop dup current-task !  heartbeats@ >r imp imp-closure cell-take apply-unit r> heartbeats! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
 reason = "what a sync task uses inside a declaration is not counted for it"
+
+[[fault]]
+id = "copy-stays-deaf-to-ctrl-c"
+file = "src/lib/copies.fs"
+old = '''?dup 0= if r> interrupts-back  2swap in-copy then'''
+new = '''?dup 0= if r> drop  2swap in-copy then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "a copy inherits Ctrl-C held and nothing gives it back"
+
+[[fault]]
+id = "body-refused-says-nothing"
+file = "src/il/load.fs"
+old = '''dup info-em emit-why why-text .not-compiled ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "a function of the seed that does not compile fails without its reason"

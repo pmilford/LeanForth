@@ -24,6 +24,10 @@ create kept 1000 allot   variable kept#
 : kept$ ( -- c-addr u ) kept kept# @ ;
 : square ( n slab -- ) >r dup * u>decimal r> slab-append throw ;
 T{ 7 ' square start next-is kept$ s" 49" compare -> 7 2 false 0 }T
+\ A copy hears Ctrl-C, which is held while it is made: what it holds then is 0.
+: tells-held ( n slab -- )
+  nip >r  interrupts-held dup interrupts-back  interrupts and u>decimal r> slab-append throw ;
+T{ 1 ' tells-held start next-is kept$ s" 0" compare -> 1 1 false 0 }T
 \ Two at once, no third; each ends in its own time.
 : slow-square ( n slab -- ) 300 ms square ;
 T{ 11 ' slow-square start 5 ' square start cs copies-room? cs copies-running

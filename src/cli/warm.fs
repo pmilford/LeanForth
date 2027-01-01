@@ -304,11 +304,11 @@ texts-end constant warm-words
 : heard-once? ( alone -- flag )
   question!  ms-asked attempt-asked ok? 0= if false exit then
   ms-asked attempt-heard if heard-parts else false then ;
+\ The waiting processes that attempts could go on from are gone, and the answer says so.
+: no-bases ( -- ) 0 wm wm-steps !  false wm wm-goable !  0 bases-cut ;
 \ A text that what earlier attempts needed stood in the way of (cli/warm-learn.fs) is run
 \ again, alone, by a waiting process that learned nothing, with all of its time: the clock
 \ of the attempt starts when the imports are there again.
-\ The waiting processes that attempts could go on from are gone, and the answer says so.
-: no-bases ( -- ) 0 wm wm-steps !  false wm wm-goable !  0 bases-cut ;
 : heard-anew? ( -- flag )
   never-taught  no-bases  attempts-end start-begun  start-waits?
   ms-of-item wm wm-earlier +!  item-anew drop  if 0 heard-once? else false then ;
