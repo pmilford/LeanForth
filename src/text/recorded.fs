@@ -74,7 +74,7 @@ lf-text-private set-current
   dup seen-of if drop 2drop exit then
   dup seen-new  tuck seen-from !  tuck seen-word !  seen-bound ! ;
 : bound-entered ( k -- )
-  nth-bound dup binding-from @ over binding-by @ over seen+
+  nth-bound dup binding-home @ over binding-by @ 2 pick binding-from @ seen+
   dup binding-some @ swap binding-from @ seen-of seen-some ! ;
 : variable-noted ( place -- )
   dup place-local @ ?dup 0= if drop exit then

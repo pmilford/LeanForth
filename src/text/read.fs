@@ -83,6 +83,7 @@ lf-text-private set-current
 begin-structure /binding
   field: binding-by             \ where the word begins that binds it, -1: nobody says so
   field: binding-from           \ where the name begins in the text
+  field: binding-home           \ where the variable was given: there too; x do-to:= elsewhere
   field: binding-some           \ true: of p | q, and not in each of them
 end-structure
 begin-structure /reading
@@ -358,11 +359,14 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
   rd rd-text 2@ drop -  dup rd rd-text @ u< 0= if drop -1 then ;
 : bound-by ( from word -- )   \ both places in the text
   rd rd-bound slab-claim-one ?room
-  tuck binding-by !  tuck binding-from !  binding-some off ;
+  tuck binding-by !  2dup binding-home !  tuck binding-from !  binding-some off ;
 : local+ ( c-addr u -- )
   over text-offset dup 0< if drop else rd rd-running @ bound-by then  name-known ;
 : nth-bound ( k -- a-addr ) rd rd-bound slab-at ;
 : bound# ( -- n ) rd rd-bound slab-count ;
+: from-there? ( from k -- from flag ) nth-bound binding-from @ over = ;
+: binding-at ( from -- a-addr | 0 )   \ the newest of the name at that byte
+  bound# ['] from-there? find-last-index if nth-bound else 0 then ;
 \ The names bound since there were n: the word at that byte gives them.
 : given-at ( word n -- ) bound# swap ?do dup i nth-bound binding-by ! loop drop ;
 \ One of p | q that not all of them give: a goal of another one can have an older x.

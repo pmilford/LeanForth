@@ -780,7 +780,7 @@ reason = "x do-let:= a of[ T ] is let (a : T) := x, which Lean reads as a functi
 [[fault]]
 id = "arrow-type-changed"
 file = "src/text/actions.fs"
-old = '''closed whole untyped-target swap is-value'''
+old = '''closed whole changed-target swap is-value'''
 new = '''closed whole target swap is-value'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the same behind do-to:="
@@ -1400,3 +1400,27 @@ old = '''bracket-head names-only step+ ;'''
 new = '''bracket-head patterns-to step+ ;'''
 test = "$GFORTH tests/text/every-word.fs"
 reason = "by-clear[ h ] gives the h that it takes away"
+
+[[fault]]
+id = "changed-a-new-one"
+file = "src/text/actions.fs"
+old = '''untyped-target r> changes-since ;'''
+new = '''untyped-target rdrop ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "x do-to:= gives a new x, which Lean renews from the older one, so right programs are refused"
+
+[[fault]]
+id = "changed-names-stay"
+file = "src/text/actions.fs"
+old = '''  swap rd rd-locals slab-at 2@ rot rd rd-locals slab-at 2! ;'''
+new = '''  2drop ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "what stands behind x do-to:= is asked about as the x of that word"
+
+[[fault]]
+id = "changed-place-stays"
+file = "src/text/actions.fs"
+old = '''if binding-home ! else drop then'''
+new = '''if 2drop else drop then'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "the name behind do-to:= is asked about as a new one"

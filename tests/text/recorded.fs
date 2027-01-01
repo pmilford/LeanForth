@@ -182,6 +182,17 @@ T{ two-x  25 empty term-at one 29 x1 one part array-push old-x array-push kept-t
 T{ two-x  25 empty term-at one 29 x1 one step array-push old-x array-push kept-trees others -> 41 1 }T
 \ The x of 47 is the one of 23 by the words: Lean has it so.
 T{ two-x  25 x1 term-at one 23 ident-at 1 variable# true x1 info-in array-push  47 ident-at 1 variable# false x1 info-in array-push kept-trees others -> 0 }T
+\ A variable that do-to:= changes: the name there and behind it stands for that of do-mut:=,
+\ and Lean renews the variable from that one.
+: changed ( -- ) records-new s" def f := do[ 0 do-mut:= x 1 do-to:= x x do-run x do-to:= x x do-run ]do end f" text ;
+: x-at ( n from -- tree ) ident-at swap variable# false x3 info-in ;
+T{ changed  24 seen-of seen-bound @ 36 seen-of seen-bound @ 38 seen-of seen-bound @ 57 seen-of seen-bound @ 59 seen-of seen-bound @ -> 24 24 24 24 24 }T
+T{ changed  38 seen-of given-by seen-word @  rd rd-bound slab-count -> 15 3 }T
+T{ changed  14 empty term-at one 1 24 x-at array-push 26 x1 term-at array-push 2 1 renewal array-push 2 36 x-at array-push 3 1 renewal array-push 3 38 x-at array-push kept-trees others -> 0 }T
+T{ changed  14 x1 term-at one 2 24 x-at array-push 3 1 renewal array-push 3 38 x-at array-push kept-trees others -> 38 1 }T
+\ Two at once.
+T{ records-new s" def f := do[ 0 do-mut:= x 1 do-mut:= y 1 do-to:= tuple[ x y ] y do-run ]do end f" text
+   56 seen-of seen-bound @ 58 seen-of seen-bound @ 62 seen-of seen-bound @ -> 24 37 37 }T
 \ `this` is no other name. One without a type, _ explicit: x in a field, can be the older
 \ variable itself; Lean does not say so.
 T{ records-new s" def f := Nat explicit: this this fun end f" text

@@ -137,10 +137,19 @@ is step-token
   2>r ?typed-act-value 2r> let-begins untyped-target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;
 : typed-result ( T v c-addr u "x" -- ) typed-target swap arrow+value step+ ;
+\ x do-to:= changes the x that is there: the name is that variable's, and what stands behind
+\ it is asked about as the variable of do-mut:= (recorded.fs), which Lean says too.
+: local-from ( k -- from ) rd rd-locals slab-at 2@ drop text-offset ;
+: as-before ( j k -- )   \ name k is the variable of name j
+  over local-from over local-from binding-at ?dup if binding-home ! else drop then
+  swap rd rd-locals slab-at 2@ rot rd rd-locals slab-at 2! ;
+: changes-since ( n -- )   \ the names since there were n
+  locals# over ?do  i local-text 2 pick named-below if i as-before then  loop drop ;
+: changed-target ( p "x" -- p ) locals# >r untyped-target r> changes-since ;
 : changed-to ( v "x" -- )   \ do-to:=
-  ?act-value level-max closed whole untyped-target swap is-value step+ ;
+  ?act-value level-max closed whole changed-target swap is-value step+ ;
 : changed-by ( v "x" -- )   \ do-to←
-  ?act-value level-max closed whole untyped-target swap arrow+value step+ ;
+  ?act-value level-max closed whole changed-target swap arrow+value step+ ;
 : had ( v c-addr u "h" -- )   \ do-have:=
   2>r ?act-value 2r> let-named valued+ ;
 : had-of-type ( T v c-addr u "h" -- )   \ do-have:

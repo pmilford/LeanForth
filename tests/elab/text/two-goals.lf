@@ -42,6 +42,15 @@ def r4  Nat explicit: n  n Fin explicit: i  n Fin n Fin ⊕ explicit: u  Nat
 := match[ n u | k ' .inl i $ | k ' .inr i $ => i.val ] end r4
 def r5  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
 := match[ n u | k ' .inl i $ => i.val | k ' .inr _ $ => k ] end r5
+\ x do-to:= changes a variable of the program: for Lean a new one each time, and always made
+\ anew from that of do-mut:=, which is the one that the words mean too.
+def r6  Nat List explicit: l  Nat Option
+:= do[ 0 do-mut:= s  l for: a  s a + do-to:= s  s 1 + do-to:= s  end for  s do-return ]do end r6
+def r7  Nat List explicit: l  Nat Option
+:= do[ 0 do-mut:= s  1 do-mut:= t  l for: a  tuple[ t s a + ] do-to:= tuple[ s t ]  s t + do-to:= s  end for
+  s t + do-return ]do end r7
+def r8  Nat explicit: s  Nat Option
+:= do[ 0 do-mut:= t  s 1 = if s do-to:= t  t 1 + do-to:= t then  t 1 + do-to:= t  t do-return ]do end r8
 \ `_` gives Lean's own name this, which is older than the one that a Unit loses.
 theorem p4  Nat explicit:[ a b ]  a b = explicit: h  Unit explicit: u  b a =
 := by h.symm by-have:= _  u by-rcases[ << this >> ]  this by-exact by-end

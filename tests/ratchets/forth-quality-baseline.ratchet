@@ -6990,10 +6990,10 @@
   "globals": 14,
   "locals": 5,
   "locals without a reason": 5,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 40,
+  "rstack": 42,
   "ruled out": {
    "a second list of locals": [
     "loops-over"
@@ -7002,9 +7002,9 @@
     "?closing-word"
    ]
   },
-  "shuffles": 8,
+  "shuffles": 10,
   "tokens beyond 25": 20,
-  "words": 91
+  "words": 95
  },
  "src/text/arm-words.fs": {
   "globals": 0,
@@ -7356,7 +7356,7 @@
   "globals": 3,
   "locals": 22,
   "locals without a reason": 22,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 0,
   "over 25 tokens": 17,
   "rstack": 14,
@@ -7378,7 +7378,7 @@
   },
   "shuffles": 13,
   "tokens beyond 25": 95,
-  "words": 211
+  "words": 213
  },
  "src/text/recorded.fs": {
   "globals": 1,
@@ -7388,7 +7388,7 @@
   "long words": 0,
   "over 25 tokens": 0,
   "rstack": 2,
-  "shuffles": 3,
+  "shuffles": 4,
   "tokens beyond 25": 0,
   "words": 58
  },
