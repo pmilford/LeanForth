@@ -657,6 +657,14 @@ s" leanforth-cli-own-axiom.lf" scratch-file 2constant own-axiom
 T{ text-code -> 5 1 }T
 ' lf-env-no-fault is lf-env-before-final
 T{ text-code -> 6 2 }T
+\ A run that loses its environment after the first check judges nothing and tells nothing of
+\ a library.
+: lost-id ( -- ) lf-env-limit 1 = if 0 ck-state ck-env-id ! then ;
+' lost-id is lf-env-before-final
+[defined] >string-execute [if]
+T{ ' text-code >string-execute s" in the library" search nip nip -> 5 0 false }T
+[then]
+' lf-env-no-fault is lf-env-before-final
 \ Every more severe code of a text stays when the text's own axioms are counted.
 : outranked? ( -- flag ) true 6 1 do i exit-not-proved worse-code i = and loop ;
 T{ outranked? -> true }T

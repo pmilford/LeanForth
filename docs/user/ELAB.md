@@ -137,6 +137,8 @@ LeanForth has of a Lean file. Use it when you think that a theorem is proved, an
 - nothing is taken on trust;
 - `--strict-axioms` is on: a theorem or an ordinary definition (`def`, `instance`, `opaque`) that rests on `sorry`, or on an axiom of your own, gives status 6 and not Lean's 0. [What that leaves out](#sorry-and-status-0).
 
+A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report.
+
 ```
 $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --final --rested-on good.list Good.lean
 
@@ -1061,7 +1063,8 @@ What is not compared in this run, as declarations are handed over as lines of an
 
 ## Exit status
 
-0 is given exactly when all of these hold (never to a `module` file with [`--trust-imports`](#trusting-the-imports)):
+0 is given exactly when all of these hold (never to a `module` file with [`--trust-imports`](#trusting-the-imports)). They speak of what the file's code handed over:
+a proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report.
 
 1. Lean reports no error;
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every

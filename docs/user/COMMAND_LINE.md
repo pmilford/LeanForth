@@ -97,7 +97,7 @@ theorem composition {A B C : Prop} (f : A → B) (g : B → C) : A → C :=
 `bin/leanforth check --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" FILE.lf` checks a [LeanForth text](LF_TEXT.md), the kind that `convert` writes
 (built on branch `tr-texts-9`, 2026-12-31). It is [the final run](ELAB.md#the-final-run) of `elab` on that file: the same report and exit status, the
 checking done in a process that ran none of the file's code, and the axioms counted as with `--strict-axioms`. It takes the options of `elab --final`.
-A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691).
+A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report.
 
 The command line alone chooses the reader, never the file: `check` of somebody else's text is always the final run, unless you say otherwise. A text for the older reader is refused by
 it (status 1) with a message that names the switch. It gets that far only with the seeds and Lean's module files: without seeds `check` ends before it reads the text (status 4,
@@ -499,7 +499,9 @@ Options:
   `--record` (status 4).
 - `--strict-axioms` (`check` and [`elab`](ELAB.md)) makes a run whose declarations are all
   accepted, some of them NOT PROVED, exit with status 6 instead of Lean's
-  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it.
+  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it; for an older text only its own
+  declarations count so, and the switch adds those of its library. A library theorem that the
+  kernel rejects gives 1 in any case, whether the text uses it or not.
 - `--any-lean-version` (`check` and `print`, not with `--record`) reads an
   export whose metadata names another exporter or Lean version, as long as
   its format version is 3.1.0, the format LeanForth reads; by default only

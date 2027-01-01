@@ -100,12 +100,13 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ told of and not counted, unless --strict-axioms asks for it (tally.fs).
 : own-unproved? ( x d -- x flag )
   dup lfc-texts? if decl-not-proved? else drop false then ;
-: own-unproved# ( -- n ) 0 cli-stepped ['] own-unproved? count-index ;
+: own-unproved# ( -- n )   \ none, when the run has no environment to read them from
+  0 cli-made? if cli-stepped else 0 then ['] own-unproved? count-index ;
 : cli-library-note ( own# -- )
   cli-not-proved @ = cli-strict-axioms? or if exit then
   ." note: the status does not count what is NOT PROVED in the library; with" cr
   ." note: --strict-axioms it does" cr ;
-: cli-text-judged ( -- )   \ (a run that checked nothing has none to count)
+: cli-text-judged ( -- )
   own-unproved# dup if exit-not-proved cli-code! then  cli-fed-report cli-library-note ;
 : cli-text-report ( -- )
   cli-data-refused? if exit then cli-checks-only? if cli-checks-only exit then

@@ -229,6 +229,14 @@ test = "$GFORTH tests/cli/leanforth.fs"
 reason = "an internal fault beside an axiom ends with status 6, not 5"
 
 [[fault]]
+id = "old-text-lost-run-counted"
+file = "src/cli/leanforth-text.fs"
+old = '''cli-made? if cli-stepped else 0 then'''
+new = '''cli-stepped'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a run that lost its environment tells of a library that is not there"
+
+[[fault]]
 id = "old-text-library-note"
 file = "src/cli/leanforth-text.fs"
 old = '''cli-not-proved @ = cli-strict-axioms? or if exit then'''
