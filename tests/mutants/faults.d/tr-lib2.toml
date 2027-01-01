@@ -198,8 +198,8 @@ reason = "a declaration that uses itself or a later one is read"
 [[fault]]
 id = "trlib2-units-uses-unread"
 file = "src/bridge/units.fs"
-old = '''uses-read h handed-uses ! ;'''
-new = '''2drop 0 box h handed-uses ! ;'''
+old = '''uses-read last-handed handed-uses ! ;'''
+new = '''2drop 0 box last-handed handed-uses ! ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "what the file's own declarations a unit uses is lost"
 

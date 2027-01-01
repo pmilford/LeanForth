@@ -101,6 +101,9 @@ T{ factory rc@ sc-state rc@ sc-object rc@ -> 1 1 1 }T
 \ IO.initializing: true while the initialisers run, false once they are marked done.
 T{ io-initializing io-mark-end-initialization io-initializing -> 1 0 }T
 T{ 1 2 ' uint64-mix-hash rs-checked 0 box ' get-githash rs-checked drop -> 16582581243253999004 }T
+\ Whether this is a stage 0 is what the command line said, 0 without a word.
+T{ 0 box internal-is-stage0  true runtime-stage0!  0 box internal-is-stage0  runtime-stage0?
+   false runtime-stage0!  0 box internal-is-stage0 -> 0 1 true 0 }T
 
 \ Pinned Lean's values (tests/rt/externs-values.txt, made by tests/rt/externs_values.py):
 \ a kind word, the Forth that computes the value, }= and Lean's result.

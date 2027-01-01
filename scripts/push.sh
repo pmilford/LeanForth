@@ -59,7 +59,7 @@ if [ -n "$DRY" ]; then "${TIER[@]}" --dry-run; s=$?; "${DAILY[@]}"; exit $s; fi
 ps -eo pid,etimes,args | awk '$2 > 3600 && $3 ~ /gforth/ {print "push.sh: warning: gforth running " int($2/60) " min: pid " $1}'
 export LF_TIMING_LOG="$PWD/$D/$H-timing.txt"; : > "$LF_TIMING_LOG"; : > "$D/$H-suites.txt"
 python3 scripts/check-progress.py origin/main; p=$?
-python3 scripts/check-forth-quality.py --strict; q=$?
+python3 scripts/check-forth-quality.py --strict --base origin/main; q=$?
 python3 scripts/check-verdict-version.py --base origin/main; v=$?
 "${TIER[@]}" --nice 10 --log-prefix "$D/$H-" --summary "$D/$H-suites.txt"; s=$?
 daily_out=$("${DAILY[@]}"); echo "$daily_out"; daily=$(head -1 <<<"$daily_out")

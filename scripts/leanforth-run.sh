@@ -233,7 +233,7 @@ if [ -n "$lf_route" ]; then
           printf 'leanforth %s: it takes no --lean-path\n' "$lf_command" >&2; exit 4 ;;
         esac
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders | --from | --out)
+      --seed | --seeds | --own-seeds | --compare | -o | --package | --packages | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders | --from | --out)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;

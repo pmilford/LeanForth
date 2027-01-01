@@ -24,6 +24,10 @@ create kept 1000 allot   variable kept#
 : kept$ ( -- c-addr u ) kept kept# @ ;
 : square ( n slab -- ) >r dup * u>decimal r> slab-append throw ;
 T{ 7 ' square start next-is kept$ s" 49" compare -> 7 2 false 0 }T
+\ A copy hears Ctrl-C, which is held while it is made: what it holds then is 0.
+: tells-held ( n slab -- )
+  nip >r  interrupts-held dup interrupts-back  interrupts and u>decimal r> slab-append throw ;
+T{ 1 ' tells-held start next-is kept$ s" 0" compare -> 1 1 false 0 }T
 \ Two at once, no third; each ends in its own time.
 : slow-square ( n slab -- ) 300 ms square ;
 T{ 11 ' slow-square start 5 ' square start cs copies-room? cs copies-running
@@ -278,6 +282,33 @@ create beside /copies allot
   0 swap 0 ?do pool-start throw pool-stop copy-tried ok? 0= if 1+ then loop ;
 T{ 1 9 beside copies-init  pool-start throw copy-tried  pool-stop  1000 pools-over
    beside copies-free -> outcome-ok outcome-invalid 0 }T
+\ SIGTERM ends a process at once also when it comes while a copy is made: Gforth's handler
+\ calls the C library's exit, which waited for ever for the locks of its fork, taken once
+\ there has been a second thread (7 of 25 such processes hung).
+: copies-made-on ( -- )
+  pool-start throw pool-stop
+  begin process-fork dup 0= if 0 process-end then process-ended drop again ;
+: pid-of-maker ( -- pid ) process-fork dup 0= if process-dies-with-parent drop copies-made-on then ;
+: ends-in ( ms pid -- flag )
+  {: pid :}  begin pid process-ended-now 0= while
+    1- dup 0= if drop pid process-stop pid process-ended 2drop false exit then  1 sleep-ms
+  repeat 2drop true ;
+: told-to-end ( ms -- flag )
+  pid-of-maker {: pid :}  sleep-ms  pid 15 nr-kill call-2 drop  5000 pid ends-in ;
+\ (An end by C's exit moves the place in this very file, which the copy shares.)
+: never-ended ( n -- n' )
+  source-id file-position throw 2>r  0 swap 0 ?do 20 i + told-to-end 0= if 1+ then loop
+  2r> source-id reposition-file throw ;
+T{ 30 never-ended -> 0 }T
+\ Ctrl-C while a copy is made: heard when its number is noted, so that it can be ended.
+variable strikes?
+: struck-fork ( copies -- pid )
+  drop process-fork  dup 0>  strikes? @ and if getpid 2 nr-kill call-2 drop then ;
+' struck-fork ' fork-scored replace-word
+: lasts ( item -- ) drop 60000 sleep-ms ;
+: struck-start ( -- ior ) 7 ['] lasts cs ['] copy-start catch dup if nip nip nip then ;
+T{ 1 9 cs copies-init  strikes? on struck-start strikes? off  cs copies-running
+   cs copies-stop cs copies-running  cs copies-free -> outcome-ok -28 1 0 }T
 [then]
 \ Counted for longer than the first look: asked again.
 variable looks

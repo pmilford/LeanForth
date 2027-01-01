@@ -74,9 +74,10 @@
 \ slab-since
 \ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
 \ slab-room
-\ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
+\ slab-reserve slab-hold slab-claim slab-claim-one slab-claim-zeroed
+\ slab-commit slab-cut slab-remove
 \ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with counted-slab+
-\ slab-append
+\ slab-append slab-line+
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
 \ slab-push slab-pop slab-2push slab-2pop slab-last slab-drop
 \ slab-keep slab-restore slab-forget slab-kept
@@ -268,6 +269,10 @@ macro: slab-claim ( n slab -- i outcome )
 \ live), nothing claimed. The address is valid until the next claim.
 : slab-claim-one ( slab -- addr outcome )
   1 over slab-claim ok-then? if swap slab-at outcome-ok else nip no-result then ;
+\ The same, every byte of the unit zero, whatever an old one left there.
+: slab-claim-zeroed ( slab -- addr outcome )
+  dup slab-claim-one ok-then?
+  if tuck swap slab-unit erase outcome-ok else nip no-result then ;
 lf-lib-private set-current
 : counted-room ( u slab -- outcome ) swap 1+ aligned 1+ swap slab-room ;
 : counted-put ( c-addr u addr -- ) 2dup c! 1+ swap move ;
@@ -295,6 +300,16 @@ lf-lib set-current
 : slab-append ( addr u slab -- outcome )
   {: addr u slab :} u slab slab-claim dup ok? 0= if nip exit then
   swap slab slab-at addr swap u slab slab-unit * move ;
+lf-lib-private set-current
+: line-laid ( c-addr u addr -- ) 2dup + 10 swap c! swap move ;
+lf-lib set-current
+\ The same for a line of a text in a slab of bytes: u bytes from c-addr and a line feed
+\ after them, both or, when there is no room for both, neither.
+\ Example: s" Nat" t slab-line+ drop  puts the four bytes N a t and 10.
+: slab-line+ ( c-addr u slab -- outcome )
+  over 0< if 3drop outcome-invalid exit then
+  over 1+ over slab-claim ok-then? 0= if nip nip nip exit then
+  swap slab-at line-laid outcome-ok ;
 lf-lib-private set-current
 
 \ A stack on a slab: the newest unit is the top, one value or pair to a

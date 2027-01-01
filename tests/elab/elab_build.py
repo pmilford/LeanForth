@@ -8,7 +8,7 @@ parts is compared with the one that Lean ships, and LEAN_PATH names a folder wit
 these names, which must not matter. Then on private copies of the first five sources: parts that
 somebody deletes or writes over while the build runs change nothing in the modules after them; a
 second build takes every module from the first one's records and checks it again, and one that was
-ended goes on; a
+ended goes on; a constant for the name of a syntax is taken with --as-stage0 alone; a
 text that a file includes is asked for in the folder of sources that is given; a file with a wrong theorem is not written, what imports it is not tried, what came before stays.
 A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
 is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
@@ -41,6 +41,27 @@ structure System.FilePath where
 instance : CoeTail String System.FilePath := ⟨System.FilePath.mk⟩
 instance : Coe String System.FilePath := ⟨System.FilePath.mk⟩
 """
+STAGE0 = """prelude
+import Init.Prelude
+theorem notASyntax : True := True.intro
+@[macro notASyntax] def unchanged : Lean.Macro := fun stx => pure stx
+"""
+# A file whose code opens rel.txt: its theorem is true only when that went well.
+OPENS = """prelude
+import Io
+syntax "opens!" : term
+macro_rules
+  | `(opens!) => match String.decEq (opened "rel.txt") "opened\\n" with
+    | .isTrue _ => `(True)
+    | .isFalse _ => `(False)
+theorem itOpens : opens! := True.intro
+"""
+# The same for a name that the code only asks about: is it there?
+def asks(module, name, answer, word="there"):
+    return (OPENS.replace('opened "rel.txt"', f'{word} "{name}"').replace('"opened\\n"', f'"{answer}\\n"')
+            .replace("opens!", f"asks{module}!").replace("itOpens", f"it{module}"))
+
+
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 
 
@@ -63,6 +84,7 @@ def main():
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--more-jobs", type=int, default=4, help="for the build whose report must be that of one job")
+    parser.add_argument("--packages-only", action="store_true", help="end after the builds by a list of packages")
     options = parser.parse_args()
     lean = str(pathlib.Path(options.lean).resolve())
     prefix = pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True).stdout.strip())
@@ -86,11 +108,13 @@ def main():
         environment = dict(os.environ, GFORTH=options.gforth, LEAN_PATH=str(other.parent),
                            LEANFORTH_SEEDS=str(pathlib.Path(options.seeds).resolve()))
 
-        def build(target, source, folder, *more, meanwhile=None):
-            command = [ROOT / "bin" / "leanforth", "build", target, "--source", source, "-o", folder, "--json",
-                       "--jobs", str(options.jobs), *OPTIONS, *more]
+        def build(target, source, folder, *more, meanwhile=None, cwd=None):
+            """SOURCE: the folder, or a file with a list of packages."""
+            given = ["--packages", source] if str(source).endswith(".json") else ["--source", source, *OPTIONS]
+            command = [ROOT / "bin" / "leanforth", "build", target, *given, "-o", folder, "--json",
+                       "--jobs", str(options.jobs), *more]
             with open(top / "output", "w") as output:
-                run = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL, stdout=output,
+                run = subprocess.Popen(command, env=environment, cwd=cwd, stdin=subprocess.DEVNULL, stdout=output,
                                        stderr=subprocess.STDOUT)
                 if meanwhile:
                     meanwhile(run, folder)
@@ -110,6 +134,123 @@ def main():
             files = [f"{module.replace('.', '/')}.{part}" for module in names for part in PARTS]
             return [file for file in files if not (folder / file).exists()
                     or (folder / file).read_bytes() != (library / file).read_bytes()]
+
+        # Private copies of the first five sources.
+        def copied(where):
+            (top / where / "Init").mkdir(parents=True)
+            for module in FIRST:
+                shutil.copy(sources / "Init" / f"{module}.lean", top / where / "Init")
+            return top / where
+
+        # Two packages by a list. The code of a file of the second opens a file by a relative name, which is meant from the
+        # workspace wherever the build is started, also with the list, the folder and the seeds named relatively.
+        # (Io is of no package with a name: Lean looks for the C names of its words, and those have the package's name in them.)
+        source, mine = copied("packages/core"), top / "packages" / "mine"
+        for where in (mine, top / "packages" / "work", top / "elsewhere"):
+            where.mkdir(parents=True)
+        shutil.copy(ROOT / "tests" / "elab" / "build" / "Io.lean", source)
+        (mine / "My.lean").write_text(OPENS)
+        (top / "packages" / "work" / "rel.txt").write_text("one")
+        listed = {"format": "leanforth-packages", "version": "0.1", "workspace": "work", "packages": [
+            {"roots": ["Init", "Io"], "folder": "core", "options": OPTIONS[1::2]},
+            {"name": "my", "roots": ["My"], "folder": str(mine), "options": ["relaxedAutoImplicit=false"]}]}
+        (top / "packages" / "list.json").write_text(json.dumps(listed))
+        environment["LEANFORTH_SEEDS"] = os.path.relpath(environment["LEANFORTH_SEEDS"], top)
+        for cwd, seeds, folder, changed, taken in ((top, True, "packages-out", None, 0), (top, True, "packages-out", None, 1),
+                                                   (top / "elsewhere", False, "../packages-out", None, 1), (top, True, "packages-out", "two", 0)):
+            if changed:
+                (top / "packages" / "work" / "rel.txt").write_text(changed)
+            environment["LEANFORTH_SEEDS"] = os.path.relpath(pathlib.Path(options.seeds).resolve(), cwd)
+            status, lines = build("My", os.path.relpath(top / "packages" / "list.json", cwd), folder, cwd=cwd)
+            told, last = {line["module"]: line for line in lines[:-1]}, lines[-1]
+            expect(f"two packages, started in {cwd.name}: status {status}, {told.get('My')}, {last}", status == 0
+                   and told["My"]["taken"] == bool(taken)
+                   and last["taken"] == (len(lines) - 1 if taken else len(lines) - 2 if changed else 0)
+                   and [package.get("name") for package in last["packages"]] == [None, "my"]
+                   and last["workspace"] == str((top / "packages" / "work").resolve()))
+        environment["LEANFORTH_SEEDS"] = str(pathlib.Path(options.seeds).resolve())
+        record = json.loads((top / "packages-out" / "My.json").read_text())
+        expect(f"its record: {record['opened']}, {record.get('package')}, {record['options']}", not module_validator.errors(record)
+               and [file["name"] for file in record["opened"]] == ["@/rel.txt"] and record["package"] == "my"
+               and record["options"] == ["relaxedAutoImplicit=false"])
+        # The same for code that only asks whether a file is there: a theorem true only when rel.txt is, and one true only
+        # when absent.txt is not. In a workspace where that is so they are accepted, and taken over; in the other one, and
+        # when the files change, a build that goes on gives what one from nothing gives: refused.
+        (mine / "My").mkdir()
+        (mine / "My" / "There.lean").write_text(asks("There", "rel.txt", "there"))
+        (mine / "My" / "Not.lean").write_text(asks("Not", "absent.txt", "not there"))
+        hall = top / "packages" / "hall"
+        hall.mkdir()
+        (hall / "absent.txt").write_text("here")
+        lists = {"work": top / "packages" / "list.json", "hall": top / "packages" / "hall.json"}
+        lists["hall"].write_text(json.dumps(dict(listed, workspace="hall")))
+
+        def asked(what, where, folder, accepted, taken):
+            shutil.copy(lists[where], top / "packages" / "asked.json")
+            status, lines = build("My.There", top / "packages" / "asked.json", folder, "My.Not")
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", (status == 0) == accepted and all(
+                (told[name][0] == 0) == accepted and told[name][1] == taken for name in ("My.There", "My.Not")))
+
+        there, before = top / "asked-out", top / "asked-hall"
+        asked("asks for files, from nothing", "work", there, True, False)
+        record = json.loads((there / "My" / "There.json").read_text())
+        expect(f"its record: {record['asked']}", not module_validator.errors(record)
+               and record["asked"] == [{"name": "@/rel.txt", "answer": "file-3"}] and not record["opened"])
+        asked("again", "work", there, True, True)
+        asked("another workspace, from nothing", "hall", before, False, False)
+        asked("another workspace, going on", "hall", there, False, False)
+        asked("back", "work", there, True, True)   # (the refused ones left those of before)
+        (hall / "rel.txt").write_text("one")
+        (hall / "absent.txt").unlink()
+        asked("the refused ones when the files are right", "hall", before, True, False)
+        (top / "packages" / "work" / "rel.txt").rename(top / "packages" / "work" / "absent.txt")
+        asked("the files changed", "work", there, False, False)
+        # A module file read by its path: one that the file imports is read, another one is not, whether it was made
+        # before in this run or an earlier one, or never; and the folder's list the runtime does not give:
+        # a file whose code asks for it is undecided, whatever it does with the refusal.
+        out = top / "read-out"
+        for module, text in (("A", SIMPLE.format("itA").replace("Init.Prelude", "Io")),
+                             ("Mid", SIMPLE.format("itMid").replace("Init.Prelude", "Io") + "-- longer\n" * 200),
+                             ("ReadMid", asks("ReadMid", out / "My" / "Mid.olean", "read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("ReadA", asks("ReadA", out / "My" / "A.olean", "read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("NotA", asks("NotA", out / "My" / "A.olean", "not read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("List", asks("List", out / "My", "not listed", "listed"))):
+            (mine / "My" / f"{module}.lean").write_text(text)
+
+        def read(what, wanted, *more):
+            first, *others = wanted
+            status, lines = build(f"My.{first}", lists["work"], out, *[f"My.{module}" for module in others], *more)
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", all(told[f"My.{module}"] == answer for module, answer in wanted.items()))
+
+        read("modules read by their path, another one made before", {"A": (0, False), "ReadMid": (0, False), "ReadA": (1, False),
+                                                                    "NotA": (0, False), "List": (2, False)}, "--jobs", "1")
+        expect("both modules are there", (out / "My" / "A.olean").exists() and (out / "My" / "Mid.olean").exists())
+        read("the other one not asked for", {"ReadMid": (0, True), "ReadA": (1, False), "NotA": (0, True)})
+        shutil.rmtree(out)
+        read("the other one not there", {"ReadMid": (0, False), "ReadA": (1, False), "NotA": (0, False)})
+        # Code whose theorem is true because it could not write, save or move a file into a folder that is not there. Such
+        # an act is done again each time, so the module is refused when the folder has come.
+        acts, done = {"Write": ("sub/z", "open refused", "wrote"), "Save": ("sub/x.olean", "not saved", "saved"),
+                      "Move": ("sub/y", "move refused", "movedIn")}, top / "acts-out"
+        for module, (name, answer, word) in acts.items():
+            (mine / "My" / f"{module}.lean").write_text(asks(module, name, answer, word))
+
+        def acted(what, accepted):
+            status, lines = build("My.Write", lists["work"], done, "My.Save", "My.Move")
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", all(told[f"My.{name}"] == (0 if accepted else 1, False) for name in acts))
+
+        acted("acts into a folder that is not there", True)
+        records = [json.loads((done / "My" / f"{name}.json").read_text())["asked"] for name in acts]
+        expect(f"their records: {records}", all({"name": f"@/{name}", "answer": "gone"} in record
+                                                for record, (name, _, _) in zip(records, acts.values())))
+        acted("again", True)
+        (top / "packages" / "work" / "sub").mkdir()
+        acted("the folder has come", False)
+        if options.packages_only:
+            return 1 if failures else 0
 
         # The first files of Init.
         time.sleep(3)   # (A build writes no records when LeanForth's source is younger than that: a fresh checkout.)
@@ -172,13 +313,6 @@ def main():
                    and told["Init.Prelude"]["taken"] == (ending is None)
                    and not compared(folder, list(told)))
 
-        # Private copies of the first five sources.
-        def copied(where):
-            (top / where / "Init").mkdir(parents=True)
-            for module in FIRST:
-                shutil.copy(sources / "Init" / f"{module}.lean", top / where / "Init")
-            return top / where
-
         def meddle(run, folder):
             last_part = folder / "Init" / "Prelude.ir"
             while run.poll() is None and not last_part.exists():
@@ -224,6 +358,18 @@ def main():
         record = json.loads((folder / "Inc.json").read_text())
         expect(f"its record: {record['opened']}", [file["name"] for file in record["opened"]] == ["./inc.txt"]
                and not module_validator.errors(record))
+
+        # A constant taken for the name of a syntax: as a stage 0 of Lean does, and only then. In one folder, one after
+        # the other: what was made in the one way is not taken over in the other.
+        source, folder = copied("stage0"), top / "stage0-out"
+        (source / "Init.lean").write_text(STAGE0)
+        for more, wanted, taken in (("--as-stage0",), 0, 0), (("--as-stage0",), 0, 2), ((), 1, 0):
+            status, lines = build("Init", source, folder, *more)
+            told, last = {line["module"]: line for line in lines[:-1]}, lines[-1]
+            expect(f"a constant for a syntax, {' '.join(more) or 'without the option'}: status {status}, {last}",
+                   status == wanted and last["taken"] == taken and last.get("asStage0", False) == bool(more)
+                   and ("invalid syntax node kind" in told["Init"]["printed"]) == (not more))
+        expect("and Init.Prelude is Lean's in both ways", not compared(folder, ["Init.Prelude"]))
 
         # Examples on another axiom are counted, not what else of the file rests on one.
         source, axiom = copied("cheated"), "prelude\nimport Init.Prelude\naxiom {0} : False\ntheorem by_{0} : False := {0}\n"

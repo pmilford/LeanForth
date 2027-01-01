@@ -33,6 +33,7 @@ def main():
         parser.add_argument(option, required=True)
     options = parser.parse_args()
     seeds, library = pathlib.Path(options.seeds).resolve(), toolchain(options.lean) / "lib" / "lean"
+    program = library.parents[1] / "bin" / "lean"   # (--lean can be scripts/lean-cache.py, which starts this one)
     gforth = pathlib.Path(shutil.which(options.gforth)).resolve()
     validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "seeds-0.1.schema.json").read_text()))
     bad = []
@@ -45,24 +46,27 @@ def main():
     with tempfile.TemporaryDirectory(prefix="leanforth-seeds-") as name:
         work = pathlib.Path(name).resolve()
         environment = {"PATH": "/usr/bin:/bin", "HOME": str(work), "LANG": os.environ.get("LANG", "C.UTF-8"),
-                       "GFORTH": str(gforth), "LEANFORTH_SEEDS": str(seeds), "XDG_CACHE_HOME": str(work / "cache")}
+                       "GFORTH": str(gforth), "LEANFORTH_SEEDS": str(seeds), "XDG_CACHE_HOME": str(work / "cache"), "TMPDIR": str(work)}
+        # As machine code GFORTH is tests/support/gforth-native.sh, which starts this one.
+        engines = [gforth, *(pathlib.Path(shutil.which(path)).resolve() for path in [os.environ.get("LF_NATIVE_GFORTH")] if path)]
+        environment.update({"LF_NATIVE_GFORTH": str(engines[1])} if len(engines) > 1 else {})
         (work / "cache").mkdir()
 
         def shut_in(*more):
             """The command line of bwrap: what is there to read, and WORK to write."""
             seen = [path for path in SYSTEM if pathlib.Path(path).exists()]
-            shown = [*seen, str(gforth.parent.parent), str(ROOT), str(seeds), str(library)]
+            shown = [*seen, *(str(engine.parent.parent) for engine in engines), str(ROOT), str(seeds), str(library)]
             return ["bwrap", "--unshare-net", "--die-with-parent", "--proc", "/proc", "--dev", "/dev",
                     *(word for path in shown for word in ("--ro-bind", path, path)), "--bind", str(work), str(work), *more]
 
         def run(source, out, before=()):
-            """(status, the JSON or None, all that was said)."""
+            """(status, the JSON, all that was said). Without JSON, which is a failure, nothing was told."""
             done = subprocess.run([*before, str(ROOT / "bin" / "leanforth"), "seeds", "--json", "--from", str(source), "--out", str(out)],
                                   env=environment, cwd=work, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=3000)
             lines = [line for line in done.stdout.splitlines() if line.startswith("{")]
             told = json.loads(lines[-1]) if lines else None
             want("  the JSON follows its schema", told is not None and not validator.errors(told), done.stdout[-600:] + done.stderr[-600:])
-            return done.returncode, told, done.stdout + done.stderr
+            return done.returncode, told or {"printed": ""}, done.stdout + done.stderr
 
         def nothing_left(out):
             return not out.exists() and not out.with_name(out.name + ".new").exists()
@@ -71,8 +75,8 @@ def main():
         if not walls:
             print("NOT RUN: that no program of Lean's is in reach; there is no bwrap that works here", flush=True)
         else:
-            inside = subprocess.run([*shut_in(), "sh", "-c", f"test ! -e '{options.lean}' && test -d '{library}'"])
-            want("Lean's program is out of reach, its module files are there", inside.returncode == 0)
+            inside = subprocess.run([*shut_in(), "sh", "-c", f"test ! -e '{program}' && test -d '{library}'"])
+            want("Lean's program is out of reach, its module files are there", program.exists() and inside.returncode == 0)
         before = shut_in() if walls else []
 
         # What stops it, the short runs first.
@@ -105,7 +109,7 @@ def main():
         took, most = time.monotonic() - begun, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
         print(f"the whole run: {took:.0f} s, its largest process {most} MB", flush=True)
         want("the whole run: status 0", status == 0, said[-1500:])
-        if status == 0:
+        if status == 0 and "files" in told:
             want("all four files are the known ones", [(f["name"], f["known"]) for f in told["files"]] == [(name, True) for name in FILES], told)
             for name in FILES[:3]:
                 want(f"{name}: the bytes of the seed that LeanForth ran on",

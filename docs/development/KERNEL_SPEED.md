@@ -550,6 +550,51 @@ How: our steps for Mathlib are those of the run of all of it on d789e45f (2026-1
 difference of `IO.getNumHeartbeats` around `Kernel.Environment.addDeclCore` in one run a declaration, without a limit. The kernel has changed since
 d789e45f, so the last digits of the table can differ today.
 
+**What the kernel's limit counts (2026-12-31).** The table compares our steps with Lean's *allocations*, but the limit that Lean gives its kernel counts something else: the calls of
+`check_system` in its type checker (`runtime/interrupt.cpp`), a count of its own. For one theorem by `decide`: 70,722 allocations, and the smallest limit that passes is 16,711 in Lean
+and 23,924 in LeanForth. So in this one case our kernel stops earlier than Lean's, by 1.4 times; that refuses, it never accepts. Measured on one declaration only, each try as
+a task of its own: Lean sets this count to 0 for a task and not for a declaration, so in a file it also holds what the kernel checked before in the same task (plan 9.4.9zzzzb).
+
+### Heartbeats of Lean's own code (2026-12-31)
+
+`maxHeartbeats` also stops Lean's tactics and elaborator, by the allocations that `IO.getNumHeartbeats` tells. Until branch `tr-speed-10` our count went back to 0 in the middle of a
+declaration, each time a `sync` task ran inside the command (`src/rt/tasks.fs`), so a declaration could use far more than its limit. Repaired: only a task of its own begins at 0.
+Counts of one command (`elabCommand`), in the same process, `--no-kept`; "before" is 9816b0ec9:
+
+| Command | Lean, with its kernel | Lean, kernel's check left out | LeanForth before | LeanForth now |
+|---|---|---|---|---|
+| `rfl` | 39,057 | 38,674 | 646 | 39,072 |
+| `simp` | 44,365 | 43,607 | 616 | 44,211 |
+| `omega` | 94,522 | 46,953 | 944 | 48,181 |
+| `omega`, larger | 265,045 | 173,164 | 1,797 | 175,866 |
+| `decide`, larger | 266,641 | 195,992 | 892 | 196,632 |
+| `calc` | 35,519 | 34,063 | - | 34,412 |
+| `grind` | 73,537 | 70,881 | - | 72,832 |
+| `inductive`, deriving | 686,033 | 644,702 | 9,263 | 654,010 |
+| recursion by `termination_by` | 99,289 | 90,466 | - | 92,036 |
+| `ac_rfl` | 84,793 | 37,409 | - | 38,040 |
+| `ring` over Mathlib | 438,568 | 396,997 | 1,304 | 396,600 |
+| `linarith` over Mathlib | 267,610 | 220,304 | 1,017 | 205,897 |
+
+What is left between us and the first column is what Lean's kernel allocates; ours is another program and counts steps. Seven kinds of declaration, each under 12 to
+29 values of `maxHeartbeats`, stop at the same values in Lean and in LeanForth now, the two with the dearest kernel checks (`omega`, `ac_rfl`) among them:
+
+| The last value that stops it | `simp` | `deriving` | three `omega` | `omega` over `Int` | `termination_by` |
+|---|---|---|---|---|---|
+| Lean | 60 | 180 | 120 | 160 | 70 |
+| LeanForth before | 35 | 60 | 35 | 90 | 15 |
+| LeanForth now | 60 | 180 | 120 | 160 | 70 |
+
+But the limit is only close to Lean's: three other files, tried by the done check of batch 9 (2026-12-31), need 1 or 2 more here, so LeanForth stops where Lean still passes:
+
+| The first value that passes | `omega` over `Int` | `simp` | induction with `omega` |
+|---|---|---|---|
+| Lean | 143 | 122 | 199 |
+| LeanForth now | 145 | 123 | 201 |
+
+The checks of imported constants are left out of the count: Lean does not make them, and how many there are depends on what was checked before. Counted in, they add 57,000 to the `ring`
+above and 103,000 to the `linarith`, both then over Lean's own figure, so a file could stop here that passes in Lean.
+
 ## 13. The most called short words, compiled in place (2026-12-26)
 
 The time of a check is spread over very small words, each a call that costs more than its work (section 2). The 110 most called short words of `src/lib`, `src/core`

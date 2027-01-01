@@ -47,8 +47,8 @@ reason = "a2-ii: the step log names the LeanForth word where Lean's tactic name 
 [[fault]]
 id = "registry-more-unreserved"
 file = "src/present/print-forth.fs"
-old = '''  2dup lf-pf-reserved lf-pf-in? if 2drop true else lf-pf-more? then ;'''
-new = '''  lf-pf-reserved lf-pf-in? ;'''
+old = '''  2dup lf-pf-reserved text-entry if 2drop true else lf-pf-more? then ;'''
+new = '''  lf-pf-reserved text-entry 0<> ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_registry.py"
 reason = "a2-ii: a tactic file's word is not reserved (the printer would write a name spelt as it plainly)"
 

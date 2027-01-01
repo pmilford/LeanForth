@@ -20,3 +20,30 @@ new = '''        return 0, str(why)'''
 test = "python3 tests/scripts/test_test_hosts.py"
 reason = "a test that could not be started counts as passed"
 quick = false
+
+[[fault]]
+id = "hosts-pass-without-its-inputs"
+file = "scripts/test-hosts.py"
+old = "                                                  self.inputs.blobs(files)) + \".json\")"
+new = "                                                  ) + \".json\")"
+test = "python3 tests/scripts/test_test_hosts.py"
+reason = "a line that passed on a host does not run there after its files changed"
+quick = false
+
+[[fault]]
+id = "hosts-failed-line-kept"
+file = "scripts/test-hosts.py"
+old = "if not names & bad], key, seen)"
+new = "], key, seen)"
+test = "python3 tests/scripts/test_test_hosts.py"
+reason = "a line that failed counts as passed the next time"
+quick = false
+
+[[fault]]
+id = "hosts-opened-beside-forgotten"
+file = "scripts/test-hosts.py"
+old = "for path, blob in kept[\"also\"].items())"
+new = "for path, blob in ())"
+test = "python3 tests/scripts/test_test_hosts.py"
+reason = "a file that no line names changes and the lines that opened it do not run"
+quick = false

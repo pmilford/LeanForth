@@ -1,6 +1,6 @@
 # Our own seeds, made from the library that we built
 
-Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review and an experiment that explains the one difference found. The second look says GO for slice 4b-1; what it asks for before 4b-2 is in the text. 4b-1 is built on branch `tr-own-seeds` ([BUILD.md](../user/BUILD.md#the-seeds-made-anew)). One question at the end is the owner's.
+Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review and an experiment that explains the one difference found. The second look says GO for slice 4b-1; what it asks for before 4b-2 is in the text. 4b-1 is built, on `main` with batch 8, 2026-12-31 ([BUILD.md](../user/BUILD.md#the-seeds-made-anew)). One question at the end is the owner's.
 **M** = measured by a run, **R** = read in the source, **E** = estimated. ADR 0036 (the index) and ADR 0040 (the seeds that LeanForth knows) are the ground that it stands on ([0036](../adr/0036-seed-index.md), [0040](../adr/0040-pinned-seeds.md)).
 
 ## For the owner, in plain words
@@ -149,7 +149,7 @@ Under that sentence nothing that is accepted changes, and none of the kernel's r
 
 | Slice | The user runs | Done when |
 |---|---|---|
-| **4b-1** | `bin/leanforth seeds --from T/lib/lean --out S` | S0's three hashes and the known index come out: seeds without running official Lean. Has `chmod` and the command. **Built 2026-12-31** (`make test-elab-make-seeds`, under `bwrap`), [reviewed](../development/forth-reviews/2026-12-31-own-seeds.md) (AI, GO), not yet merged |
+| **4b-1** | `bin/leanforth seeds --from T/lib/lean --out S` | S0's three hashes and the known index come out: seeds without running official Lean. Has `chmod` and the command. **Built 2026-12-31** (`make test-elab-make-seeds`, under `bwrap`), [reviewed](../development/forth-reviews/2026-12-31-own-seeds.md) (AI, GO), on `main` with batch 8, 2026-12-31 |
 | **4b-2** | `bin/leanforth build Lean --as-stage0 ... -o DIR`, then `seeds --from DIR --out S1` | round 1; slice 0's list is there. Has the option |
 | **4b-3** | `scripts/own-seeds.sh` | rounds 2 and 3, the sample, the other engine; the source texts compared with the archive |
 

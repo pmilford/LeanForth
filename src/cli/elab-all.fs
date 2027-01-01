@@ -115,6 +115,7 @@ begin-structure /al
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
+  field: al-beside          \ xt ( item -- ), run while a file's check runs, or 0
   field: al-refused         \ the files' machineCodeRefused, their sum
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
@@ -194,12 +195,12 @@ end-structure
 
 \ ---- The files.
 : item+ ( c-addr u -- )
-  al al-items slab-claim-one ?room {: it :}  it /item erase
-  msg-new it it-file ! ;
+  al al-items slab-claim-zeroed ?room >r  msg-new r> it-file ! ;
 : listed-line ( c-addr u -- )
   13 before-char  dup 0= if 2drop exit then
   2dup s" #" string-prefix? if 2drop else item+ then ;
-: cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
+: cannot ( name-addr name-u why-addr why-u n -- )
+  >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
 \ The same of a file that the command line names; a-addr holds its name.
 : cannot-use ( c-addr u a-addr -- ) 2@ 2swap exit-malformed cannot ;
 : cannot-name ( c-addr u a-addr -- ) @ string-text 2swap exit-malformed cannot ;
@@ -340,7 +341,7 @@ end-structure
   fid slurp-fid 2dup lossy -rot drop free throw  fid close-pipe drop 0= ;
 \ The path of a folder without links and dots; false for one that is not there.
 : real-folder ( c-addr u -- s flag )
-  bytes-new s" CDPATH= cd -- " byte+ word+
+  bytes-new s" CDPATH= cd -P -- " byte+ word+
   s\" 2>/dev/null && p=$(pwd -P; echo /) && printf %s \"${p%??}\"" byte+ shell-said ;
 : import+ ( c-addr u -- )
   real-folder if al al-imports held+ else dec then ;
@@ -617,8 +618,13 @@ end-structure
     if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
   one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
-\ (With --kept the index stays, which says what the rows are of.)
-: library-apart ( -- ) keeps? if library-session-left else ?two-proofs library-left then ;
+\ The index of the module files stays with --kept, which says what the rows are of, and
+\ in a final run: this process's maker, which runs no code of a file, made it of the
+\ bytes that it read before that code began. It says which constant a name means; each
+\ is checked here.
+: index-stays? ( -- flag ) keeps? final-one? or ;
+: library-apart ( -- )
+  index-stays? if library-session-left else ?two-proofs library-left then ;
 : whole-given ( item -- ) [: @ kept-whole ;] swap it-whole slab-each ;
 : ?rowless ( item -- )
   it-rowless @ kept-on? and if s" the statements alone did not do" kept-off then ;
@@ -638,7 +644,10 @@ end-structure
   slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
-: check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
+\ (What al-beside does with the item's units no copy sees: the check has its own of them.)
+: check-begun ( k -- )
+  dup ['] second-copy copy-made  item it-checks over it-state !
+  al al-beside @ ?dup if execute else drop then ;
 : over-limit ( -- s )
   s" the process of this file passed its limit of time or memory" msg-new
   s" , or sent too much" msg+ ;

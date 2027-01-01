@@ -16,7 +16,15 @@ the report in [forth-reviews/](forth-reviews/LOG.md) and adds a row to its `LOG.
 (`scripts/check-forth-quality.py`) fails on `main` for any later commit changing `src/**/*.fs` outside a logged
 range. Findings are fixed before the merge (the fix commits reviewed again, briefly) or recorded as plan tasks; the
 row says how many remain open. The same script holds the style ratchet (`tests/ratchets/forth-quality-baseline.ratchet`); a
-commit that raises it must say why in its review row. The reviewer also checks the tests of every changed word
+commit that raises it needs the reviewer's yes: a line of its own in the report, which the script looks for,
+
+    Ratchet, accepted: `src/x/file.fs`: `word`, `other-word`: why
+
+with every word that made the number grow (for globals and long lines the file alone). Only lines that the branch adds count, and a form of
+locals that the style guide rules out cannot be accepted. A new line in `tests/ratchets/small-copies-allowed.ratchet` needs the same line for its word,
+and its reason names the report (`FILE.md`). The reviewer reads each new `\ locals:` reason, as the script only counts its words, and looks for what it does
+not check: more than five locals, a local assigned again, locals that are each read once, one or two locals where the stack does. Where
+three or more values are pushed back at once and all used again later, no stack word copies them: say so in the report; the rule is the owner's. The reviewer also checks the tests of every changed word
 against the coverage classes of [the coverage review](TEST_COVERAGE_REVIEW.md) and the planted faults in
 `tests/mutants/faults.toml`, and reports missing ones as findings.
 
@@ -51,7 +59,9 @@ against the coverage classes of [the coverage review](TEST_COVERAGE_REVIEW.md) a
    - a word that takes more than about three stack items or uses `PICK`/`ROLL`;
    - per-module status codes plus translation words where the shared outcome
      vocabulary would do, or a status consumed as a flag;
-   - locals used where factoring would serve.
+   - locals (style guide, section 4; owner, 2026-12-31): list every new or
+     changed word that has them, with its stated reason. No reason, or a form
+     that the section rules out, blocks; give the word without them.
    Also suggest named helpers for distinct responsibilities, and check
    initialization and re-entrancy of any state that legitimately stays global.
    Do not shorten code by dropping validation, obscuring control flow,

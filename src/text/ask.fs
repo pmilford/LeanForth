@@ -25,6 +25,7 @@
 \ through as its runtime throws them.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/bytes.fs
 require ./rows.fs
 require ../rt/interp.fs
 require ../bridge/decl.fs
@@ -165,8 +166,6 @@ lf-text-private set-current
 : counted-up? ( c-addr u -- flag )
   dup 0= if 2drop true exit then
   2dup s" _" string-prefix? if 1 /string decimal-digits? else 2drop false then ;
-: behind ( c-addr u prefix-addr prefix-u -- c-addr' u' true | false )
-  {: a u p n :}  a u p n string-prefix? if a u n /string true else false then ;
 : kind-of? ( c-addr u sign-addr sign-u -- flag )
   2>r s" term_" behind 0= if 2r> 2drop false exit then
   2r> behind 0= if false exit then

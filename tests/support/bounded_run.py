@@ -14,6 +14,10 @@ process or thread to be had) has the status parallel_runs.REFUSED, which patient
 
 With free_mb, a run waits until that much memory is free beside what the runs under way may still
 take. interrupted() (a signal handler) ends every run under way and starts no other.
+
+What belongs to a run is said by `processes`: its process group (Group), or something that follows it further
+(scripts/test-run.py's Marked, also through sessions of their own). `output`, a pair of files, takes the output in place
+of the temporary ones.
 """
 import contextlib
 import math
@@ -75,6 +79,25 @@ def kill_group(group):
         pass
 
 
+class Group:
+    """The processes of a run: its process group."""
+
+    def started(self, pid):
+        """Told once, of the command's own process, the leader of a session and a group."""
+        self.pid = pid
+
+    def usage(self):
+        """(MB, processor seconds) now."""
+        return usage_of(self.pid)
+
+    def over(self):
+        """Another reason to end the run now, or None."""
+
+    def kill(self):
+        """End them all; also asked when the command has ended by itself (it is still a zombie then)."""
+        kill_group(self.pid)
+
+
 def interrupted(*_):
     STOP.set()
     for group in list(RUNNING):
@@ -106,7 +129,7 @@ class Run(subprocess.CompletedProcess):
 
 
 def bounded(command, cwd=None, env=None, cpu_seconds=math.inf, memory_mb=math.inf,
-            wall_seconds=math.inf, free_mb=0, poll=0.5):
+            wall_seconds=math.inf, free_mb=0, poll=0.5, processes=None, output=None):
     """command run within the limits and measured (the module's text)."""
     while True:
         with LOCK:
@@ -115,33 +138,37 @@ def bounded(command, cwd=None, env=None, cpu_seconds=math.inf, memory_mb=math.in
             if not free_mb or room_for_one_more(free_mb, RUNNING.values(), available()):
                 break
         time.sleep(poll)
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+    processes = processes or Group()
+    with contextlib.ExitStack() as files:
+        out, err = output or (files.enter_context(tempfile.TemporaryFile()) for _ in range(2))
         start = time.monotonic()
         with LOCK:
             process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                        stdout=out, stderr=err, start_new_session=True)
+            processes.started(process.pid)
             RUNNING[process.pid] = 0.0
         limit, peak, seen = None, 0.0, 0.0
         try:
             # WNOWAIT: the ended command keeps its number, so the kill below can hit no other.
             while not os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT):
-                used, spent = usage_of(process.pid)
+                used, spent = processes.usage()
                 RUNNING[process.pid], peak, seen = used, max(peak, used), max(seen, spent)
                 limit = "cpu" if spent > cpu_seconds else "memory" if used > memory_mb else \
                     "wall" if time.monotonic() - start > wall_seconds else \
-                    "stopped" if STOP.is_set() else None
+                    "stopped" if STOP.is_set() else processes.over()
                 if limit:
                     break
-                time.sleep(poll)
+                # Looks close together at first, so that a short run is measured and does not wait for the next.
+                time.sleep(min(poll, max(0.02, (time.monotonic() - start) / 10)))
         finally:
-            kill_group(process.pid)
+            processes.kill()
             with LOCK:
                 RUNNING.pop(process.pid, None)
             _, status, usage = os.wait4(process.pid, 0)
             process.returncode = os.waitstatus_to_exitcode(status)
         wall = time.monotonic() - start
-        texts = []
-        for stream in (out, err):
+        texts = ["", ""] if output else []
+        for stream in () if output else (out, err):
             stream.seek(0)
             texts.append(stream.read().decode("utf-8", "replace"))
     code = process.returncode

@@ -1,106 +1,84 @@
 #!/usr/bin/env python3
-"""Compare what LeanForth's IL depends on between two Lean versions (development only).
+"""Where two sets of LeanForth's seeds differ: scripts/seed_compare.py DIR1 DIR2
 
-  python3 scripts/seed_compare.py --lean OLD_PREFIX NEW_PREFIX [--seed OLD.seed NEW.seed]
-
-OLD_PREFIX and NEW_PREFIX are two toolchain folders (the folder holding bin/lean, src/lean and
-include/lean). The script prints, for each, what changed:
-
-- the IR data type: the constructors of IRType, Arg, LitVal, CtorInfo, Expr, Param, Alt, FnBody and
-  Decl in src/lean/Lean/Compiler/IR/Basic.lean (the forms src/il/il.fs and the seed file encode);
-- the object layout of include/lean/lean.h: the lean_object header fields, the tags
-  (LeanMaxCtorTag .. LeanReserved), LEAN_MAX_SMALL_OBJECT_SIZE and LEAN_MAX_SMALL_NAT, and the names of
-  its static inline functions (the runtime word set lf-rt is named after them);
-- with --seed: the extern C names (E records) and the init facts (N records) of the two seed files.
-
-Exit 0 when nothing differs, 1 when something does (docs/development/SEED.md, "A new Lean version",
-step 5 says what to do then), 4 for a wrong command line or an unreadable file.
+Both folders have init.seed, std.seed and lean.seed (docs/development/SEED.md, "The seed file"). Named are each module that only
+one has or whose records differ, and in it each declaration (a record F, E, Q, N, B or Y with the lines after it) that differs,
+that only one has, or that stands in another place. The index is not looked at: it is made from the three.
+A development tool (docs/design/OWN_CIRCLE.md, section 2). Exit status: 0 the same, 1 a difference, 2 a file that cannot be read.
 """
-import re
-import sys
+import argparse, pathlib, sys
 
-TYPES = ["IRType", "Arg", "LitVal", "CtorInfo", "Expr", "Param", "Alt", "FnBody", "Decl"]
-
-
-def ir_forms(prefix):
-    """Constructor or field lines of each IR type, without comments and spacing."""
-    text = open(f"{prefix}/src/lean/Lean/Compiler/IR/Basic.lean", encoding="utf-8").read()
-    text = re.sub(r"/-.*?-/", "", text, flags=re.S)
-    forms = {}
-    for name in TYPES:
-        m = re.search(rf"^(inductive|structure) {name}\b.*?\n((?:  .*\n|\n)*)", text, re.M)
-        lines = [] if m is None else m.group(2).splitlines()
-        forms[name] = [" ".join(l.split("--")[0].split()) for l in lines
-                       if l.strip() and not l.strip().startswith(("deriving", "--"))]
-    return forms
+SEEDS = ("init.seed", "std.seed", "lean.seed")
+BEGINS = "FEQNBY"   # the records that begin something of their own; what else comes goes with the record before it
 
 
-def lean_h(prefix):
-    """The layout facts and the static inline function names of lean.h."""
-    text = open(f"{prefix}/include/lean/lean.h", encoding="utf-8").read()
-    facts = []
-    m = re.search(r"typedef struct \{(.*?)\} lean_object;", text, re.S)
-    facts.append("lean_object: " + " ".join((m.group(1) if m else "?").split()))
-    for key in ["LeanMaxCtorTag", "LeanPromise", "LeanClosure", "LeanArray", "LeanStructArray",
-                "LeanScalarArray", "LeanString", "LeanMPZ", "LeanThunk", "LeanTask", "LeanRef",
-                "LeanExternal", "LeanReserved", "LEAN_MAX_SMALL_OBJECT_SIZE", "LEAN_MAX_SMALL_NAT"]:
-        m = re.search(rf"#define {key}\s+(.*)", text)
-        facts.append(f"{key} {m.group(1).strip() if m else '?'}")
-    names = sorted(set(re.findall(r"static inline [^(]*?\b(lean_\w+)\s*\(", text)))
-    return facts, names
+def modules(path):
+    """{module: {(record, name): its lines}}, in the file's order; the file's first and last line under no name."""
+    lines = path.read_text(encoding="utf-8", errors="surrogateescape").split("\n")
+    if not lines[0].startswith("lfseed 2 ") or lines[-1] or not lines[-2].startswith("end "):
+        raise ValueError(f"{path}: no whole seed file of format 2")
+    whole = {"": {("", ""): [lines[0], lines[-2]]}}
+    for line in lines[1:-2]:
+        letter, _, rest = line.partition(" ")
+        if letter == "M":
+            name = rest.split(" ")[0]
+            if name in whole:
+                raise ValueError(f"{path}: the module {name} twice")
+            records = whole[name] = {}
+            block = records["M", ""] = []
+        elif len(whole) == 1:
+            raise ValueError(f"{path}: a record before the first module")
+        elif letter in BEGINS:
+            kind = letter + (" " + rest.split(" ")[0] if letter == "N" else "")
+            block = records.setdefault((kind, rest.split(" ")[letter == "N"]), [])
+        block.append(line)
+    return whole
 
 
-def seed_facts(path):
-    externs, inits = set(), set()
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.startswith("E "):
-                fields = line.split()
-                n = int(fields[3])
-                externs.add(fields[1] + " " + " ".join(fields[4 + 3 * n:]))
-            elif line.startswith("N "):
-                inits.add(line.strip())
-    return externs, inits
+def compared(one, two):
+    """{module: what differs in it}, for two such readings of a file."""
+    found = {}
+    for name in [*one, *(name for name in two if name not in one)]:
+        if name not in two or name not in one:
+            found[name] = ["only in the " + ("first" if name in one else "second")]
+        elif list(one[name].items()) != list(two[name].items()):
+            a, b = one[name], two[name]
+            told = [f"{kind} {of}".strip() + (": other lines" if (kind, of) in a and (kind, of) in b else
+                                              ": only in the " + ("first" if (kind, of) in a else "second"))
+                    for kind, of in [*a, *(key for key in b if key not in a)] if a.get((kind, of)) != b.get((kind, of))]
+            found[name] = told or ["the same declarations in another order"]
+    if list(one) != list(two) and not found:
+        found[""] = ["the same modules in another order"]
+    return found
 
 
-def show(title, old, new):
-    gone, added = sorted(set(old) - set(new)), sorted(set(new) - set(old))
-    if not gone and not added:
-        print(f"{title}: unchanged ({len(set(new))})")
-        return False
-    print(f"{title}: {len(gone)} gone, {len(added)} new")
-    for x in gone[:50]:
-        print(f"  - {x}")
-    for x in added[:50]:
-        print(f"  + {x}")
-    return True
+def seeds_compared(first, second):
+    """{seed file: {module: what differs}}, for the files that differ."""
+    found = {}
+    for name in SEEDS:
+        one, two = pathlib.Path(first) / name, pathlib.Path(second) / name
+        if one.read_bytes() != two.read_bytes():
+            found[name] = compared(modules(one), modules(two)) or {"": ["the lines of a module stand in another order"]}
+    return found
 
 
-def main(argv):
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("first")
+    parser.add_argument("second")
+    options = parser.parse_args()
     try:
-        i = argv.index("--lean")
-        old, new = argv[i + 1], argv[i + 2]
-    except (ValueError, IndexError):
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)
-        return 4
-    try:
-        changed = False
-        a, b = ir_forms(old), ir_forms(new)
-        for name in TYPES:
-            changed |= show(f"IR {name}", a[name], b[name])
-        (fa, na), (fb, nb) = lean_h(old), lean_h(new)
-        changed |= show("lean.h layout", fa, fb)
-        changed |= show("lean.h inline functions", na, nb)
-        if "--seed" in argv:
-            j = argv.index("--seed")
-            (ea, ia), (eb, ib) = seed_facts(argv[j + 1]), seed_facts(argv[j + 2])
-            changed |= show("extern C names", ea, eb)
-            changed |= show("init facts", ia, ib)
-    except (OSError, IndexError) as e:
-        print(f"seed_compare: {e}", file=sys.stderr)
-        return 4
-    return 1 if changed else 0
+        found = seeds_compared(options.first, options.second)
+    except (OSError, ValueError) as error:
+        print(f"seed_compare: {error}", file=sys.stderr)
+        return 2
+    for file, differing in found.items():
+        for module, told in differing.items():
+            for what in told:
+                print(f"{file}: {module or 'the whole file'}: {what}")
+    print(f"seeds: {'the same' if not found else str(sum(map(len, found.values()))) + ' modules differ'}")
+    return 1 if found else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

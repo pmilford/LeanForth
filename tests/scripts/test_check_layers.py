@@ -235,6 +235,13 @@ class CheckLayers(unittest.TestCase):
         self.fails("src/load/kernel.fs: Gforth exited 4", args=("--gforth", self.stub("exit 4")))
         self.fails("Gforth exited 0", args=("--gforth", self.stub("echo redefined >&2")))
 
+    def test_gforth_complaining_of_a_load_file_that_is_no_entry_fails(self):
+        """What bin/leanforth elab loads is no entry: a word defined twice there was told at every start (batch 9)."""
+        self.write("src/load/more.fs", "require ../lib/l.fs\n")
+        err = self.fails("src/load/more.fs: Gforth exited 0", args=("--gforth", self.stub(
+            '[ "$1" != src/load/more.fs ] || echo redefined >&2')))
+        self.assertNotIn("src/load/kernel.fs: Gforth", err)
+
     def test_the_repository_passes(self):
         """The real tree, statically (make check-layers adds Gforth)."""
         run = subprocess.run([sys.executable, str(ROOT / "scripts" / "check-layers.py"), "--root", str(ROOT)],
@@ -346,7 +353,7 @@ class Tracing(unittest.TestCase):
             code, out = self.lookup("test-core")
             self.assertEqual(code, 1, f"{name}: {out}")
 
-    def test_a_listing_of_proc_keeps_the_digest(self):
+    def test_a_listing_of_proc_keeps_the_pass(self):
         """scripts/start-limit.sh's count of the user's threads (/proc/*/status) is no input of
         the checkout: a target whose test runs such a script is reused when nothing it reads
         changed (31 targets that run bin/leanforth had no digest from 2026-11-18 to 11-19)."""
@@ -358,7 +365,7 @@ class Tracing(unittest.TestCase):
         self.change("scripts/check.py", "print('unrelated')\n")
         code, out = self.lookup("reference-front")
         self.assertEqual(code, 0, out)
-        self.assertIn("inputs unchanged", out)
+        self.assertIn("nothing it opened changed", out)
         self.change("scripts/limit.sh", "n=0\nfor f in /proc/[0-9]*/status; do n=$((n+2)); done\n")
         self.assertEqual(self.lookup("reference-front")[0], 1, "the script itself is still an input")
 

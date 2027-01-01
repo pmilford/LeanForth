@@ -54,8 +54,8 @@ reason = "no command is known for an example, so one of an earlier text stays"
 [[fault]]
 id = "after-attempt-keeps"
 file = "src/cli/warm-attempt.fs"
-old = ''': attempt ( item slab -- ) nip  false wa wa-keeps !'''
-new = ''': attempt ( item slab -- ) nip '''
+old = '''  nip  false wa wa-keeps !  learning-begun'''
+new = '''  nip  learning-begun'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the copy for an attempt waits for questions that nobody asks"
 
@@ -110,7 +110,7 @@ reason = "an attempt whose process to go on from is gone is answered as malforme
 [[fault]]
 id = "after-not-told"
 file = "src/cli/warm.fs"
-old = '''  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+old = '''  wm wm-after @ ?dup if string-text s" after" jl-text then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"

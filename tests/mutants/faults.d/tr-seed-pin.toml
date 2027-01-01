@@ -254,8 +254,8 @@ reason = "a statement of a LeanForth text is called proved with other seeds"
 [[fault]]
 id = "pin-told-last"
 file = "src/cli/elab.fs"
-old = '''texts-index 0 max seeds-noted ;'''
-new = '''texts-index 0 max el el-seeds-are ! ;'''
+old = '''text-index 0 max seeds-noted ;'''
+new = '''text-index 0 max el el-seeds-are ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "in a list with --separate a file with known seeds after a strange one makes the list known"
 

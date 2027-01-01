@@ -22,6 +22,49 @@ def plain(word):
     return fm.PLAIN + word
 
 
+class Locals(unittest.TestCase):
+    def of(self, text):
+        return fm.analyse_text(text)[0][0]
+
+    def forms(self, body):
+        return self.of(f": w {body} ;\n")["ruled out"]
+
+    def test_which_words_have_locals(self):
+        for body, has in (("{: a :}  1 a +", True), ("{ a }  1 a +", True), ("locals| a |  1 a +", True), ("dup +", False),
+                          ("( {: a :} ) dup", False), ("postpone {: postpone :}", False), ("[char] { emit", False)):
+            with self.subTest(body=body):
+                self.assertEqual(self.of(f": w {body} ;\n")["locals"], has)
+
+    def test_forms_ruled_out(self):
+        for body, forms in (
+                ("{: a b :}  b a", []),
+                ("{: a b :}  a b", [fm.AT_ONCE]),
+                ("{: a b -- c :}  a b", [fm.AT_ONCE]),
+                ("{: a | b :}  a to b b", [fm.AT_ONCE]),                     # only a comes from the stack
+                ("{: | b :}  b", []),
+                ("{: a b :}  a 1 b", []),
+                ("{: a :}  1 a + {: b :}  2 b +", [fm.SECOND]),
+                ("[: {: a :}  1 a + ;] [: {: b :}  2 b + ;]", []),           # two quotations are two words
+                ("if {: a :}  1 a + then", [fm.INSIDE]),
+                ("if 1 else 2 then {: a :}  1 a +", []),
+                ("begin dup while {: a :}  1 a + repeat", [fm.INSIDE]),
+                ("0 ?do {: a :}  1 a + loop", [fm.INSIDE]),
+                (">r {: a :}  1 a + r>", [fm.AFTER_R]),
+                (">r r> {: a :}  1 a +", [])):
+            with self.subTest(body=body):
+                self.assertEqual(self.forms(body), forms)
+
+    def test_the_reason(self):
+        for text, has in (("\\ locals: yes\n: w {: a :}  1 a + ;", False), ("\\ The locals: a b c\n: w {: a :}  1 a + ;", False),
+                          (": w ( locals: a call to C ) {: a :}  1 a + ;", True), (": w ( locals: C ) {: a :}  1 a + ;", False),
+                          ("\\ locals: the\n\\ formula uses both\n: w {: a :}  1 a + ;", True),
+                          (": w \\ locals: a call to C\n  {: a :}  1 a + ;", True), ("\\ locals: a call to C\n\\ more\n: w {: a :}  1 a + ;", True),
+                          ("\\ locals: another word's\n: v ;\n: w {: a :}  1 a + ;", False), ("\\ locals:\n: w {: a :}  1 a + ;", False),
+                          ("\\ locals: too far\n\n: w {: a :}  1 a + ;", False), (": w {: a :}  1 a + ;", False)):
+            with self.subTest(text=text):
+                self.assertEqual(bool(fm.analyse_text(text + "\n")[0][-1]["reason"]), has)
+
+
 class Tokens(unittest.TestCase):
     def test_comments_and_strings_removed(self):
         self.assertEqual(words('a ( x -- y ) b s" c d" e \\ f g'), ["a", "(comment)", "b", 's"', "e"])

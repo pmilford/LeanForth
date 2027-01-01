@@ -110,8 +110,8 @@ reason = "no memory for the next waiting process is a fault, or writes at addres
 [[fault]]
 id = "warm-kept-refused-lost"
 file = "src/cli/warm-attempt.fs"
-old = '''true wa wa-same !  elab-first-goes-on'''
-new = '''true wa wa-same !  elab-first-half'''
+old = '''true wa wa-same !  dup elab-first-goes-on'''
+new = '''true wa wa-same !  dup elab-first-half'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt that others can go on from says that none of its functions ran as Forth"
 

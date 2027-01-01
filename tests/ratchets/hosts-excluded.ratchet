@@ -16,6 +16,7 @@ tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
 tests/bridge/load-ahead.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
 tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
+tests/cli/packages.fs 073 the system tells nothing of a file there (no system call), so no list of packages is read, and a build that is given one says that it cannot read it
 tests/cli/build.fs 073 what a build prints is captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/build.fs native replace-word, as for env-snapshot.fs; tests/elab/elab_build.py runs bin/leanforth build on machine code
 tests/cli/seeds.fs 073 as for build.fs: what the command prints is captured, which needs Gforth 1.0

@@ -155,6 +155,27 @@ T{ file-b s\" \zx" s+ str dup 420 chmod io-result-get-error error-parts s" strin
 T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-refused-mask! tried?
    -> true false true }T
 0 io-closed!
+\ The names that are asked about and not opened are told (io-asks!), before the answer: by the two
+\ questions; as acts by writing, removing, renaming both, changing the rights; no reading is told so.
+variable told-asks   2variable told-name   variable told-how
+: asks-told ( c-addr u how -- ) told-how !  told-name 2!  1 told-asks +! ;
+: told-b? ( -- n how flag ) told-asks @ told-how @ told-name 2@ file-b compare 0=  0 told-asks ! ;
+made-b  ' asks-told io-asks!  0 told-asks !
+[defined] process-copies? [if] process-copies? [if]
+T{ name-b io-metadata drop told-b?  name-b io-symlink-metadata drop told-b? -> 1 asks-through true 1 asks-itself true }T
+T{ name-b 420 chmod drop told-b? -> 1 asks-act true }T
+[then] [then]
+T{ name-b 0 io-prim-handle-mk ok-value dec  told-asks @ -> 0 }T
+T{ name-a name-b io-rename drop told-b? -> 2 asks-act true }T
+T{ name-b io-remove-file drop told-b? -> 1 asks-act true }T
+: told-mode? ( mode -- n how flag ) name-b swap io-prim-handle-mk drop told-b? ;
+T{ 1 told-mode?  2 told-mode? -> 1 asks-act true 1 asks-act true }T
+T{ 3 told-mode?  4 told-mode? -> 1 asks-act true 1 asks-act true }T
+\ (A closed one is not opened, and no act.)
+T{ ' closed-b? io-closed!  1 told-mode? 2drop  0 io-closed!  io-refused-clear -> 0 }T
+0 io-asks!
+T{ name-b io-remove-file drop told-asks @ -> 0 }T
+made-b
 \ What is there can be the program's to say (io-answers!): a name with an answer is never
 \ opened, nor asked of the disk, whatever is there; each of the four answers, and none.
 variable answer

@@ -1254,10 +1254,10 @@ class Behaviour(unittest.TestCase):
             self.assertIn(one, options)
             if one == "--own-seeds":   # (what build cannot do without stands in no brackets)
                 for text in (usage, shown):
-                    self.assertIn("--source DIR -o DIR MODULE", text)
+                    self.assertIn("(--source DIR | --packages FILE) -o DIR MODULE", text)
                 taken = self.build_options()
                 self.assertLessEqual({"--source", "--limit", "--final", "--jobs", "--free", "--no-machine-code"}, taken)
-                self.assertEqual(options | {"--source", "-o"}, taken | {"-D"})
+                self.assertEqual(options | {"--source", "--packages", "-o"}, taken | {"-D"})
             if "--from" in usage:
                 for text in (usage, shown):
                     self.assertIn("--from DIR --out NEW-DIR", text)

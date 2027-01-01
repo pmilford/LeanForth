@@ -96,7 +96,7 @@ def run_case(case, args, scratch):
     seeds = [s for f in ("init", "std", "lean") for s in ("--seed", str(args.seed_dir / f"{f}.seed"))]
     prefix = subprocess.run([args.lean, "--print-prefix"], capture_output=True, text=True, check=True)
     library = str(pathlib.Path(prefix.stdout.strip()) / "lib/lean")
-    ours = measured(["timeout", str(TIMEOUT), "bin/leanforth", "run", "--lean-path", library, *seeds,
+    ours = measured(["timeout", "-k", "20", str(TIMEOUT), "bin/leanforth", "run", "--lean-path", library, *seeds,
                      "--seed", CHECK_FILE, "checkFile", str(file)], env)
     lean = measured([args.lean, str(file)], env)
     return name, verdict(ours[:3], lean[:3], want and want.replace("%s", path[0])), want, ours, lean

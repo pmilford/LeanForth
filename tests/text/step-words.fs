@@ -213,6 +213,10 @@ T{ s" null[ a '; b ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] b ]" s" 
    s" null[ a ': b ]" s" null[ a null[ ] b ]" alike -> true true false true false }T
 T{ s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ ] ] ]" s" k[ x ]" alike  s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ T ] ] ]" s" k[ x ]" alike
    s" k[ rcasesPatMed[ null[ x '| y ] ] ]" s" k[ x ]" alike -> true false false }T
+\ And an action with `;` behind it or a new line; not another action.
+T{ s" doSeqItem[ a null[ '; ] ]" s" doSeqItem[ a null[ ] ]" alike other-signs?  s" doSeqItem[ a null[ ] ]" s" doSeqItem[ a null[ '; ] ]" alike other-signs?
+   s" doSeqItem[ a null[ '; ] ]" s" doSeqItem[ b null[ ] ]" alike  s" doSeqItem[ a null[ ] ]" s" doSeqItem[ a null[ ] ]" alike other-signs?
+   -> true true true true false true false }T
 \ ---- suffices, set, tfae_have, choose; names behind a step; one is a library name before.
 T{ s" tacticSuffices_[ 'suffices sufficesDecl[ group[ one ': ] A fromTerm[ 'from x ] ] ] 'nl exact[ 'exact one ]"
    s"   A x by-suffices: one~  one by-exact" steps -> true }T

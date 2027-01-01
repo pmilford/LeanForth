@@ -18,14 +18,6 @@ test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 
 [[fault]]
-id = "final-two-proofs-not-asked"
-file = "src/cli/elab-all.fs"
-old = '''else ?two-proofs library-left then'''
-new = '''else library-left then'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "which of two proofs over different axioms Lean has is guessed, and an axiom can be missing from a final report"
-
-[[fault]]
 id = "final-list-children-plain"
 file = "src/cli/elab-all.fs"
 old = '''  final-run? s" --final " option+'''
@@ -197,7 +189,7 @@ reason = "a module that no view can have hides that the file reaches two proofs,
 id = "final-two-proofs-in-lists-dropped"
 file = "src/cli/elab-all.fs"
 old = '''else ?two-proofs library-left then'''
-new = '''else final-run? if ?two-proofs then library-left then'''
+new = '''else library-left then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file of a list that is checked again answers with one of two proofs"
 
@@ -220,16 +212,16 @@ reason = "errors that Lean reported are hidden by a question about proofs"
 [[fault]]
 id = "final-own-source-late"
 file = "src/cli/final-run.fs"
-old = '''rested-own ['] in-this-run or-none-left'''
-new = '''['] in-this-run or-none-left rested-own'''
+old = '''rested-own  ['] ?no-more al al-beside !  ['] in-this-run or-none-left'''
+new = '''['] ?no-more al al-beside !  ['] in-this-run or-none-left rested-own'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "LeanForth's source is hashed after the file's code ran, so another one can be listed"
 
 [[fault]]
 id = "final-opened-not-told"
 file = "src/rt/io.fs"
-old = '''  2dup bytes-wanted  mode cells'''
-new = '''  mode cells'''
+old = '''2dup bytes-wanted  rot cells'''
+new = '''rot cells'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a file that the Lean file's own code reads is in no list"
 
@@ -246,8 +238,8 @@ reason = "nothing that was opened while the file's code ran is handed over"
 [[fault]]
 id = "final-opened-twice"
 file = "src/bridge/units.fs"
-old = '''a u fn-new? 0= if exit then'''
-new = '''a u fn-new? drop'''
+old = '''2dup fn-new? if'''
+new = '''2dup fn-new? drop true if'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "a file that is read a thousand times is listed as often"
 

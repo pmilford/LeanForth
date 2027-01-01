@@ -27,6 +27,25 @@ instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
   match IO.FS.rename a b True.intro with | .ok _ => "moved\n" | _ => "move refused\n"
 @[noinline] def removed (a : String) : String :=
   match IO.FS.removeFile a True.intro with | .ok _ => "removed\n" | _ => "remove refused\n"
+@[extern "lean_io_metadata"] opaque System.FilePath.metadata (a : @& String) (w : True) : EOut EHandle
+/-- The name is asked about and not opened. -/
+@[noinline] def there (a : String) : String :=
+  match System.FilePath.metadata a True.intro with | .ok _ => "there\n" | _ => "not there\n"
+@[extern "lean_compacted_region_read"] opaque Lean.CompactedRegion.read {α : Type} (a : @& String) (d : @& Array Nat)
+  (w : True) : EOut EHandle
+@[extern "lean_io_read_dir"] opaque System.FilePath.readDir (a : @& String) (w : True) : EOut EHandle
+/-- A module file read by its path, as `Lean.readModuleData` does it. -/
+@[noinline] def region (a : String) : String :=
+  match Lean.CompactedRegion.read (α := Nat) a (Array.mkEmpty 0) True.intro with | .ok _ => "read\n" | _ => "not read\n"
+@[noinline] def listed (a : String) : String :=
+  match System.FilePath.readDir a True.intro with | .ok _ => "listed\n" | _ => "not listed\n"
+@[extern "lean_compacted_region_save"] opaque Lean.CompactedRegion.save {α : Type} (f : @& String) (key : Lean.Name)
+  (d : @& α) (deps : @& Array Nat) (prev : Option Nat) (allow : Bool) (w : True) : EOut EHandle
+@[noinline] def saved (a : String) : String :=
+  match Lean.CompactedRegion.save a Lean.Name.anonymous "x" (Array.mkEmpty 0) none false True.intro with
+  | .ok _ => "saved\n" | _ => "not saved\n"
+@[noinline] def wrote (a : String) : String := written a "x" .write
+@[noinline] def movedIn (a : String) : String := moved "absent.txt" a
 /-- Told on the output. -/
 @[noinline] def told (text : String) : String := written "/dev/stdout" text .write
 @[noinline] def then' (a b : String) : String :=

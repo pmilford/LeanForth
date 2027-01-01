@@ -160,7 +160,7 @@ end-structure
   dup slab-live? if 2drop exit then  slab-open ?room ;
 : piece ( p -- a-addr ) 1- pc pc-pieces slab-at ;
 : piece-new ( -- p )
-  pc pc-pieces slab-claim-one ?room /piece erase  pc pc-pieces slab-count ;
+  pc pc-pieces slab-claim-zeroed ?room drop  pc pc-pieces slab-count ;
 
 lf-text set-current
 : pieces-clear ( -- )

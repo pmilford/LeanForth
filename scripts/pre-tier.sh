@@ -4,7 +4,8 @@
 # never the first place a bookkeeping failure shows. Run in a checkout or worktree:
 #   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] [BASE=main] [JOBS=4] scripts/pre-tier.sh
 # Exit 0 only if every check passed; prints one line per check, then runs the unit tests the branch
-# reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
+# reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many). With --cheap it
+# ends before those: make pre-tier-cheap, the first job of scripts/test-run.py.
 set -u
 prlimit --core=1:1 --pid $$ 2>/dev/null   # no crash dump of a test (scripts/core_limit.py)
 . "$(dirname "$0")/start-limit.sh"
@@ -14,14 +15,15 @@ L=${LEAN:-$PWD/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 B=${BASE:-main}
 fail=0
 run() { local name=$1; shift; local out; out=$("$@" 2>&1 </dev/null); local rc=$?
-  if [ $rc -eq 0 ]; then echo "ok    $name"; else echo "FAIL  $name (exit $rc)"; echo "$out" | tail -6 | sed 's/^/        /'; fail=1; fi; }
+  if [ $rc -eq 0 ]; then echo "ok    $name"; grep '^NOT COMPARED' <<<"$out" | sed 's/^/        /'; else echo "FAIL  $name (exit $rc)"; echo "$out" | tail -30 | sed 's/^/        /'; fail=1; fi; }
 run "git tree clean"            bash -c 'test -z "$(git status --porcelain)"'
 run "test classes"              python3 scripts/test-classes.py
 run "duplicates"                python3 scripts/check-duplicates.py
 run "new small copies"          python3 scripts/check-duplicates.py --new-words --base "$B"
-run "forth quality + review log" python3 scripts/check-forth-quality.py
+run "forth quality + review log" python3 scripts/check-forth-quality.py --base "$B"
 run "verdict version"           python3 scripts/check-verdict-version.py --base "$B"
 run "library callers"           python3 scripts/check-lib-callers.py
+run "file words"                python3 scripts/check-file-words.py
 run "outcome steps"             python3 scripts/check-outcome-steps.py
 run "progress"                  python3 scripts/check-progress.py
 run "agent sync"                python3 scripts/check-agent-sync.py
@@ -92,6 +94,10 @@ for f in subprocess.run(["git", "ls-files", "tests/*.py", "scripts/*.py"], captu
     if und: print("undefined", f, sorted(und)); bad = 1
 sys.exit(bad)
 PY
+if [ "${1:-}" = --cheap ]; then
+  echo; [ $fail -eq 0 ] && echo "pre-tier: the cheap checks passed" || echo "pre-tier: FAILED"
+  exit $fail
+fi
 # Last, so that the cheap checks have been read by then, and not through run(), which holds the
 # output back: the unit tests of the files the branch reaches, on gforth, gforth-fast and Gforth
 # 0.7.3 (whose whole run is make daily's alone; a word it lacks broke main on 2026-12-19).

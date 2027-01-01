@@ -112,6 +112,12 @@ class Staleness(unittest.TestCase):
             self.assertEqual(li.main([tmp]), 0)
             self.assertIn("`b`", (root / li.OUTPUT).read_text())
 
+    def test_the_native_folder_is_in_the_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (pathlib.Path(tmp) / "src/lib/native").mkdir(parents=True)
+            (pathlib.Path(tmp) / "src/lib/native/n.fs").write_text(": of-native ( -- ) ;\n")
+            self.assertIn("`of-native`", li.render(pathlib.Path(tmp)))
+
 
 class Tree(unittest.TestCase):
     def test_todays_index_is_current(self):

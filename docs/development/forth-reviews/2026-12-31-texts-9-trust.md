@@ -181,7 +181,7 @@ A kept folder that was tampered with; `LEAN_PATH` changed; `check` on Gforth 0.7
 - **The same trap elsewhere.** `tests/text/every-word.fs` finds by running them the words that bind what stands behind them (46 take a name, 60 a pattern) and holds them against two lists; a new one fails the test. What Lean does with a constructor's name at each form was asked of pinned Lean: one name alone is bound (`tests/elab/text/bound-names.lf`, a proof for each form); a name inside a pair or a structure outside an alternative is refused, "Missing cases" (`no-names.lf`); in an alternative it is the constructor, as the page says and as Lean's own text reads.
 - **One more found by it:** `p by-obtain[ x ]` and `p by-rcases[ x ]` with a variable p give no new name in Lean (`rcasesCore`), and x behind them is whatever had the name before: `by-obtain[ fast ] fast by-exact` gave `Mode.fast`. Refused now, with the right word in the message, unless what is taken apart is surely no variable (faults `obtain-names-variable` and three more).
 - **False refusal, low**: `| struct[ field px := px field py := py ]` is read.
-- **A2**: ELAB names what is not compared; `implemented_by`, `extern` and `csimp` are plan row 9.4.10p.
+- **A2**: ELAB names what is not compared; `implemented_by`, `extern` and `csimp` are plan row 9.4.10s.
 
 ## Third look: `tr-texts-9` at d4d4ba34b
 
@@ -245,7 +245,7 @@ With a `Singleton` instance for a structure L without the field and for W with i
 Not tried with Mathlib's `Set`. The danger of the short form is the implicit variable, D1, and not the set.
 
 ### 4. The plan rows
-- 9.4.10p: true. ELAB.md now names all that the table of the second look found.
+- 9.4.10p (9.4.10s since the merge of batch 9): true. ELAB.md now names all that the table of the second look found.
 - 9.4.10q: true; `by-intro[ x ]`, `by-intros[ x ]`, `by-rintro[ x ]`, `by-rename-i[ x ]` are refused as it says (`i1.lf`, `d4.lf`).
 - Open and in no row that I found: the constant behind `by-obtain[ ]`, and `struct[ field a field b ]` as a value (`b5`).
 

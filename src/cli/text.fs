@@ -269,7 +269,7 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 : token-at+ ( s from -- s' ) act-word msg+ ;
 : named+ ( s from -- s' )   \ 'x'
   swap s" '" msg+ swap  act-word 2dup name-size nip msg+  s" '" msg+ ;
-: constant+ ( s a-addr -- s' )
+: constant-msg+ ( s a-addr -- s' )
   dup seen-constant @ ?dup 0= if drop s" another one" msg+ exit then
   nip swap s" the constant " msg+ swap msg-name+ ;
 : word-of+ ( s a-addr -- s' )   \ the word that binds it
@@ -277,13 +277,13 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   if swap s" the pattern before " msg+ swap then token-at+ ;
 : bound-here ( a-addr -- s )
   s" " msg-new over word-of+  s"  gives the name " msg+  over seen-from @ named+
-  s"  here, and Lean reads " msg+  swap constant+ ;
+  s"  here, and Lean reads " msg+  swap constant-msg+ ;
 : given-by+ ( s a-addr -- s' )   \ of a name that the text binds
   swap s" , which " msg+  over word-of+
   s"  gives at " msg+  swap seen-from @ file-place+ ;
 : stands-otherwise ( a-addr -- s )
   s" " msg-new over seen-from @ named+  s"  is a variable by the words of the text" msg+
-  over given-by ?dup if given-by+ then  s" , and Lean reads " msg+  swap constant+ ;
+  over given-by ?dup if given-by+ then  s" , and Lean reads " msg+  swap constant-msg+ ;
 : otherwise-told ( a-addr -- )
   dup seen-word @ 0< if dup stands-otherwise else dup bound-here then
   swap seen-from @ error-at told ;

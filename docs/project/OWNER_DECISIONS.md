@@ -2781,3 +2781,57 @@ Written down by the agent of branch `tr-texts-9`; the coordinating agent asked t
 - *The class* holds for a LeanForth text only, with all five conditions of that section: one renaming for the whole file, one to one; each constant matched once; all else exactly equal under it; the entries of the attribute `init` equal under it too; never for a name that a person wrote.
   Such constants are counted and named apart, in the report and in the manual.
 - The class changes what a comparison calls equal, so it gets a review of its own, with the two `initialize` programs whose numbers are exchanged as a test. It is no rule of the checker: which declarations are accepted does not change.
+
+## Batch seven: loading with four threads, all of `Init`, the check of the texts, Gforth 1.0.0 out (2026-12-31)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-31): "May I merge this batch (loading with four threads by default, `leanforth build` for all of `Init` including going on from an earlier build, the check of LeanForth texts with the first words for programs, and the removal of Gforth 1.0.0) into `main` and push it to GitHub once its closing checks are clean?"
+
+**Answered** (2026-12-31, about 11:37): "ok, i'm back at the keyboard for abit. yest to the merge."
+
+- A yes to the merge and the push under the condition that was asked: the closing checks are clean.
+- With it: up to four threads read the module files without a switch ([ADR 0041](../adr/0041-loading-with-workers.md)); `build` goes on from an earlier build's records ([ADR 0025](../adr/0025-library-checked-once.md), its amendment on `build`).
+- Known limits, which stay and are named in the pages: a variable that a pattern binds, with the name of a function, reads as that function (plan 9.4.10m), and the four things that the check of the texts does not compare
+  ([LF_TEXT.md](../user/LF_TEXT.md): which variable or constant a name is; the grouping inside `lean[ ... ]lean`; what a sign means; `macro_rules` and `elab_rules`).
+- Not covered: anything that the question does not name. The module files of `Std`, `Lean` and Mathlib by `build`, seeds of our own and the next words for programs are not in the batch.
+
+## Merging, larger work packages, the test method; two studies (2026-12-31)
+
+The owner, about 11:37: "add to your instructions you can merge yourself more frequently. also add to the instructions to work on larger work packages. also add to the instructions to review the failed test methodologies and improve the testing - for example, repeatedly running out of memory and restarting, and there were other similar issues - retesting unchanged code for example." Written into `AGENTS.md` and `WORKING_RULES.md` ("Large work packages", "Review the test method after every batch", "Merge without asking"). How the first is read: the merge and the push of a clean batch need no question any more; what the review gates give to the owner is still asked, early, with the design. The owner was told so the same day.
+
+About 12:25 and 12:43, for the plan: other Forth systems as hosts, apart from the current work (row 9.4.1), and a review of what has changed in Lean, Mathlib, Physlib and the base libraries since our pinned versions (row 9.4.11).
+
+## Four questions: a faster final run and a faster `warm`; ProofWidgets' JavaScript (2026-12-31)
+
+Written down by the agents that build these parts, made one entry by the agent that joins them, from the coordinating agent's message and the owner's answer.
+
+**What was asked** (2026-12-31, 12:29), in one message with the recommendation yes to all four: "May I (1) let `warm` reuse library facts checked by a waiting clean process, (2) let `--final` use the start files' index when its SHA-256 matches, (3) let `--final` share the first process's list of module files, and (4) keep ProofWidgets' ready-made JavaScript when building Mathlib?"
+
+What the owner had been told of it:
+
+- For (1): the answer lists these facts separately; anything but a full yes is checked again without them; it is built only if the first part saves at least 0.3 s an attempt.
+- For (2): the match is with the value in our source.
+- For (3): the file's own code cannot change the list.
+- For (4): one of Mathlib's packages, ProofWidgets, contains ready-made JavaScript for displays in the editor; it would be used as it is, since no proof depends on it.
+- An independent reviewer had tried to get a false theorem accepted through the first three, and could not.
+
+**Answered** (2026-12-31, 12:40): "yes to all 4."
+
+- A yes to the four as they were described. For (1) to (3) the conditions of the trust review of the same day come on top; they only make it narrower. They are written down in [ADR 0035](../adr/0035-warm.md) (Amendment 1a), [ADR 0036](../adr/0036-seed-index.md) (amendment) and [ADR 0029](../adr/0029-kept-results.md) (amendment of 2026-12-31).
+- (1) was then measured and is not built: it saves at most 0.28 s an attempt with `ring` over Mathlib and 0.05 s with a small import (busy machine), under the 0.3 s of the answer.
+- (4): `leanforth build` reads these files, twenty of them, as they are. Its report names each one as read besides the sources, used as it is and not made here. (To make them, a user would need the tool `npm`.) This closes question 4 of [OWN_BUILD.md](../design/OWN_BUILD.md#questions-for-the-owner).
+- Not covered: anything beyond that, such as writing what the waiting process checked into the file of kept proofs, or several processors by default for one file.
+
+## Batch eight: words for programs, seeds of our own, memory for the loading threads (2026-12-31)
+
+**What was asked** (2026-12-31, about 20:03, and again about 20:23 by reference to the same table): "May I (1) use all the words in this table, with the changed meaning of names in patterns, and (2) let the loading threads share one block of memory, and then merge batch 8 into `main` and push it to GitHub once its tests pass?"
+A first question a minute earlier had named only six of the words; the second one said that this list was too short and asked to be answered in its place.
+Shown with it: the table of the words that the page of 2026-12-30 had not shown, each with Lean's form; that behind `| f some =>` one writes `f 5 $`, that `5 f` is refused there, and that older texts which use it have to be converted again; the times of `import Mathlib` with `--kept` on a busy PC (20.8 and 16.3 s; later 12.2 and 10.5 s).
+
+**Answered** (2026-12-31, about 23:05): "yes to the small words and  memory change ok. ok to merge 8 and push.  going to bed now."
+
+- The coordinating agent, who asked, reads "the small words" as the whole table of the second question, not only the first six: the merge of the batch, which holds all of them, is in the same answer.
+- The words: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md), "Texts with values in them" and "Actions"; [design, section 12](../design/LEANFORTH_PROGRAMS.md#12-what-branch-b-built-2026-12-30).
+- The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
+- Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.

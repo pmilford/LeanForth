@@ -17,6 +17,12 @@ as automatic verdicts.
 - **Aim for one or two lines per colon definition.** Three to five lines needs
   a reason; more than five is a refactoring candidate the reviewer must raise;
   more than ten needs an explicit justification in a comment.
+- **At most 25 tokens in the body** (comments do not count, a string counts as
+  one, a list of locals with all its names). The ratchet records the longer
+  words of each file as of 2026-12-31; neither their number nor their tokens
+  beyond 25 may grow, and a new file has none. Where a longer word is right,
+  such as a `CASE` of seven plain values, the reviewer accepts it in his page
+  (`docs/development/FORTH_REVIEWER.md`).
 - A word does one thing that its name says. If you need "and" to describe it,
   factor it.
 - Factor repeated phrases into named words, even two-word phrases, when the
@@ -40,6 +46,11 @@ as automatic verdicts.
 - The return stack is for short, local parking: every `>R` has its `R>` in the
   same word on every path, never across `EXIT` without `R>`/`RDROP` first, and
   never across `DO ... LOOP` boundaries unless the loop is entirely inside.
+  This holds also for a branch that never comes back (it ends the process, or
+  THROWs): either it leaves the return stack alone (`R@`, not `R>`), or it ends
+  with `EXIT` after its `R>`. Otherwise the text after `THEN` takes a cell too
+  many, and the machine-code generator refuses the word as one that uses its
+  caller's return address.
 - Accepted idiom: a word that runs a caller's xt in a loop may keep the xt
   as the index of an outer loop that runs once and read it with `J` in the
   inner loop (`dup 1+ swap ?do ... ?do i j execute ... loop loop`), so the
@@ -70,13 +81,49 @@ as automatic verdicts.
 - Constants (`CONSTANT`) are not globals; use them for every magic number,
   field offset and capacity.
 
-## 4. Locals only when they clearly help
+## 4. Locals are the exception
 
-- Prefer factoring to locals. A word that needs locals is usually too long.
-- Where locals genuinely make a short word clearer than stack juggling, use the
-  Forth-2012 form `{: a b -- :}` and say why in the review. Never emulate
-  locals with a global frame array indexed by magic slot numbers
-  (`3 frame@`); name the fields.
+Owner, 2026-12-31: locals are in general poor Forth. Use them as little as
+possible, in few places, and only for a good reason.
+
+- **First try without.** Split the word; pass the address of a record; keep an
+  execution token or a limit on the return stack or as an outer loop index
+  (section 2); use the library's words that run another word over something
+  (`finally`, `cell-with`, the `...-each` words).
+- **A good reason** is rare. The word is still clearer with locals after that
+  try, and it is one of these: a call to the operating system or to C with many
+  arguments; a formula that uses several inputs several times each; a step of
+  the translator that hands the same four or more values to several parts.
+- **Say the reason** in a comment at the word, for example `\ locals: the
+  formula uses all four inputs twice`. Without one it is a finding that blocks
+  the merge.
+- **Never:** locals that are pushed back in the same order at once; locals that
+  are each read once; one or two locals where the stack does; two strings held
+  in four locals; more than five; a local that is assigned again; a global
+  frame array indexed by magic slot numbers (`3 frame@`).
+- **One list, at the start of the word.** No second list, none inside `IF` or a
+  loop, none after `>R` or `DO`: Gforth takes these, another Forth may not.
+- **None** in `src/kernel` and `src/core`.
+- Where they are right, use the Forth-2012 form `{: a b -- :}`.
+
+`scripts/check-forth-quality.py` holds this. In each file neither the words
+with locals nor those without a reason may grow in number, and a new file has
+none without a reason. The reason stands in the word or in the comment block
+right above it, begins with `locals:` and has at least three words; whether it
+is a good one the reviewer judges. A second list, a list inside `IF` or a loop or after `>R`,
+locals pushed back in the same order at once, and any in `src/kernel` and
+`src/core` are errors, except in the words that the ratchet named on
+2026-12-31; `--update-baseline` takes words off that list and adds none, and a
+name written into it by hand is refused. So such a word cannot move to another
+file as it is: it loses the form on the way. More than five locals, a local
+assigned again, locals that are each read once, and one or two where the stack
+does are not checked by the script: the reviewer looks for them.
+
+Measured 2026-12-31 (words with locals / all words of `src`): 34 / 25,064 on
+12-18, 569 / 30,225 on 12-26, 1,554 / 35,682 now. Of the words written or
+changed since 12-26, 16.3% have locals; 322 words have four or more. In about
+330 the locals are pushed back in the same order at once. The older words lose
+theirs when they are touched, and in the library package (plan row 9.4.12).
 
 ## 5. Data structures are defined, not computed
 

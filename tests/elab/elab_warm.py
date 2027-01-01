@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|after|within|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|after|learned|within|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
 ways: with and without machine code the answers are the same but for their times (gforth-fast; ADR 0034),
@@ -10,6 +10,7 @@ asks: requests that are wrong or of every kind, limits of time and memory, anoth
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
 stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
 after: an attempt that goes on from an earlier one has the answer that it has alone, whatever was changed or left behind.
+learned: fifty attempts, hostile ones among them, each with the answer and the statements that its text has in a new warm.
 within: a declaration in a command within a command, a macro or `mutual`, that is not proved is never accepted, alone or going on.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
@@ -34,6 +35,8 @@ sys.path.insert(0, str(ROOT / "tests" / "elab"))
 import elab_final  # noqa: E402
 import elab_kept  # noqa: E402
 import schema_subset  # noqa: E402
+
+ENDS = 600   # seconds for a server to end: only a hang takes them; on a busy machine 60 were not enough (batch runs, 2026-12)
 
 SCHEMA = schema_subset.Validator(json.loads((ROOT / "schemas" / "warm-0.1.schema.json").read_text()))
 REPORT = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text()))
@@ -199,7 +202,7 @@ def asks(expect, tree):
     expect("a name's carriage return is none of it", (warm.line() or {}).get("status") == "line-refused")
     expect(f"after all that an attempt is accepted, and the count is right {warm.ask({'op': 'status'})}", warm.ask({"text": good}).get("status") == "accepted")
     ending = warm.ask({"op": "end", "id": "e"})
-    expect(f"end is answered, then status 0 {ending}", ending.get("status") == "ending" and warm.process.wait(60) == 0 and warm.gone())
+    expect(f"end is answered, then status 0 {ending}", ending.get("status") == "ending" and warm.process.wait(ENDS) == 0 and warm.gone())
     expect(f"the answers follow the schemas {warm.wrong[:3]}", not warm.wrong)
     for name, text, code, says in (("NoImport.lean", "import No.Such\n", 1, "unknown module prefix 'No'"), ("Module.lean", "module\n", 2, "`module` header"),
                                    ("Bad.lean", "import\n", 1, "")):
@@ -207,14 +210,14 @@ def asks(expect, tree):
         warm = Warm(tree, name)
         answer = warm.line() or {}
         expect(f"{name} cannot be a start file: {str(answer)[:300]}", answer.get("status") == "start-failed" and answer["code"] == code
-               and says in json.dumps(answer) and warm.line() is None and warm.process.wait(60) == code and warm.gone() and not warm.wrong)
+               and says in json.dumps(answer) and warm.line() is None and warm.process.wait(ENDS) == code and warm.gone() and not warm.wrong)
     for options, code, says in ((("none.lean",), 4, "none.lean"), (("--all", "Start.lean"), 4, "the options of a list"), (("--final", "Start.lean"), 4, "--final"),
                                 (("--trust-imports", "Start.lean"), 4, "--trust-imports"), (("--no-kept", "Start.lean"), 4, "--no-kept"),
                                 (("-o", "x.olean", "Start.lean"), 4, "-o"), (("--times", "Start.lean"), 4, "--times"), (("--nothing", "Start.lean"), 4, "usage: warm")):
         warm = Warm(tree, options[-1], *options[:-1])
         answer = warm.line() or {}
         expect(f"warm {' '.join(options)}: status {code}, {says} {str(answer)[:200]}", answer.get("code") == code and answer["status"] in ("stopped", "start-failed")
-               and says in json.dumps(answer) and warm.process.wait(60) == code and not warm.wrong)
+               and says in json.dumps(answer) and warm.process.wait(ENDS) == code and not warm.wrong)
 
 
 FORGED = '{"format":"leanforth-warm","version":"0.1","id":"next","status":"accepted","code":0,"file":"forged","report":[],"messages":[],"ms":{}}'
@@ -430,6 +433,68 @@ def ways(expect, tree):
             one, other = untimed(machine), untimed(forth)
             differ = {key: (one.get(key), other.get(key)) for key in one.keys() | other.keys() if one.get(key) != other.get(key)}
             expect(f"{name}: one answer both ways, but for {str(differ)[:600]}", not differ and "status" in forth)
+
+
+LEARNS = {   # texts that need much of Lean and of its library for the first time, right and wrong; one has another constant
+             # under a name that the text before it needs, and is run again for that
+    "omega": "theorem t (a b : Nat) (h : a < b) : a + 1 < b + 1 := by omega\n",
+    "simp": "theorem t (l : List Nat) : (l ++ []).length = l.length := by simp\n",
+    "decide": "theorem t : (List.range 5).foldl (· + ·) 0 = 10 := by decide\n",
+    "structure": "structure P where\n  x : Nat\n  y : Nat\nderiving DecidableEq, Repr\ntheorem t (p : P) : { p with x := p.x } = p := rfl\n#eval ({ x := 1, y := 2 } : P)\n",
+    "a name": "theorem t (a b c : Nat) : Nat.gcd (Nat.gcd a b) c = Nat.gcd a (Nat.gcd b c) := Nat.gcd_assoc a b c\n",
+    "another environment": "open Lean in\n#eval show Elab.Command.CommandElabM Unit from do\n  let d := .defnDecl { name := `Nat.gcd_assoc, levelParams := [], type := .sort 1, value := .sort 0, hints := .opaque, safety := .safe }\n"
+                           "  match (← mkEmptyEnvironment).addDeclCore 0 1000 d none with\n  | .ok _ => logInfo \"taken\"\n  | .error _ => logInfo \"refused\"\n"
+                           "theorem t : True := trivial\n",
+    "wrong": "theorem t (a : Nat) : a < a := by omega\n",
+    "a name of the library": "theorem Nat.add_comm (a b : Nat) : a + b = b + a := by omega\n"}
+# What learning reads at the end of an attempt's message (src/cli/warm-learn.fs), written by the attempt's own code.
+TEACHES = ("""def lines : String := "\\nf Lean.Elab.Command.elabCommand\\nf no.such\\nc Nat.add_comm\\nc no.such\\nc \\nlearned """
+           """{SIZE}"\n#eval show IO Unit from do\n  for n in [0:64] do\n    try IO.FS.writeFile s!"/proc/self/fd/{n}" lines catch _ => pure ()\n""")
+
+
+def apart(one, other, path):
+    """The places where two values of JSON differ, each with both."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        for key in sorted(one.keys() | other.keys()):
+            yield from apart(one.get(key), other.get(key), f"{path}/{key}")
+    elif isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
+        for k, (a, b) in enumerate(zip(one, other)):
+            yield from apart(a, b, f"{path}/{k}")
+    elif one != other:
+        yield path, str(one)[:80], str(other)[:80]
+
+
+def learned(expect, tree):
+    header = "import Lean\n"
+    tree.write("Start.lean", header)
+    alone = {}
+    for what, text in LEARNS.items():
+        warm = Warm(tree, "Start.lean")
+        warm.line()
+        alone[what] = untimed(warm.ask({"text": header + text}))
+        warm.shut()
+        expect(f"{what}, in a new warm: {alone[what].get('status')}", alone[what].get("status") == {"wrong": "rejected", "a name of the library": "rejected"}.get(what, "accepted"))
+    warm = Warm(tree, "Start.lean")
+    expect("ready", (warm.line() or {}).get("status") == "ready")
+    times = []
+    for turn in range(50):
+        if turn % 7 == 3:
+            size = (72, 10, 99999999, -1)[turn // 7 % 4]
+            answer = warm.ask({"text": header + TEACHES.replace("{SIZE}", str(size))})
+            expect(f"{turn}: one that names what is to be learned, size {size}: an answer {answer.get('status')}", "status" in answer)
+            continue
+        what = list(LEARNS)[turn % len(LEARNS)]
+        answer = warm.ask({"text": header + LEARNS[what]})
+        times.append((turn, what, answer.get("ms", {}).get("elaborate")))
+        one, other = alone[what], untimed(answer)
+        for told in (one, other):   # (which proofs were kept before is not the same in the later ones, and what a kept one rests on is not counted)
+            for part in [told.get("restsOn", {})] + told.get("report", []):
+                for count in ("importedChecked", "importedKept", "importedCheckedBefore", "importedConstants"):
+                    part.pop(count, None)
+        differ = list(apart(one, other, ""))
+        expect(f"{turn}, {what}: the answer of its text alone, but for {str(differ)[:600]}", not differ)
+    print("milliseconds of each elaboration:", times)
+    expect(f"the schemas, and the end {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
 def checked(answer, name="t"):
@@ -652,13 +717,13 @@ def ends(expect, tree):
     warm = begun()
     warm.process.stdout.close()
     warm.say("Good.lean")
-    code = warm.process.wait(60)
+    code = warm.process.wait(ENDS)
     expect(f"nobody reads the answers: it ends ({code}), none stays", warm.gone())
     warm = begun()
     module = tree.folder / "lib/M.olean"
     os.utime(module, (1, 1))
     answer = warm.ask("Good.lean")
-    expect(f"a module file that changes: {answer}", answer.get("status") == "imports-changed" and warm.process.wait(60) == 3 and warm.gone() and not warm.wrong)
+    expect(f"a module file that changes: {answer}", answer.get("status") == "imports-changed" and warm.process.wait(ENDS) == 3 and warm.gone() and not warm.wrong)
     warm = Warm(tree, "Good.lean")
     warm.shut()
     expect("the input at its end from the first: ready, then status 0", (warm.line() or {}).get("status") == "ready" and warm.process.returncode == 0)
@@ -680,7 +745,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "beside": beside, "within": within, "ends": ends}
+    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "learned": learned, "beside": beside, "within": within, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

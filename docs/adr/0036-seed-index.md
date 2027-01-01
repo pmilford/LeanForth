@@ -16,7 +16,7 @@ One file more in the seeds' folder, `seeds.index`. With it a run learns of a fun
 3. **What a run does with it.** It reads the seeds into memory as today, looks a name up in the rows when a body, an initialiser or a program first names it, reads the first line of its record, and compiles the body at its first use as today.
 4. **Constants.** With the index, a constant without an initialiser of its own is computed at its first read, as closed terms are today. Lean computes it at the start; its value is the same, and Lean's count of heartbeats is put back, so that no limit is met earlier. Constants *with* an initialiser (`initialize`, `builtin_initialize`: 5,072 records) are run at the start, in Lean's order, as today.
 5. **One index is accepted, no other.** LeanForth's own source has the SHA-256 of the one right index (`index-pinned`, since 2026-12-30 in `src/il/seed-pins.fs`), as it has the version and git hash of the one Lean. That index holds the SHA-256 of the three seeds, and every run that uses it hashes the seeds that it read and compares. The seeds and the index are the same bytes whoever makes them, so there is only one.
-6. **When it is not used.** Not by `--final`, which reads and hashes the seeds whole as today. Not by `leanforth run`. Not when a run of 12 files or more compiles all bodies before it starts its copies. Not when it is missing or refused: then the run says why on standard error and reads the seeds whole.
+6. **When it is not used.** Not by `leanforth run`. (Until 2026-12-31 not by `--final` either: amendment below.) Not when a run of 12 files or more compiles all bodies before it starts its copies. Not when it is missing or refused: then the run says why on standard error and reads the seeds whole.
 
 ## Who can write it
 Whoever may write in the seeds' folder: the person who runs `scripts/make-seeds.sh`, and any program that runs with that person's rights, the code of a Lean file that is checked included. No command of LeanForth writes it but that script. So nothing rests on who wrote it: a run uses an index only when its bytes are the known ones.
@@ -60,6 +60,17 @@ Instructions in G (10^9) of `elab --no-kept` on gforth-fast 1.0.2 with machine c
 | `Mathlib/Data/Nat/Digits/Defs.lean` | 170.6 | 160.9 | |
 
 `--final` is as before (52.2). The index takes 10.7 MB of disk and is made in 3 s.
+
+## Amendment (2026-12-31): `--final` reads by it
+Approval status: accepted 2026-12-31, gate: what a final run reads, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Four questions: a faster final run and a faster `warm`; ProofWidgets' JavaScript (2026-12-31)". Trust review the same day: yes with three conditions, all below.
+
+`--final` looks functions up by the index as every other run does, when the index's SHA-256 is the one in LeanForth's own source (`src/il/seed-pins.fs`). It saves about 1.7 s for each file.
+
+- **Why it was kept out, and why no longer.** A final run was to rest on as little as possible. But what the index says follows from the three seeds, and all four files are fixed by hashes in our source: that it says what the seeds hold is a fact that can be checked once, for good. `tests/elab/seed_index_rows.py` checks it: every row and record, by a reader of its own that uses nothing of LeanForth's. It is part of `make test-elab-index`, so of `make tag-check`, and it runs when `src/il` changes.
+- **What is hashed is what is used.** The index's first 4,096 bytes are read once and compared with the known hash; each section is read once and compared with the header; each seed is read once, hashed whole and compared with the known hash and with the index. All reading after that is from the same memory, so a file changed on the disk during the run changes nothing.
+- **It is not in the list of `--rested-on`**: a machine without an index gets the same number. The list has the hash of `seed-pins.fs`, and so of the index.
+- **Any other index** is refused, said on standard error, and the seeds are read whole, as in every run. Strange seeds end a final run with status 4 as before ([ADR 0040](0040-pinned-seeds.md)).
+- A constant without an initialiser is computed at its first read, by the judge itself where it needs one. The judge ran none of the file's code, so the value is the same.
 
 ## Considered and not taken
 - *Seeds without the bodies, a second set of files*: saves 2.5 G only.
