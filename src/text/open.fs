@@ -179,10 +179,11 @@ defer pattern-bound ( p -- )
 : type+ ( p T n -- p )
   over untyped? if 2drop exit then if typed else alone part+ then ;
 \ xt ( p "names" -- p ) reads the names.
+: bracket-names ( T style xt -- T p )   \ (x) without a type can be the x that is there
+  rd rd-bound slab-count >r  swap bracket-open stands-for wrapped swap execute
+  over untyped? if r> may-be-older else rdrop then ;
 : group-open ( T style xt -- p )
-  locals# {: T style xt before :}  rd rd-bound slab-count >r
-  style bracket-open stands-for wrapped xt execute
-  T untyped? if r> may-be-older else rdrop then  T locals# before - type+ ;
+  locals# >r  bracket-names swap  locals# r> - type+ ;
 : group ( T style xt -- p )
   {: style xt :}  style xt group-open  style bracket-close stands-for part+ ;
 : variable-opened ( T style xt takes -- )
