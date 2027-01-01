@@ -375,5 +375,95 @@ trial. No suite of the repository was run.
 - **`if:[`:** the first of the two ways that the look names: the names end before the second value (`named-outside`, `src/text/terms.fs`), so `j1` is accepted and means what the page says. Refusing it, as first built here, refused `outer` of `tests/elab/convert/values.lean`, a text that was right.
 - **The launcher** is the reviewer's second patch, with a test for each of the six commands (`test_checker_launcher.py`, fault `checker-elab-runs`).
 - **Measured again:** 251 files of Mathlib read on one commit with the code of these answers, 152 of them those of the looks before and 99 new ones with `induction .. with`, `extends`, `<;>` or many patterns: 249 accepted on trust (`--trust-imports`); `RingTheory/WittVector/MulP` stops in the checker as before, with no name refused; `Topology/EMetricSpace/Paracompact` is refused, and was accepted before. There `rfl` in a pattern takes the i of the fact `Hgt` away, and the i behind it is for Lean an older one, from around the fact: the text, as Mathlib's own, reads as if it were the fact's. With another name for the fact's i the file is accepted.
-- **What was run.** On the last commit before the merge of batch 9: the 251 files, all of `tests/elab/text` (Mathlib's own two parts not), 96 quick test files, each changed fault. On the merge: the quick files, eight texts of `tests/elab/text`, eleven files of Mathlib, the faults whose text had moved, and `tests/cli/test_leanforth.py`: 169 of 170 pass, and `test_elab_listed` fails on batch 9's own head 4d19ac111 too (the test does not know how `build` reads `--source` and `-o` now). Three files of Mathlib, twice each with the code before and after: 62.8 s and 62.1 s, the same memory.
+- **What was run.** On the last commit before the merge of batch 9: the 251 files, all of `tests/elab/text` (Mathlib's own two parts not), 96 quick test files, each changed fault. On the merge: the quick files (but not `tests/text/every-word.fs`, which was red there, as the fourth Forth look found), eight texts of `tests/elab/text`, eleven files of Mathlib, the faults whose text had moved, and `tests/cli/test_leanforth.py`: 169 of 170 pass, and `test_elab_listed` fails on batch 9's own head 4d19ac111 too (the test does not know how `build` reads `--source` and `-o` now). Three files of Mathlib, twice each with the code before and after: 62.8 s and 62.1 s, the same memory.
+- **Not run:** `pre-tier.sh`, `cover-changed`, the other faults that the branch reaches, Gforth 0.7.3, the 465 files of programs.
+
+## Fifth look: 4d19ac111..c52fe01ca (2027-01-01)
+
+**FIX FIRST**, for F1 alone: a theorem's statement can still have an older variable where its words give a new one. The
+repair is one rule from Lean's own record, and it was tried. F2 and F3 are low: a sentence on the page is enough.
+
+Run on a private copy of c52fe01ca, one process at nice 15. Cases: `review-compare-class/fifth/`. The Forth is the
+other reviewer's; I read `older.fs`, `recorded.fs` and the five words named for what they let through only.
+
+### The fourth look
+
+- **E1: answered.** h1, h2, h3, h3b, g3, g3b, g4, g5, h17 are refused. Asking by id and by the goals before the step is
+  better than my trial: it needs no list and no guess.
+- **E3: answered**, and more than asked: h6, h8, g6, and g1, g2 too.
+- **E2: answered.** `Logic/Relation`, `Order/Defs/PartialOrder`, `Data/List/Chain`, `Data/Set/Finite/Basic` and
+  `Data/Nat/Init` are accepted again, k1, k2, k3 too; so are 15 more files of Mathlib, most with `rfl` in patterns.
+- **Launcher: answered.** `elab`, `convert`, `run`, `warm`, `build`, `seeds` and `check t.lf` all give 4 on
+  `bin/leanforth-checker`; `bin/leanforth check t.lf` gives 0.
+- j1 (`if:[`): accepted and as the page says. Good.
+
+### F1, medium: Lean renews a variable in a `match`, and it has a new id (`s7`, `s8`)
+
+```text
+theorem s
+  Nat explicit: n   n Fin explicit: i   i.val 3 < explicit: h
+  match[ n tuple[ ] Sum.inr n Fin Unit ⊕ : | k ' .inl i $ | k ' .inr _ $ => i.val 3 < ]
+:= h end s
+```
+
+Status 0. As with g4 the words read as the i of the pattern; in the second alternative it is the i of the header. g4 is
+refused and this is not, because the type of i depends on n, which is matched: Lean takes the older i away and gives
+it back with a new id (`generalizing`), which no context before the word has. Ordinary for dependent types, and it is
+**in the theorem's statement**; the kernel's statement is right and shows it, when printed: there i is matched too.
+
+**Repair (tried):** Lean records each such renewal, `FVarAliasInfo` (new id, old id; Lean/Elab/Match.lean, and the steps
+`induction`, `cases`, `replace`, `generalize`). Ask `there-before?` of the variable, then of what it was before, and so
+on; stop where the variable is at the name that the text gives. Without that stop the parameters of a class are refused
+(`Order/Hom/Bounded`), for Lean renews those too. Trial: `repair-6.patch` (not to be merged as it is).
+
+### F2, low: a step renews it and does not say so (`q1`, `q3`, `q4`, `t4`)
+
+`a b = True ∧ explicit: h .. h by-obtain[ << rfl << j >> >> ] j.val by-exact`, with an older j in `b Fin`: True has no
+part for j, `rfl` replaces b, and the older j comes back with a new id. Status 0. The same with `<< m >>` of a Unit u when the
+type of the older m names u, and when a later `by-subst` renews it. `rcases` records no renewal, so F1's rule does not help.
+Only inside a proof or the value of a definition made by steps, never in a statement.
+
+Either name it on the page (today it says that an older variable is found wherever it comes from), or ask one thing more:
+`rcases`, `obtain` and `rintro` tell Lean every name that they give (`RCases.lean`, `.one`), so a name of theirs that Lean
+has in no goal, and that is used, was lost. Tried in the same patch: all four are refused. `this` must be exempt: without that
+`later` of `own-binders.lf` is refused wrongly.
+
+### The gap that the author names
+
+Real (`a1`): `by-constructor <;> by-rintro[ << << m >> >> | k ] <;> m by-exact` for a Unit in one goal and a Box in the other
+gives the older m in the first; status 0. With a constant it is refused (`a2`). **No statement can have it:** the exemption is
+given only to a pattern `p | q` of a step; the alternatives of a `match` are asked one by one. So it is inside a proof, which cannot be
+harmed, or in the value of a definition made by steps, which shows it when printed. It needs a name too many, an older variable
+of that name and type, and two goals for one step. **Naming it is enough**, but on the user's page (LF_TEXT) and not
+only in the design.
+
+### Paracompact
+
+The refusal is right by the page's rule. `rfl` of `z = i` takes the i of Hgt away, and `H n (by lia) i` has the i of the
+step before: a reader of the words, and of Mathlib, takes it for that of Hgt. It is inside a proof, so nothing false was proved
+before either.
+
+**F3, low:** `convert` writes that file, says "LeanForth file written" and nothing of this, and `elab` then refuses it. It fails closed,
+but a user is left with a text that cannot be read. `convert` should name the place, or write such a command as Lean text; a plan row
+will do.
+
+### The trial, measured
+
+s7, s8 and the four of F2 are refused; h10, k1, k2, j1, a4 accepted; `bound-names` and `two-goals` as on the branch; 20 files of
+Mathlib accepted as on the branch, Paracompact refused by both; `own-binders` has the one wrong refusal named in F2. Time was not measured.
+
+### Also seen
+
+- `a3`: behind `m by-rcases[ .. ]` the name m is the older m, and the text may use it. The page says so; steps only.
+- `constant-met` refuses a constant also for a name of one alternative (`[ h | h' ]` with an open constant h in the second
+  goal). A right text could be refused there; a new name helps. Read only.
+
+Not run: `ext`, `choose`, `lift` and `peel` of Mathlib with a name too many, programs (`do`) beyond j3's kind, `--final`, any suite.
+
+### Answers to the fifth look (2027-01-01)
+
+- **F1: by Lean's own record, written anew** (`src/text/older.fs`, `recorded.fs`). Each `FVarAliasInfo` is kept as a map from the new id to the old one; where a use is asked about, the ids that the variable had are asked about too, the newest first. It stops at the first one that Lean has at the name that the text gives (then the word gave it) or that was there before the word (then it is an older one). `s7` and `s8` are refused, as `r1`, `r2` and `r3` of `tests/elab/text/two-goals.lf` (a statement, a value, a match in another one); `r4` and `r5` are right and accepted. Unit tests for both outcomes, for a variable renewed twice and for the stop; faults `renewal-unrecorded`, `renewal-once`, `renewal-past-the-name`, `renewal-turned`.
+- **F2 and the gap `a1`: named** in [LF_TEXT](../../user/LF_TEXT.md#every-name-that-a-text-gives-is-asked-of-lean), with the text of each and what a reader sees. The further question of the trial (a name of `by-rcases[`, `by-obtain[` or `by-rintro[` that Lean has in no goal) is not built.
+- **F3:** plan row 9.4.10t.
+- **Measured:** @@MEASURED@@
 - **Not run:** `pre-tier.sh`, `cover-changed`, the other faults that the branch reaches, Gforth 0.7.3, the 465 files of programs.

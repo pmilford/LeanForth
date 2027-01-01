@@ -326,6 +326,13 @@ Lean has a number of its own for each variable, and its record says which ones e
 
 A name that Lean has nowhere in its record is not refused: an alternative behind `by-first` that was not tried, a step for which no goal was left and the inside of a quotation are never looked at by Lean, and prove nothing. Some steps give names and do not tell Lean (`by-injection with[ h ]`, `by-wlog: h`, `by-split-ifs with[ h ]`); what stands behind them is asked all the same, and if such a step drops a name, an older one of that name is refused. Of a name without a type (`_ explicit: x`, which can be the x that is there already) only the first line of the table is asked. Of the names in a Lean text, which no word of the text gives, nothing is asked. A name alone in an alternative, `| fast =>`, or behind a field's `:=`, is what Lean makes of it, as said above, and is no such promise; nor is the label of a case, `| refl =>`, whatever hypothesis has that name too.
 
+**Two cases are not found.** Both need a pattern with a name too many behind a step, and an older variable of the same name and a fitting type. So they can be in a proof, or in the value of a definition that is made by steps, and never in a statement:
+
+- `p by-rcases[ << i >> ] h by-subst i.val by-exact`, where p has no part for the name i, and where a step then changes the type of the older i (here `a b = explicit: h` puts a for the b in `b Fin explicit: i`). Lean then makes the older i anew and does not say that it is the same one. `rfl` in the pattern itself does this too. The text reads as if p had given i.
+- `by-constructor <;> by-rintro[ << << m >> >> | k ] <;> m by-exact`, one step for two goals, where the name stands in one alternative only: the value of one goal has a part m, that of the other (a Unit, say) has none, and there the older m is taken.
+
+What you see: the text says that the pattern gives the name, and Lean uses the older variable. A theorem still says what its statement says, and its proof is checked. The value of a definition is another one than the text reads as; `lean[ #print f ]lean` behind it shows Lean's term and so which variable it takes. To be safe give a name in a pattern that nothing else has.
+
 ```text
 def halvings
   Nat explicit: n
