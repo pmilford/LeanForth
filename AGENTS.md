@@ -58,6 +58,7 @@ paragraph you need. A rule change goes into both.
     (algorithm, cost, measured speed, callers).
   - **Reviews block on duplication.** Your report lists each general helper you wrote and why no existing word served.
 - **Forth style** (`docs/development/FORTH_STYLE.md`): words of one or two lines with stack comments, data on the stack,
+  locals only rarely and with the reason in a comment (owner, 2026-12-31; section 4),
   named fields, dispatch tables, one outcome vocabulary, no new module-level state. Run `scripts/forth-metrics.py` on
   every file you change; the style ratchet may not grow. Source goes in the folder `src/README.md` names.
 - **Every change to Forth source gets an independent Forth review** (`docs/development/FORTH_REVIEWER.md`), saved in
