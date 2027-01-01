@@ -99,6 +99,15 @@ T{ fun-x  23 ident-at s" A.x" const false info-term one kept-trees  0 ' is-a-x o
 \ A name that only a Lean text may have bound: no word promises what it is.
 T{ records-new s" def f := do[ do-lean[ let y := k ]lean k do-run ]do end f" text
    39 ident-at s" k" const false info-term one kept-trees others  39 seen-of seen-constant @ -> 0 0 }T
+\ One that do-to:= changes has the word, and was bound where the Lean text has it.
+T{ records-new s" def f := do[ do-lean[ let mut y := k ]lean 1 do-to:= y y do-run ]do end f" text
+   53 seen-of dup seen-word @ swap seen-bound @  55 seen-of dup seen-word @ swap seen-bound @ -> 45 30 -1 30 }T
+\ No binding is noted at a byte without a name, nor for a name that is not of this text: nothing is changed then.
+: homes ( -- n ) 0 bound# 0 ?do i nth-bound binding-home @ + loop ;
+T{ fun-x  24 binding-at  homes  s" z" mk-string string-text name-known  7 locals# 1- home-set  homes = -> 0 true }T
+\ What is neither a variable nor a constant says nothing of the name; nor does no term.
+: sort ( -- expr ) 0 box 3 1 8 ctor-n ;
+T{ fun-x  25 ident-at sort false info-term one  27 ident-at 0 box false info-term array-push kept-trees others -> 0 }T
 \ Lean read the name twice, for two goals say: one reading that is otherwise is enough.
 T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false info-term array-push  25 ident-at fvar false info-term array-push
    kept-trees others -> 25 1 }T
@@ -114,6 +123,9 @@ T{ dotted-x  fvar x-below s" Eq.symm" symm-over one kept-trees others -> 0 }T
 T{ dotted-x  none s" Mode.x.symm" symm-over one kept-trees others -> 25 1 }T   \ no x there: the whole is a constant
 T{ dotted-x  s" Mode.x" const x-below s" Mode.symm" symm-over one kept-trees others
    25 seen-of seen-constant @ s" " mk-string swap msg-name+ string-text s" Mode.x" is= -> 25 1 true }T
+\ A name for which Lean has none, as in a syntax that a program made, is no x.symm: the constant counts.
+: nameless-at ( from -- stx ) false place-info 0 box 0 box 0 box 3 4 0 ctor-n ;
+T{ dotted-x  fvar x-below 25 nameless-at s" Eq.symm" const false empty info-over one kept-trees others -> 25 1 }T
 \ Each reading by itself, and one in the other; what stands around them has its own.
 T{ dotted-x  fvar x-below s" Eq.symm" symm-over one  none s" Mode.x.symm" symm-over array-push kept-trees others -> 25 1 }T
 T{ dotted-x  none s" Mode.x.symm" symm-over one  fvar x-below s" Eq.symm" symm-over array-push kept-trees others -> 25 1 }T
@@ -167,6 +179,8 @@ T{ two-x  25 x1 term-at one 2 given array-push new-x array-push old-x array-push
 T{ two-x  25 x1 term-at one new-x array-push kept-trees others -> 0 }T
 \ One that was there by another name has been given this one.
 T{ two-x  25 empty 1 s" y" knows term-at one old-x array-push kept-trees others -> 0 }T
+\ Nor is one whose own context does not know it.
+T{ two-x  25 x1 term-at one 41 ident-at 1 variable# false empty info-in array-push kept-trees others -> 0 }T
 \ The last context up to the word counts, the word's own too, and none behind it.
 T{ two-x  9 x1 term-at one 25 empty term-at array-push old-x array-push kept-trees others -> 0 }T
 T{ two-x  9 empty term-at one 25 x1 term-at array-push old-x array-push kept-trees others -> 41 1 }T

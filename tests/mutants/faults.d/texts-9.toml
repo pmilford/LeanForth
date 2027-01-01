@@ -1700,3 +1700,165 @@ old = '''cli-text-misplaced? if true exit then'''
 new = '''cli-text-misplaced? if drop false exit then'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "an option for texts alone beside an export: the run goes on with status 0"
+
+[[fault]]
+id = "otherwise-forms-swapped"
+file = "src/cli/text.fs"
+old = '''dup seen-word @ 0< if dup stands-otherwise'''
+new = '''dup seen-word @ 0< 0= if dup stands-otherwise'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a name that a word binds is told as one that only stands there"
+
+[[fault]]
+id = "otherwise-giver-unsaid"
+file = "src/cli/text.fs"
+old = '''over given-by ?dup if given-by+ then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the message does not say which word gave the name, and where"
+
+[[fault]]
+id = "otherwise-pattern-unsaid"
+file = "src/cli/text.fs"
+old = '''if swap s" the pattern before " msg+ swap then token-at+ ;'''
+new = '''if then token-at+ ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the message names => as if that word alone gave the name"
+
+[[fault]]
+id = "otherwise-other-unsaid"
+file = "src/cli/text.fs"
+old = '''if drop s" another one" msg+ exit then'''
+new = '''if drop exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the message does not say what Lean reads where it is another variable"
+
+[[fault]]
+id = "command-state-unkept"
+file = "src/cli/text.fs"
+old = '''and if dup state-kept then dec ;'''
+new = '''drop dec ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "what Lean made of a command is not asked about: a name that it has otherwise is never refused"
+
+[[fault]]
+id = "elaborates-unhooked"
+file = "src/cli/text.fs"
+old = '''?dup if ['] elaborates swap function-replaced is lean-elaborates then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Lean's elaborator is not listened to: a name that it has otherwise is never refused"
+
+[[fault]]
+id = "splice-kind-asked"
+file = "src/text/own-kinds.fs"
+old = '''if declared? 0= exit then'''
+new = '''if declared? exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "$xs* of Lean's own counts as a form of the file, and a file's own as Lean's"
+
+[[fault]]
+id = "check-not-final"
+file = "src/cli/elab.fs"
+old = '''el el-check @ if final-run! then  args-taken'''
+new = '''args-taken'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "check FILE.lf is no final run: it believes the process that ran the text's code"
+
+[[fault]]
+id = "check-takes-a-lean-file"
+file = "src/cli/elab.fs"
+old = '''el el-check @ lf-file? 0= and if usage then ;'''
+new = ''';'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "check runs on a Lean file, which it does not say it can"
+
+[[fault]]
+id = "inits-of-a-lean-file"
+file = "src/cli/elab.fs"
+old = '''compare? lf-file? and 0= if exit then
+  written-data'''
+new = '''compare? 0= if exit then
+  written-data'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "Lean's writer is asked once more for a Lean file"
+
+[[fault]]
+id = "inits-of-a-failed-writer"
+file = "src/cli/elab.fs"
+old = '''written-data dup io-result-is-ok 0= if dec exit then'''
+new = '''written-data dup io-result-is-ok drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the error of Lean's writer is taken for a module file"
+
+[[fault]]
+id = "inits-handed-unasked"
+file = "src/cli/elab.fs"
+old = '''if handed-inits else told-inits then compare-renamed'''
+new = '''drop told-inits compare-renamed'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "what initialize leaves is not compared where another process checks"
+
+[[fault]]
+id = "expected-type-any-pair"
+file = "src/text/grammar-words.fs"
+old = '''s" <=" this-sign? if 1 child-of'''
+new = '''s" <=" this-sign? 0= if 1 child-of'''
+test = "$GFORTH tests/text/grammar-words.fs"
+reason = "the second part of any two is taken for the name of the expected type"
+
+[[fault]]
+id = "unknown-in-its-own-context"
+file = "src/text/older.fs"
+old = '''if name-eq 0<> else nip then ;'''
+new = '''if name-eq 0<> else drop then ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a variable that its own context does not know is told as an older one"
+
+[[fault]]
+id = "nameless-is-dotted"
+file = "src/text/recorded.fs"
+old = '''2 ctor-get dup scalar? if drop true else'''
+new = '''2 ctor-get dup scalar? if drop false else'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a constant at a name for which Lean has none is not told"
+
+[[fault]]
+id = "field-name-for-its-pattern"
+file = "src/text/words.fs"
+old = '''dup 1 child-of dup children# if nip else'''
+new = '''dup 1 child-of dup children# if drop 0 child-of else'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "of field a := p the a counts as a variable and p as the library's"
+
+[[fault]]
+id = "sign-of-another-kind"
+file = "src/text/words.fs"
+old = '''row-fits? if 3drop else here? ?words drop then ;'''
+new = '''row-fits? if 3drop else 2drop drop then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a sign is written for a kind that the reader takes for another"
+
+[[fault]]
+id = "odd-field-alternatives"
+file = "src/text/words.fs"
+old = '''s" structInstFieldDef" kind-is? 0= if drop true exit then'''
+new = '''s" structInstFieldDef" kind-is? 0= if drop false exit then'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "a pattern's field with alternatives is taken for one with words"
+
+[[fault]]
+id = "pattern-readings-unasked"
+file = "src/text/words.fs"
+old = '''and if 2dup ?readings-alike then  nip ;'''
+new = '''and if then  nip ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a pattern that Lean reads in two ways is taken though the words say only one"
+
+[[fault]]
+id = "text-field-asked-of-the-library"
+file = "src/text/words.fs"
+old = '''ww ww-again @ if drop exit then   \ of a text that is read'''
+new = '''\ of a text that is read'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a text whose pattern names a field as the library names a constant is refused"

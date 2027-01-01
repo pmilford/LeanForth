@@ -479,6 +479,11 @@ T{ s" Matrix.vecNotation" form-here?  s" Mine.vecNotation" form-here?  s" vecNot
 T{ s" null" form-here?  s" Mine.null" form-here?  s" Function.term_On_" form-here? -> true false false }T
 T{ s" ident.antiquot" form-here?  s" Mine.group.antiquot" form-here?  s" Mine.vecNotation" own-here? -> true false true }T
 T{ s" Mine.null" form? -> true }T   \ nothing to ask
+\ The kinds of $xs* and $xs,* are of no module, and Lean's, if the file has none of that name.
+T{ s" many.antiquot_suffix_splice" own-here?  s" sepBy.antiquot_suffix_splice" own-here? -> true true }T
+constants' @  s" many.antiquot_suffix_splice" nat constant-new constants' @ dup inc list-cons constants' !
+T{ s" many.antiquot_suffix_splice" own-here?  s" sepBy.antiquot_suffix_splice" own-here? -> false true }T
+constants' @ dec  constants' !
 \ A module Mathlib.A that stands in no folder of Mathlib's is none of Mathlib's: asked once for all.
 T{ s" Makefile-not" olean-folder 2!  s" Matrix.vecNotation" own-here?  fo /folders erase  s" Matrix.vecNotation" own-here?
    -> true false }T
@@ -1039,6 +1044,39 @@ T{ two-texts end-says 2drop -> 1 21 }T
 means-f 1 list-of meanings' !
 T{ s" def f := 1 end f def f := 2 end f" end-says s" the text declares this name a second time" str=
    -> 1 21 true }T
+0 box meanings' !
+\ The state behind a command that was read is kept: its InfoState, its messages and its tasks.
+: state-of ( log infos tasks -- state ) {: log infos tasks :}
+  0 box log 6 0 do 0 box loop  infos  0 box tasks 0 11 0 ctor-n ;
+variable behind'   s" log" mk-string s" infos" mk-string s" tasks" mk-string state-of st-mk-ref behind' !
+: kept-field ( k -- c-addr u ) rc rc-commands @ 0 array-get-core swap ctor-get string-text ;
+T{ s" d.lf" s" def f := 1 end f" 0 command r-errors  0 box 0 box 0 box behind' @ 0 box elaborates
+   0 kept-field s" infos" str=  1 kept-field s" log" str=  2 kept-field s" tasks" str= -> 0 7 true true true }T
+\ Where the seeds have that function, Lean calls it through elaborates, which goes on to it.
+s" Lean.Elab.Command.elabCommandTopLevel" info-make constant elaborator
+:noname ( stx cmds ctx ref w -- r ) 2drop 2drop drop 8 ; elaborator info-xt !
+T{ command-hooked  elaborator info-xt @ ' elaborates =  0 box dup dup dup dup lean-elaborates -> true 8 }T
+\ A name that Lean has otherwise than the words say, told at the text's end, at its place. What
+\ recorded.fs found (its own tests) is written into its record here: a constant, or 0, another one.
+: otherwise ( text-addr text-u from name|0 -- errors column c-addr u )
+  {: a u at c :}  s" d.lf" a u 0 command r-errors abort" the text is not read"
+  at seen-of  c if c swap seen-constant ! else seen-older on then
+  s" d.lf" a u u next-command dup r-errors swap dup r-first swap 0 r-says ;
+s" A.x" name constant A.x   means-f 1 list-of meanings' !
+\ At the name that a word binds, before it or behind it; and where the name stands further on.
+T{ s" def f := var: x x fun end f" 14 A.x otherwise
+   s" var: gives the name 'x' here, and Lean reads the constant A.x" str= -> 1 14 true }T
+T{ s" def f := match[ x | y => y ] end f" 20 A.x otherwise
+   s" the pattern before => gives the name 'y' here, and Lean reads the constant A.x" str= -> 1 20 true }T
+T{ s" def f := var: x x fun end f" 16 A.x otherwise
+   s" 'x' is a variable by the words of the text, which var: gives at 1:14, and Lean reads the constant A.x" str= -> 1 16 true }T
+T{ s" def f := match[ x | y => y ] end f" 25 0 otherwise
+   s" 'y' is a variable by the words of the text, which the pattern before => gives at 1:20, and Lean reads another one" str= -> 1 25 true }T
+\ No word gave it: by-clear took the h that the text bound.
+T{ s" def f := by u by-have:= h by-clear[ h ] h by-exact by-end end f" 40 0 otherwise
+   s" 'h' is a variable by the words of the text, and Lean reads another one" str= -> 1 40 true }T
+\ Lean has every name as the words say: nothing is told.
+T{ s" d.lf" s" def f := var: x x fun end f" 0 command drop  s" d.lf" s" def f := var: x x fun end f" 27 next-command r-errors -> 0 }T
 0 box meanings' !
 \ A command that declares nothing is not kept; before any text no name is.
 T{ s" d.lf" s" lean[ a ]lean" 0 command r-errors tx tx-order @ array-size -> 0 0 }T

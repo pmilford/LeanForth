@@ -75,6 +75,7 @@ defer text-imported ( -- )
 defer processed ( -- )   ' noop is processed
 defer final-command ( -- option )   ' false is final-command
 defer in-writer ( -- )   \ code of the file that Lean's writer runs
+variable whole-written   \ xt ( -- r ): what Lean's writer gives for the whole module file
 : in-publics? ( cinfo -- flag )
   cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
 : public-consts ( -- a )
@@ -115,9 +116,11 @@ get-current lean-code set-current
 : Lean.Elab.runFrontend ( 16 args -- r )
   drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
   main ! drop opts ! drop  processed file text-imported writes final @ 0 ctor-1 ;
-\ Lean's writer: the public part, asked for by its number and without entries.
+\ Lean's writer: the public part, asked for by its number and without entries; or all of it,
+\ for what `initialize` leaves (whole-written, xt ( -- r )).
 : Lean.mkModuleData ( env level opt w -- r )
-  drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
+  drop  over 2 = if 2drop dec whole-written perform exit then
+  0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
   dec public-md ref 0 ctor-1 ;
 \ (Its own copy of the header is the kernel's here, unless `writer-header` holds another.)
 : Lean.Environment.header ( env -- header )
@@ -961,6 +964,26 @@ T{ inits-one s" a.lf" ' j-compared inits-told-as s\" \"same\":true,\"checked\":"
 T{ s" a.lf" el el-file 2!  tallies-new  true ?renamed compared-inits
    tallies-new  false ?renamed compared-inits
    s" a.lean" el el-file 2!  tallies-new  true ?renamed compared-inits -> true inits-unread false inits-one true inits-one }T
+\ Of a text whose declarations another process handed over, that one's list is asked, not this one's.
+: no-inits ( -- entries ) mk-empty-array array-of-one mk-empty-array array-push ;
+: inits-asked ( handed? -- how )   \ this one has none, the other and Lean's an empty one
+  0 inits-told  no-inits un un-inits !  s" a.lf" el el-file 2!  el el-handed !
+  tallies-new  no-inits cp cp-inits held!  true ?renamed drop  compared-inits  un un-inits held-go  el el-handed off ;
+T{ false inits-asked  true inits-asked -> inits-unread inits-one }T
+\ The list is taken from the module file that Lean's writer makes of the text, and only then; where
+\ the writer fails there is none.
+: written-inits ( -- md )   \ one constant x that initialize fills, and the builtin list empty
+  0 box mk-empty-array mk-empty-array mk-empty-array
+  mk-empty-array s" Lean.regularInitAttr" dotted  s" x" nm s" initFn" nm 0 ctor-2 array-of-one  0 ctor-2 array-push
+  0 5 1 alloc-ctor 4 field! 3 field! 2 field! 1 field! 0 field! ;
+: inits-of ( c-addr u xt compare? -- entries | 0 )   \ of this file, with that writer
+  0 inits-told  0 box el el-final !  if plain-olean else 0 0 then el el-olean 2!
+  whole-written !  el el-file 2!  inits!  told-inits ;
+: writer-done ( -- r ) written-inits 0 ctor-1 ;
+: writer-failed ( -- r ) s" no" mk-string 18 ctor-1 1 ctor-1 ;
+T{ s" a.lf" ' writer-done true inits-of dup array-size swap 0 array-get-core 0 array-get-core hd name-last string-text s" x" compare
+   s" a.lf" ' writer-failed true inits-of  s" a.lean" ' writer-done true inits-of  s" a.lf" ' writer-done false inits-of -> 2 0 0 0 0 }T
+0 inits-told
 T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
 T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"
@@ -2117,6 +2140,13 @@ T{ s" --no-kept" switch-of  s" --kept" switch-of  s" --json" switch-of
    -> true false false true false false }T
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
    text-file s" M.lf" compare el el-over @ -> 0 0 true }T
+\ check is a final run of a LeanForth text, with a usage of its own: for no file, and for a Lean file.
+: check-usage$ ( -- c-addr u )
+  s" usage: check [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE] [--json] [--compare FILE.olean] [--package NAME] [--jobs N] [--loaders N] [--rested-on LIST] [--no-machine-code] FILE.lf" ;
+T{ arguments{ ' text-check-run >string-execute check-usage$ holds
+   arguments{ s" a.lean" arg+ ' text-check-run >string-execute check-usage$ holds -> 104 true 104 true }T
+T{ arguments{ s" a.lf" arg+ el el-check on parsed-code final-run?
+   arguments{ s" a.lf" arg+ parsed-code final-run? -> 0 true 0 false }T
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T

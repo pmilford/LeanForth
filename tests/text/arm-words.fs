@@ -99,6 +99,18 @@ T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInst
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ': x ] '} ]" s" lean[ { .. : x } ]lean" term -> true true }T
 T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ': null[ ] a_name_of_forty_characters_and_not_fewer ] ] ] ', structInstField[ structInstLVal[ a_name_of_forty_characters_and_not_fewer null[ ] ] null[ ] ] ', ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]"
    s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n    ..\n  ]" term -> true }T
+\ Of field a := two the name is two, which is the library's again behind a pattern where it stands
+\ before the := ; for these two every name of a pattern is a variable.
+action-of pattern-variable? constant varies-before
+:noname ( c-addr u -- flag ) 2drop true ; is pattern-variable?
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] two ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] ] '=> two ] ] ] ]" s" match[ x | struct[ field a := two ] => two ]" term
+   s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ two null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] ] '=> two ] ] ] ]" s" match[ x | struct[ field two := a ] => ' two ]" term -> true true }T
+varies-before is pattern-variable?
+\ A pattern of fun may have fields with a pattern behind :=, and none with alternatives.
+T{ s" fun[ 'fun basicFun[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] b ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] null[ ] '=> x ] ]" s" var: struct[ field a := b ] x fun" term
+   s" fun[ 'fun basicFun[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ y ] ] '=> y ] ] ] ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] null[ ] '=> x ] ]" s" lean[ fun { a | y => y } => x ]lean" term -> true true }T
+\ Two readings of a pattern, none a structure's: the one that has words.
+T{ s" termIfLet[ 'if 'let choice[ term{_}[ '{ null[ a ] '} ] k[ a ] ] ': x 'then a 'else y ]" s" x if:[ set[ a ] ] a y then-else" term -> true }T
 
 \ ---- Structures and classes.
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ ] ] ] ]"
