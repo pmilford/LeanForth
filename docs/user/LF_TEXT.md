@@ -1,7 +1,7 @@
 # LeanForth text: theorems written as Forth words
 
 `bin/leanforth elab FILE.lf` reads a file of LeanForth text, hands each command to Lean 4.35.0's own front end (compiled to Forth words) and lets
-LeanForth's kernel check what comes out. `bin/leanforth check FILE.lf` does the same as [the final run](ELAB.md#the-final-run): use it for a text that is finished, or that somebody else wrote. `bin/leanforth convert FILE.lean -o FILE.lf` [makes such a text](#from-lean-to-leanforth) of a Lean file. To try a text again and again, give it to [`bin/leanforth warm`](WARM.md#leanforth-texts), which loads the imports once. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
+LeanForth's kernel check what comes out. `bin/leanforth check FILE.lf` does the same as [the final run](ELAB.md#the-final-run): use it for a text that is finished, or that somebody else wrote. A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report. `bin/leanforth convert FILE.lean -o FILE.lf` [makes such a text](#from-lean-to-leanforth) of a Lean file. To try a text again and again, give it to [`bin/leanforth warm`](WARM.md#leanforth-texts), which loads the imports once. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
 the report and the exit status are those of [ELAB.md](ELAB.md). This page describes what the reader takes today, slices T1a and T1b up to its third step, of the
 [design](../design/LEANFORTH_TEXT.md), which also shows where it is going.
 
@@ -635,6 +635,10 @@ and the last lines of the report say how much there is, with four names:
 - **with a picture**: the command stands in Forth words, but a quotation in it, a piece of syntax that is data for a program, stands in Lean's order: `` `[[ tactic| abel ! ]] `` ([LF_PROGRAMS.md](LF_PROGRAMS.md#quotations));
 - **mixed**: the command stands in Forth words with a Lean part inside;
 - **still Lean**: the whole command stands as Lean text.
+
+If `convert` itself fails at a command, that command too stays Lean text or gets a picture, and the other commands are written as ever. A line on the error output names the place:
+`leanforth convert: 12:0: an internal fault (THROW -9) while the words of this command were written; it may stand as Lean text`. The text is right all the same, for what was written
+was read back and compared; please report such a line. The report of a single file says how many there were; with `--json` the error output alone does, and with `--all` the line stands in what the file printed. (Without enough memory the run still ends with no text.)
 
 A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
 is no command.)

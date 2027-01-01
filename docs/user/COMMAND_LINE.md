@@ -97,13 +97,17 @@ theorem composition {A B C : Prop} (f : A → B) (g : B → C) : A → C :=
 `bin/leanforth check --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" FILE.lf` checks a [LeanForth text](LF_TEXT.md), the kind that `convert` writes
 (built on branch `tr-texts-9`, 2026-12-31). It is [the final run](ELAB.md#the-final-run) of `elab` on that file: the same report and exit status, the
 checking done in a process that ran none of the file's code, and the axioms counted as with `--strict-axioms`. It takes the options of `elab --final`.
+A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report.
 
 The command line alone chooses the reader, never the file: `check` of somebody else's text is always the final run, unless you say otherwise. A text for the older reader is refused by
-it (status 1) with a message that names the switch.
+it (status 1) with a message that names the switch. It gets that far only with the seeds and Lean's module files: without seeds `check` ends before it reads the text (status 4,
+`no seeds`), and without `--lean-path` with status 1 and `unknown module prefix 'Init'`; neither message names the switch.
 
 **Older texts** still go through the older reader, which needs neither seeds nor anything of Lean's, with **`--old-text`**, or when a library or its data is given, by `--env`, `--snapshot`
 or `--elab-data`. Its report begins with a line that says so, and gives below the verdict of each declaration of the text what it says: look there whether the text proves what you think, or
-defines a `False` of its own. An axiom of the text's own gives status 6, as in the final run. The rest of this section is about these texts.
+defines a `False` of its own. The status goes by the text's own declarations, as in the final run: 6 when one of them rests on `sorryAx` or on an axiom of the text's own, also through a
+theorem of the library. What else the library holds does not count, and a note says so if something in it is NOT PROVED (most exports hold `sorryAx` itself); with `--strict-axioms` it
+counts too. The rest of this section is about these texts.
 
 **Status, 2026-11-12: integrated, review gates pending** (plan tasks 8.2.1c and
 8.2.1d; [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12)).
@@ -495,7 +499,9 @@ Options:
   `--record` (status 4).
 - `--strict-axioms` (`check` and [`elab`](ELAB.md)) makes a run whose declarations are all
   accepted, some of them NOT PROVED, exit with status 6 instead of Lean's
-  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it.
+  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it; for an older text only its own
+  declarations count so, and the switch adds those of its library. A library theorem that the
+  kernel rejects gives 1 in any case, whether the text uses it or not.
 - `--any-lean-version` (`check` and `print`, not with `--record`) reads an
   export whose metadata names another exporter or Lean version, as long as
   its format version is 3.1.0, the format LeanForth reads; by default only
@@ -2086,7 +2092,7 @@ both reads check it.
 | 3 | A resource limit: out of fuel or out of room, also a Forth stack, the dictionary or the heap running out inside a LeanForth text's run (error 300) | *exhausted*, *full* |
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
 | 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way; also no Gforth 1.0.2: none found, or Gforth 1.0.0, which is no longer supported, or Gforth 0.7.3 for `elab`, `warm`, `build` and `convert`, which it cannot run (the message says how to install 1.0.2) | — |
-| 6 | With `--strict-axioms`, with `--final`, and always for a LeanForth text with `check` (of either reader): every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
+| 6 | With `--strict-axioms`, with `--final`, and always for a LeanForth text with `check` (of either reader): every declaration accepted, but some NOT PROVED (they depend on an axiom); for a text only its own declarations count, those of its library with `--strict-axioms` and the older reader alone; or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
 | 7 | Only with `--compare` (`elab`, and `check FILE.lf`): accepted, but the constants are not all those of Lean's module file | — |
 
 ### Files written are never files read

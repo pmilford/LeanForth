@@ -4736,9 +4736,13 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 with only LeanForth's words visible, builds the declarations, and hands
 them to the kernel. A file that stops with an error is not checked;
 the error is printed with line and column and an exit status (2 not
-supported, 4 refused, 3 out of fuel). Exit 0 means every declaration was
-accepted; a theorem proved with `by-sorry`, or from an axiom of the text's
-own, is accepted but reported NOT PROVED, and the exit is 6. A text of only `#check` lines checks nothing, exit 0.
+supported, 4 refused, 3 out of fuel). Exit 0 means that every declaration was
+accepted and that none of the text's own rests on another axiom than Lean's
+three. A theorem proved with `by-sorry`, from an axiom of the text's own, or
+from a library theorem that rests on such an axiom is accepted but reported
+NOT PROVED, and the exit is 6. An axiom that the library holds and the text does
+not use, as `sorryAx` in most exports, changes the exit only with `--strict-axioms`; a
+note says so. A text of only `#check` lines checks nothing, exit 0.
 Natural-form files need both `--env` (or `--snapshot`) and `--elab-data`.
 
 ```console
@@ -4753,6 +4757,9 @@ $ bin/leanforth check --env tests/front/s2-slice.ndjson \
     --elab-data tests/front/s2-slice.elab.ndjson tests/front/01-zero-add-rw.lf
 ...
 zero_add'': accepted; axioms: none
+...
+note: the status does not count what is NOT PROVED in the library; with
+note: --strict-axioms it does
 ```
 
 (From [ELABORATION.md](ELABORATION.md), run by `tests/front/check_elab.py`

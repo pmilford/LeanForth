@@ -21,6 +21,8 @@
 \   command-words ( stx c-addr u -- flag )  the command stx of the Lean file c-addr u is
 \       written with write.fs's words; false: it has no words, and what was begun is the
 \       caller's to take back
+\   fault-taken ( -- n )  the THROW of a fault in the writer itself since this was last
+\       asked, or 0: such a command has no words either, and its caller says so
 \   in-pictures ( i*x xt -- j*x )  run xt, where each quotation stands in Lean's order
 \   pairs-forgotten ( -- )  no parentheses are to be written, but those around a `·`
 \   pairs-kept ( -- flag )  those that same-tree? missed are from now on; false: none that
@@ -29,7 +31,8 @@
 \ Example, inside `asking`:  tree file$ command-words .     \ prints -1
 \
 \ State: one record in the task's context, ww, during a command, and the reader's. No
-\ words THROWs no-words, which command-words catches. Recursion as deep as the tree.
+\ words THROWs no-words, which command-words catches, and any THROW but ends-run?'s.
+\ Recursion as deep as the tree.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./ask.fs
@@ -51,11 +54,10 @@ begin-structure /wording
   field: ww-longest-row      \ and at most in the term
   field: ww-closed           \ the length of the text when a closing word was the last,
   field: ww-closed-in        \ and the column of its line
+  field: ww-fault            \ the THROW of a fault in the writer itself, or 0
   /slab +field ww-pairs      \ the places of `(` in the file that the text must have too
 end-structure
 /wording context-record: ww
--4462 constant no-words
-: ?words ( flag -- ) if no-words throw then ;   \ true: there are none
 
 \ ---- Places in the Lean file.
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
@@ -887,11 +889,21 @@ defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here ha
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready  0 strange-told! ;
+-524 constant ior-no-memory   \ ENOMEM, as Gforth's ALLOCATE gives it
+\ A THROW that is no fault: Ctrl-C, and no memory, or the text would hang on what is free.
+: ends-run? ( n -- flag )
+  case user-interrupt of true endof  text-full of true endof
+    rt-internal-panic of true endof  -59 of true endof  ior-no-memory of true endof
+    false swap endcase ;
+: fault-noted ( n -- )   \ n: of a THROW; no-words is no fault
+  dup ends-run? if throw then
+  dup no-words = if drop else ww ww-fault ! then ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )
   wording-ready  dup comments-noted
   ['] command-written catch dup 0= if 0= exit then
-  dup no-words <> if throw then  2drop false ;
+  fault-noted drop false ;
+: fault-taken ( -- n ) ww ww-fault @  0 ww ww-fault ! ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

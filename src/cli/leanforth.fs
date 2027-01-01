@@ -53,7 +53,7 @@
 \ fuel or room), 4 malformed input (also a malformed command line, or a
 \ file that cannot be opened or created), 5 an internal fault (a Forth
 \ exception, a check that threw, a publisher fault), 6 all accepted but
-\ some NOT PROVED, with --strict-axioms, --final or a LeanForth text in check:
+\ some NOT PROVED, with --strict-axioms or --final, or a LeanForth text's own in check:
 \ else NOT PROVED keeps Lean's code (owner, 2026-11-04), 7 accepted, but other
 \ constants than those of Lean's module file (--compare). When codes
 \ differ, the most severe wins, in the order 5, 4, 1, 3, 2, 6, 7, 0. cli-main
@@ -420,8 +420,7 @@ end-structure
   ['] cli-axiom-named cli-each-axiom
   cli-axioms-named @ 0= if ." an axiom" then  cli-unnamed. ;
 : cli-not-proved. ( d -- )
-  dup decl-outcome over decl-axioms not-proved?
-  if ." ; NOT PROVED: " cli-depends. else drop then ;
+  dup decl-not-proved? if ." ; NOT PROVED: " cli-depends. else drop then ;
 \ Declaration d's line: its name and the verdict its slot holds.
 \ In a run of a snapshot (ADR 0020 D4, OQ-3) a verdict says where it comes
 \ from: taken from the snapshot, not re-checked; or checked in this run
@@ -577,7 +576,7 @@ defer cli-statement. ( d -- )   \ a line of what it says, of a text's own
   outcome-full cli-count-of @ if cli-ops ops-room. @ execute then
   cli-over-memory? if cli-per-check-note then
   outcome-exhausted cli-count-of @ if cli-fuel-note then
-  cli-not-proved-noted ;
+  cli-text-file? 0= if cli-not-proved-noted then ;   \ (a text's: cli-library-note)
 
 \ After the run, counted: the verdicts, the summary and the notes; or why
 \ there was no run, when no environment could be made or used.
@@ -1493,7 +1492,7 @@ end-structure
   cli-paths cli-clash if cli-clash. exit-malformed else 0 then ;
 : check-command ( -- code )
   cli-start false cli-clashing ?dup if exit then
-  cli-strict? cli-text-file? or cli-strict-axioms!
+  cli-strict? cli-strict-axioms!
   cli-misused? if cli-misuse-record exit then
   cli-text? if exit then cli-any-misused? if cli-misuse-any exit then
   cli-jobs-misused? if cli-misuse-jobs exit then

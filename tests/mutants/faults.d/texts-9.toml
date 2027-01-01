@@ -173,11 +173,84 @@ reason = "no switch leads to the older reader"
 
 [[fault]]
 id = "old-text-strict"
-file = "src/cli/leanforth.fs"
-old = '''cli-strict? cli-text-file? or cli-strict-axioms!'''
-new = '''cli-strict? cli-strict-axioms!'''
+file = "src/cli/leanforth-text.fs"
+old = '''own-unproved# dup if exit-not-proved cli-code! then'''
+new = '''own-unproved#'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "an older text with an axiom of its own ends with status 0"
+
+[[fault]]
+id = "old-text-library-counted"
+file = "src/cli/leanforth-text.fs"
+old = '''dup lfc-texts? if decl-not-proved? else drop false then ;'''
+new = '''decl-not-proved? ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a right text ends with status 6 because its library holds sorryAx"
+
+[[fault]]
+id = "old-text-own-proof-alone"
+file = "src/cli/leanforth-text.fs"
+old = '''dup lfc-texts? if decl-not-proved? else drop false then ;'''
+new = '''dup lfc-texts? if
+    dup lf-input-decl lf-idecl-kind @ lf-kind-axiom = swap decl-not-proved? and else drop false then ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "only an axiom of the text itself counts, not one behind a theorem of the library"
+
+[[fault]]
+id = "old-text-always-strict"
+file = "src/cli/leanforth.fs"
+old = '''cli-strict? cli-strict-axioms!'''
+new = '''cli-strict? cli-text-file? or cli-strict-axioms!'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a right text ends with status 6 because its library holds sorryAx"
+
+[[fault]]
+id = "old-text-switch-ignored"
+file = "src/cli/leanforth.fs"
+old = '''cli-strict? cli-strict-axioms!'''
+new = '''cli-strict? cli-text-file? 0= and cli-strict-axioms!'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "--strict-axioms does not count what the library of a text holds"
+
+[[fault]]
+id = "old-text-code-lowered"
+file = "src/cli/leanforth-text.fs"
+old = '''if exit-not-proved cli-code! then'''
+new = '''if exit-not-proved cli-worst ! then'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a rejected theorem beside an axiom ends with status 6, not 1"
+
+[[fault]]
+id = "old-text-fault-lowered"
+file = "src/cli/leanforth-text.fs"
+old = '''if exit-not-proved cli-code! then  cli'''
+new = '''if exit-not-proved cli-worst ! then  cli'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "an internal fault beside an axiom ends with status 6, not 5"
+
+[[fault]]
+id = "old-text-lost-run-counted"
+file = "src/cli/leanforth-text.fs"
+old = '''cli-made? if cli-stepped else 0 then'''
+new = '''cli-stepped'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a run that lost its environment tells of a library that is not there"
+
+[[fault]]
+id = "old-text-library-note"
+file = "src/cli/leanforth-text.fs"
+old = '''cli-not-proved @ = cli-strict-axioms? or if exit then'''
+new = '''drop'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text without a library is told of one"
+
+[[fault]]
+id = "old-text-leans-note"
+file = "src/cli/leanforth.fs"
+old = '''cli-text-file? 0= if cli-not-proved-noted then ;'''
+new = '''cli-not-proved-noted ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text with status 6 is told that NOT PROVED keeps the status 0"
 
 [[fault]]
 id = "old-text-statement"
@@ -1468,3 +1541,94 @@ old = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 0<> ;'''
 new = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 1 > ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "batch ten (F2): a text whose only . is its last character counts as one without a ."
+
+[[fault]]
+id = "convert-node-as-leaf"
+file = "src/text/tree.fs"
+old = '''  dup scalar? over node? or ?words
+'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "a node of a quotation is read as a name: a memory fault, or words that are not there"
+
+[[fault]]
+id = "convert-fault-ends-file"
+file = "src/text/words.fs"
+old = '''dup ends-run? if throw then
+  dup no-words = if drop'''
+new = '''dup no-words <> if throw then
+  dup no-words = if drop'''
+test = "$GFORTH tests/text/words.fs"
+reason = "one command that the writer fails at ends the whole file with status 5"
+
+[[fault]]
+id = "convert-interrupt-kept"
+file = "src/text/words.fs"
+old = '''user-interrupt of true endof'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "Ctrl-C while a command is written only costs that command its words"
+
+[[fault]]
+id = "convert-fault-told-again"
+file = "src/text/words.fs"
+old = ''': fault-taken ( -- n ) ww ww-fault @  0 ww ww-fault ! ;'''
+new = ''': fault-taken ( -- n ) ww ww-fault @ ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "each command behind a fault is told of as if it had one"
+
+[[fault]]
+id = "convert-fault-untold"
+file = "src/cli/text-out.fs"
+old = '''stx words-tried  from fault-told  if'''
+new = '''stx words-tried  if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a fault of the writer is hidden: the command stands as Lean text and nobody is told"
+
+[[fault]]
+id = "convert-fault-refuses"
+file = "src/text/round.fs"
+old = '''fault-taken throw  text-back'''
+new = '''text-back'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a fault of the writer refuses a right text as one that says something else"
+
+[[fault]]
+id = "convert-second-writer-fault"
+file = "src/cli/text-out.fs"
+old = '''['] held-against catch ?dup if fault-noted drop false else 0< then ;'''
+new = '''held-against 0< ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a fault of the second writer ends the whole file with status 5"
+
+[[fault]]
+id = "convert-second-fault-untold"
+file = "src/cli/text-out.fs"
+old = '''lean-tried  from fault-told  if'''
+new = '''lean-tried  if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a fault met when the Lean text is read back is told at the next command's place, or never"
+
+[[fault]]
+id = "convert-no-memory-kept"
+file = "src/text/words.fs"
+old = '''text-full of true endof'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "with little memory free a command silently becomes Lean text"
+
+[[fault]]
+id = "convert-fault-uncounted"
+file = "src/cli/text-out.fs"
+old = '''  1 wt wt-faults +!  swap'''
+new = '''  swap'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the report does not say that the writer failed at a command"
+
+[[fault]]
+id = "convert-allocate-kept"
+file = "src/text/words.fs"
+old = '''ior-no-memory of true endof'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "an ALLOCATE that fails counts as a fault of the writer: the text hangs on the free memory"

@@ -121,9 +121,14 @@ def golden():
     return GOLDEN.read_text(encoding="utf-8").splitlines()
 
 
+def stated(above, line):
+    """Whether line is the statement that check prints right below an accepted declaration's verdict."""
+    return line.startswith("  ") and above.startswith(line[2:].split(" : ")[0] + ": accepted; ")
+
+
 def checks_of(lines):
-    return [line for line in lines if " : " in line and " type " not in line
-            and " value " not in line]
+    return [line for above, line in zip([""] + lines, lines) if " : " in line and " type " not in line
+            and " value " not in line and not stated(above, line)]
 
 
 def terms_of(lines):
@@ -144,6 +149,9 @@ def self_test(want):
     wrong[0] = wrong[0].replace("Nat.zero", "Nat.succ", 1)
     if differ(wrong, want) is None:
         raise Failure("harness self-test: a changed line is not told apart")
+    below = ["t: accepted; axioms: none", "  t : 1 = 1", "  u : 1 = 2", "  t : 1 = 3"]
+    if checks_of(below) != below[2:]:
+        raise Failure("harness self-test: only the statement right below its verdict is left out")
 
 
 def now_argvs():

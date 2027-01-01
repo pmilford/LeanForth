@@ -2782,6 +2782,142 @@ class TextRoutes(unittest.TestCase):
         self.assertEqual((status, out.split("\n")[0]), (0, OLD_TEXT_NOTE))
         self.assertEqual(len([line for line in out.split("\n") if line.startswith("  ")]), 1, out)
 
+    LIBRARY_NOTE = ("note: the status does not count what is NOT PROVED in the library; with\n"
+                    "note: --strict-axioms it does\n")
+    OWN_AXIOM = "axiom cheat\n  Prop explicit: P\n  P\nend cheat\n"
+
+    @staticmethod
+    def library_with_an_axiom(folder, axiom="hole"):
+        """An export: an axiom that proves everything, a theorem from it and one from that theorem,
+        a definition, a class with an instance (in an export a definition too), and one theorem
+        that rests on nothing."""
+        names = [axiom, "via", "chain", "held", "Solved", "instSolved", "plain", "P"]
+        text = [(ROOT / CASES / "composition-postulate.ndjson").read_text(encoding="utf-8").split("\n")[0]]
+        text += [json.dumps({"in": n, "str": {"pre": 0, "str": name}}) for n, name in enumerate(names, 1)]
+
+        def bound(kind, number, of, body):
+            return {kind: {"binderInfo": "default", "body": body, "name": 8, "type": of}, "ie": number}
+        text += map(json.dumps, [
+            {"ie": 0, "sort": 0}, {"bvar": 0, "ie": 1}, bound("forallE", 2, 0, 1),
+            *({"const": {"name": n, "us": []}, "ie": 2 + n} for n in (1, 2, 3, 4, 5)),
+            {"bvar": 1, "ie": 8}, bound("forallE", 9, 1, 8), bound("forallE", 10, 0, 9),
+            bound("lam", 11, 1, 1), bound("lam", 12, 0, 11)])
+
+        def theorem(name, of, value):
+            return {"thm": {"all": [name], "levelParams": [], "name": name, "type": of, "value": value}}
+
+        def definition(name, of, value):
+            return {"def": {"all": [name], "hints": {"regular": 1}, "levelParams": [], "name": name,
+                            "safety": "safe", "type": of, "value": value}}
+        text += map(json.dumps, [
+            {"axiom": {"isUnsafe": False, "levelParams": [], "name": 1, "type": 2}}, theorem(2, 2, 3),
+            theorem(3, 2, 4), definition(4, 2, 3), definition(5, 0, 2), definition(6, 7, 4), theorem(7, 10, 12)])
+        path = Path(folder) / "library.ndjson"
+        path.write_text("\n".join(text) + "\n", encoding="utf-8")
+        return str(path)
+
+    def own_theorem(self, proof):
+        return f"theorem uses\n  Prop explicit: Q\n  Q explicit: q\n  Q\n:=\n  {proof}\nend uses\n"
+
+    def test_the_status_goes_by_the_texts_own(self):
+        """An own declaration counts with everything it rests on, also through the library; what the
+        library holds and the text does not use counts only with --strict-axioms."""
+        plain = self.own_theorem("plain Q $ q $")
+        texts = {"unused": (plain, 0), "axiom": (self.OWN_AXIOM + plain, 6),
+                 "definition": ("def mine\n  Prop explicit: Q\n  Q\n:=\n  via Q $\nend mine\n", 6)}
+        for name in ("hole", "via", "chain", "held", "instSolved"):
+            texts[name] = (self.own_theorem(f"{name} Q $"), 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            library, saved = self.library_with_an_axiom(tmp), str(Path(tmp) / "library.lfsnap")
+            status, out, _ = run("check", "--no-manifest", "--save-snapshot", saved, library)
+            self.assertEqual((status, "7 declarations: 7 accepted\n" in out), (0, True), out)
+            self.assertIn("axioms: 5 NOT PROVED (they depend on an axiom)\n", out)
+            for name, (text, code) in texts.items():
+                path = Path(tmp) / f"{name}.lf"
+                path.write_text("kernel-form\n" + text, encoding="utf-8")
+                ways = [["--no-manifest", "--env", library], ["--snapshot", saved]]
+                if name in ("unused", "via"):
+                    ways += [ways[0] + ["--jobs", "2"], ways[0] + ["--steps", "-"]]
+                for given in ways:
+                    status, out, _ = run("check", *given, str(path))
+                    self.assertEqual((status, out.count(self.LIBRARY_NOTE)), (code, 1), (name, given, out))
+                    self.assertIn(f"axioms: {5 + (code == 6)} NOT PROVED (they depend on an axiom)\n", out)
+                    self.assertNotIn("keep Lean's exit status", out)
+                status, out, _ = run("check", "--strict-axioms", *ways[0], str(path))
+                self.assertEqual((status, "--strict-axioms" in out), (6, False), (name, out))
+
+    def test_the_name_of_the_axiom_says_nothing(self):
+        """Another axiom with the name of one of Lean's three counts as any other."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "named.lf"
+            for name in ("sorryAx", "propext"):
+                library = self.library_with_an_axiom(tmp, name)
+                for proof, code in [("plain Q $ q $", 0), ("via Q $", 6)]:
+                    path.write_text("kernel-form\n" + self.own_theorem(proof), encoding="utf-8")
+                    status, out, _ = run("check", "--no-manifest", "--env", library, str(path))
+                    self.assertEqual(status, code, (name, proof, out))
+
+    def test_the_axiom_of_the_text_alone(self):
+        """Nothing of a library to tell of: no note about one; the switch changes nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "own.lf"
+            path.write_text("kernel-form\naxiom cheat\n  Prop explicit: P\n  P\nend cheat\n", encoding="utf-8")
+            status, out, _ = run("check", "--old-text", str(path))
+            self.assertEqual((status, "note: " in out.split("\n", 1)[1]), (6, False), out)
+            self.assertEqual(run("check", "--old-text", "--strict-axioms", str(path))[:2], (6, out))
+
+    def test_by_sorry_over_a_library_with_sorry(self):
+        """tests/front's library has sorryAx: a text without by-sorry ends 0, one with it 6."""
+        data = (*self.LIBRARY, "--elab-data", "tests/front/s2-slice.elab.ndjson")
+        for path, code in [("tests/front/01-zero-add-rw.lf", 0), ("tests/front/06-sorry.lf", 6)]:
+            status, out, _ = run("check", *data, path)
+            self.assertEqual((status, out.count(self.LIBRARY_NOTE)), (code, 1), out)
+            self.assertEqual(run("check", "--strict-axioms", *data, path)[0], 6)
+
+    def test_a_worse_end_stays(self):
+        """Beside an axiom of the text's own, which alone gives 6: a wrong proof (1), a library with
+        something undecided (2), too little fuel (3), a library that cannot be read and a text that
+        stops (4: nothing is judged). 5 needs a fault in the checker itself (tests/cli/leanforth.fs)."""
+        wrong = self.OWN_AXIOM + "theorem t\n  Prop explicit: P\n  P\n:=\n  cheat\nend t\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            broken = Path(tmp) / "broken.ndjson"
+            broken.write_text("no export\n", encoding="utf-8")
+            for text, more, code in [
+                    (self.OWN_AXIOM, ["--old-text"], 6), (wrong, ["--old-text"], 1),
+                    (self.OWN_AXIOM, ["--no-manifest", "--env", UNKNOWN], 2),
+                    (self.OWN_AXIOM + self.own_theorem("cheat Q $"), ["--old-text", "--fuel", "3"], 3),
+                    (self.OWN_AXIOM, ["--no-manifest", "--env", str(broken)], 4),
+                    (self.OWN_AXIOM + "theorem t\n  no-such-word\n", ["--old-text"], 4)]:
+                path = Path(tmp) / "text.lf"
+                path.write_text("kernel-form\n" + text, encoding="utf-8")
+                for strict in ([], ["--strict-axioms"]):
+                    status, out, _ = run("check", *more, *strict, str(path))
+                    self.assertEqual(status, code, (more, out))
+
+    def test_one_text_and_no_record(self):
+        """Several texts in one call and --record are refused, so no status can hide another."""
+        for more, said in [([self.OLD], "error: a wrong number of file names"),
+                           (["--record", "no-such/r.json"], "error: --record, --save-snapshot, --json and "
+                            "--env with --snapshot: not with a text")]:
+            status, out, _ = run("check", "--old-text", *more, self.OLD)
+            self.assertEqual((status, out.split("\n")[0]), (4, said))
+
+    def test_a_text_without_declarations(self):
+        """Nothing of the text's own to judge: an error (4), or with #check lines alone 0 and a line that
+        says that the kernel checked nothing; the library's sorryAx changes neither."""
+        data = ("--env", "tests/front/s2-slice.ndjson", "--elab-data", "tests/front/s2-slice.elab.ndjson")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "none.lf"
+            path.write_text("kernel-form\n\\ nothing\n", encoding="utf-8")
+            for given in (["--old-text"], data):
+                status, out, _ = run("check", *given, str(path))
+                self.assertEqual(status, 4, out)
+                self.assertIn("nothing to check: the text declares no theorem, definition or axiom", out)
+            path.write_text("0 0 + 0 = #check\n", encoding="utf-8")
+            status, out, _ = run("check", *data, str(path))
+            self.assertEqual((status, out.split("\n")[-2], "accepted" in out),
+                             (0, "nothing checked by the kernel", False), out)
+
     def test_the_switch_needs_a_text(self):
         status, out, err = run("check", "--old-text", COMPOSITION)
         self.assertEqual(status, 4)

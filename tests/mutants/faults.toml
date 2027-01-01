@@ -2866,9 +2866,9 @@ reason = "NOT PROVED gives exit status 6 by default, not Lean's 0 (owner, 2026-1
 [[fault]]
 id = "cli-strict-axioms-dropped"
 file = "src/cli/leanforth.fs"
-old = '''  cli-strict? cli-text-file? or cli-strict-axioms!
+old = '''  cli-strict? cli-strict-axioms!
   cli-misused? if cli-misuse-record exit then'''
-new = '''  cli-text-file? cli-strict-axioms!
+new = '''  false cli-strict-axioms!
   cli-misused? if cli-misuse-record exit then'''
 test = "python3 tests/cli/test_leanforth.py ExitCodes"
 reason = "check ignores --strict-axioms: the report says strictAxioms false and NOT PROVED keeps 0"

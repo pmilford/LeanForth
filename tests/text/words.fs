@@ -248,9 +248,21 @@ T{ s" app[ fun null[ x ] ]" s" ' fun x $" term -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] ] typeSpec[ ': B ] ] declValSimple[ ': byTactic[ 'by #a x ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A implicit: x\n  B\n:= lean[\nby\n--a\n x\n  ]lean\nend t" becomes -> true }T
 T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false }T
-\ Another THROW than the writer's own goes on to the caller, out of a term and a command.
+\ Another THROW than the writer's own goes out of a term, and the command has no words: the
+\ caller asks which it was, once. Ctrl-C goes on to the caller,
+\ and so does a lack of memory.
 : fails ( c-addr u -- ) 77 throw ;
-T{ ' fails is takes-of  s" x" example-of ' written catch nip nip  ' takes-double is takes-of -> 77 }T
+: interrupts ( c-addr u -- ) user-interrupt throw ;
+T{ ' fails is takes-of  s" x" example-of wordless fault-taken fault-taken  s" k[ 'x ]" wordless fault-taken
+   ' interrupts is takes-of  s" x" example-of ' written catch nip nip fault-taken
+   ' takes-double is takes-of -> true 77 0 true 0 user-interrupt 0 }T
+T{ user-interrupt ends-run?  text-full ends-run?  rt-internal-panic ends-run?  -59 ends-run?  -524 ends-run?  -9 ends-run?  rt-bad-tag ends-run?  -5 ends-run?
+   -> true true true true true false false false }T
+\ ALLOCATE's own code is among them, on this host too.
+T{ -1 1 rshift allocate nip ends-run? -> true }T
+\ A node or nothing at all where a form has a leaf: no words, and no read outside the tree.
+T{ s" k[ x ]" tree-of ' leaf-text catch nip  0 box ' leaf-text catch nip  s" x" tree-of leaf-text s" x" is=
+   -> no-words no-words true }T
 
 \ ---- Parentheses: those that the reader puts in itself are left out; the others stand, once
 \ the comparison of the two trees has missed them (here their places in the file are given,

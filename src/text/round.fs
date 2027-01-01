@@ -49,10 +49,12 @@ end-structure
 
 \ ---- Lean's tree in words, behind the text that stands before the command.
 : text-parsed ( -- c-addr u ) pc pc-made slab-data ;   \ what Lean read
+\ (A fault of the writer ends the run here: no text is refused for what is not its own.)
+: lean-instead ( from -- ) fault-taken throw  text-back  text-parsed 0 in-lean ;
 : written-again ( stx from -- )
   {: stx from :}  text-new  rd rd-text 2@ drop from header-out
   pairs-forgotten  ww ww-again on
-  stx text-parsed command-words 0= if from text-back  text-parsed 0 in-lean then ;
+  stx text-parsed command-words 0= if from lean-instead then ;
 : shape-read ( from -- )   \ of the words just written; none if they cannot be read
   rn rn-back shape-none
   text-made rot command-read text-command = if

@@ -802,10 +802,14 @@ variable plain   \ how often it was given a text that is not made here
   repeat drop node ;
 : doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
   -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.moduleDoc" name ctor-set else drop then ;
+: quote-noted ( c-addr u stx -- )   \ and that of a text with this word first
+  -rot lfa-trim s" QUOTES" string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Term.quot" name ctor-set else drop then ;
 : end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
   -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.end" name ctor-set else drop then ;
+: token-is? ( stx c-addr u -- flag )   \ a leaf of that text
+  2>r dup node? if drop 2r> 2drop false else leaf-text 2r> str= then ;
 : in-at ( stx -- k | -1 )   \ which of its tokens is `in`
-  dup children# 0 ?do dup i child-of leaf-text s" in" str= if drop i unloop exit then loop drop -1 ;
+  dup children# 0 ?do dup i child-of s" in" token-is? if drop i unloop exit then loop drop -1 ;
 : children-of ( stx to from -- stx' )   \ a node of these
   {: stx to from :}  to from ?do stx i child-of counted loop  to from - node ;
 defer in-noted ( stx -- stx' )
@@ -814,7 +818,7 @@ defer in-noted ( stx -- stx' )
   3 node dup 1 ctor-release dup 1 s" Lean.Parser.Command.in" name ctor-set  stx dec ;
 :noname ( stx -- stx' )
   dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
-: leaf-is? ( stx k c-addr u -- flag ) 2>r child-of leaf-text 2r> str= ;
+: leaf-is? ( stx k c-addr u -- flag ) 2>r child-of 2r> token-is? ;
 : sign-kind ( stx -- stx' )   \ Lean's node of a row of these
   dup children# 0 ?do dup i s" ▸" leaf-is? if dup 1 ctor-release dup 1 s" Lean.Parser.Term.subst" name ctor-set leave then loop ;
 : value-of ( stx k -- .. node k' )   \ to the ) or the end
@@ -835,7 +839,7 @@ defer in-noted ( stx -- stx' )
   a u s" →" found-at if drop true else a u s" ▸" found-at dup if nip then then
   if stx grouped else stx then ;
 : tree-of ( c-addr u -- stx )
-  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" Lean.Parser.Command.exit" name ctor-set then ;
+  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup quote-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" Lean.Parser.Command.exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -1104,7 +1108,7 @@ T{ another-run ' command-once leaked-by 8 < -> true }T
   a u from passed-over {: at :}  at u = if eoi u log r-new exit then
   a u at /string s" BAD" string-prefix? if ictx dup log swap at said-bad to log drop then
   a u at words-from {: tree to :}
-  a u at /string tree doc-noted
+  a u at /string tree doc-noted  a u at /string tree quote-noted
   a u at /string s" EXIT" string-prefix? if tree 1 s" Lean.Parser.Command.exit" name ctor-set then
   a u at /string s" DIFFERS" string-prefix? if tree 1 s" other" name ctor-set then  tree to log r-new ;
 : either-parser ( ictx context mps log -- r )
@@ -1125,6 +1129,32 @@ s" out.lf" el el-out 2!  writing-begun
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 \ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
 T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+\ A fault of the writer itself costs its command the words, and not the file its text; it is
+\ told of with its place and the THROW.
+:noname ( stx -- ) drop -9 throw ; action-of general-out swap is general-out
+T{ s" aa bb . cc ." 0 s\" lean[ aa bb . ]lean \nlean[ cc . ]lean" written= tallies wt wt-why @ fault-taken -> true 0 2 true 0 0 }T
+T{ -9 3 fault-text dup string-text s" leanforth convert: 1:3: an internal fault (THROW -9) while the words of this command were written; it may stand as Lean text" str= swap dec
+   77 3 fault-text dup string-text s" (THROW 77)" search nip nip swap dec -> true true }T
+\ Such a command counts as still Lean and never as translated, and the report says it.
+[defined] >string-execute [if]
+T{ s" aa bb ." 0 file-read tallies  ' t-text-notes >string-execute s" internal faults of convert at its commands: 1;" search nip nip -> 0 1 true true }T
+[then]
+is general-out
+variable thrown   \ how often a writer still fails
+\ One that fails at a quotation in words and not in Lean's order: the command has words, and is told of.
+variable writes   action-of general-out writes !
+:noname ( stx -- ) thrown @ if -1 thrown +! -9 throw then  writes @ execute ; is general-out
+1 thrown !
+T{ s" QUOTES bb ." 0 s" QUOTES[[ bb . ]]" written= thrown @ fault-taken wt wt-faults @ -> true 0 0 1 }T
+writes @ is general-out
+\ The second writer: its command is Lean text, and told of too.
+:noname ( stx -- place | -1 ) drop thrown @ if -1 thrown +! -9 throw then -1 ;
+action-of held-against swap is held-against
+1 thrown !
+T{ s" aa bb . cc ." 0 s\" lean[ aa bb . ]lean\ncc[[ . ]]" written= tallies wt wt-why @ fault-taken -> true 1 1 true 0 0 }T
+2 thrown !
+T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= wt wt-why @ 0<> fault-taken -> false true 0 }T
+is held-against
 \ What `elab` would refuse, for Lean's tree of it has other words, is not written so.
 :noname ( stx -- place | -1 ) drop text-made s" [[" search nip nip 0= ;
 action-of held-against swap is held-against

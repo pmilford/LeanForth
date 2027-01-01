@@ -157,7 +157,11 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   children array-size 0 ?do xt children i array-get-core recurse loop ;
 : children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
 : ident? ( stx -- flag ) stx-ident tagged? ;
+-4462 constant no-words   \ THROW: words.fs has none for this tree
+: ?words ( flag -- ) if no-words throw then ;   \ true: there are none
+\ (Where a form has a name, a quotation can have $x or $(f x): a node, and no leaf.)
 : leaf-text ( leaf -- c-addr u )
+  dup scalar? over node? or ?words
   dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
 \ Whether a term holds a `·` that the parentheses around it make a function of.

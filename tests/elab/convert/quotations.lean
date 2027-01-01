@@ -46,3 +46,6 @@ def shapes (stx : Syntax) : MacroM Nat := do
   | `(tactic| (skip; $two:tactic)) => return two.raw.getNumArgs
   | `(term| ($a : $type)) => return a.raw.getNumArgs + type.raw.getNumArgs
   | _ => return 0
+-- A name that the program fills in, where the words have a name alone: convert once ended with an internal fault there.
+def argumentFilled (x : Ident) : MacroM Term := `(two ($x := 1))
+def caseFilled (h : Ident) : MacroM (TSyntax `tactic) := `(tactic| by_cases $h : True)
