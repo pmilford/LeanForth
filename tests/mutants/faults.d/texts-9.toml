@@ -125,7 +125,7 @@ reason = "behind | ~q( f .. ) => the library's f takes no value"
 [[fault]]
 id = "pattern-quote-dollar"
 file = "src/text/open.fs"
-old = '''2dup name-size nip local+ else 2drop then ;'''
+old = '''2dup name-size nip name-known else 2drop then ;'''
 new = '''2dup name-size nip 2drop else 2drop then ;'''
 test = "$GFORTH tests/text/scopes.fs"
 reason = "$x of ~q( ) with the name of a function reads as that function"
@@ -913,7 +913,7 @@ reason = "var: struct[ field a ] reads as a part, and is for Lean a variable tha
 [[fault]]
 id = "guard-constant-passes"
 file = "src/text/recorded.fs"
-old = '''seen-how @ 7 and as-constant = ;'''
+old = '''dup seen-how @ 7 and as-constant = if promised? else drop false then ;'''
 new = '''drop false ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a name that the text gives is a constant for Lean, and nobody says so"
@@ -921,16 +921,16 @@ reason = "a name that the text gives is a constant for Lean, and nobody says so"
 [[fault]]
 id = "guard-lost-passes"
 file = "src/text/recorded.fs"
-old = '''  dup seen-how @ if lost-name 0<> else drop false then ;'''
-new = '''  drop false ;'''
+old = '''dup if seen-over @ 0<> then ;'''
+new = '''drop false ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "obtain gives no name, and what stands behind it is another thing"
 
 [[fault]]
 id = "guard-silence-refused"
 file = "src/text/recorded.fs"
-old = '''  dup seen-how @ if lost-name 0<> else drop false then ;'''
-new = '''  lost-name 0<> ;'''
+old = '''  dup seen-how @ if lost-name else drop 0 then  dup'''
+new = '''  lost-name  dup'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "an alternative that Lean did not try is refused"
 
@@ -970,18 +970,10 @@ reason = "the names of the text before count for this one"
 [[fault]]
 id = "guard-word-unsaid"
 file = "src/text/read.fs"
-old = '''if drop else rd rd-running @ bound-by then  name-known ;'''
-new = '''if drop else drop then  name-known ;'''
+old = '''else r> swap rd rd-running @ bound-by then  name-known ;'''
+new = '''else rdrop drop then  name-known ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "no name of the text is known as given by a word"
-
-[[fault]]
-id = "guard-split-ifs-asked"
-file = "src/text/steps.fs"
-old = '''names-recorded? if rdrop else r> rd rd-bound slab-cut then ;'''
-new = '''drop rdrop ;'''
-test = "$GFORTH tests/text/recorded.fs"
-reason = "each name of by-split-ifs is refused, which Lean gives and does not tell"
 
 [[fault]]
 id = "persistent-tail-left"
@@ -1006,3 +998,85 @@ old = '''2drop here-token part+ the-token name-known ;'''
 new = '''2drop here-token part+ the-token local+ ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "open[ A ] gives no name, and is asked for one"
+
+[[fault]]
+id = "quoted-name-bound"
+file = "src/text/open.fs"
+old = '''  2dup s" `" string-prefix? if 2drop else ['] ?pattern-local names-in then ;'''
+new = '''  ['] ?pattern-local names-in ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "``f in a pattern is taken for a variable f"
+
+[[fault]]
+id = "quoted-name-known"
+file = "src/text/words.fs"
+old = ''':noname ( stx -- stx' ) 0 child-of ; binding-parts swap has-words doubleQuotedName   \ none
+'''
+new = ''''''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the writer takes ``f in a pattern for a variable f"
+
+[[fault]]
+id = "argument-name-known"
+file = "src/text/words.fs"
+old = ''':noname ( stx -- stx' ) 3 child-of ; binding-parts swap has-words namedArgument
+'''
+new = ''''''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the writer takes the name of an argument in a pattern for a variable"
+
+[[fault]]
+id = "pattern-own-space"
+file = "src/text/ask.fs"
+old = '''  own-space meanings-in false over'''
+new = '''  namespace-now meanings-in false over'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "def A.f takes A's constructor in a pattern for a variable"
+
+[[fault]]
+id = "guard-lean-text-promises"
+file = "src/text/recorded.fs"
+old = '''if drop true else seen-of 0<> then ;'''
+new = '''if drop true else drop true then ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a name that a Lean text only mentions is refused when it is a constant"
+
+[[fault]]
+id = "rintro-rfl-a-name"
+file = "src/text/steps.fs"
+old = '''if name-token pattern-name part+ else named then step+ ;'''
+new = '''if named else named then step+ ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "by-rintro: rfl is said to give a name, and Lean has none"
+
+[[fault]]
+id = "guard-split-ifs-asked"
+file = "src/text/steps.fs"
+old = '''  if may-be-older else drop then ;'''
+new = '''  drop drop ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a name of split_ifs, injection or wlog that hides an older one is refused at its use"
+
+[[fault]]
+id = "guard-older-none"
+file = "src/text/recorded.fs"
+old = '''dup if seen-over @ 0<> then ;'''
+new = '''0<> ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a step that does not tell Lean of its names is refused, though only its name can be meant"
+
+[[fault]]
+id = "guard-this-unseen"
+file = "src/text/read.fs"
+old = '''2dup variable? >r s" this" lfa-token= r> or ;'''
+new = '''variable? ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a lost name `this` reads as the one that Lean gave before"
+
+[[fault]]
+id = "guard-untyped-asked"
+file = "src/text/open.fs"
+old = '''if r> may-be-older else rdrop then'''
+new = '''if rdrop else rdrop then'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "variable (R), of an R that is there, is refused"

@@ -114,7 +114,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   values if p swap alone part+ else p then step+ ;
 : named ( p "name" -- p ) name-token 2dup anonymous? 0= if 2dup local+ then
   2drop here-token part+ ;
-: naming-step ( "name" c-addr u -- ) 2>r ?no-values 2r> head-of named step+ ;
+: naming-step ( "name" c-addr u -- )   \ (by-rintro: rfl puts an equation in; intro names it)
+  2dup s" rintro" lfa-token= >r  2>r ?no-values 2r> head-of
+  r> if name-token pattern-name part+ else named then step+ ;
 
 \ ---- by-NAME[ a b ].
 : list-open ( head style -- ) {: head style :} 0 0 0 style opened+
@@ -317,14 +319,16 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ by-filter-upwards[ h ] with[ x hx ]  e by-using: e can name x and hx.
 : using-given ( | v -- )   \ by-using
   ?open ?one-taken 1 ?values {: v :}  to-last v 5 using+ drop ;
-\ Steps of Mathlib's that bind names and do not say so to Lean, so that nobody can ask
-\ Lean for them (docs/user/LF_TEXT.md names these).
-name-table: unrecorded-steps   unrecorded-steps these-names split-ifs split_ifs
-: names-recorded? ( p -- flag ) leftmost piece-text unrecorded-steps name-table-find 0= ;
+\ Steps that bind names and do not say so to Lean, so that nobody can ask Lean whether
+\ it gave them (docs/user/LF_TEXT.md names these).
+name-table: untold-steps   untold-steps these-names split-ifs injection wlog wlog!
+: ?told ( p n -- p )   \ n: the names bound before this step
+  over leftmost piece-text untold-steps name-table-find
+  if may-be-older else drop then ;
 : with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
-  to-last  rd rd-bound slab-count >r  s" with" stands-for part+
+  rd rd-bound slab-count >r  to-last s" with" stands-for part+
   s" <-" ahead? if s" ←" stands-for part+ then
-  patterns-to names-recorded? if rdrop else r> rd rd-bound slab-cut then ;
+  patterns-to r> ?told drop ;
 : generalized ( "names ]" -- )   \ generalizing[
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>
@@ -444,7 +448,8 @@ name-table: unrecorded-steps   unrecorded-steps these-names split-ifs split_ifs
   values 1 > if obtain-pattern rot typed else obtain-pattern then valued+ ;
 : this-had ( e -- ) ?value-taken s" have" stands-for wrapped valued+ ;
 : by-cases-named ( p c-addr u "name" -- )   \ by-cases: and by-cases!:
-  2>r ?value-taken 2r> stands-for wrapped named s" :" stands-for part+
+  rd rd-bound slab-count >r  2>r ?value-taken 2r> stands-for wrapped named
+  r> ?told  s" :" stands-for part+
   swap alone part+ step+ ;
 
 \ T e by-suffices: h is suffices h : T from e, or by ... where e is steps. by-tfae-have:

@@ -42,6 +42,7 @@ variable action-category   other$ action-category !   \ those of one more, by it
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
 : scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
 : attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
+variable space-asked   0 box space-asked !   \ the namespace in which the last name was asked for, a Name
 variable spaces-open   \ how many namespaces were open for names when the last was asked for
 get-current lean-code set-current
 : Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
@@ -52,7 +53,8 @@ get-current lean-code set-current
 : Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
 : String.toName ( s -- name ) dup string-text dotted swap dec ;
 : Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
-  dec 0 over [: drop 1+ ;] list-each spaces-open !  dec dec drop dec  meanings' @ counted ;
+  dec 0 over [: drop 1+ ;] list-each spaces-open !  dec
+  space-asked @ dec space-asked !  drop dec  meanings' @ counted ;
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
@@ -181,6 +183,11 @@ T{ s" some" meant 1 varies  s" rfl" meant 1 varies  s" one" meant 1 varies  0 va
 T{ s" one" meant s" some" meant 2 varies  s" some" meant s" one" meant 2 varies  s" some" meant-field 1 varies -> false false true }T
 :noname context [: s" n" pattern-variable? drop ;] asking ; constant asks-pattern
 T{ asks-pattern leaked-by -> 0 }T
+\ Of `def A.f` the constructors of A are meant; what n takes is asked as before.
+: space-for ( c-addr u -- c-addr' u' )   \ of a declaration of that name
+  rd rd-name 2!  asks-pattern execute  0 0 rd rd-name 2!  s" " mk-string space-asked @ msg-name+ string-text ;
+T{ s" A.f" space-for s" N.A" compare  s" f" space-for s" N" compare -> 0 0 }T
+T{ :noname s" A.f" rd rd-name 2!  asks-pattern execute  0 0 rd rd-name 2!  0 box space-asked @ dec space-asked ! ; leaked-by -> 0 }T
 s" rfl" meant 1 list-of meanings' !
 T{ asks-pattern leaked-by -> 0 }T
 

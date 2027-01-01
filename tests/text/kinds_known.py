@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 # Tables of names that are no forms: Lean's words, attributes, options, our own words.
 OTHER = {"act-words", "text-signs", "rule-words", "programs", "quiet-attributes", "quiet-options",
-         "naming-words", "row-signs", "unrecorded-steps"}
+         "naming-words", "row-signs", "untold-steps"}
 # Last names under `Lean` that need `import Mathlib`.
 MATHLIBS = {"clearExceptTactic", "termSort*", "termType*", "initialize_simps_projections",
             "configItem", "negConfigItem", "posConfigItem", "valConfigItem"}

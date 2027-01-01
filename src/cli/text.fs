@@ -40,7 +40,6 @@ bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
 import: log-add Lean.MessageLog.add ( msg log -- log' )
 import: log-messages Lean.MessageLog.toArray ( log -- array )
-import: name-joined Lean.Name.append ( n1 n2 -- n )
 lf-text order+ lf-text-private order+
 begin-structure /tx
   field: tx-input        \ the InputContext of the .lf file (borrowed), during a command

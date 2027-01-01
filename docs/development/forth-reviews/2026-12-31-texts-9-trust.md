@@ -182,3 +182,82 @@ A kept folder that was tampered with; `LEAN_PATH` changed; `check` on Gforth 0.7
 - **One more found by it:** `p by-obtain[ x ]` and `p by-rcases[ x ]` with a variable p give no new name in Lean (`rcasesCore`), and x behind them is whatever had the name before: `by-obtain[ fast ] fast by-exact` gave `Mode.fast`. Refused now, with the right word in the message, unless what is taken apart is surely no variable (faults `obtain-names-variable` and three more).
 - **False refusal, low**: `| struct[ field px := px field py := py ]` is read.
 - **A2**: ELAB names what is not compared; `implemented_by`, `extern` and `csimp` are plan row 9.4.10p.
+
+## Third look: `tr-texts-9` at d4d4ba34b
+
+Private copy `review-compare-class/tree4`, cases in `review-compare-class/third/`. One process, nice 15, while `QUIET` stood.
+
+### Verdict: FIX FIRST. One wrong reading, high (D1); one of the same kind in `by-obtain[ ]`, medium (D2).
+
+### D1, high: `var: struct[ field a := a ]` with one field gives the whole structure the name a
+`third/c1.lf` (status 0, no axioms):
+
+    lean[ structure W where a : Nat ]lean
+    lean[ class Weight (α : Type) where weight : α → Nat ]lean
+    lean[ instance : Weight Nat := ⟨fun n => n⟩ ]lean
+    lean[ instance : Weight W := ⟨fun _ => 0⟩ ]lean
+    open[ Weight ]
+    def f  W Nat → := var: struct[ field a := a ] a weight fun end f
+    theorem surprise  7 W.mk f 0 = := rfl end surprise
+
+By the words a is the part, 7, and f gives 7. With the name b (`field a := b`, `c2.lf`) f does give 7. So renaming a variable changes the program. `a1.lf`: `W W →` with `a fun` is accepted too and is the identity.
+Cause: `field-by-name` in `patterns.fs` writes the short `{ a }` for `a := a`, and `fun { a } => ..` is for Lean a function with an **implicit variable** a, no pattern. With `..` or a second field it is a pattern.
+The comparison with Lean's reading does not stop it: an implicit variable is one of Lean's own kinds. **It is worse than before this round**: at 1d55ffc50 `field a := a` was read rightly (refused `surprise`), and only the short `field a` had the fault (`c4.lf`).
+The same cause gives two false refusals: `let:= struct[ field a := a ]` with one field ("Lean does not read .."), and `fun { a := a }` stays Lean text in `convert` (`c3.lean`).
+Repair, tried (`review-compare-class/repair-3.patch`; its variable is for the trial only): a field that stands alone in the braces, without `..`, is written in full, `{ a := a }`. Then `c1` and `a1` are refused, `c2`, `a3` and all of `a2` (`var:`, `let:=`, match, two fields) have the right values,
+`c3.lean` is translated in full, `convert` of `values.lean` gives the sample byte for byte, and `tests/text/arms.fs`, `steps.fs`, `every-word.fs` pass. Writing every field in full is no way: three commands of `values.lean` then stay Lean text.
+Add `c1` with its fault, and one-field structures to `bound-names.lf`: its structure has two fields, so it cannot see this.
+
+### D2, medium: a name between `<< >>` that Lean gives to nothing
+`third/s1.lf` and `r3.lf`, status 0, with `fast` an opened constructor as in C1:
+
+    def f  Unit explicit: u  Mode := by u by-obtain[ << fast >> ] fast by-exact by-end end f
+    def g  Mode Unit × explicit: p  Mode := by p by-rcases[ << m << fast >> >> ] fast by-exact by-end end g
+
+`f` and `g` always give `Mode.fast`; by the words `fast` is a part of what is taken apart. Also `by-rintro[ << fast >> ]`. `rcases` drops names for which the constructor has no argument, without a word. The new rule looks at a lone name only, and by the value's form, not by what Lean did.
+Repair that closes the class: in `by-obtain[ ]`, `by-rcases[ ]`, `by-rintro[ ]` refuse a name that already is something without the pattern, a constant of one part that Lean can see or a variable of the command, where it is used later; or ask Lean's goal behind the step whether the name is there. Not tried. At the least, a sentence on the page now.
+Related, low: the rule lets a name with a dot pass as `h.1`. A variable `«a.b»` is taken for no variable, and `«a.b» by-obtain[ fast ]` gives `Mode.fast` (`r4.lf`).
+
+### 1. C1 as built: holds
+`v5`, `q1`, `q3`: refused, with the message that names the right form. With `:=` in an alternative, one and two fields: right values (`a2.lf`). In `for:` and `do-let←`: right (`a3.lf`).
+
+### 2. The words that bind a name
+**The list is not complete.** It has the 106 that the script's eight and six places can show; a word that needs something else around it is not seen, and the test does not say so: it binds "otherwise than listed" only where a place fits. Of the table's 339 words I looked through the other 275 or so (and the step words made by rows). Missing:
+
+| Word | What Lean does |
+| --- | --- |
+| `do-result←`, `do-result<-` | binds the name (run, `d2.lf`) |
+| `membership:` | names a fact; the loop's variable behind it is bound (run, `d2.lf`) |
+| `do-let[`, `do-let←[`, `if-let[`, `if-let←[`, `else-if-let[`, `if:[`, `matches[`, `\|` of `match[` and `fun[` | patterns: a constructor's name is the constructor, as the page says (not run again here) |
+| `\|` behind `by-cases-with` and `by-induction-with` | binds; too many names are refused (run, `d1.lf`) |
+| `by-case:` | binds; too many names are refused (run, `d1.lf`) |
+
+No entry of the list was found wrong but for `var:` with one field (D1) and the three of D2. Asked of Lean with the built Mathlib: `by-set:=`, `by-set:` bind the value (`m1.lf`); `by-choose[ ]` binds functions, and too many names are refused (`m6.lf`). `by-next`, `by-rename-i[ ]` with too many names: refused.
+`by-ext[ ]`, `by-ext1[ ]`, `by-funext[ ]`, `by-introv[ ]` and `with[ ]` were not asked: they were passed over because they name things in proofs.
+Recommendation: the test should also hold the two lists against every word of the table, so that each word is either listed or named as binding nothing.
+
+**The newly refused `p by-obtain[ x ]` is right** for a variable: also through parentheses, a type, a notation, a macro of the file's own (`r6`, `r7`, `s3`, `s4`) and for two values (`r8`). With `equation: h` it is allowed, and Lean binds the name (`s2`).
+What a correct text loses, low: a **constant**, `ex by-obtain[ h ]`. Lean's `obtain h := ex` with a theorem `ex` gives the name; `convert` keeps the command as Lean text (`o1.lean`), and the message speaks of a variable. `ex by-have:= h` says the same, so nothing is lost but the count.
+
+### 3. The seventh difference, `{ a }` = `{ a := a }`: no set came through
+With a `Singleton` instance for a structure L without the field and for W with it: `struct[ field a ]` as a value is refused, with an expected type, with a type behind it and without one, "Lean's reading, in words: `set[ a ]`" (`b1`, `b3`, `b6`); `struct[ field a := a ]` is the structure only (`b2`);
+`set[ a ]` for W is refused by Lean as ambiguous (`b4`). The rule is asked only inside a field of Lean's structure, so a set never meets it. The loss, low: `struct[ field a field b ]` as a value, where `{ a, b }` can be a set too, is refused (`b5`), though the page gives `field b` alone for values; with `:=` once it is read.
+Not tried with Mathlib's `Set`. The danger of the short form is the implicit variable, D1, and not the set.
+
+### 4. The plan rows
+- 9.4.10p: true. ELAB.md now names all that the table of the second look found.
+- 9.4.10q: true; `by-intro[ x ]`, `by-intros[ x ]`, `by-rintro[ x ]`, `by-rename-i[ x ]` are refused as it says (`i1.lf`, `d4.lf`).
+- Open and in no row that I found: the constant behind `by-obtain[ ]`, and `struct[ field a field b ]` as a value (`b5`).
+
+### Not tried
+The rest of the Forth review's changes (44 words without locals) as such; the trial repair on the full suites; `tests/text/same-leaf.fs` ends with status 1 in my copies with and without the repair, so it was run wrongly by me and says nothing.
+
+### Answers to the third look
+
+- **The kind is closed, not the cases.** What Lean made of each name is asked of Lean's own record, the info trees that an editor shows (`src/text/recorded.fs`; LF_TEXT, "Every name that a text gives is asked of Lean"). Refused is a name that the text gives or uses as given where Lean has a constant, and one that is used though Lean gave it to nothing. So the lists of `every-word.fs` need not be complete; they stay as a help for the writer of a new word.
+- **Not built as "every name given must be recorded as given".** Lean does not elaborate the alternatives of `first` that it does not reach, steps without a goal, or quotations; measured, this rule would refuse right texts. A name that Lean gives to nothing and that the text then uses is always seen at its use.
+- **Silent steps and patterns:** `by-split-ifs with[ h ]` of Mathlib records no name, nor do the patterns `~q( )` of Qq. Their names are asked for a constant only. Lean gives each of them in any case.
+- **D1**: `{ a := a }` is written as it stands, the seventh difference is gone from the round trip, and one field alone without `:=`, which is no pattern for Lean behind `fun` and `let`, is refused with the right form (fault `field-alone-implicit`). With the guard `struct[ field a field b ]`, the spelling that the owner approved, is read in patterns again.
+- **D2**: refused by the guard, with the name and the place where the word gave it; `r4` (`«a.b»`) too.
+- `v5`, `q1`, `q3`, `s1`, `r3` are in `tests/elab/text/other-names.lf` and refused by the guard alone; `c1` is there and is refused by Lean, since the text means now what it says. `own-binders.lf` has what must not be refused. Of the words of the table above, `do-result←`, `membership:`, `do-let[`, `do-let←[`, `if-let[`, `if:[`, `matches[` and the two `|` are in `bound-names.lf` with a theorem each or in `other-names.lf`; `by-case:` was there.
+- The constant behind `by-obtain[ ]` and `struct[ field a field b ]` as a value are in plan row 9.4.10q.

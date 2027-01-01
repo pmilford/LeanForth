@@ -41,11 +41,12 @@ T{ s" macro := 1 end macro" s" a pattern stands before ':='" refused-with nip  s
 \ read before the first one: here double lies there, and would be a variable then.)
 lf-lib-private order+
 create with-none 4000 cells allot   with-none 4000 cells erase
-T{ pc pc-pieces slab-block @ pc pc-pieces slab-room-units @
-   with-none /piece + pc pc-pieces slab-block !  4000 cells /piece / 1- pc pc-pieces slab-room-units !
-   s" double" 0 piece piece-word 2!
-   s\" macro \"one\" : term <= := 1 double end macro" s\" macro \"one\" : term <= => double 1" reads >r
-   pc pc-pieces slab-room-units !  pc pc-pieces slab-block !  r> -> true }T
+T{ pieces-clear  pc pc-pieces slab-block @ pc pc-pieces slab-room-units @
+   with-none /piece +  4000 cells /piece / 1-  pc pc-pieces slab-block!
+   s" double" 0 piece piece-word 2!  locals#
+   0 closed whole s" term" 0 4 token part+ s" <=" 5 7 token part+ expected-named
+   locals# = -rot pc pc-pieces slab-block! -> true }T
+T{ s\" macro \"one\" : term <= := 1 end macro" s\" macro \"one\" : term <= => 1" reads -> true }T
 previous
 \ What its names were is over with it.
 T{ s\" macro \"a\" double:term : term := double end macro" result nip nip  s" def f := 1 double end f" s" def f := double 1" reads -> text-command true }T

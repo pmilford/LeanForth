@@ -68,6 +68,8 @@ create both-texts 400 allot
   0 seen# !  s" def f := match[ y | " seen+ seen+ s"  " seen+ value-behind seen+  seen seen# @ ;
 : reads-on? ( c-addr u -- flag ) scopes-new behind-pattern result nip nip text-command = ;
 T{ s" y" reads-on?  s" one" reads-on?  s" y  b one :" reads-on?  s" one  b :" reads-on? -> true false true false }T
+\ A name that is quoted there is a value, and binds nothing; nor does the name of an argument.
+T{ s" ``one" reads-on?  s" `one" reads-on?  s" ``one named: one y $" reads-on? -> true true true }T
 T{ s" ~q( $b one )" reads-on?  s" ~q( $one b + )" reads-on?  s" lean[ ~q(f $one) ]lean" reads-on? -> true false false }T
 
 \ ---- Lean text among actions: the name behind `have` or `let`, unless a colon comes first.
@@ -86,6 +88,8 @@ T{ scopes-new var-one s" app[ one null[ x ] ]" s" one x $" term  scopes-new s" a
 :noname ( c-addr u -- true ) 2drop true ; is pattern-variable?
 T{ s" Term.typeAscription[ '( one ': null[ two ] ') ]" known  s" matcher[ '~~q( app[ two null[ antiquot[ '$ null[ ] ~one null[ ] ] ] ] ') ]" known
    s" app[ x null[ one y ] ]" known  s" app[ x null[ two one ] ]" known -> true true true false }T
+T{ s" app[ x null[ doubleQuotedName[ '` '~` ~two ] one ] ]" known
+   s" app[ x null[ namedArgument[ '( two ':= one ') ] ] ]" known -> true true }T
 \ The letters of what has ended go too, else the next name has them in front.
 T{ scopes-new s" a" scope-name+  1 scopes+ s" bbb" scope-name+ 1 scopes-  s" c" scope-name+
    s" a c " names-are -> true }T

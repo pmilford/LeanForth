@@ -176,8 +176,8 @@ reason = "x@h:p is written without h"
 [[fault]]
 id = "program-opens-names-unasked"
 file = "src/text/ask.fs"
-old = '''2 asked counted opens-now name names-meant ;'''
-new = '''2 asked counted 3 asked counted name names-meant ;'''
+old = '''asked-env counted asked-options r> opens-now'''
+new = '''asked-env counted asked-options r> 3 asked counted'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "open A in: a name of A takes nothing"
 

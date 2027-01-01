@@ -88,7 +88,8 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
 \ The names of a pattern, once it is over.
 : ?pattern-local ( c-addr u -- ) 2dup pattern-name? if local+ else 2drop then ;
-: pattern-names+ ( c-addr u -- ) ['] ?pattern-local names-in ;
+: pattern-names+ ( c-addr u -- )   \ (`name and ``name are values, and bind nothing)
+  2dup s" `" string-prefix? if 2drop else ['] ?pattern-local names-in then ;
 \ A Lean text may give names to what stands behind it, if one of these is in it. Which
 \ they are only Lean can tell, so each of its names is taken for one; and the first behind
 \ these is one whatever it is, unless a colon comes before it: let succ := .. hides
@@ -116,8 +117,8 @@ s" variable" naming-words name-entry
 : behind-type ( part -- part' | 0 )   \ the next one but a colon and its type
   next-part dup 0= if exit then  dup piece-text s" :" lfa-token= 0= if exit then
   next-part dup if next-part then ;
-: name-in-front ( c-addr u -- )
-  2dup name? if 2dup name-size nip local+ else 2drop then ;
+: name-in-front ( c-addr u -- )   \ (Lean gives each of these, and records none of ~q( )'s)
+  2dup name? if 2dup name-size nip name-known else 2drop then ;
 : dollar-named ( c-addr u -- )   \ $x, $x:term, %$x, [$[$xs],*]; any name, zero too
   begin [char] $ byte-scan dup while 1 /string 2dup name-in-front repeat 2drop ;
 : dollar-names ( p -- ) recursive   \ (a type binds here too: (x : $T))
@@ -162,8 +163,9 @@ defer pattern-bound ( p -- )
   over untyped? if 2drop exit then if typed else alone part+ then ;
 \ xt ( p "names" -- p ) reads the names.
 : group-open ( T style xt -- p )
-  locals# {: T style xt before :}
-  style bracket-open stands-for wrapped xt execute  T locals# before - type+ ;
+  locals# {: T style xt before :}  rd rd-bound slab-count >r
+  style bracket-open stands-for wrapped xt execute
+  T untyped? if r> may-be-older else rdrop then  T locals# before - type+ ;
 : group ( T style xt -- p )
   {: style xt :}  style xt group-open  style bracket-close stands-for part+ ;
 : variable-opened ( T style xt takes -- )

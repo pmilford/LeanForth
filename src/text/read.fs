@@ -79,6 +79,10 @@ lf-text-private set-current
 0 constant between   1 constant in-header   2 constant in-body   3 constant in-variables
 4 constant in-end   \ only `end NAME` is missing
 1 constant of-pattern   2 constant of-actions   \ simproc_decl, initialize
+begin-structure /binding
+  2 cells +field binding-places   \ where the name begins, and the word that binds it
+  field: binding-over           \ true: a variable of that name was there already
+end-structure
 begin-structure /reading
   2 cells +field rd-text
   field: rd-begun               \ where the reading of the command began
@@ -99,7 +103,7 @@ begin-structure /reading
   field: rd-explicit            \ how many explicit variables its header has
   field: rd-optional            \ true: another one has a value of its own
   /slab +field rd-locals        \ the variables that can be named here in order, texts
-  /slab +field rd-bound         \ where a word of the text binds a name, and that word
+  /slab +field rd-bound         \ the names that words of the text bind, /binding each
   field: rd-outer               \ how many of them, the oldest, stand before the command
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
   field: rd-patterned           \ true: in a pattern, whose own names take no values
@@ -346,9 +350,16 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : name-known ( c-addr u -- ) rd rd-locals slab-2push ?room ;
 : text-offset ( c-addr -- from | -1 )   \ of a byte of this text
   rd rd-text 2@ drop -  dup rd rd-text @ u< 0= if drop -1 then ;
-: bound-by ( from word -- ) rd rd-bound slab-2push ?room ;   \ both places in the text
+: bound-by ( over? from word -- )   \ both places in the text
+  rd rd-bound slab-claim-one ?room >r  r@ binding-places 2!  r> binding-over ! ;
+\ (Lean gives the name `this` to what has none.)
+: hides? ( c-addr u -- flag ) 2dup variable? >r s" this" lfa-token= r> or ;
 : local+ ( c-addr u -- )
-  over text-offset dup 0< if drop else rd rd-running @ bound-by then  name-known ;
+  2dup hides? >r  over text-offset dup 0< if drop rdrop
+  else r> swap rd rd-running @ bound-by then  name-known ;
+\ The names bound since rd-bound had n: Lean does not say of each that it binds it.
+: may-be-older ( n -- )
+  rd rd-bound slab-count swap ?do false i rd rd-bound slab-at binding-over ! loop ;
 \ What is bound so far belongs to the commands behind this one.
 : locals-outer ( -- ) rd rd-locals slab-count rd rd-outer ! ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
@@ -642,7 +653,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
 \ The names that the file has in scope come first, then the command's own.
 : locals-ready ( -- )
-  2 cells rd rd-locals slab-ready  2 cells rd rd-bound slab-ready
+  2 cells rd rd-locals slab-ready  /binding rd rd-bound slab-ready
   rd rd-locals rd rd-bound 2 slabs-clear
   ['] name-known scope-names-each  locals-outer ;
 : slabs-ready ( -- )

@@ -45,3 +45,19 @@ end counts
 \ In a pattern a name that is a constructor is that constructor, as in Lean.
 def written  Job explicit: j  Mode := match[ j | struct[ field fast := fast .. ] => fast | _ => ' .slow ] end written
 def parts  Mode Nat × explicit: p  Nat := match[ p | << fast n >> => n | _ => 0 ] end parts
+\ A declaration A.f stands in the namespace A for Lean: there the constructor A.red is red.
+lean[ inductive Light | red | green (n : Nat) ]lean
+def Light.cost  Light Nat →
+| red => 1
+| green n $ => n
+end Light.cost
+def Light.next  Light explicit: l  Light := match[ l | red => ' .green 1 $ | green _ $ => red ] end Light.next
+\ Of a Lean text each name is taken for one that it may bind; only Lean can tell.
+def mixed  Nat Option := do[ do-lean[ let y ← pure 1 ]lean pure y $ do-run ]do end mixed
+def quoted  Lean.Name explicit: n  Nat := match[ n | ``Nat.succ => 1 | `zero => 2 | _ => 0 ] end quoted
+theorem filled  Nat explicit:[ a b ] a b = b a = → := by by-rintro: rfl by-rfl by-end end filled
+\ Names that hide an older one: of `injection` and of a name without a type Lean does not tell.
+theorem injects  Nat explicit:[ a b ]  a Nat.succ b Nat.succ = explicit: h  b a = := by h by-injection with[ h ] h.symm by-exact by-end end injects
+variable Nat explicit: k end variable
+variable _ implicit: k end variable in
+def doubled  Nat := k k + end doubled

@@ -110,7 +110,8 @@ bracket: start-signs ← end             \ the actions of initialize
 : field-closed ( -- )
   newest dup op-head @ swap op-word 2@ {: p a u :}
   newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
-: field-noted ( a-addr -- ) dup op-word 2@ drop text-offset swap op-at @ bound-by ;
+: field-noted ( a-addr -- )
+  true swap  dup op-word 2@ drop text-offset swap op-at @ bound-by ;
 : field-binds ( -- )   \ in a pattern
   newest field-noted  newest op-word 2@ drop  newest op-head @ first-part binds-itself ;
 : field-named ( -- )   \ field b, whose value has its name

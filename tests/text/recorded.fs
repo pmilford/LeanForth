@@ -63,14 +63,26 @@ T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false inf
 T{ fun-x  23 ident-at s" x" const applied noted applied false info-term one kept-trees others -> 23 1 }T
 T{ fun-x  23 ident-at s" A.x" const false info-term one kept-trees
    0 [: seen-constant @ s" " mk-string swap msg-name+ string-text s" A.x" is= ;] others-each -> 0 true }T
+\ A name that only a Lean text may have bound: no word promises what it is.
+T{ records-new s" def f := do[ do-lean[ let y := k ]lean k do-run ]do end f" text
+   39 ident-at s" k" const false info-term one kept-trees others  39 seen-of seen-how @ -> 0 as-constant }T
 \ Not where Lean has both there: h.symm is a constant at the place of the variable h.
 T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false info-term array-push  25 ident-at fvar false info-term array-push
    kept-trees others -> 0 }T
 \ The name of a function is a constant that is bound there; Lean has its whole declaration.
 T{ fun-x  23 ident-at node-of s" x" const true info-term one kept-trees others -> 0 }T
-\ Lean gave the name to nothing, and reads another one further on.
-T{ fun-x  25 ident-at fvar false info-term one kept-trees others -> 25 1 }T
-T{ fun-x  25 ident-at fvar false info-term one kept-trees  0 [: lost-name seen-from @ ;] others-each -> 0 23 }T
+\ Lean gave the name to nothing, and reads another one further on: the older x, 23, where
+\ the text means the x of 39. Where there is no older one it is the new one.
+: two-x ( -- ) records-new s" def f := Nat explicit: x Nat explicit: x x fun x + fun end f" text ;   \ 23, 39, 41, 47
+T{ two-x  41 ident-at fvar false info-term one kept-trees others -> 41 1 }T
+T{ two-x  41 ident-at fvar false info-term one kept-trees  0 [: lost-name seen-from @ ;] others-each -> 0 39 }T
+T{ two-x  39 ident-at fvar true info-term one  41 ident-at fvar false info-term array-push kept-trees others -> 0 }T
+T{ two-x  47 ident-at fvar false info-term one kept-trees others  fun-x  25 ident-at fvar false info-term one kept-trees others -> 0 0 }T
+\ `this` is always there: Lean gives it to what has no name. A name without a type can be
+\ the older variable itself, _ explicit: x in a field; Lean does not say so.
+T{ records-new s" def f := Nat explicit: this this fun end f" text  28 ident-at fvar false info-term one kept-trees others -> 28 1 }T
+T{ records-new s" def f := Nat explicit: x _ explicit: x x fun x + fun end f" text  39 ident-at fvar false info-term one kept-trees others
+   37 seen-of seen-word @ -> 0 27 }T
 T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false info-term array-push kept-trees
    0 [: lost-name ;] others-each -> 0 0 }T
 \ Nothing recorded, or only other things: steps that were not run, and what a macro made.
@@ -108,8 +120,13 @@ T{ records-new wrong-x one 0 box rc rc-commands held+ kept-trees others -> 0 }T
 : bound-at ( from -- from' )   \ where the name there was bound; -2: it is no variable
   seen-of dup if seen-bound @ else drop -2 then ;
 T{ fun-x 23 bound-at 25 bound-at 27 bound-at 13 bound-at -> 23 23 23 -2 }T
-\ split_ifs tells Lean nothing of its names: one is a variable, and bound by no word; other steps do.
-T{ records-new s" theorem t 0 0 = := by by-split-ifs with[ h ] h by-exact by-end end t" text  41 bound-at 45 bound-at 41 seen-of seen-word @ -> 41 41 -1 }T
+\ split_ifs, injection and wlog do not tell Lean of their names: no older one is looked for.
+: over? ( from -- flag ) seen-of seen-over @ 0<> ;
+T{ records-new s" theorem t 0 0 = := by by-intro: h by-split-ifs with[ h ] h by-cases: h h by-wlog: h by-end end t" text
+   32 over? 53 over? 69 over? 82 over? -> false false true false }T
+\ The rfl of by-rintro puts an equation in, and that of by-intro is a name.
+T{ records-new s" theorem t 0 0 = := by by-rintro: rfl by-rfl by-end end t" text  rd rd-bound slab-count
+   records-new s" theorem t 0 0 = := by by-intro: rfl by-rfl by-end end t" text  rd rd-bound slab-count -> 0 1 }T
 T{ records-new s" theorem t 0 0 = := by by-congr! with[ h ] h by-exact by-end end t" text  38 bound-at 42 bound-at 38 seen-of seen-word @ -> 38 38 32 }T
 \ The newest of a name: x inside is another one.
 T{ records-new s" def f := Nat explicit: x Nat explicit: x x fun x + fun end f" text 23 bound-at 39 bound-at 41 bound-at 47 bound-at -> 23 39 39 23 }T

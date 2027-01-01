@@ -167,7 +167,77 @@ written: accepted; axioms: propext; uses 383 imported constants, all checked in 
 parts: accepted; axioms: propext; uses 387 imported constants, all checked in this run
   type: Mode × Nat → Nat
     uses of this file: Mode
-Can change what the words after it mean: lean[ (5), open[ (1); the first at 3:0
-accepted: 59 declarations and 15 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
-imported constants: 459 reached and checked in this run; the other 207499 were not reached and not checked
+Light: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+Light.red: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Light
+    uses of this file: Light
+Light.green: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Light
+    uses of this file: Light
+Light.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → motive Light.red → ((n : Nat) → motive (Light.green n)) → (t : Light) → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → motive Light.red → ((n : Nat) → motive (Light.green n)) → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → motive Light.red → ((n : Nat) → motive (Light.green n)) → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Light → Nat
+    uses of this file: Light
+Light.ctorElimType: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → Nat → Sort (max 1 u)
+    uses of this file: Light
+Light.ctorElim: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (ctorIdx : Nat) → (t : Light) → ctorIdx = t.ctorIdx → Light.ctorElimType ctorIdx → motive t
+    uses of this file: Light, Light.ctorIdx, Light.ctorElimType
+Light.red.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → t.ctorIdx = 0 → motive Light.red → motive t
+    uses of this file: Light, Light.ctorIdx, Light.red
+Light.green.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → t.ctorIdx = 1 → ((n : Nat) → motive (Light.green n)) → motive t
+    uses of this file: Light, Light.ctorIdx, Light.green
+Light.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → Light → Light → Sort u
+    uses of this file: Light
+Light.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : Light} → t = t' → Light.noConfusionType P t t'
+    uses of this file: Light, Light.noConfusionType
+Light.green.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {n n' : Nat} → Light.green n = Light.green n' → (n = n' → P) → P
+    uses of this file: Light, Light.green
+Light.red.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: sizeOf Light.red = 1
+    uses of this file: Light, Light._sizeOf_inst, Light.red
+Light.green.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (n : Nat), sizeOf (Light.green n) = 1 + sizeOf n
+    uses of this file: Light, Light._sizeOf_inst, Light.green
+Light.green.inj: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ {n n_1 : Nat}, Light.green n = Light.green n_1 → n = n_1
+    uses of this file: Light, Light.green
+Light.green.injEq: accepted; axioms: propext; uses 14 imported constants, all checked in this run
+  proved: ∀ (n n_1 : Nat), (Light.green n = Light.green n_1) = (n = n_1)
+    uses of this file: Light, Light.green
+Light.cost: accepted; axioms: none; uses 14 imported constants, all checked in this run
+  type: Light → Nat
+    uses of this file: Light
+Light.next: accepted; axioms: none; uses 14 imported constants, all checked in this run
+  type: Light → Light
+    uses of this file: Light
+mixed: accepted; axioms: none; uses 62 imported constants, all checked in this run
+  type: Option Nat
+quoted: accepted; axioms: propext; uses 579 imported constants, all checked in this run
+  type: Lean.Name → Nat
+filled: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = a
+injects: accepted; axioms: none; uses 15 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a.succ = b.succ → b = a
+doubled: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: {k : Nat} → Nat
+    k is not declared in this header: Lean or a `variable` of the file added it
+Can change what the words after it mean: lean[ (6), open[ (1), do-lean[ (1); the first at 3:0
+accepted: 84 declarations and 22 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
+imported constants: 679 reached and checked in this run; the other 207279 were not reached and not checked
 status 0

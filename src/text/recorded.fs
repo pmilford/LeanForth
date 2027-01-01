@@ -9,8 +9,10 @@
 \ it otherwise where
 \   - a name that the text binds, or that stands for one it bound, is a constant for Lean:
 \     struct[ field fast .. ] in an alternative, where a constructor fast is open;
-\   - Lean gave a bound name to nothing, and yet uses a name of that text behind it:
-\     by-obtain[ << fast >> ] of a value that has no such part.
+\   - Lean gave a bound name to nothing, and yet has a variable where the text uses it, so
+\     an older one of that name: h by-obtain[ << h >> ] of a value that has no such part.
+\     Where the text knows of no older one, only the new one can be meant: some steps
+\     bind a name and do not say so to Lean.
 \ What Lean did not look at has no record, and is not refused: steps for a goal that is
 \ not there, a quotation, the steps that a field has when none are given.
 \
@@ -44,6 +46,7 @@ begin-structure /seen
   field: seen-bound      \ where the name that it stands for was bound, its own place for
                          \ one that is bound there; -1: by no word of this text
   field: seen-word       \ where the word begins that binds it, -1 where none does
+  field: seen-over       \ true: a variable of that name was there when the word bound it
   field: seen-how        \ what Lean recorded there: the sum of the three below
   field: seen-constant   \ the constant's Name (borrowed), or 0
 end-structure
@@ -59,13 +62,15 @@ lf-text set-current
 
 lf-text-private set-current
 \ ---- What the reader took the names for.
-: seen+ ( bound word from -- )   \ unless it is there
-  dup seen-of if 3drop exit then
+: seen+ ( over? bound word from -- )   \ unless it is there
+  dup seen-of if 2drop 2drop exit then
   dup 0 rc rc-names memo-claim ?room  dup /seen erase
-  tuck seen-from !  tuck seen-word !  seen-bound ! ;
-: bound-entered ( k -- ) rd rd-bound slab-at 2@ over seen+ ;
+  tuck seen-from !  tuck seen-word !  tuck seen-bound !  seen-over ! ;
+: bound-entered ( k -- )
+  rd rd-bound slab-at dup binding-over @ swap binding-places 2@ over seen+ ;
 : variable-noted ( place -- )
-  dup place-local @ ?dup if text-offset -1 rot place-from @ seen+ else drop then ;
+  dup place-local @ ?dup 0= if drop exit then
+  text-offset swap place-from @  false -rot -1 swap seen+ ;
 lf-text set-current
 : records-new ( -- )
   rc rc-names memo-free  1 /seen cell / rc rc-names memo-init ?room
@@ -131,15 +136,18 @@ is tree-recorded
   ['] awaited-recorded swap lean-map-each ;
 
 \ ---- What Lean has otherwise.
-: constant-there? ( a-addr -- flag ) seen-how @ 7 and as-constant = ;
+\ (Of a Lean text each name is taken for one that it may bind: no word promises it.)
+: promised? ( a-addr -- flag ) seen-bound @ dup 0< if drop true else seen-of 0<> then ;
+: constant-there? ( a-addr -- flag )
+  dup seen-how @ 7 and as-constant = if promised? else drop false then ;
 : unbound-there? ( a-addr -- flag )   \ bound by a word, and by Lean not
   dup seen-word @ 0<  swap seen-how @ as-binder and or 0= ;
 lf-text set-current
 : lost-name ( a-addr -- a-addr' | 0 )   \ the one it stands for, where Lean bound none
   seen-bound @ seen-of dup if dup unbound-there? 0= if drop 0 then then ;
 lf-text-private set-current
-: lost? ( a-addr -- flag )   \ Lean has a name there, and not the one that was bound
-  dup seen-how @ if lost-name 0<> else drop false then ;
+: lost? ( a-addr -- flag )   \ Lean has a name there, and an older one can be meant
+  dup seen-how @ if lost-name else drop 0 then  dup if seen-over @ 0<> then ;
 : otherwise? ( a-addr -- flag ) dup constant-there? swap lost? or ;
 : if-otherwise ( i*x xt a-addr -- j*x xt )
   dup otherwise? if over >r swap execute r> else drop then ;

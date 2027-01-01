@@ -699,8 +699,8 @@ reason = "rfl in a pattern is a variable"
 id = "pattern-hidden-constructor"
 file = "src/text/ask.fs"
 old = '''  2dup variable? if 2drop true exit then
-  meanings false over ['] pattern-meaning'''
-new = '''  meanings false over ['] pattern-meaning'''
+  own-space meanings-in false over ['] pattern-meaning'''
+new = '''  own-space meanings-in false over ['] pattern-meaning'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a variable of the text with the name of a constructor is one in a pattern"
 
