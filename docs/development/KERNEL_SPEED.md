@@ -552,7 +552,8 @@ d789e45f, so the last digits of the table can differ today.
 
 **What the kernel's limit counts (2026-12-31).** The table compares our steps with Lean's *allocations*, but the limit that Lean gives its kernel counts something else: the calls of
 `check_system` in its type checker (`runtime/interrupt.cpp`), a count of its own. For one theorem by `decide`: 70,722 allocations, and the smallest limit that passes is 16,711 in Lean
-and 23,924 in LeanForth. So in this one case our kernel stops earlier than Lean's, by 1.4 times; that refuses, it never accepts. Measured on one declaration only (plan 9.4.9zzzzb).
+and 23,924 in LeanForth. So in this one case our kernel stops earlier than Lean's, by 1.4 times; that refuses, it never accepts. Measured on one declaration only, each try as
+a task of its own: Lean sets this count to 0 for a task and not for a declaration, so in a file it also holds what the kernel checked before in the same task (plan 9.4.9zzzzb).
 
 ### Heartbeats of Lean's own code (2026-12-31)
 
