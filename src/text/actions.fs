@@ -128,10 +128,11 @@ is step-token
   aim part+  s" of[" ahead?
   s" the type of x stands before its value: T v do-let: x" ?refuse ;
 : arrow+value ( p v -- p ) >r s" ←" +sign r> in-act part+ ;
+: let-of-value ( | v c-addr u -- v p ) 2>r ?act-value 2r> let-begins ;
 : valued-binding ( v c-addr u "x" -- )   \ do-let:= do-mut:=
-  2>r ?act-value 2r> let-begins untyped-target swap is-value step+ ;
+  let-of-value untyped-target swap is-value step+ ;
 : valued-result ( v c-addr u "x" -- )   \ do-let← do-mut←
-  2>r ?act-value 2r> let-begins target swap arrow+value step+ ;
+  let-of-value target swap arrow+value step+ ;
 : typed-target ( T v c-addr u "x" -- v p )
   2>r ?typed-act-value 2r> let-begins untyped-target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;

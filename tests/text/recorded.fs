@@ -3,8 +3,8 @@
 \ made by hand here, by its own layout; that Lean makes such ones is tested with the seeds
 \ (tests/elab/text/other-names.lf, bound-names.lf, two-goals.lf).
 : import-body ( xt -- a-addr ) >body ;   \ Forth's, before the trees have a >body of their own
+include ../support/heap-watch.fs   \ before the words under test, whose ALLOCATEs it counts
 include ./trees.fs
-include ../support/heap-watch.fs
 include ../bridge/leaks.fs
 include ./reading.fs
 :noname ( c-addr u -- flag ) s" some" compare 0<> ; is pattern-variable?
@@ -33,14 +33,14 @@ include ./reading.fs
 : one ( x -- array ) mk-empty-array swap array-push ;
 : in-tail ( x -- parray ) mk-empty-array 0 ctor-1 swap one 0 2 0 ctor-n ;
 \ A local context is an Array of its variables here, and one of metavariables an Array of
-\ the goals' contexts, goal i the i-th: local-of and goal-of are Lean's, and seek so.
+\ the goals' contexts, goal i the i-th: local-decl-find and goal-of are Lean's, and seek so.
 : empty ( -- lctx ) mk-empty-array ;
 : knows ( lctx n c-addr u -- lctx' )   \ variable n, by that name
   2>r >r  0 box r> id 2r> dotted 0 box 0 4 0 ctor-n array-push ;
 : sought ( id decl -- id decl | id 0 ) 2dup 1 ctor-get name-eq 0= if drop 0 then ;
 :noname ( lctx id -- option )
   swap 2dup ['] sought array-first nip  dup if dup inc option-some else drop 0 box then
-  rot dec swap dec ; ' local-of import-body im-xt !
+  rot dec swap dec ; ' local-decl-find import-body im-xt !
 :noname ( mctx goal -- option )
   over swap unbox array-get-core  0 box swap dup inc 0 ctor-2 option-some
   swap dec ; ' goal-of import-body im-xt !
@@ -60,6 +60,8 @@ include ./reading.fs
 : other ( -- tree ) 0 box 0 box 0 ctor-2 0 1 0 ctor-n 0 ctor-1 none 1 ctor-2 ;   \ of a step without a place
 : around ( tree -- tree ) 0 box swap 0 ctor-2 ;   \ a context
 : below ( tree -- tree ) 0 box 3 ctor-1 swap in-tail 1 ctor-2 ;   \ below a command
+: renewal ( new old -- tree )   \ the variable old has the id new from here on
+  id swap id  0 box -rot swap 0 3 0 ctor-n  11 ctor-1 none 1 ctor-2 ;
 : hole ( -- tree ) 0 box 2 ctor-1 ;
 \ A map of one task, in a node below its root, with an empty entry; or of two of one hash.
 : awaiting ( tree -- map )
@@ -134,6 +136,20 @@ T{ dotted-x  25 ident-at fvar false info-term one  none s" Mode.x.symm" symm-ove
 T{ two-x  25 x1 term-at one old-x array-push kept-trees others -> 41 1 }T
 T{ two-x  25 x1 term-at one old-x array-push kept-trees  0 [: given-by seen-from @ ;] others-each -> 0 39 }T
 T{ two-x  25 x1 term-at one 2 given array-push new-x array-push kept-trees others -> 0 }T
+\ Renewed by a match, once or twice: the older one is meant, and Lean has it by another id.
+: x3 ( -- lctx ) x2 3 s" x" knows ;
+: x-of ( n -- tree ) 41 ident-at swap variable# false x3 info-in ;   \ variable n at 41
+T{ two-x  25 x1 term-at one 3 1 renewal array-push 3 x-of array-push kept-trees others -> 41 1 }T
+T{ two-x  25 x1 term-at one 3 x-of array-push 3 1 renewal array-push kept-trees others -> 41 1 }T
+T{ two-x  25 x1 term-at one 2 1 renewal array-push 3 2 renewal array-push 3 x-of array-push kept-trees others -> 41 1 }T
+\ Of the one that the word gave, or of none that was there: it is not older. So is one that
+\ is at the name too before it was renewed the last time, though an older one before that.
+T{ two-x  25 x1 term-at one 2 given array-push 3 2 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+T{ two-x  25 x1 term-at one 3 2 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+T{ two-x  25 x1 term-at one 2 given array-push 2 1 renewal array-push 3 2 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+T{ two-x  25 x1 term-at one 3 given array-push 3 1 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+\ Another variable's renewal says nothing of this one.
+T{ two-x  25 x1 term-at one 2 1 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
 \ What Lean has at the name too is what the word gave: the same one, by-obtain[ x ] of x.
 T{ two-x  25 x1 term-at one 1 given array-push old-x array-push kept-trees others -> 0 }T
 T{ two-x  25 x1 term-at one 39 ident-at 1 variable# false x1 info-in array-push old-x array-push kept-trees others -> 0 }T   \ of a pattern
@@ -203,7 +219,9 @@ T{ records-new s" def f  Nat explicit: m  Nat := 1 if:[ m ] m m then-else end f"
 T{ records-new s" def f := 1 if:[ m ] m m then-else end f" text  20 bound-at 22 bound-at -> 16 -2 }T
 T{ records-new s" def f := 1 if:[ m ] m var: m m fun then-else end f" text  27 bound-at 29 bound-at -> 27 27 }T
 \ All is given back: what a text keeps, and what one question makes.
-T{ :noname two-x 25 x1 term-at one 2 given array-push old-x array-push 29 x1 one step array-push kept-trees ['] drop others-each  records-new ; leaked-by -> 0 }T
+T{ :noname two-x 25 x1 term-at one 2 given array-push old-x array-push 29 x1 one step array-push 3 1 renewal array-push 3 x-of array-push kept-trees ['] drop others-each  records-new ; leaked-by -> 0 }T
+\ Also of a command that an error of ours left in the middle: the next one lets it go.
+T{ :noname older-new 2 1 renewal dup 0 ctor-get 0 ctor-get renewal-met dec  0 box 5 context-met  older-new older-free ; leaked-by -> 0 }T
 
 \ Nothing recorded, or only other things: steps that were not run, and what a macro made.
 T{ fun-x  mk-empty-array kept-trees others  fun-x  other one hole array-push kept-trees others -> 0 0 }T

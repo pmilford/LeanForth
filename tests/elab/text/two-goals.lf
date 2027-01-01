@@ -27,6 +27,21 @@ def v5  Mode Unit Mode Sum Mode → → := by by-intro[ m u ] u by-rcases[ << <<
 \ One value for two patterns; and a theorem's statement with one.
 def p1  Mode explicit: m  Mode Unit Sum explicit: u  Mode := match[ u | m Sum.inl | _ Sum.inr => m ] end p1
 theorem p2  Nat explicit: n  n 7 = explicit: h  match[ tuple[ ] Sum.inr Nat Unit Sum : | n Sum.inl | _ Sum.inr => n 7 = ] := h end p2
+\ The type of i depends on the value that is matched, so Lean renews i in each alternative,
+\ under another id: in the second it is still the older one. So for two variables in a row,
+\ and where an alternative is matched again.
+theorem r1  Nat explicit: n  n Fin explicit: i  i.val 3 < explicit: h
+  match[ n tuple[ ] Sum.inr n Fin Unit ⊕ : | k ' .inl i $ | k ' .inr _ $ => i.val 3 < ]
+:= h end r1
+def r2  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ | k ' .inr _ $ => i.val ] end r2
+def r3  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n | k => match[ k u | j ' .inl i $ | j ' .inr _ $ => i.val ] ] end r3
+\ Given in both, it is the new one; and so is one that only its own alternative uses.
+def r4  Nat explicit: n  n Fin explicit: i  n Fin n Fin ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ | k ' .inr i $ => i.val ] end r4
+def r5  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ => i.val | k ' .inr _ $ => k ] end r5
 \ `_` gives Lean's own name this, which is older than the one that a Unit loses.
 theorem p4  Nat explicit:[ a b ]  a b = explicit: h  Unit explicit: u  b a =
 := by h.symm by-have:= _  u by-rcases[ << this >> ]  this by-exact by-end

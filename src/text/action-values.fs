@@ -28,7 +28,7 @@ bracket: caught-signs catch: ]try
 
 : if-fitting ( e "pattern ]" -- )
   ?type  s" if" open-headed s" :=" fit-signs fitted
-  locals# swap pattern-bound  if-signs part-opened  newest op-noted on ;
+  locals# swap pattern-bound  if-signs part-opened  newest op-fitting on ;
 ' if-fitting spelled if:[
 
 : trying-value ( -- ) ?open  s" try" open-headed 0 tried-signs acts-opened ;

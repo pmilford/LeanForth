@@ -167,10 +167,10 @@ binding-parts swap has-words doubleQuotedName
 : by-line? ( c-addr u -- flag ) 2dup text-line-end drop nip s" by" compare 0= ;
 : column-of ( from c-addr u -- n )
   by-line? if drop 0 else ww ww-text 2@ drop column-in then ;
+: lean-of ( stx -- c-addr u column )
+  span-of 2dup comments-in-lean  over >r lean-between  2dup r> -rot column-of ;
 : lean-behind ( stx opener-addr opener-u -- )
-  ww ww-no-lean @ ?words
-  2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
-  2dup r> -rot column-of 2r> lean-words-out ;
+  ww ww-no-lean @ ?words  2>r lean-of 2r> lean-words-out ;
 : lean-out ( stx -- ) lean-opener lean-behind ;
 \ Where the words of a text are written again from Lean's tree (round.fs), what stood in
 \ them as Lean text stands so again, if it is one node of the tree. The file is then

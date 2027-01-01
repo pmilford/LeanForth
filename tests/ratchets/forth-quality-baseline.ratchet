@@ -198,7 +198,7 @@
   "tokens beyond 25": 69
  },
  "src/bridge/ask.fs": {
-  "globals": 1,
+  "globals": 0,
   "locals": 12,
   "locals without a reason": 12,
   "long lines": 0,
@@ -207,7 +207,7 @@
   "rstack": 2,
   "shuffles": 1,
   "tokens beyond 25": 43,
-  "words": 64
+  "words": 122
  },
  "src/bridge/believed.fs": {
   "globals": 0,
@@ -530,7 +530,7 @@
   "tokens beyond 25": 0
  },
  "src/bridge/lctx.fs": {
-  "globals": 1,
+  "globals": 2,
   "locals": 3,
   "locals without a reason": 3,
   "long lines": 0,
@@ -547,7 +547,7 @@
   },
   "shuffles": 2,
   "tokens beyond 25": 14,
-  "words": 20
+  "words": 25
  },
  "src/bridge/level.fs": {
   "globals": 1,
@@ -6576,9 +6576,9 @@
     "slice-into"
    ]
   },
-  "shuffles": 19,
+  "shuffles": 18,
   "tokens beyond 25": 1,
-  "words": 119
+  "words": 118
  },
  "src/rt/closure.fs": {
   "globals": 0,
@@ -6993,7 +6993,7 @@
   "long lines": 0,
   "long words": 0,
   "over 25 tokens": 2,
-  "rstack": 42,
+  "rstack": 40,
   "ruled out": {
    "a second list of locals": [
     "loops-over"
@@ -7004,7 +7004,7 @@
   },
   "shuffles": 8,
   "tokens beyond 25": 20,
-  "words": 90
+  "words": 91
  },
  "src/text/arm-words.fs": {
   "globals": 0,
@@ -7234,7 +7234,7 @@
   "words": 30
  },
  "src/text/older.fs": {
-  "globals": 2,
+  "globals": 1,
   "locals": 0,
   "locals without a reason": 0,
   "long lines": 0,
@@ -7243,7 +7243,7 @@
   "rstack": 3,
   "shuffles": 2,
   "tokens beyond 25": 0,
-  "words": 19
+  "words": 26
  },
  "src/text/open.fs": {
   "globals": 8,
@@ -7376,7 +7376,7 @@
     "stands-alone?"
    ]
   },
-  "shuffles": 15,
+  "shuffles": 13,
   "tokens beyond 25": 95,
   "words": 211
  },
@@ -7390,7 +7390,7 @@
   "rstack": 2,
   "shuffles": 3,
   "tokens beyond 25": 0,
-  "words": 54
+  "words": 58
  },
  "src/text/round.fs": {
   "globals": 0,
@@ -7539,8 +7539,8 @@
     "with-sign"
    ]
   },
-  "shuffles": 11,
-  "tokens beyond 25": 33,
+  "shuffles": 10,
+  "tokens beyond 25": 28,
   "words": 173
  },
  "src/text/strange.fs": {
@@ -7647,9 +7647,9 @@
     "within-words"
    ]
   },
-  "shuffles": 12,
+  "shuffles": 11,
   "tokens beyond 25": 176,
-  "words": 281
+  "words": 282
  },
  "src/text/write.fs": {
   "globals": 0,

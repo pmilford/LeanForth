@@ -97,11 +97,10 @@ rt-macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
   dup 1+ swap ?do array-cells bounds ?do
     i @ j execute 0= if false unloop unloop exit then 1 cells +loop loop true ;
 lf-rt-private set-current
-: both-at ( a1 a2 i -- x1 x2 ) tuck array-get-core -rot array-get-core swap ;
 : each-alike? ( a1 a2 xt -- flag )   \ of the places that a2 has
-  dup 1+ swap ?do dup array-size 0 ?do
-    2dup i both-at j execute 0= if 2drop false unloop unloop exit then
-  loop loop 2drop true ;
+  dup 1+ swap ?do true over array-size 0 ?do
+    drop  over i array-get-core  over i array-get-core  j execute  dup 0= ?leave
+  loop loop nip nip ;
 lf-rt set-current
 \ As many in both, and xt ( x1 x2 -- flag ) true of each two at one place.
 : arrays-alike? ( a1 a2 xt -- flag )

@@ -17,25 +17,32 @@
 \   met-at? ( a-addr from -- flag )   the same variable is at that place too
 \   there-before? ( a-addr from -- flag )   it was there, by the name that it has where it
 \       was met, in the last context that begins no later than the word at that byte
+\   renewal-met ( aliasinfo -- )   Lean made a variable anew under another id, where the
+\       value that its type depends on was taken apart (FVarAliasInfo, same file)
+\   as-before? ( a-addr -- flag )   from now on met-at? and there-before? ask for what the
+\       variable was before it was renewed; false: it is no renewed one. (The new id is
+\       made after the old one, so this comes to an end.)
 \
 \ Example:  older-new  .. info 5 context-met  .. terminfo fvar 23 variable-met
 \           0 [: 9 there-before? or ;] met-each    \ true: older than the word at 9
 \
-\ Cost: a walk over the contexts for each there-before?. State: one record, od, for one
-\ command at a time.
+\ Cost: a walk over the contexts for each there-before?, a find for each as-before?.
+\ State: one record, od, for one command at a time.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/memo.fs
 require ../bridge/names.fs
 require ../bridge/expr.fs
+require ../bridge/lctx.fs
+require ./piece.fs
 
 bridge-open
-import: local-of Lean.LocalContext.find? ( lctx fvar-id -- option )
 import: goal-of Lean.MetavarContext.findDecl? ( mctx mvar-id -- option )
 text-open
 lf-text set-current
 begin-structure /met
   field: met-id          \ the variable: its id, always the same object for one (borrowed)
+  field: met-as          \ the id that is asked for: this one, or one that it had before
   field: met-from        \ where the name stands
   field: met-info        \ Lean's TermInfo there
 end-structure
@@ -43,6 +50,7 @@ lf-text-private set-current
 begin-structure /older
   /memo +field od-met        \ id, place -> /met
   /memo +field od-ids        \ an id -> itself: one object for all that are equal
+  /memo +field od-renewed    \ the id of a renewed variable -> the one that it had
   /slab +field od-contexts   \ /context, as Lean went through them
 end-structure
 begin-structure /context
@@ -51,10 +59,12 @@ begin-structure /context
 end-structure
 /older context-record: od
 lf-text set-current
-: older-free ( -- ) od od-met memo-free  od od-ids nmap-free  od od-contexts slab-free ;
+: older-free ( -- )
+  od od-met memo-free  od od-ids nmap-free  od od-renewed nmap-free
+  od od-contexts slab-free ;
 ' older-free context-teardown
 : older-new ( -- )
-  2 /met cell / od od-met memo-init ?room
+  older-free  2 /met cell / od od-met memo-init ?room
   /context od od-contexts slab-open ?room ;
 : context-met ( info from -- ) od od-contexts slab-2push ?room ;
 
@@ -62,30 +72,38 @@ lf-text-private set-current
 : one-id ( id -- id' )
   dup od od-ids nmap@ if nip exit then  dup counted over od od-ids nmap! ;
 : term-lctx ( terminfo -- lctx ) 1 ctor-get ;
+: step-mctx ( tacticinfo -- mctx ) 1 ctor-get ;   \ before the step
+: step-goals ( tacticinfo -- goals ) 2 ctor-get ;
+: decl-name ( localdecl -- name ) 2 ctor-get ;
+: decl-lctx ( metavardecl -- lctx ) 1 ctor-get ;
 lf-text set-current
 : met-each ( i*x xt -- j*x ) od od-met memo-each ;
-: met-at? ( a-addr from -- flag ) swap met-id @ swap od od-met memo-at 0<> ;
+: met-at? ( a-addr from -- flag ) swap met-as @ swap od od-met memo-at 0<> ;
 : variable-met ( terminfo fvar from -- )
   swap fvar-name one-id swap  2dup od od-met memo-claim ?room
-  tuck met-from !  tuck met-id !  met-info ! ;
+  tuck met-from !  2dup met-as !  tuck met-id !  met-info ! ;
+: renewal-met ( aliasinfo -- )
+  dup 2 ctor-get one-id counted  swap 1 ctor-get od od-renewed nmap! ;
+: as-before? ( a-addr -- flag )
+  dup met-as @ od od-renewed nmap-of  dup if swap met-as ! true else nip then ;
 
 lf-text-private set-current
 \ The name of the variable in that context, a Name (borrowed), or 0: it is not there.
-: name-there ( a-addr lctx -- name | 0 )
-  counted swap met-id @ counted local-of option-held
-  dup if 2 ctor-get then ;
+: name-there ( id lctx -- name | 0 )
+  counted swap counted local-decl-find option-held  dup if decl-name then ;
+: met-name ( a-addr -- name | 0 ) dup met-id @ swap met-info @ term-lctx name-there ;
 : in-lctx? ( lctx a-addr -- lctx a-addr flag )
-  2dup swap name-there dup 0= if exit then
-  over dup met-info @ term-lctx name-there  dup if name-eq 0<> else nip then ;
+  2dup met-as @ swap name-there dup 0= if exit then
+  over met-name  dup if name-eq 0<> else nip then ;
 : goal-lctx ( mctx goal -- lctx | 0 )
-  counted swap counted swap goal-of option-held  dup if 1 ctor-get then ;
+  counted swap counted swap goal-of option-held  dup if decl-lctx then ;
 : in-goal? ( a-addr mctx goal -- a-addr mctx flag )
   over swap goal-lctx dup if 2 pick in-lctx? nip nip then ;
 : in-goals? ( a-addr goals mctx -- flag )
   swap ['] in-goal? list-first nip nip ;
 : in-context? ( a-addr info -- flag )
   dup 0 ctor-get swap obj-tag if term-lctx swap in-lctx? nip nip exit then
-  dup 2 ctor-get swap 1 ctor-get in-goals? ;
+  dup step-goals swap step-mctx in-goals? ;
 \ The last place of a context up to from, -1 where none is.
 : nearer ( from place a-addr -- from place' )
   context-from @ >r  over r@ < if rdrop else r> max then ;

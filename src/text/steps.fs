@@ -302,7 +302,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : names-given ( "names ]" -- )
   bracket-head known-names-to step+ ;
 : names-gone ( "names ]" -- ) bracket-head names-only step+ ;
-: value-gone ( | v -- ) values-taken step-name plain-step ;
+: value-gone ( | v -- ) ?steps values-taken step-name plain-step ;
 \ Behind a step that ends with steps Lean gives what follows to the last of them.
 : ?step-closed ( p -- )
   ends-in-steps? 0= if exit then
@@ -373,17 +373,17 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : tag+ ( p "tag" -- p )
   next-token 2dup all-explicit? if 2drop else ?name then label-token part+ ;
 \ The names of a case, up to =>, or those of several: | inl x | inr y =>.
+: token-on ( p n -- p' n ) swap here-token part+ swap ;
 : case-token ( p n c-addr u -- p n' )
-  2dup s" |" lfa-token= if 2drop swap here-token part+ tag+ swap exit then
+  2dup s" |" lfa-token= if 2drop token-on swap tag+ swap exit then
   2dup all-explicit? 0= if 2dup ?name then
-  2dup anonymous? if 2drop else local+ 1+ then  here-token rot swap part+ swap ;
+  2dup anonymous? if 2drop else local+ 1+ then  token-on ;
 : arrow-read? ( -- flag ) the-token s" =>" lfa-token= ;
 : names-end? ( c-addr u -- flag ) s" by-end" lfa-token= arrow-read? or ;
 : names-to-end ( p "names .. word" -- p n )   \ up to => or by-end; n can be named
   0 begin next-token 2dup names-end? 0= while case-token repeat 2drop ;
-: arrow+ ( p n -- p' n ) swap here-token part+ swap ;
 : names-to-arrow ( p "names =>" -- p n )
-  names-to-end  arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+ ;
+  names-to-end  arrow-read? 0= s" '=>' stands behind these names" ?refuse  token-on ;
 : case-begun ( "tag names =>" -- )   \ by-case:
   ?steps ?no-values s" case" stands-for wrapped tag+ names-to-arrow
   block-signs block-opened ;
@@ -420,7 +420,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : alternative ( "tag names =>" -- )   \ |
   ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
   here-token wrapped tag+ names-to-end
-  arrow-read? if arrow+ case-signs block-opened ?hole-case else cases-ended-early then ;
+  arrow-read? if token-on case-signs block-opened ?hole-case else cases-ended-early then ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
 : alternatives-open? ( -- flag )
   cases-open? match-steps-signs newest-is? or first-signs newest-is? or ;

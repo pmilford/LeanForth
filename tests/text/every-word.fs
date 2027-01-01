@@ -125,6 +125,10 @@ texts+ let: have: letI: haveI: let:= letI:= haveI:= have:= by-have: by-haveI: by
 texts+ by-letI: by-set: by-replace: by-have:= by-let:= by-haveI:= by-letI:= by-set:=
 texts+ by-replace:= by-by-contra![ by-ext1[ by-introv[ by-ext[ by-choose[ by-choose![
 texts-end constant pattern-words
+\ Names that a step takes away: behind it none of them is one of the text's.
+texts-begin
+texts+ by-subst[ by-clear[ by-revert[
+texts-end constant taking-words
 texts-begin
 s" def f := by 1 @ fast by-end end f" text,
 s" def f := do[ 1 2 @ fast ]do end f" text,
@@ -157,10 +161,18 @@ texts-end constant pattern-places
 : as-listed? ( c-addr u -- flag )
   2dup pattern-places binds-in? >r 2dup pattern-words in-table? r> = >r
   2dup name-places binds-in? >r
-  2dup name-words in-table? >r 2dup pattern-words in-table? r> or r> = r> and
+  2dup name-words in-table? >r 2dup pattern-words in-table? >r
+  2dup taking-words in-table? r> or r> or r> = r> and
   dup if nip nip else -rot cr type ."  binds otherwise than listed" then ;
 : all-as-listed? ( -- flag ) true words# others# ?do i a-word as-listed? and loop ;
 T{ all-as-listed? -> true }T
+: fast-given? ( -- flag )   \ a word of the text gives the name; not only: it is known
+  false bound# 0 ?do i nth-bound binding-from @ tried-text + 4 s" fast" compare 0= or loop ;
+: gives-in? ( c-addr u places -- flag )
+  {: a u table :}  false table texts# 0 ?do i table texts-at a u with-word trial fast-given? or loop ;
+: any-gives? ( words -- flag )
+  {: words :}  false words texts# 0 ?do i words texts-at name-places gives-in? or loop ;
+T{ taking-words any-gives?  s" by-intros[" name-places gives-in? -> false true }T
 T{ s" def" name-places binds-in?  s" var:" pattern-places binds-in? -> false true }T
 
 ' takes-double is takes-of   ' sign-double is sign-of   ' levels-double is levels-of

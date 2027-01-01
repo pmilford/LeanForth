@@ -13,7 +13,8 @@
 \     h by-obtain[ << h >> ] of a value that has no such part leaves the older h. Lean's
 \     own id of the variable tells this (older.fs), so each goal is asked about by
 \     itself; one that Lean has at the binding name too is what the word gave:
-\     h by-obtain[ h ].
+\     h by-obtain[ h ]. Where a match takes apart what the type of a variable depends on,
+\     Lean renews the variable under another id: the ids that it had are asked about too.
 \ Each record is asked about by itself: Lean reads one name for several goals (behind
 \ <;>) or alternatives (| p | q =>), and one that is otherwise is enough.
 \ What Lean did not look at has no record, and is not refused: steps for a goal that is
@@ -157,10 +158,12 @@ defer task-clean? ( task -- flag )
   dup 0 ctor-get dup whole-step? if info-begins else drop -1 then
   dup 0< over goes-around? or if 2drop exit then
   dup rc rc-around !  context-met ;
-0 constant of-tactic   1 constant of-term
+0 constant of-tactic   1 constant of-term   11 constant of-renewal
+: work-recorded ( info -- )   \ of a step or a term
+  dup context-recorded  dup obj-tag of-term = if 0 ctor-get term-recorded else drop then ;
 : info-recorded ( info -- )
-  dup obj-tag of-term > if drop exit then  dup context-recorded
-  dup obj-tag of-term = if 0 ctor-get term-recorded else drop then ;
+  dup obj-tag of-renewal = if 0 ctor-get renewal-met exit then
+  dup obj-tag of-term > if drop else work-recorded then ;
 defer tree-recorded ( infotree -- )
 : trees-recorded ( parray -- ) ['] tree-recorded swap lean-array-each ;
 : parts-recorded ( node -- )
@@ -198,9 +201,16 @@ lf-text set-current
 lf-text-private set-current
 \ h of [ h | h' ] is given in the first goal; in the second it is an older one, rightly.
 : of-one-goal? ( a-addr -- flag ) dup seen-some @ swap seen-met @ and ;
+: at-name? ( met a-addr -- flag ) seen-from @ met-at? ;
+: before-word? ( met a-addr -- flag ) seen-word @ there-before? ;
+\ Of the ids that a variable had, the newest first, one that Lean has at the name too is
+\ what the word gave; one that was there before the word is an older variable's.
+: older-by-id? ( met a-addr -- flag )
+  begin 2dup at-name? if 2drop false exit then
+    2dup before-word? if 2drop true exit then
+  over as-before? 0= until  2drop false ;
 : older? ( met a-addr -- flag )   \ than the word that gave the name, and not the name's
-  dup of-one-goal? if 2drop false exit then
-  2dup seen-from @ met-at? if 2drop false else seen-word @ there-before? then ;
+  dup of-one-goal? if 2drop false else older-by-id? then ;
 : met-judged ( met -- )
   dup met-from @ seen-of  tuck given-by dup if older? else nip then
   if true swap seen-older ! else drop then ;

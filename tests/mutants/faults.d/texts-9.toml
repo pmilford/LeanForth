@@ -772,8 +772,8 @@ reason = "where `variable` names a level u, Type u of `universe u` is refused, a
 [[fault]]
 id = "arrow-type-assigned"
 file = "src/text/actions.fs"
-old = '''2r> let-begins untyped-target swap is-value step+ ;'''
-new = '''2r> let-begins target swap is-value step+ ;'''
+old = '''let-of-value untyped-target swap is-value step+ ;'''
+new = '''let-of-value target swap is-value step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "x do-let:= a of[ T ] is let (a : T) := x, which Lean reads as a function of a without a name"
 
@@ -1054,24 +1054,24 @@ reason = "a name that the text gives is a constant for Lean, and nobody says so"
 [[fault]]
 id = "guard-older-passes"
 file = "src/text/recorded.fs"
-old = '''else seen-word @ there-before? then ;'''
-new = '''else 2drop false then ;'''
+old = '''seen-word @ there-before? ;'''
+new = '''2drop false ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "obtain gives no name, and what stands behind it is another thing"
 
 [[fault]]
 id = "guard-any-variable"
 file = "src/text/recorded.fs"
-old = '''else seen-word @ there-before? then ;'''
-new = '''else 2drop true then ;'''
+old = '''seen-word @ there-before? ;'''
+new = '''2drop true ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a step that does not tell Lean of its names is refused"
 
 [[fault]]
 id = "guard-pattern-older"
 file = "src/text/recorded.fs"
-old = '''  2dup seen-from @ met-at? if 2drop false else seen-word'''
-new = '''  false if 2drop false else seen-word'''
+old = '''seen-from @ met-at? ;'''
+new = '''2drop false ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a variable of a pattern that the type of the value fixes is refused"
 
@@ -1174,7 +1174,7 @@ reason = "a variable that a step gave a new name is refused"
 [[fault]]
 id = "older-steps-unasked"
 file = "src/text/older.fs"
-old = '''  dup 2 ctor-get swap 1 ctor-get in-goals? ;'''
+old = '''  dup step-goals swap step-mctx in-goals? ;'''
 new = '''  2drop false ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "what a goal knows before a step is not seen"
@@ -1230,8 +1230,8 @@ reason = "| refl => with a hypothesis refl is refused"
 [[fault]]
 id = "case-second-label"
 file = "src/text/steps.fs"
-old = '''2drop swap here-token part+ tag+ swap exit'''
-new = '''2drop swap here-token part+ swap exit'''
+old = '''2drop token-on swap tag+ swap exit'''
+new = '''2drop token-on exit'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "the second of two labels side by side is a name that the text gives"
 
@@ -1344,3 +1344,59 @@ old = '''if newest op-locals @ >= else false then ;'''
 new = '''if newest op-locals @ >= else true then ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a name that the second value binds itself is taken for an older one"
+
+[[fault]]
+id = "renewal-unrecorded"
+file = "src/text/recorded.fs"
+old = '''dup obj-tag of-renewal = if 0 ctor-get renewal-met exit then'''
+new = '''dup obj-tag of-renewal = if drop exit then'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a variable that Lean renews in a match is a new one, though it is the older one"
+
+[[fault]]
+id = "renewal-once"
+file = "src/text/older.fs"
+old = '''dup if swap met-as ! true else nip then ;'''
+new = '''dup if over met-id @ 2 pick met-as @ <> if 2drop false exit then  swap met-as ! true else nip then ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "of a variable that was renewed twice only the last renewal is followed"
+
+[[fault]]
+id = "renewal-past-the-name"
+file = "src/text/older.fs"
+old = '''swap met-as @ swap od od-met memo-at 0<> ;'''
+new = '''swap met-id @ swap od od-met memo-at 0<> ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a variable that the word gave, and that Lean renewed, is taken for the older one that it was before"
+
+[[fault]]
+id = "renewal-turned"
+file = "src/text/older.fs"
+old = '''dup 2 ctor-get one-id counted  swap 1 ctor-get od'''
+new = '''dup 1 ctor-get one-id counted  swap 2 ctor-get od'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "the old variable is followed to the new one, and not the new one to the old"
+
+[[fault]]
+id = "older-kept-tables"
+file = "src/text/older.fs"
+old = '''older-free  2 /met'''
+new = '''2 /met'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "what a command left that ended in the middle is lost"
+
+[[fault]]
+id = "value-gone-anywhere"
+file = "src/text/steps.fs"
+old = ''': value-gone ( | v -- ) ?steps'''
+new = ''': value-gone ( | v -- )'''
+test = "$GFORTH tests/text/every-word.fs"
+reason = "by-subst outside of steps is a fault of ours and no refusal"
+
+[[fault]]
+id = "taken-names-given"
+file = "src/text/steps.fs"
+old = '''bracket-head names-only step+ ;'''
+new = '''bracket-head patterns-to step+ ;'''
+test = "$GFORTH tests/text/every-word.fs"
+reason = "by-clear[ h ] gives the h that it takes away"

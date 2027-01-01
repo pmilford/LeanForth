@@ -2036,8 +2036,8 @@ reason = "x -_ in the list of a step is taken for the setting -_ and x is lost: 
 [[fault]]
 id = "names-without-arrow"
 file = "src/text/steps.fs"
-old = '''arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+'''
-new = '''arrow+'''
+old = '''arrow-read? 0= s" '=>' stands behind these names" ?refuse  token-on'''
+new = '''token-on'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "by-next x by-end swallows the end of its block"
 

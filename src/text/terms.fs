@@ -46,7 +46,7 @@ bracket: let-signs let: in
   if dup piece-text newest op-locals @ variable-below over piece piece-local ! then
   drop false ;
 : ?names-outside ( b -- b )
-  newest op-noted @ if dup ['] named-outside anywhere? drop then ;
+  newest op-fitting @ if dup ['] named-outside anywhere? drop then ;
 : if-ended ( a b -- v )   \ then-else
   ?open if-signs ?its-own  s" two values stand before this word" 2 ?at-most 2 ?values
   ?names-outside

@@ -145,8 +145,8 @@ begin-structure /opened
   field: op-steps      \ the block itself, or 0
   field: op-only       \ true: the block takes alternatives or fields, and no steps
   field: op-typed      \ true: a fact or a field has its type
-  field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=;
-                       \ if:[ and its names, which are the first value's only
+  field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
+  field: op-fitting    \ true: if:[ opened it, whose names are the first value's only
   2 cells +field op-word   \ the fact's name, for its `end`; the pattern of do-let[
   field: op-acts       \ true: the block takes actions of a program; actions.fs
   field: op-names      \ how many names of conditions hold in it, up to `then`
@@ -451,7 +451,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ What may stand behind a tick: a name, one with its universes, or .NAME, whose first part
 \ Lean finds from the type.
 : name-behind? ( c-addr u c-addr2 u2 -- flag )   \ one name behind that sign
-  2over 2over string-prefix? if nip /string one-name? else 2drop 2drop false then ;
+  behind if one-name? else false then ;
 : dot-name? ( c-addr u -- flag ) s" ." name-behind? ;
 : ?tickable ( c-addr u -- )
   2dup with-universes? if 2drop exit then  2dup dot-name? if 2drop else ?name then ;
