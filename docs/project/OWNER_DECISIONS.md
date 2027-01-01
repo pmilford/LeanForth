@@ -2784,3 +2784,16 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 The owner, about 11:37: "add to your instructions you can merge yourself more frequently. also add to the instructions to work on larger work packages. also add to the instructions to review the failed test methodologies and improve the testing - for example, repeatedly running out of memory and restarting, and there were other similar issues - retesting unchanged code for example." Written into `AGENTS.md` and `WORKING_RULES.md` ("Large work packages", "Review the test method after every batch", "Merge without asking"). How the first is read: the merge and the push of a clean batch need no question any more; what the review gates give to the owner is still asked, early, with the design. The owner was told so the same day.
 
 About 12:25 and 12:43, for the plan: other Forth systems as hosts, apart from the current work (row 9.4.1), and a review of what has changed in Lean, Mathlib, Physlib and the base libraries since our pinned versions (row 9.4.11).
+
+## Batch eight: words for programs, seeds of our own, memory for the loading threads (2026-12-31)
+
+**What was asked** (2026-12-31, about 20:03, and again about 20:23 by reference to the same table): "May I (1) use all the words in this table, with the changed meaning of names in patterns, and (2) let the loading threads share one block of memory, and then merge batch 8 into `main` and push it to GitHub once its tests pass?"
+A first question a minute earlier had named only six of the words; the second one said that this list was too short and asked to be answered in its place.
+Shown with it: the table of the words that the page of 2026-12-30 had not shown, each with Lean's form; that behind `| f some =>` one writes `f 5 $`, that `5 f` is refused there, and that older texts which use it have to be converted again; the times of `import Mathlib` with `--kept` on a busy PC (20.8 and 16.3 s; later 12.2 and 10.5 s).
+
+**Answered** (2026-12-31, about 23:05): "yes to the small words and  memory change ok. ok to merge 8 and push.  going to bed now."
+
+- The coordinating agent, who asked, reads "the small words" as the whole table of the second question, not only the first six: the merge of the batch, which holds all of them, is in the same answer.
+- The words: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md), "Texts with values in them" and "Actions"; [design, section 12](../design/LEANFORTH_PROGRAMS.md#12-what-branch-b-built-2026-12-30).
+- The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
+- Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.
