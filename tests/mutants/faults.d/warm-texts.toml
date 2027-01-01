@@ -3,8 +3,8 @@
 [[fault]]
 id = "warm-text-not-forgotten"
 file = "src/cli/warm-attempt.fs"
-old = '''{: slab :}  text-forgotten  wa'''
-new = '''{: slab :}  wa'''
+old = '''  text-forgotten  wa wa-file'''
+new = '''  wa wa-file'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "behind a start file .lf no attempt is looked at for characters that do not show, and none has to hold its theorems"
 

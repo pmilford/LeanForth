@@ -195,10 +195,11 @@ texts-end constant warm-words
   s" a LeanForth text goes on from no earlier attempt: all of it was run" ;
 : not-after-told ( -- )
   rq rq-after @ 0<>  lean-asked? 0= and if lf-text-alone s" notAfter" jl-text then ;
-: went-on ( -- )
+: after-told ( -- )
   wm wm-after @ ?dup if string-text s" after" jl-text then
-  not-after-told
-  keep-told
+  not-after-told ;
+: went-on ( -- )
+  after-told  keep-told
   wm wm-steps @ if s" after" else s" alone" then s" judged" jl-text
   differs-told ;
 
