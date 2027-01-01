@@ -734,6 +734,14 @@ class Opened(Base):
 class RealTree(unittest.TestCase):
     """This tree itself: a word too wide in changed-tests.py's UNRESOLVED ends all reuse without any test failing."""
 
+    def test_the_programs_that_half_of_all_targets_start(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        rules = __import__("changed-tests")
+        for name in ("scripts/leanforth-run.sh", "scripts/start-limit.sh", "scripts/gforth-strict.sh", "bin/leanforth"):
+            code = rules.code_of(name, (ROOT / name).read_text(encoding="utf-8"))
+            self.assertEqual([why for rule, why in rules.UNRESOLVED if rule.search(code)], [], name)
+
+    @unittest.skipUnless((ROOT / ".git").exists(), "a copy without git (a planted fault's)")
     def test_how_many_targets_can_never_use_a_pass_again(self):
         code = ("import importlib.util as u, sys; s = u.spec_from_file_location('test_tier', 'scripts/test-tier.py'); "
                 "t = u.module_from_spec(s); sys.modules['test_tier'] = t; s.loader.exec_module(t); i = t.Inputs(); "

@@ -367,5 +367,5 @@ id = "digest-checkout-in-a-message"
 file = "scripts/changed-tests.py"
 old = '''|clone|archive|worktree|diff('''
 new = '''|clone|archive|worktree|checkout|diff('''
-test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py RealTree"
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py RealTree.test_the_programs_that_half_of_all_targets_start"
 reason = "half of all targets never use a pass again, and nothing says so (2026-12-31)"
