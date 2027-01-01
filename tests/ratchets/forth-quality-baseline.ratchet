@@ -3136,7 +3136,7 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 16,
-  "shuffles": 3,
+  "shuffles": 4,
   "words": 93
  },
  "src/text/blocks.fs": {"globals": 2, "rstack": 7, "shuffles": 1},
