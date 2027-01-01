@@ -1,7 +1,7 @@
 # LeanForth text, the package for batch 9 (design, 2026-12-31)
 
 Four things in one branch, `tr-texts-9`: one rule for names that hide the library's; the words for commands that define grammar, and what else still keeps commands in Lean text; `check FILE.lf` by the new reader; and, as a design only, an English line for each step of a proof.
-(M) is measured, (E) an estimate. The LeanForth texts on this page were written by hand; no reader has read the new words yet.
+(M) is measured, (E) an estimate. The LeanForth texts on this page were written by hand, before the words were built; what was built, and where it differs, stands at the end of section 2.
 
 **The owner's answers** ([2026-12-31](../project/OWNER_DECISIONS.md#six-new-spellings-of-leanforth-text-and-a-class-of---compare-for-made-up-numbers-in-names-2026-12-31)): yes to the five new spellings of section 2, marked **new**, and to the changed one; the others there he approved on 2026-12-30. Section 3's question: the older reader stays until the four conditions are met.
 
@@ -198,6 +198,15 @@ termination_by structural a                             termination-by-structura
 
 Each command that defines grammar calls `act+` in the reader, so the report names it under "Can change what the words after it mean", as `syntax` does today.
 **Made-up names:** `macro`, `elab` and `initialize` make constants with a number in their name that comes from the place in the text, so `--compare` gives status 7 for such a text. The narrow class of [LEANFORTH_PROGRAMS.md, section 11](LEANFORTH_PROGRAMS.md#11-what-branch-a-built-2026-12-30) is approved and is built here, with a review of its own.
+
+### What was built (2026-12-31)
+
+Every row marked *yes* in the count, with the spellings above: src/text/{quotations,quotation-words,grammar,grammar-words,own-kinds,patterns,same}.fs are the files that grew most. The words are in [LF_PROGRAMS.md](../user/LF_PROGRAMS.md).
+
+- **Pictures are counted by themselves.** The report of `convert` has four numbers: translated, with a picture, mixed, still Lean. A command with a picture is never called translated.
+- **The class of `--compare`** for made-up numbers is built with the owner's five conditions. Three things stay *different* though nothing is wrong with them; [ELAB.md](../user/ELAB.md) names them. One is met in Mathlib: an `initialize` whose program uses a `match` of an earlier `initialize` (`Mathlib/Tactic/CrossRefAttribute.lean`).
+- **Left as Lean text** besides the list above: `simproc` with `↓` or `[simp]` before its name.
+- **The figure** for the 465 files is not measured yet with this code.
 
 ## 3. `check FILE.lf` by the new reader
 
