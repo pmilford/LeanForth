@@ -42,6 +42,8 @@ variable header   init-imported header !
 \ ---- Numbers and names.
 : number-of ( name -- n | -1 ) command-number dup if unbox else drop -1 then ;
 T{ 7 fn number-of  s" x" nm number-of  0 box number-of  7 fn s" y" nm. number-of  s" x" nm 3 nm# number-of -> 7 -1 -1 -1 -1 }T
+\ Made up, but with no command's number in it: _hyg alone, or _hygCtx behind a text.
+T{ s" x" nm s" _hyg" nm. 3 nm# number-of  s" x" nm s" _hygCtx" nm. s" _hyg" nm. 3 nm# number-of -> -1 -1 }T
 \ The last command's, of a name that was made up from a made-up one.
 : twice ( N1 N2 -- name ) >r fn s" M" nm. r> nm# s" _hygCtx" nm. s" _hyg" nm. 3 nm# ;
 T{ 7 8 twice number-of -> 8 }T
@@ -97,6 +99,15 @@ T{ p0 11 prog p0 12 prog 2 set  11 runs 12 runs 2 set plain  p0 21 prog 1 set  2
 \ (A command beside them that can be only one keeps its answer.)
 : no-inits ( -- a ) mk-empty-array mk-empty-array attributed ;
 T{ p0 11 prog p0 12 prog p9 13 prog 3 set  no-inits  p0 21 prog p0 22 prog p9 23 prog 3 set  no-inits  beside-with ways -> 1 0 2 0 2 false }T
+
+\ ---- 1, asked last of all the pairs together: command 1 of the text and 2 of Lean's are a
+\ pair, where N already goes with N'. (could-be-one? lets no such pair in; the last look
+\ does not lean on that.)
+: judged ( N N' -- flag )
+  tallies-new  mk-empty-array no-inits data-of init-entries dup pairing-begun cp cp-inits !
+  1 box pg pg-own slab-push ?room  2 box pg pg-lean slab-push ?room  0 0 pg pg-maybe slab-2push ?room
+  box swap box swap goes+ drop  pairing-judged  pg pg-good @  pairing-free compare-free ;
+T{ 1 2 judged  1 3 judged  3 2 judged  3 4 judged -> true false false true }T
 
 \ ---- 3: all else exactly: value, type, kind of constant, K, a variable's name, a name that is data.
 : one-each ( cinfo1 cinfo2 -- ) >r 1 set 1 runs 1 set plain  r> 1 set 2 runs 1 set plain beside-with ;
@@ -157,6 +168,10 @@ T{ 1 c-of proj prog-1  2 c-of proj prog-2 two-ways  1 c-of proj prog-1  1 c-of p
 T{ 1 0 c-at prog-1  2 0 c-at prog-2 two-ways  1 0 c-at prog-1  2 1 c-at prog-2 two-ways -> true true false true }T
 : axiom-of ( N -- cinfo ) >r r> fn none type0 cval 0 axiom-val 0 decl ci ;
 T{ 1 axiom-of 2 axiom-of two-ways  1 axiom-of p0 prog-2 two-ways -> true true false true }T
+\ The names of its levels: the same, others, none.
+: levelled ( N names -- cinfo ) >r fn r> type0 cval 0 axiom-val 0 decl ci ;
+T{ 1 s" u" one levelled 2 s" u" one levelled two-ways  1 s" u" one levelled 2 s" v" one levelled two-ways  1 s" u" one levelled 2 none levelled two-ways
+   -> true true false true false true }T
 : theorem-of ( N all -- cinfo ) {: n l :} n fn none A cval p0 l thm-val 2 decl ci ;
 : names-of-2 ( N1 N2 -- list ) fn 0 box list-cons swap fn swap list-cons ;
 T{ 1 1 5 names-of-2 theorem-of 2 2 5 names-of-2 theorem-of two-ways  1 1 5 names-of-2 theorem-of 2 5 2 names-of-2 theorem-of two-ways

@@ -411,15 +411,15 @@ T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 0 0 1 f
 : program ( N -- name )
   s" initFn" nm s" _@" nm. s" M" nm. swap nm# s" _hygCtx" nm. s" _hyg" nm. 2 nm# ;
 \ Lean's module: that program : A := value, which fills u; and the file's answer beside it.
-: a-program ( N c-addr u -- cinfo )
-  cst {: v :}  program own {: n all :}  n none A cval v all thm-val 2 decl ci ;
+: program-of ( value N -- cinfo ) program own {: v n all :}  n none A cval v all thm-val 2 decl ci ;
 : filled-by ( name name -- a )   \ initialize NAME1 with NAME2
   0 ctor-2 1 exprs  s" Lean.regularInitAttr" dotted swap 0 ctor-2 1 exprs ;
 : init-import ( -- imports ) s" Init" nm import-of 1 exprs ;
-: fills-u ( N c-addr u -- md )
-  2 pick >r a-program 1 exprs {: cs :}
+: fills-by ( value N -- md )
+  dup >r program-of 1 exprs {: cs :}
   init-import cs names-of cs mk-empty-array s" u" nm r> program filled-by 0 5 1 alloc-ctor
   4 field! 3 field! 2 field! 1 field! 0 field! ;
+: fills-u ( N c-addr u -- md ) cst swap fills-by ;
 : beside-renamed ( md -- renamed different here lean )
   init-import swap units-compare 0= abort" not compared"  handed-inits compare-renamed
   cmp-renamed compared# cmp-different compared# cmp-here compared# cmp-lean compared# ;
@@ -430,6 +430,11 @@ T{ 9 s" A" fills-u beside-renamed  compared-alike? -> 0 0 1 1 false }T
 : changed-init ( N value-a value-u -- outcome )
   lie{ meant-A meant-hidT 2 pick told-names s" b" +l s" t 0 5 13" +l  s" u 0 1 1" +l program-lines }lie ;
 T{ 5 s" hidT" changed-init  9 s" hidT" fills-u beside-renamed -> outcome-ok 0 0 1 1 }T
+\ One of Lean's that cannot be written as lines (a free variable in it) is no partner.
+T{ 5 s" hidT" init-text  s" x" fv 9 fills-by beside-renamed  compared-alike? -> outcome-ok 0 0 1 1 false }T
+\ A place is unit and declaration in one number, and 0 for a declaration that has no room there.
+T{ 0 5 line-place placed-at  3 0 line-place placed-at  7 1 line-bits lshift 1- line-place placed-at 1+ line-bits rshift -> 0 5 3 0 7 1 }T
+T{ 0 1 line-bits lshift line-place  3 -1 line-place -> 0 0 }T
 \ What `initialize` leaves goes over as it is: each entry of its attribute, in order; and
 \ that nothing was said is another thing than that there is nothing.
 : entry-of ( name c-addr u -- entry ) nm swap 0 ctor-2 ;   \ the text is filled by the name

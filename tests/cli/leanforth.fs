@@ -583,6 +583,20 @@ T{ fault-text ' fault-said said room-text ' room-said said -> 5 true 3 true }T
 [then]
 cli-options
 
+\ What only a LeanForth text takes, beside an export: a misuse (4), and the message names
+\ the option that was given, the first of them where there are two. Alone it reads the text.
+: old-asked ( -- ) cli-options 0 0 cli-old-text-option ;
+: fuel-asked ( -- ) cli-options true cli-state opt-elab-fuel-given ! ;
+T{ old-asked composition cli-check  fuel-asked composition cli-check  old-asked identity-text cli-check
+   cli-options composition cli-check -> 4 4 0 0 }T
+[defined] >string-execute [if]
+: old-said ( -- c-addr u ) s" --old-text goes only with a LeanForth text (FILE.lf)" ;
+: fuel-said ( -- c-addr u ) s" --elab-fuel goes only with a LeanForth text (FILE.lf)" ;
+T{ old-asked composition ' old-said said  fuel-asked composition ' fuel-said said
+   fuel-asked 0 0 cli-old-text-option composition ' old-said said -> 4 true 4 true 4 true }T
+[then]
+cli-options
+
 \ A text's report and run (cli/leanforth-text.fs): elaboration data that
 \ is refused (exit 4; the text not checked), a text of only #check lines
 \ (nothing for the kernel, exit 0), --elab-fuel given, a step log that

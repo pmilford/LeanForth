@@ -1632,3 +1632,71 @@ old = '''ior-no-memory of true endof'''
 new = ''''''
 test = "$GFORTH tests/text/words.fs"
 reason = "an ALLOCATE that fails counts as a fault of the writer: the text hangs on the free memory"
+
+[[fault]]
+id = "texts-cover-names-unlisted"
+file = "src/bridge/compare.fs"
+old = '''if names-by lists= else 2drop false then ;'''
+new = '''if names-by lists= else 2drop true then ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "two constants whose lists of names are none count as equal"
+
+[[fault]]
+id = "texts-cover-judged-against"
+file = "src/bridge/paired.fs"
+old = '''if ['] members-paired? every-only? else false then
+'''
+new = '''if ['] members-paired? every-only? else true then
+'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a pair that goes against the renaming is judged good"
+
+[[fault]]
+id = "texts-cover-number-none"
+file = "src/bridge/renamed.fs"
+old = '''name-pre repeat drop 0 ;'''
+new = '''name-pre repeat drop 3 box ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a made-up name without a command's number gets one"
+
+[[fault]]
+id = "texts-cover-levels-renamed"
+file = "src/bridge/staged.fs"
+old = '''2dup ['] staged-params@ both@ <> if 2drop false exit then
+  2dup ['] staged-more@ both@ lists-one?'''
+new = '''2dup ['] staged-params@ both@ <> if 2drop true exit then
+  2dup ['] staged-more@ both@ lists-one?'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "constants in lines with other names of levels count as renamed"
+
+[[fault]]
+id = "texts-cover-place-no-room"
+file = "src/bridge/units-compare.fs"
+old = '''dup line-bits rshift if 2drop 0 else'''
+new = '''dup line-bits rshift if 2drop 1 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "a declaration without room for its place gets that of another"
+
+[[fault]]
+id = "texts-cover-unstaged-renamed"
+file = "src/bridge/units-compare.fs"
+old = '''ok? if staged-renamed? else 2drop false then ;'''
+new = '''ok? if staged-renamed? else 2drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "a constant of Lean's that no line can hold counts as renamed"
+
+[[fault]]
+id = "texts-cover-library-unready"
+file = "src/cli/check-lf.fs"
+old = '''lfc-extended dup ok? 0= if exit then drop  ck-stage'''
+new = '''lfc-extended drop  ck-stage'''
+test = "$GFORTH tests/front/elab-check-lf.fs"
+reason = "a text's records go into a stage that could not take them"
+
+[[fault]]
+id = "texts-cover-misplaced-taken"
+file = "src/cli/leanforth.fs"
+old = '''cli-text-misplaced? if true exit then'''
+new = '''cli-text-misplaced? if drop false exit then'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "an option for texts alone beside an export: the run goes on with status 0"

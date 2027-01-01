@@ -48,4 +48,9 @@ T{ ' cli-elab-simp-set said
    s" , 194 default simp lemmas, 4203 left out, 207 simprocs, 2 definitions to unfold" compare
    -> 0 }T
 T{ ck-stage stage-free -> }T
+
+\ The text's records go behind a library that is there: with one named and a stage that
+\ holds none they are refused, and neither its size nor the stage's setting is touched.
+T{ simp lfc-env! 77 lfc lfc-library# !  false ck-stage stage-any-version!  lfc-produce
+   lfc lfc-library# @  ck-stage stage-decls  0 0 lfc-env! -> outcome-invalid 77 0 }T
 bye

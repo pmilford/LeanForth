@@ -35,6 +35,10 @@ T{ s" d" cmp-here false named s" e " cmp-lean false named s" d " cmp-here false 
 T{ A s" p" cst t-of A s" q" cst t-of lone -> 0 0 1 0 0 0 false }T
 T{ s" t " cmp-proof false named -> true }T
 T{ A s" p" cst t-of prop s" p" cst t-of lone -> 0 0 0 1 0 0 false }T
+\ A theorem whose list of names is none: an expression stands there. Like nothing, itself included.
+: unlisted ( -- cinfo ) s" t" nm none A cval s" p" cst A thm-val 2 decl ci ;
+T{ none none equal-names?  A none equal-names?  none A equal-names?  A A equal-names? -> true false false false }T
+T{ unlisted A s" p" cst t-of lone  unlisted unlisted lone -> 0 0 0 1 0 0 false 0 0 0 1 0 0 false }T
 \ Another kind: an axiom for a theorem, a definition for a theorem.
 T{ A s" p" cst t-of s" t" A 0 ax ci lone -> 0 0 0 1 0 0 false }T
 T{ s" t" A 0 ax ci s" t" A 0 ax ci lone -> 1 0 0 0 0 0 true }T
