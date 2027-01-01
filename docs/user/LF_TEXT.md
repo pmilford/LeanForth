@@ -305,12 +305,24 @@ end first_or
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
 | `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
 | `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; `var: tuple[ ]` is `fun ()`; closed by `fun` |
-| `var: struct[ field a := a field b := p .. ]` | `( -- )` | the parts of a structure by their names, Lean's `fun { a, b := p, .. }`: behind `:=` stands the name that the part gets, or a pattern p, and `..` leaves the other fields unnamed. `field a` without `:=` is refused in a pattern: in an alternative Lean takes a for a constructor if an opened namespace has one of that name, and the words would not show it. The same stands wherever a pattern does, behind `let:=`, `do-let:=`, `for:` and `\|` |
+| `var: struct[ field a field b := p .. ]` | `( -- )` | the parts of a structure by their names, Lean's `fun { a, b := p, .. }`: `field a` alone gives the part a the name a, `:=` gives it another name or a pattern p, and `..` leaves the other fields unnamed. The same stands wherever a pattern does, behind `let:=`, `do-let:=`, `for:` and `\|`. One field alone, without `..`, is written in full behind `var:` and `let:=`, `struct[ field a := a ]`: Lean's `fun { a } =>` is a function of a variable a that is not written, and no pattern |
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `termination-by-structural n`, `termination-by-structural[ x ] x` | `( v -- )` | the same, where Lean is to see it by the structure of n: Lean's `termination_by structural n` |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
 A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean, also behind a field's `:=`: with `open[ Mode ]` and a constructor `Mode.fast`, `| fast =>` and `| struct[ field speed := fast .. ] =>` take the fast ones only. Behind `var:`, `let:=`, `for:` and their like such a name alone is a variable; one inside a pair or a structure Lean refuses there, as the other cases are missing. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives are none of them, and of a `~q( )` only what `$` takes in is one: behind `| y List Nat $ : some =>` stands `Nat List` as elsewhere. (In the pattern itself no name but a constructor takes a value.)
+
+#### Every name that a text gives is asked of Lean
+
+A word that gives a name promises that the name stands for what the word took. Lean can read it otherwise: in the pattern of an alternative `field fast` is the constructor `Mode.fast` where `Mode` is open, and `u by-obtain[ << fast >> ]` with a u that has no parts gives no name at all, silently. What stands behind would then mean another thing than the text says, and could prove another theorem.
+So for each command that Lean accepts, its own record of the names is read, the one that an editor shows when the mouse is on a name, and the file is refused in two cases:
+
+| Lean | Message, at the name |
+| --- | --- |
+| has a constant where the text gives a name or uses a given one | `field gives the name 'fast' here, and Lean reads the constant Mode.fast` |
+| was never given the name that is used | `'fast' is a variable by the words of the text, and Lean reads the constant Mode.fast; for Lean by-obtain[ gives no such name at 23:58` |
+
+A name that Lean has nowhere in its record is not refused: an alternative behind `by-first` that was not tried, a step for which no goal was left and the inside of a quotation are never looked at by Lean, and prove nothing. One step gives names and does not tell Lean: `by-split-ifs with[ h ]`. Of an h from there only the first line of the table is asked. A name alone in an alternative, `| fast =>`, or behind a field's `:=`, is what Lean makes of it, as said above, and is no such promise.
 
 ```text
 def halvings

@@ -119,20 +119,24 @@ begin-structure /cp
   field: cp-read            \ read beside Lean's
 end-structure
 /cp context-record: cp
+: nth-tally ( n -- a-addr ) /tally * cp cp-tallies + ;
+: tallied-each ( xt -- )   \ xt ( a-addr -- ) on each tally's names
+  #cmp 2* 0 ?do i nth-tally tally-names over execute loop drop ;
+: tallied-free ( -- )
+  ['] held-go tallied-each  cp cp-imports 2 cells bounds held-all-go
+  cp cp-alone 2 cells bounds held-all-go  cp cp-inits held-go ;
 lf-bridge set-current
 : compare-free ( -- )
-  #cmp 2* 0 ?do i /tally * cp cp-tallies + tally-names held-go loop
-  cp cp-imports 2 cells bounds held-all-go  cp cp-alone 2 cells bounds held-all-go
-  cp cp-inits held-go  renaming-free
-  cp cp-own nmap-free  cp cp-lean nmap-free  cp /cp erase ;
+  tallied-free  renaming-free  cp cp-own nmap-free  cp cp-lean nmap-free  cp /cp erase ;
 ' compare-free context-teardown
 : compare-why ( -- s ) cl-reason ;
 lf-bridge-private set-current
-: tally ( how loose? -- a-addr ) if #cmp + then /tally * cp cp-tallies + ;
+: tally ( how loose? -- a-addr ) if #cmp + then nth-tally ;
+: tallied-new ( -- )
+  [: mk-empty-array swap ! ;] tallied-each  cp cp-imports 2 cells bounds held-all-new
+  cp cp-alone 2 cells bounds held-all-new ;
 : tallies-new ( -- )
-  compare-free #cmp 2* 0 ?do mk-empty-array i /tally * cp cp-tallies + tally-names ! loop
-  mk-empty-array mk-empty-array cp cp-imports 2!
-  cp cp-alone 2 cells bounds held-all-new  renaming-new
+  compare-free tallied-new renaming-new
   1 1 cp cp-own memo-init ?room  1 1 cp cp-lean memo-init ?room ;
 : tally-name+ ( name loose? how -- )
   swap tally {: name t :}

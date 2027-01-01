@@ -82,8 +82,8 @@ T{ s" g do-let← x" s" ;1 let x ← g" lays
    s" g do-let← _" s" ;1 let _ ← g" lays
    s" g do-let← '_" s" a name must stand here" no-program
    s" g do-let← tuple[ x y ]" s" ;1 let ( x , y ) ← g" lays
-   s" g do-let← struct[ field x := x field y := y .. ]" s" ;1 let { x , y , .. } ← g" lays
-   s" g do-let← struct[ field x := << a _ >> field y := y ]" s" ;1 let { x := ⟨ a , _ ⟩ , y } ← g" lays
+   s" g do-let← struct[ field x field y .. ]" s" ;1 let { x , y , .. } ← g" lays
+   s" g do-let← struct[ field x := << a _ >> field y ]" s" ;1 let { x := ⟨ a , _ ⟩ , y } ← g" lays
    s" g do-let← struct[ x ]" s" 'field' and a name stand in the struct[ ] of a pattern" no-program
    s" g do-let← struct[ field 1 ]" s" a name must stand here" no-program
    s" g do-let← << x _ >>" s" ;1 let ⟨ x , _ ⟩ ← g" lays
@@ -98,14 +98,12 @@ T{ s" g do-let← x of[ T ]" s" ;1 let ( x : T ) ← g" lays  s" a for: x of[ T 
    s" T g do-let←: x of[ T ]" s" the type of x stands before its value" no-program nip
    s" g do-to:= x of[ T ]" s" the type of x stands before its value" no-program nip
    s" g do-to← x of[ T ]" s" the type of x stands before its value" no-program nip -> true true true true true true true true }T
-\ field some := some binds some, which takes nothing then; field some := a binds a.
-T{ s" 1 do-let:= struct[ field some := some ] some do-run" s" ;1 let { some } := 1;1 some" lays
+\ field some binds some, which takes nothing then, and so does field some := some, which is
+\ written as it stands; field some := a binds a.
+T{ s" 1 do-let:= struct[ field some ] some do-run" s" ;1 let { some } := 1;1 some" lays
+   s" 1 do-let:= struct[ field some := some ] some do-run" s" ;1 let { some := some } := 1;1 some" lays
    s" 1 do-let:= struct[ field some := a ] a some do-run" s" ;1 let { some := a } := 1;1 some a" lays
-   s" 1 do-let:= struct[ field some := some | a ]" s" ;1 let { some := some | a } := 1" lays -> true true true }T
-\ Alone it is refused, with the way to write it: it could be a constructor's name.
-T{ s" g do-let← struct[ field x field y := y ]" s" in a pattern a field has a pattern of its own: field NAME := NAME" no-program nip
-   s" g do-let← struct[ field x ]" s" in a pattern a field has a pattern of its own" no-program nip
-   s" g do-let← struct[ field x .. ]" s" in a pattern a field has a pattern of its own" no-program nip -> true true true }T
+   s" 1 do-let:= struct[ field some := some | a ]" s" ;1 let { some := some | a } := 1" lays -> true true true true }T
 T{ s" g do-let←" s" a name must stand here" no-program
    s" g do-let← 1" s" a name must stand here" no-program
    s" T g do-let←: x" s" ;1 let x : T ← g" lays

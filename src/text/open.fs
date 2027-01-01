@@ -98,7 +98,8 @@ s" variable" naming-words name-entry
 : gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
 : named-behind? ( end c-addr -- flag )   \ end: that of a naming word, or 0
   over if over - s" :" search nip nip 0= else drop then ;
-: name-bound ( c-addr u variable? -- ) if local+ else ?pattern-local then ;
+: name-bound ( c-addr u naming? -- )
+  >r 2dup pattern-name? r> or if name-known else 2drop then ;
 : ?text-local ( end c-addr u -- end' )
   2dup gives-name? if + nip exit then
   3dup drop named-behind? name-bound drop 0 ;
@@ -126,24 +127,31 @@ s" variable" naming-words name-entry
 : pattern-quote? ( p -- flag )
   dup first-part ?dup if nip then  piece-text
   2dup s" ~q(" lfa-token= if 2drop true exit then  s" `(" string-prefix? ;
-: pattern-bound ( p -- ) recursive
+: field-label? ( part -- flag )   \ the field's name in a := p
+  next-part dup if piece-text s" :=" lfa-token= then ;
+: binds-itself ( c-addr token -- ) piece piece-local ! ;   \ bound there, by itself
+: leaf-bound ( p -- )   \ (a field alone is one whatever else has its name: arms.fs)
+  dup piece piece-local @ if piece-text local+ else piece-text pattern-names+ then ;
+defer pattern-bound ( p -- )
+: parts-bound ( part -- )
+  begin dup while dup field-label? 0= if dup pattern-bound then behind-type repeat drop ;
+:noname ( p -- )
   dup pattern-quote? if dollar-names exit then
-  dup first-part 0= if piece-text pattern-names+ exit then
-  first-part begin dup while dup pattern-bound behind-type repeat drop ;
-\ struct[ field fast ] in a pattern would read as a variable fast, and for Lean it is the
-\ constructor of that name where one is open. So each field says its pattern.
-: ?assigned ( flag -- )   \ true: it does not
-  s" in a pattern a field has a pattern of its own: field NAME := NAME, or another"
-  ?refuse ;
+  dup first-part ?dup if parts-bound drop else leaf-bound then ; is pattern-bound
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
 : name-or-none ( p "name" -- p ) name-token 2dup anonymous? if 2drop else name+ then ;
-: names-to ( p "names ]" -- p )
-  locals# >r
-  begin next-token 2dup s" ]" lfa-token= 0= while
-    2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name name+
-  repeat 2drop  r> locals# = s" a name must stand between the brackets" ?refuse ;
+: name-there? ( c-addr u -- c-addr u flag )   \ false at the ]
+  2dup s" ]" lfa-token= if false exit then
+  2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name true ;
+: names-read ( p xt "names ]" -- p )   \ xt ( p c-addr u -- p )
+  locals# 2>r  begin next-token name-there? while 2r@ drop execute repeat 2drop
+  2r> nip locals# = s" a name must stand between the brackets" ?refuse ;
+: names-to ( p "names ]" -- p ) ['] name+ names-read ;
+\ Names that are there already, as open[ and hiding[ take them (variables-each has them).
+: listed+ ( p c-addr u -- p ) 2drop here-token part+ the-token name-known ;
+: names-only ( p "names ]" -- p ) ['] listed+ names-read ;
 \ (Lean's own _ for a type, (k : _), is '_ : a value whose piece has no text itself.)
 : untyped? ( T -- flag ) piece-text anonymous? ;
 : hole-type ( -- v ) ?open level-max closed whole s" _" stands-for part+ ;

@@ -387,7 +387,7 @@ Not in it: what the file declares (an instance, a name that hides another), whic
 
 | Level | Claim | Test |
 | --- | --- | --- |
-| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the seven differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the six differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
 | B, a library | A for every command of every file, with the share that is translated | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
 | D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-as-lean-files-and-as-leanforth-files)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
@@ -405,7 +405,6 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
 | `show T by ...` or `show T from by ...` | Lean's macro makes the second of the first (`BuiltinNotation.lean`, `expandShow`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
-| `{ a }` or `{ a := a }` | Lean's macro makes the second of the first; in an alternative the text says `field a := a`, for a may be a constructor's name | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |
 | the place of a recursive call, which Lean notes in the proof of `f.eq_def` for a function by `termination_by` (`_recAppPos`) | a note on a term, which no check reads; the statement is equal | C: a class of its own, "equal but for a position note", counted, only when nothing else in the theorem differs; a text's status stays 0. Not seen where the constants are kept as lines (`--final`, `--kept`, `--all`), which hold no notes. 72 files of Mathlib have `termination_by` or `decreasing_by` |

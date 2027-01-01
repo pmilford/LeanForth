@@ -80,7 +80,12 @@ New, approved on 2026-12-31:
 | **new 5** | `termination-by-structural n`, `termination-by-structural[ x ] x` | `termination_by structural n`, `.. structural x => x` | as `termination-by` |
 | **changed** | `initialize _  e do-run end initialize` | `initialize e` | approved without the `_`. The reader could then not tell a name from the first value; `instance _` says "without a name" in the same way |
 
-No new word: a structure in a pattern is written as the value is, `d do-let:= struct[ field tries := tries field root := root ]` for `let { tries, root } := d` (the owner approved the shorter `field tries field root`; the second trust look showed a text in which Lean reads such a name as a constructor, so each field shows its name), also behind `var:` and `|`.
+No new word: a structure in a pattern is written as the value is, `d do-let:= struct[ field tries field root ]` for `let { tries, root } := d`, as the owner approved it, also behind `var:` and `|`. (For a day each field had to be written in full, since Lean can read such a name as a constructor; now Lean is asked, next paragraph.)
+
+**Names are asked of Lean** (2026-12-31, after three looks of the trust review, each with one more case of the same kind). The reader notes for each name who gives it and who uses it (`src/text/read.fs`, `bound-by`); when Lean has accepted the command, `src/text/recorded.fs` goes over Lean's info trees (`Command.State.infoState`, with the proofs made beside it) and looks for the two contradictions that [LF_TEXT](../user/LF_TEXT.md#every-name-that-a-text-gives-is-asked-of-lean) has. The records are there in every run; nothing is asked of Lean again. Two points of judgement:
+
+- *Not "each name must be recorded".* Lean elaborates neither the untried alternatives of `first`, nor steps without a goal, nor quotations, and proof steps of libraries can keep silent. So what is missing in the record proves nothing, and only a contradiction is refused. What a silent step could hide: a name that Lean gives to nothing and that is used afterwards is always recorded at its use, where it is found.
+- *Only in commands without an error of Lean's.* The others are refused anyway, and Lean's record of them stops somewhere.
 
 ### Three real pieces for each
 

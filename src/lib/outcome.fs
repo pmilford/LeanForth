@@ -13,7 +13,8 @@
 \ stop test, and over some index, any? and ok-any? (ok-found? its stop
 \ test); each-down runs a step for every index, the last first;
 \ 2dup-under gives a step of these loops a copy of its two values,
-\ 2each ( a b xt -- a' b' ) runs one step on each of two values;
+\ 2each ( a b xt -- a' b' ) runs one step on each of two values, and
+\ both-there? ( x1 x2 -- flag ) tells that neither is 0;
 \ outcome-first! keeps a first
 \ failure in a cell and ok-store a step's result only on ok; no-result,
 \ no-result-flag (a failure of a step that gives a result and a flag),
@@ -131,6 +132,8 @@ macro: drop-ok ( x -- outcome ) drop outcome-ok ;macro
 \ `['] bigint-magnitude 2each big-compare` compares two magnitudes. (The
 \ loop runs once, with xt as its index, as in the loops below.)
 : 2each ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;
+\ Neither of two values that may be missing (0) is.
+: both-there? ( x1 x2 -- flag ) 0<> swap 0<> and ;
 \ Run the step xt ( i*x k -- i*x outcome ) for k = 0, 1, ... n-1 while it
 \ gives ok: ok, or the first outcome that is not ok, after which no step
 \ runs. The values below k are the steps' to read and replace, keeping

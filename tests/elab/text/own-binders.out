@@ -1,0 +1,173 @@
+
+---- LeanForth's report ----
+Mode: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Type
+Mode.fast: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode
+    uses of this file: Mode
+Mode.slow: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode
+    uses of this file: Mode
+Mode.rec: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → motive Mode.fast → motive Mode.slow → (t : Mode) → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.casesOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → motive Mode.fast → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.recOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → motive Mode.fast → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Nat
+    uses of this file: Mode
+Mode.ctorElimType: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → Nat → Sort (max 1 u)
+    uses of this file: Mode
+Mode.ctorElim: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (ctorIdx : Nat) → (t : Mode) → ctorIdx = t.ctorIdx → Mode.ctorElimType ctorIdx → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.ctorElimType
+Mode.fast.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → t.ctorIdx = 0 → motive Mode.fast → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.fast
+Mode.slow.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → t.ctorIdx = 1 → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.slow
+Mode.noConfusionType: accepted; axioms: none; uses 25 imported constants, all checked in this run
+  type: Sort v✝ → Mode → Mode → Sort v✝
+    uses of this file: Mode
+Mode.noConfusion: accepted; axioms: none; uses 46 imported constants, all checked in this run
+  type: {P : Sort v✝} → {x y : Mode} → x = y → Mode.noConfusionType P x y
+    uses of this file: Mode, Mode.noConfusionType
+Mode.fast.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Mode.fast = 1
+    uses of this file: Mode, Mode._sizeOf_inst, Mode.fast
+Mode.slow.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Mode.slow = 1
+    uses of this file: Mode, Mode._sizeOf_inst, Mode.slow
+Two: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+Two.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Nat → Two
+    uses of this file: Two
+Two.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Two → Sort u} → ((left right : Nat) → motive (Two.mk left right)) → (t : Two) → motive t
+    uses of this file: Two, Two.mk
+Two.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Two → Sort u} → (t : Two) → ((left right : Nat) → motive (Two.mk left right)) → motive t
+    uses of this file: Two, Two.mk
+Two.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Two → Sort u} → (t : Two) → ((left right : Nat) → motive (Two.mk left right)) → motive t
+    uses of this file: Two, Two.mk
+Two.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+Two.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → Two → Two → Sort u
+    uses of this file: Two
+Two.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : Two} → t = t' → Two.noConfusionType P t t'
+    uses of this file: Two, Two.noConfusionType
+Two.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {left right left' right' : Nat} → Two.mk left right = Two.mk left' right' → (left = left' → right = right' → P) → P
+    uses of this file: Two, Two.mk
+Two.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (left right : Nat), sizeOf (Two.mk left right) = 1 + sizeOf left + sizeOf right
+    uses of this file: Two, Two._sizeOf_inst, Two.mk
+Two.mk.inj: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: ∀ {left right left_1 right_1 : Nat}, Two.mk left right = Two.mk left_1 right_1 → left = left_1 ∧ right = right_1
+    uses of this file: Two, Two.mk
+Two.mk.injEq: accepted; axioms: propext; uses 20 imported constants, all checked in this run
+  proved: ∀ (left right left_1 right_1 : Nat), (Two.mk left right = Two.mk left_1 right_1) = (left = left_1 ∧ right = right_1)
+    uses of this file: Two, Two.mk
+Two.left: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+Two.right: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+Job: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+Job.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Nat → Job
+    uses of this file: Mode, Job
+Job.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → (t : Job) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → (t : Job) → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → (t : Job) → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Nat
+    uses of this file: Job
+Job.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → Job → Job → Sort u
+    uses of this file: Job
+Job.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : Job} → t = t' → Job.noConfusionType P t t'
+    uses of this file: Job, Job.noConfusionType
+Job.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {fast : Mode} → {size : Nat} → {fast' : Mode} → {size' : Nat} → Job.mk fast size = Job.mk fast' size' → (fast = fast' → size = size' → P) → P
+    uses of this file: Mode, Job, Job.mk
+Job.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (fast : Mode) (size : Nat), sizeOf (Job.mk fast size) = 1 + sizeOf fast + sizeOf size
+    uses of this file: Mode, Job, Job._sizeOf_inst, Job.mk, Mode._sizeOf_inst
+Job.mk.inj: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: ∀ {fast : Mode} {size : Nat} {fast_1 : Mode} {size_1 : Nat}, Job.mk fast size = Job.mk fast_1 size_1 → fast = fast_1 ∧ size = size_1
+    uses of this file: Mode, Job, Job.mk
+Job.mk.injEq: accepted; axioms: propext; uses 20 imported constants, all checked in this run
+  proved: ∀ (fast : Mode) (size : Nat) (fast_1 : Mode) (size_1 : Nat), (Job.mk fast size = Job.mk fast_1 size_1) = (fast = fast_1 ∧ size = size_1)
+    uses of this file: Mode, Job, Job.mk
+Job.fast: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Mode
+    uses of this file: Job, Mode
+Job.size: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Nat
+    uses of this file: Job
+same: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+sames: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: same Mode.slow = Mode.slow
+    uses of this file: Mode, same, Mode.slow
+arrows: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+unused: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Nat → Nat
+tries: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Nat
+fails: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Nat
+adds: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+lets: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+takes: accepted; axioms: none; uses 59 imported constants, all checked in this run
+  type: Two → Option Nat
+    uses of this file: Two
+turned: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b → b = a
+dotted: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Two → Nat
+    uses of this file: Two
+helped.twice: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Nat → Nat
+helped: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Nat → Nat
+counts: accepted; axioms: none; uses 35 imported constants, all checked in this run
+  type: Nat → Nat
+written: accepted; axioms: propext; uses 383 imported constants, all checked in this run
+  type: Job → Mode
+    uses of this file: Job, Mode
+parts: accepted; axioms: propext; uses 387 imported constants, all checked in this run
+  type: Mode × Nat → Nat
+    uses of this file: Mode
+Can change what the words after it mean: lean[ (5), open[ (1); the first at 3:0
+accepted: 59 declarations and 15 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
+imported constants: 459 reached and checked in this run; the other 207499 were not reached and not checked
+status 0

@@ -118,7 +118,7 @@ match[ stx                                        match stx with
 | `do-NAME` | `( -- )` | an action of a library that is one word; one of the file itself is `do-lean[ NAME ]lean` | `do-assumeInstancesCommute` |
 | `do-lean[ ... ]lean` | Lean text, one action | what has no word | |
 
-`x` can be `_` or a pattern of names: `do-let← tuple[ a b ]`, `do-let:= struct[ field a := a field b := b .. ]`. Behind an arrow a name can have its type: `e do-let← x of[ T ]` is `let (x : T) ← e`. Behind `do-let:=` that is refused, since Lean takes `let (x : T) := e` for a function of x without a name; write `T e do-let: x`. `<-` can be written for `←` in each of these words.
+`x` can be `_` or a pattern of names: `do-let← tuple[ a b ]`, `do-let:= struct[ field a field b .. ]`. Behind an arrow a name can have its type: `e do-let← x of[ T ]` is `let (x : T) ← e`. Behind `do-let:=` that is refused, since Lean takes `let (x : T) := e` for a function of x without a name; write `T e do-let: x`. `<-` can be written for `←` in each of these words.
 
 **The difference between `:=` and `←`** is Lean's: `:=` names a value, `←` runs an action and names what it gives. `get do-let:= x` names the action `get` itself and runs nothing.
 

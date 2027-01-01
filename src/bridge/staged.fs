@@ -273,7 +273,7 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : tuple@ ( i t -- u ) held-stage stage-tuples tuple-item ;
 : long ( t -- n ) held-stage stage-tuples tuple-length ;
 : items-at ( t1 t2 i -- t1 t2 u1 u2 )
-  >r 2dup r@ swap tuple@ swap r> swap tuple@ swap ;
+  >r over r@ swap tuple@  over r> swap tuple@ ;
 \ As long as each other, and xt ( t1 t2 i -- t1 t2 flag ) true of each place.
 : tuples-alike? ( t1 t2 xt -- flag )
   >r 2dup ['] long 2each <> if rdrop 2drop false exit then  dup long r> all? nip nip ;

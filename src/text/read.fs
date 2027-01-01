@@ -99,6 +99,7 @@ begin-structure /reading
   field: rd-explicit            \ how many explicit variables its header has
   field: rd-optional            \ true: another one has a value of its own
   /slab +field rd-locals        \ the variables that can be named here in order, texts
+  /slab +field rd-bound         \ where a word of the text binds a name, and that word
   field: rd-outer               \ how many of them, the oldest, stand before the command
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
   field: rd-patterned           \ true: in a pattern, whose own names take no values
@@ -186,10 +187,11 @@ lf-text-private set-current
 : the-token ( -- c-addr u ) here-place span ;
 \ A token that is not closed goes on over blanks: a name between « and » to the last »,
 \ and NAME.{u, v} to its }. (In '«' the sign is a character.)
-: quote-open? ( c-addr u -- flag )
-  2dup s" '" string-prefix? if 2drop false exit then
+: unclosed? ( c-addr u -- flag )
   begin s" «" search while 2 /string s" »" search 0= if 2drop true exit then 2 /string
   repeat 2drop false ;
+: quote-open? ( c-addr u -- flag )
+  2dup s" '" string-prefix? if 2drop false else unclosed? then ;
 : universes-open? ( c-addr u -- flag )
   s" .{" search if s" }" search nip nip 0= else 2drop false then ;
 \ To the end of the token behind it that has c-addr2 u2 in it; false: there is none.
@@ -244,8 +246,10 @@ $ab constant quote-opens   $bb constant quote-closes
   all-name? if exit then
   s" this is not one name: put blanks between names and signs," why+
   s"  or write Lean text in lean[ and ]lean" refuse ;
-defer variable? ( c-addr u -- flag )   \ a name that the command itself has bound here
-: as-variable? ( p -- p ) the-token variable? over piece piece-local ! ;
+defer variable-at ( c-addr u -- c-addr' | 0 )   \ the newest that has this name and can
+                                                \ be named here: where it was bound
+: variable? ( c-addr u -- flag ) variable-at 0<> ;
+: as-variable? ( p -- p ) the-token variable-at over piece piece-local ! ;
 : here-token ( -- p ) the-token here-place token as-variable? ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
@@ -311,8 +315,6 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : unquoted ( c-addr u -- c-addr' u' )
   2dup s" «" string-prefix? 0= if exit then
   2dup 2 /string s" »" search swap 2 = and nip if 4 - swap 2 + swap then ;
-: bound-at? ( c-addr u slab k -- c-addr u slab flag )
-  {: a u slab k :}  a u slab  k slab slab-at 2@ unquoted a u lfa-token= ;
 : ?one-count ( n -- n )
   dup takes-two <> if exit then
   s" two opened namespaces have this name, with other numbers of values:" why+
@@ -327,13 +329,26 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : level+ ( n -- ) rd rd-levels slab-push ?room  s\" \z" sign+ ;
 : slot+ ( -- ) 0 rd rd-levels slab-push ?room  s\" \x01" sign+ ;
 : levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
-: visible-at? ( c-addr u slab k -- c-addr u slab flag )
-  dup rd rd-hidden @ < if drop false else bound-at? then ;
+: named-at? ( c-addr u k -- c-addr u flag )
+  rd rd-locals slab-at 2@ unquoted 2over lfa-token= ;
+: newest-named ( c-addr u -- k | -1 )   \ of those that can be named
+  rd rd-locals slab-count begin
+    1- dup rd rd-hidden @ < if 3drop -1 exit then
+    dup >r named-at? r> swap
+  until nip nip ;
 \ (A _ names nothing.)
-:noname ( c-addr u -- flag )
-  dotted-first unquoted  2dup s" _" lfa-token= if 2drop false exit then
-  rd rd-locals dup slab-count ['] visible-at? any? nip nip nip ; is variable?
-: local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
+:noname ( c-addr u -- c-addr' | 0 )
+  dotted-first unquoted  2dup s" _" lfa-token= if 2drop 0 exit then
+  newest-named dup 0< if drop 0 else rd rd-locals slab-at 2@ drop then ; is variable-at
+\ A name that the words of the text bind: cli/text.fs asks of each whether Lean bound it
+\ too (recorded.fs). name-known: one that only Lean's text, or a command before this one,
+\ may have bound.
+: name-known ( c-addr u -- ) rd rd-locals slab-2push ?room ;
+: text-offset ( c-addr -- from | -1 )   \ of a byte of this text
+  rd rd-text 2@ drop -  dup rd rd-text @ u< 0= if drop -1 then ;
+: bound-by ( from word -- ) rd rd-bound slab-2push ?room ;   \ both places in the text
+: local+ ( c-addr u -- )
+  over text-offset dup 0< if drop else rd rd-running @ bound-by then  name-known ;
 \ What is bound so far belongs to the commands behind this one.
 : locals-outer ( -- ) rd rd-locals slab-count rd rd-outer ! ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
@@ -384,10 +399,11 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   2dup decimal-digits? if 2drop true else name? then ;
 \ Behind these a dot goes on with no token: "abc".length, 'a'.toNat, 0xFF.succ,
 \ decl_name%.toString.
-: ends-itself? ( c-addr u -- flag )
+: quoted-or-hex? ( c-addr u -- flag )
   2dup s" 0x" string-prefix? if 2drop true exit then
-  2dup s\" \"" string-prefix? if 2drop true exit then
-  2dup s" %" text-ends? if 2drop true exit then  s" '" string-prefix? ;
+  2dup s\" \"" string-prefix? if 2drop true else s" '" string-prefix? then ;
+: ends-itself? ( c-addr u -- flag )
+  2dup s" %" text-ends? if 2drop true else quoted-or-hex? then ;
 : ends-in-field? ( p -- flag )   \ a .fst, behind which .snd would be read .fst.snd
   last-part dup first-part if drop false exit then
   piece-text 2dup s" ." string-prefix? if 1 /string name? else 2drop false then ;
@@ -515,12 +531,13 @@ defer holed-sign? ( c-addr u -- flag )
 : past-name ( c-addr u -- c-addr' u' ) 2dup name-size /string ;
 : past-category ( c-addr u -- c-addr' u' )
   2dup s" :" string-prefix? if 1 /string 2dup name? if past-name then then ;
-: of-row? ( c-addr u -- flag )
-  2dup s" ,*" lfa-token= if 2drop true else s" *" lfa-token= then ;
+name-table: row-signs  row-signs these-names * ,*
+: of-row? ( c-addr u -- flag ) row-signs name-table-find 0<> ;
+: names-there? ( c-addr u -- flag )   \ x, x:term, and a row of either
+  past-name past-category  dup if of-row? else 2drop true then ;
 : taken-in? ( c-addr u -- flag )
   2dup s" $" string-prefix? 0= if 2drop false exit then  1 /string
-  2dup name? 0= if 2drop false exit then
-  past-name past-category  dup if of-row? else 2drop true then ;
+  2dup name? if names-there? else 2drop false then ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
@@ -625,8 +642,9 @@ defer passed-over? ( "text" c-addr u -- flag )
   1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
 \ The names that the file has in scope come first, then the command's own.
 : locals-ready ( -- )
-  2 cells rd rd-locals slab-ready  rd rd-locals slab-clear
-  ['] local+ scope-names-each  locals-outer ;
+  2 cells rd rd-locals slab-ready  2 cells rd rd-bound slab-ready
+  rd rd-locals rd rd-bound 2 slabs-clear
+  ['] name-known scope-names-each  locals-outer ;
 : slabs-ready ( -- )
   act-sorter-ready  cell rd rd-attributes slab-ready
   locals-ready  2 cells rd rd-acts slab-ready

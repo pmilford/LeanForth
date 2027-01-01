@@ -8,8 +8,6 @@
 \       of two Arrays of pairs of names, for init and for builtin_init; an attribute that
 \       md does not have is an empty one. 0 where md is not of the shape of Lean's writer
 \       An entry is what is filled, and by which program: expr.fs's pair-parts
-\   inits-any? ( i*x entries xt -- i*x flag )  xt ( i*x entry -- i*x flag ) is true of one
-\   inits-count-if ( i*x entries xt -- i*x n )  of how many it is
 \
 \ State: none.
 

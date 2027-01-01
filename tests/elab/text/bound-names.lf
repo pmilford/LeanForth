@@ -347,3 +347,43 @@ def first P explicit: p Nat := match[ p | struct[ field zero := zero .. ] => zer
 theorem first_two  5 7 P.mk first 2 = := rfl end first_two
 def given P explicit: p Nat := match[ p | struct[ field zero := z field other := o ] => z o + ] end given
 theorem given_twelve  5 7 P.mk given 12 = := rfl end given_twelve
+\ The words that say what an action gives or take a row of alternatives; and the rows of names
+\ behind steps. (A name that the pattern of an alternative gives is none of a constructor.)
+def g1  Mode explicit: p  Nat List explicit: l  Mode Nat × Option
+:= do[
+  0 do-mut:= r
+  l membership: fast for: n  r n + do-to:= r end for
+  1 1 = if p some do-run else p some do-run then do-result← fast
+  tuple[ fast r ] do-return
+]do
+end g1
+def g2  Mode explicit: p  Mode Option Option
+:= do[
+  p some do-let[ quick some | none do-return ]
+  p some some do-let←[ other some | none do-return ]
+  p some matches[ third some ] if quick some do-return else other some do-return then
+]do
+end g2
+def g3  Mode explicit: p  Mode Option
+:= do[ p some if-let[ quick some ] quick do-return else p do-return then ]do
+end g3
+def g4  Mode Nat × explicit: p  Mode := p if:[ << quick 3 >> ] quick ' .fast then-else end g4
+theorem g5  Prop implicit: a  Prop implicit: b  a b ∨ explicit: h  b a ∨
+:= by
+  h by-rcases[ quick | fast ]
+  { quick Or.inr by-exact }
+  { fast Or.inl by-exact }
+by-end
+end g5
+theorem g6  Prop implicit: a  Prop implicit: b  a b ∨ explicit: h  b a ∨
+:= by
+  h by-cases-with
+  | inl fast => fast Or.inr by-exact
+  | inr fast => fast Or.inl by-exact
+  by-end
+by-end
+end g6
+theorem t57  ' Mode.slow [ 1 2 ] g1 tuple[ ' Mode.slow 3 ] some = := rfl end t57
+theorem t58  ' Mode.slow g2 ' Mode.slow some some = := rfl end t58
+theorem t59  ' Mode.slow g3 ' Mode.slow some = := rfl end t59
+theorem t60  tuple[ ' Mode.slow 3 ] g4 ' Mode.slow = := rfl end t60

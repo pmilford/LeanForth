@@ -1,6 +1,4 @@
 
-/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/words.fs:588:46: warning: redefined field-assigned
-/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/patterns.fs:72:3: warning: original location
 ---- LeanForth's report ----
 Mode: accepted; axioms: none; uses 0 imported constants, all checked in this run
   type: Type
@@ -488,7 +486,35 @@ given: accepted; axioms: none; uses 28 imported constants, all checked in this r
 given_twelve: accepted; axioms: none; uses 37 imported constants, all checked in this run
   proved: given (P.mk 5 7) = 12
     uses of this file: given, P.mk
+g1: accepted; axioms: propext; uses 203 imported constants, all checked in this run
+  type: Mode → List Nat → Option (Mode × Nat)
+    uses of this file: Mode
+g2: accepted; axioms: propext; uses 434 imported constants, all checked in this run
+  type: Mode → Option (Option Mode)
+    uses of this file: Mode
+g3: accepted; axioms: propext; uses 432 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+g4: accepted; axioms: none; uses 67 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+g5: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  proved: ∀ {a b : Prop}, a ∨ b → b ∨ a
+g6: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ {a b : Prop}, a ∨ b → b ∨ a
+t57: accepted; axioms: propext; uses 203 imported constants, all checked in this run
+  proved: g1 Mode.slow [1, 2] = some (Mode.slow, 3)
+    uses of this file: Mode, g1, Mode.slow
+t58: accepted; axioms: propext; uses 434 imported constants, all checked in this run
+  proved: g2 Mode.slow = some (some Mode.slow)
+    uses of this file: Mode, g2, Mode.slow
+t59: accepted; axioms: propext; uses 432 imported constants, all checked in this run
+  proved: g3 Mode.slow = some Mode.slow
+    uses of this file: Mode, g3, Mode.slow
+t60: accepted; axioms: none; uses 67 imported constants, all checked in this run
+  proved: g4 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, g4, Mode.slow
 Can change what the words after it mean: lean[ (5), open[ (2); the first at 5:0
-accepted: 163 declarations and 16 more the elaborator made for them; refused: 0
-imported constants: 558 reached and checked in this run; the other 207400 were not reached and not checked
+accepted: 173 declarations and 19 more the elaborator made for them; refused: 0
+imported constants: 560 reached and checked in this run; the other 207398 were not reached and not checked
 status 0

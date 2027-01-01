@@ -314,21 +314,10 @@ T{ s" k[ x 'a ]" 2dup alike  s" k[ x ]" s" j[ x ]" alike  s" k[ x ]" s" k[ y ]" 
 T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
    s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
    -> false 1 false 2 false false }T
-\ { a } and { a := a } say the same, and nothing that is only like them; in a quotation they
-\ are two.
-T{ s" k[ structInstField[ structInstLVal[ b null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] b ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ b null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] b ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] b ] ] ] ]" s" k[ structInstField[ structInstLVal[ b null[ ] ] null[  ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ x ] null[  ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[ ': T ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ b null[ ] ] null[  ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] b ] ] ] ]" alike
-   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" alike
-   s" Term.quot[ structInstField[ structInstLVal[ a null[ ] ] null[  ] ] ]" s" Term.quot[ structInstField[ structInstLVal[ a null[ ] ] null[ null[  ] null[  ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
-   -> false true true false false false false false false false true false }T
+\ { a } and { a := a } are two: behind fun the first is no pattern.
+T{ s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" 2dup alike -> false false true }T
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
 T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip

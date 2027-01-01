@@ -220,5 +220,10 @@ text-made data-held constant text-md   lean-made data-held constant lean-md
   text-made drop lean-md md-imports lean-md compare-data drop
   text-md init-entries dup compare-renamed dec  compare-free ;
 T{ ' compared-once leaked-by -> 0 }T
+\ And the two names made for a question, whether it is asked or one of them is none.
+1 2 q constant q12   1 3 q constant q13   prop constant no-quote
+: names-asked ( e1 e2 -- ) ['] quoted-name 2each ['] name-renamed? both-asked if drop then ;
+T{ [: q12 q13 names-asked ;] leaked-by  [: q12 no-quote names-asked ;] leaked-by
+   [: no-quote q13 names-asked ;] leaked-by -> 0 0 0 }T
 T{ pg pg-own slab-live?  pg pg-maybe slab-live?  renames rn-pairs slab-live?  cp @ -> false false false 0 }T
 cr .( bridge/paired: done) cr bye

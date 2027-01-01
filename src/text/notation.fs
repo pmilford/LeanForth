@@ -38,9 +38,10 @@ lf-text-private set-current
 is sign-name?
 : free-name? ( c-addr u -- flag )   \ neither bound here nor known to take values
   2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
+: ends-in-hole? ( c-addr u -- flag )
+  2dup name? if s" _" text-ends? else 2drop false then ;
 :noname ( c-addr u -- flag )
-  2dup name? 0= if 2drop false exit then
-  2dup s" _" text-ends? 0= if 2drop false exit then
+  2dup ends-in-hole? 0= if 2drop false exit then
   2dup free-name? if kind-of here? else 2drop false then ;
 is holed-sign?
 \ A name that is a sign now: a notation of the file made it one, and is still open.

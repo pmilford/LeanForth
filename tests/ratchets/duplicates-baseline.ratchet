@@ -1563,10 +1563,11 @@
   "tokens": 7
  },
  "bf88a9b691e8": {
-  "copies": 5,
+  "copies": 6,
   "kind": "shape",
   "members": [
    "src/author/build.fs:lfa-ref-match?",
+   "src/bridge/paired.fs:commands-alike?",
    "src/cli/leanforth.fs:cli-clash?",
    "src/core/name-equal.fs:lf-name-equal?",
    "src/kernel/env-snapshot.fs:slot-fine?",

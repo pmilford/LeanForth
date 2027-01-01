@@ -999,8 +999,9 @@ reason = "] closes the equations of a declaration"
 [[fault]]
 id = "field-without-value"
 file = "src/text/arms.fs"
-old = '''  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;'''
-new = '''  field-closed ;'''
+old = '''  values 0<> s" ':=' and a value are missing before this word" ?refuse
+  rd rd-patterned'''
+new = '''  rd rd-patterned'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a field with its value and no := is taken for one whose value has its name"
 
@@ -2448,8 +2449,8 @@ reason = "2.x is taken for a number"
 [[fault]]
 id = "holed-sign-known"
 file = "src/text/notation.fs"
-old = '''s" _" text-ends? 0= if 2drop false exit then'''
-new = '''s" _" text-ends? if 2drop false exit then'''
+old = '''2dup ends-in-hole? 0= if 2drop false exit then'''
+new = '''2dup ends-in-hole? if 2drop false exit then'''
 test = "$GFORTH tests/text/read.fs"
 reason = "MDiff_ is taken for a name that Lean does not have"
 
@@ -2820,8 +2821,8 @@ reason = "the value of a notation, which is in words, counts as Lean text"
 [[fault]]
 id = "text-scoped-unnoted"
 file = "src/text/command.fs"
-old = '''  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;'''
-new = '''  names-to command+ command-done ;'''
+old = '''names-only command+  [: 2@ scoped-noted ;] variables-each  command-done ;'''
+new = '''names-only command+ command-done ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "behind open-scoped[ A ] in a sign of A groups the words otherwise than they are written"
 

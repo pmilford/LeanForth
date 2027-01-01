@@ -118,7 +118,8 @@ forms: Lean.Parser.Term letPatDecl macroDollarArg match matchAlts namedArgument
 forms: Lean.Parser.Term namedPattern negConfigItem nestedAction nofun omission open
 forms: Lean.Parser.Term panic paren pipeProj posConfigItem proj prop quotedName
 forms: Lean.Parser.Term set_option show sorry sort stateRefT strictImplicitBinder
-forms: Lean.Parser.Term structInst structInstFieldDef structInstFieldEqns subst
+forms: Lean.Parser.Term structInst structInstField structInstFieldDef
+forms: Lean.Parser.Term structInstFieldEqns subst
 forms: Lean.Parser.Term syntheticHole termReturn tuple type typeAscription valConfigItem
 forms: Lean.Parser.Term termTry unreachable unsafe
 forms: Lean.Parser.Termination terminationBy

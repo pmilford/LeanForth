@@ -166,12 +166,12 @@ name-table: programs
 : opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
-  s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
+  s" (" stands-for wrapped names-only s" )" stands-for part+ command+ ;
 \ open[ A ] hiding[ b c ]: all but these.
 : all-but ( "names ]" -- )
-  s" hiding" stands-for command+ level-max closed whole names-to command+ ;
+  s" hiding" stands-for command+ level-max closed whole names-only command+ ;
 : bracketed-heading ( "names ]" -- )   \ the word is Lean's with a bracket behind it
-  the-token 1- names-heading  level-max closed whole names-to command+ ;
+  the-token 1- names-heading  level-max closed whole names-only command+ ;
 : names-all ( "names ]" -- ) bracketed-heading command-done ;
 \ (What open[ ] and open-scoped[ ] have between their brackets was read as names. Behind
 \ only[ ] and hiding[ ] Lean opens no signs for the command behind `in`.)
@@ -183,7 +183,7 @@ name-table: programs
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
-  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;
+  names-only command+  [: 2@ scoped-noted ;] variables-each  command-done ;
 : option-set ( "name" "value" -- )   \ set_option
   heading here-place drop named-only act-at  name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse

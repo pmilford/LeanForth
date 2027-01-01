@@ -160,8 +160,8 @@ reason = "for h : x in xs does not know h"
 [[fault]]
 id = "act-catch-again"
 file = "src/text/actions.fs"
-old = '''?open trying? ?closes  part-done  locals# catch-line'''
-new = '''?open part-done  locals# catch-line'''
+old = '''?open trying? ?closes  part-done >r  locals# catch-line'''
+new = '''?open part-done >r  locals# catch-line'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "catch: stands in any block"
 

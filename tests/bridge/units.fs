@@ -389,9 +389,11 @@ T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 0 0 1 f
 : name-lines ( N -- )   \ initFn._@.M.N._hygCtx._hyg.2 is name 10
   >r 4 0 s" initFn" part-line  5 4 s" _@" part-line  6 5 s" M" part-line  7 6 r> number-line
   8 7 s" _hygCtx" part-line  9 8 s" _hyg" part-line  10 9 2 number-line ;
-: program-unit ( N value-a value-u -- )   \ theorem ... : A := value
-  s" u 0 1 0" +l meta  2 in-line s" A" name-in  2 0 const-line  3 in-line name-in  3 1 const-line
+\ theorem ... : A := value
+: program-lines ( N value-a value-u -- )
+  meta  2 in-line s" A" name-in  2 0 const-line  3 in-line name-in  3 1 const-line
   name-lines  10 1 thm-line ;
+: program-unit ( N value-a value-u -- ) s" u 0 1 0" +l program-lines ;
 : told-names ( N -- )   \ the same name, 13 in the text's own table
   s" s 0 initFn" +l s" s 7 _@" +l s" s 8 M" +l s" n 9 " +t u>decimal +l
   s" s 10 _hygCtx" +l s" s 11 _hyg" +l s" n 12 2" +l ;
@@ -415,6 +417,10 @@ T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 0 0 1 f
 T{ 5 s" hidT" init-text  9 s" hidT" fills-u beside-renamed  compared-alike? -> outcome-ok 1 0 0 0 true }T
 T{ 9 s" hidT" fills-u beside-renamed -> 1 0 0 0 }T
 T{ 9 s" A" fills-u beside-renamed  compared-alike? -> 0 0 1 1 false }T
+\ Lines that were not read beside Lean's have no place, and nobody looks there for a partner.
+: changed-init ( N value-a value-u -- outcome )
+  lie{ meant-A meant-hidT 2 pick told-names s" b" +l s" t 0 5 13" +l  s" u 0 1 1" +l program-lines }lie ;
+T{ 5 s" hidT" changed-init  9 s" hidT" fills-u beside-renamed -> outcome-ok 0 0 1 1 }T
 \ What `initialize` leaves goes over as it is: each entry of its attribute, in order; and
 \ that nothing was said is another thing than that there is nothing.
 : entry-of ( name c-addr u -- entry ) nm swap 0 ctor-2 ;   \ the text is filled by the name

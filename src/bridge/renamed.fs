@@ -84,9 +84,11 @@ lf-bridge-private set-current
 lf-bridge set-current
 : command-number ( name -- nat | 0 ) dup made-up? if last-number else drop 0 then ;
 lf-bridge-private set-current
+: last-parts ( name1 name2 -- x1 x2 strings? )
+  2dup ['] name-str? 2each and >r  ['] name-last 2each r> ;
 : last-goes? ( name1 name2 hash? -- flag )   \ the last parts of both; hash?: they are N
-  {: hash? :}  2dup ['] name-str? 2each and >r  ['] name-last 2each
-  r> if string-eq 0<> exit then  hash? if goes-with? else same-number? then ;
+  >r last-parts if rdrop string-eq 0<> exit then
+  r> if goes-with? else same-number? then ;
 : last-renamed? ( name1 name2 hash? -- flag )
   >r 2dup one-sort? if r> last-goes? else rdrop 2drop false then ;
 : either-anonymous? ( name1 name2 -- flag ) scalar? swap scalar? or ;

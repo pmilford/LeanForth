@@ -80,21 +80,21 @@ end Pt
 def sumOf
   Pt explicit: p
   Nat
-:= p let:= struct[ field px := px field py := py .. ] px py + in
+:= p let:= struct[ field px field py .. ] px py + in
 end sumOf
 def allOf
   Pt Nat →
-:= var: struct[ field px := a field py := b field pz := pz ] a b + pz + fun
+:= var: struct[ field px := a field py := b field pz ] a b + pz + fun
 end allOf
 def partsOf
   Pt explicit: p
   Pt List explicit: ps
   Nat MetaM
 := do[
-  p do-let:= struct[ field px := px field py := py field pz := pz ]
-  Core.State getThe do-let← struct[ field env := env .. ]
+  p do-let:= struct[ field px field py field pz ]
+  Core.State getThe do-let← struct[ field env .. ]
   p do-mut:= struct[ field px := q .. ]
-  ps for: struct[ field px := px .. ] q px + env.constants.map₁.size + do-to:= q end for
+  ps for: struct[ field px .. ] q px + env.constants.map₁.size + do-to:= q end for
   px py + pz + q + do-return
 ]do
 end partsOf
@@ -117,4 +117,4 @@ def differ.{u}
   Prop
 := @Ne.{u+1} α $ a $ b $
 end differ
-\ Made by bin/leanforth convert; SHA-256 of all before this line: e4219d41cce79d94bd239dc052e59435b63dee87a6532d6bd659cccc4c185e26
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e8231c9ad9a0859a61a75c06b09a9a78ecb324ac9c12fc0eef1e384f96b8355c

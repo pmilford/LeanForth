@@ -34,6 +34,7 @@ require ../text/tree.fs
 require ../text/scope-tree.fs
 require ../text/met.fs
 require ../text/round.fs
+require ../text/recorded.fs
 
 bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
@@ -173,7 +174,7 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
   mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
-  1 1 tx tx-by-name memo-init ?room  imports-noted ;
+  1 1 tx tx-by-name memo-init ?room  records-new  imports-noted ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
   input-text bad-place dup 0< if drop exit then
@@ -257,16 +258,41 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   asked-env tables-of {: now :}
   tx tx-tables @ ?dup if now table-changed if changed-told then then
   now tx tx-tables held! ;
-: tree-kept ( stx -- ) dup suspect tx tx-suspect !  dup scope-noted  declared+ ;
+: tree-kept ( stx -- )
+  variables-noted  dup suspect tx tx-suspect !  dup scope-noted  declared+ ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then  tables-asked
   begin input-text 2 pick command-read dup text-ended <> while
     nip command-answer read-to swap ?dup if dup tree-kept exit then
   repeat drop 0 ;
+\ ---- A name that Lean has otherwise than the words of the text do (text/recorded.fs).
+: token-at+ ( s from -- s' ) act-word msg+ ;
+: named+ ( s from -- s' )   \ 'x'
+  swap s" '" msg+ swap  act-word 2dup name-size nip msg+  s" '" msg+ ;
+: constant+ ( s a-addr -- s' )
+  dup seen-constant @ ?dup 0= if drop s" another one" msg+ exit then
+  nip swap s" the constant " msg+ swap msg-name+ ;
+: word-of+ ( s a-addr -- s' )   \ the word that binds it
+  dup seen-word @ swap seen-from @ over <
+  if swap s" the pattern before " msg+ swap then token-at+ ;
+: bound-here ( a-addr -- s )
+  s" " msg-new over word-of+  s"  gives the name " msg+  over seen-from @ named+
+  s"  here, and Lean reads " msg+  swap constant+ ;
+: not-given+ ( s a-addr -- s' )   \ where Lean gave that name to nothing
+  swap s" ; for Lean " msg+  over word-of+  s"  gives no such name at " msg+
+  swap seen-from @ file-place+ ;
+: stands-otherwise ( a-addr -- s )
+  s" " msg-new over seen-from @ named+
+  s"  is a variable by the words of the text, and Lean reads " msg+  over constant+
+  swap lost-name ?dup if not-given+ then ;
+: otherwise-told ( a-addr -- )
+  dup seen-word @ 0< if dup stands-otherwise else dup bound-here then
+  swap seen-from @ error-at told ;
 : log-taken ( -- log ) tx tx-log cell-take ;
 \ Behind the last byte Lean's parser itself says that the text has ended.
-: all-there ( -- ) tx tx-closed @ 0= if tx tx-order @ ['] ?there array-each then ;
+: all-there ( -- ) tx tx-closed @ 0= if tx tx-order @ ['] ?there array-each
+  ['] otherwise-told others-each then ;
 : ended-by-lean ( -- r )
   true tx tx-ended !  all-there
   tx tx-input @ counted tx tx-context @ counted input-text nip state-at log-taken
@@ -286,14 +312,25 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   3 pick input-file lf-name? 0= if lean-file-parse exit then
   ['] parse-text catch ?text-full ;
 
+\ ---- What Lean has made of a command of the text, kept until the text's end.
+defer lean-elaborates ( stx cmds ctx ref w -- r )   \ elabCommandTopLevel
+: state-kept ( ref -- ) st-ref-get dup command-kept dec ;
+: elaborates ( stx cmds ctx ref w -- r )
+  over dup inc >r  lean-elaborates  r>
+  tx tx-order @ if dup state-kept then dec ;
+
 \ ---- The hook, when the seeds are bound.
 order- order-
 lf-il order+ lf-il-private order+
 \ (Seeds without that function hold no front end, so nothing asks for it.)
+: command-hooked ( -- )
+  s" Lean.Elab.Command.elabCommandTopLevel" info-find
+  ?dup if ['] elaborates swap function-replaced is lean-elaborates then ;
 : text-hook ( -- )
   s" Lean.Parser.parseCommand" info-find dup 0= if drop exit then
   ['] parse-any swap function-replaced
-  dup ['] parse-any = abort" the hook of LeanForth texts is set twice"  is lean-parse ;
+  dup ['] parse-any = abort" the hook of LeanForth texts is set twice"  is lean-parse
+  command-hooked ;
 :noname ( -- ) bridge-bind text-hook ; is load-bind
 order- order-
 bridge-close

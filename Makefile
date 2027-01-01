@@ -1283,6 +1283,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/nat.fs
 	$(RUN) $(GFORTH) tests/rt/fixed.fs
 	$(RUN) $(GFORTH) tests/rt/array.fs
+	$(RUN) $(GFORTH) tests/rt/persistent.fs
 	$(RUN) $(GFORTH) tests/rt/string.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/io.fs
 	$(RUN) $(GFORTH) tests/rt/math.fs
@@ -1490,6 +1491,7 @@ test-text:
 	$(RUN) $(GFORTH) -d 1M -r 1M -l 1M tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/every-word.fs
 	$(RUN) $(GFORTH) tests/text/scopes.fs
+	$(RUN) $(GFORTH) tests/text/recorded.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
 	$(RUN) $(GFORTH) tests/text/steps.fs

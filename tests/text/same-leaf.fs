@@ -9,6 +9,7 @@ get-current lean-code set-current
   dup obj-tag 2 = if 1 ctor-get string-text rot 1 ctor-get string-text compare 0= 1 and exit then
   2 ctor-get swap 2 ctor-get name-eq ;
 : Lean.MessageLog.toArray ( log -- array ) counted ;
+: Lean.MessageLog.hasErrors ( log -- u8 ) array-size 0<> 1 and ;   \ (each is one here)
 : Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
   {: s file normalize end :} s file s counted end 0 4 0 ctor-n ;
 set-current

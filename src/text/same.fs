@@ -1,20 +1,20 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for seven things that LeanForth's words do not tell apart, nor Lean's elaborators:
+\ for six things that LeanForth's words do not tell apart, nor Lean's elaborators:
 \ the arrow of `fun` (=> or ↦); the parentheses of variables of one type that stand alone
 \ behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line between two
 \ steps or actions, and `,` or one between two fields or behind the last; parentheses in a
 \ pattern of rcases; inferInstanceAs <| T or (T), whose last part alone Lean's
-\ elaborator takes; show T by ... or show T from by ..., which Lean's macro makes of
-\ the first; and the field { a } or { a := a }, of which it makes the second.
-\ None of the seven is let pass in what Lean keeps as data, sign by sign: the steps that a
+\ elaborator takes; and show T by ... or show T from by ..., which Lean's macro makes of
+\ the first.
+\ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
 \ variable or a field has when none are given, the right side of a sign of one's own, and
 \ a quotation.
 \ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
-\   other-signs? ( -- flag )   the last two differed in one of the seven
+\   other-signs? ( -- flag )   the last two differed in one of the six
 \   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
 \       last two has: the n places of the `(`, a cell each. (A writer adds these.)
 \   pairs-all ( stx -- )   all the terms in parentheses of a tree, as if they were missing
@@ -128,25 +128,11 @@ said-otherwise ' only-group has-words extBinders
 said-otherwise ' only-group has-words bigOpBinders
 said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, or not
 : first-child ( stx -- stx' ) 0 child-of ;
-\ { a } and { a := a }.
-: field-own-name ( structInstField -- leaf ) 0 child-of 0 child-of ;
-: alone? ( structInstField -- flag ) 1 child-of children# 0= ;
-: names-itself? ( structInstField -- flag )   \ a := a, without variables or a type
-  s" := " msg-new over field-own-name name-said
-  swap 1 child-of names-said one-text? ;
-: alone-and-itself? ( field1 field2 -- flag ) names-itself? swap alone? and ;
-: either-itself? ( field1 field2 -- flag )
-  2dup alone-and-itself? if 2drop true else swap alone-and-itself? then ;
-: same-field? ( field1 field2 -- flag )
-  2dup either-itself? if ['] first-child 2each alike? else 2drop false then
-  dup if signs-differ then ;
 : same-but-signs? ( node1 node2 -- flag )
   dup said-otherwise kind-value ?dup if alike-but-signs? exit then
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;
-: same-otherwise? ( node1 node2 -- flag )
-  dup s" structInstField" kind-is? if same-field? else same-but-signs? then ;
 said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
 \ The steps behind `show T`, with `from` before them or not.
 : shown-steps ( stx -- stx' | missing )
@@ -158,7 +144,7 @@ said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
   s1 s2 alike? dup if signs-differ then ;
 : same-node? ( node1 node2 -- flag )
   2dup one-kind? 0= if shown-alike? exit then
-  2dup same-children? if 2drop true else same-otherwise? then ;
+  2dup same-children? if 2drop true else same-but-signs? then ;
 \ What Lean keeps as data has the signs in it, so they must be the same ones.
 2 constant quote-kind   \ a quotation of syntax, among them
 name-table: kept-as-data

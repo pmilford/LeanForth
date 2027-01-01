@@ -112,7 +112,7 @@ def p1 Mode explicit: p Mode := by p by-obtain[ fast ] fast by-exact by-end end 
 def p2 Mode explicit: p Mode := by p by-rcases[ fast ] fast by-exact by-end end p2
 def p3 Mode explicit: p Mode := by Mode p by-obtain[ fast ] fast by-exact by-end end p3
 def p4 Mode Nat × explicit: p Nat explicit: q Mode := by p q by-rcases[ << a fast >> ] fast by-exact by-end end p4
-\ In a pattern a field has its := , so that it shows what the name behind it is.
+\ A field alone gives the variable of its name, and where that is a constructor none.
 def cost Job explicit: j Nat := match[ j | struct[ field fast .. ] => 1 | _ => 0 ] end cost
 def both Job explicit: j Nat := match[ j | struct[ field fast field size ] => 1 | _ => 0 ] end both
 def opens Job explicit: j Nat := j let:= struct[ field size .. ] size in end opens

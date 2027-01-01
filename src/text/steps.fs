@@ -284,8 +284,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?refuse ;
 : taken-apart ( v1 .. vn "pattern ]" -- )   \ by-rcases[ : rcases a, b with p
   ?steps 1 ?values with-more  values 0 closed whole listed
-  just-pattern 2dup ?new-names  swap s" rcases" stands-for wrapped swap part+
-  s" with" stands-for part+ swap part+ step+ ;
+  s" rcases" stands-for wrapped over part+  s" with" stands-for part+
+  just-pattern rot over ?new-names  part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
   ?value-taken step-name 1- head-of patterns-to swap 5 using+ step+ ;
 
@@ -317,9 +317,14 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ by-filter-upwards[ h ] with[ x hx ]  e by-using: e can name x and hx.
 : using-given ( | v -- )   \ by-using
   ?open ?one-taken 1 ?values {: v :}  to-last v 5 using+ drop ;
+\ Steps of Mathlib's that bind names and do not say so to Lean, so that nobody can ask
+\ Lean for them (docs/user/LF_TEXT.md names these).
+name-table: unrecorded-steps   unrecorded-steps these-names split-ifs split_ifs
+: names-recorded? ( p -- flag ) leftmost piece-text unrecorded-steps name-table-find 0= ;
 : with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
-  to-last s" with" stands-for part+  s" <-" ahead? if s" ←" stands-for part+ then
-  patterns-to drop ;
+  to-last  rd rd-bound slab-count >r  s" with" stands-for part+
+  s" <-" ahead? if s" ←" stands-for part+ then
+  patterns-to names-recorded? if rdrop else r> rd rd-bound slab-cut then ;
 : generalized ( "names ]" -- )   \ generalizing[
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>
@@ -432,8 +437,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   {: a u :}  ?value-taken a u let-named valued+ ;
 \ v by-obtain[ p ], T v by-obtain[ p ]: obtain p := v, obtain p : T := v.
 : obtain-pattern ( v "pattern ]" -- v p )
-  just-pattern over alone wrapped over ?new-names
-  s" obtain" stands-for wrapped swap part+ ;
+  s" obtain" stands-for wrapped just-pattern
+  2 pick alone wrapped over ?new-names  part+ ;
 : obtained ( v | T v "pattern ]" -- )
   ?steps s" its type and what is taken apart stand before this word" 2 ?at-most  1 ?values
   values 1 > if obtain-pattern rot typed else obtain-pattern then valued+ ;

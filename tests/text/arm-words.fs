@@ -30,7 +30,7 @@ T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null
 :noname ( c-addr u -- flag ) s" one" is= ; is pattern-variable?
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ one ] ] '=> app[ one null[ x ] ] ] matchAlt[ '| null[ null[ y ] ] '=> app[ one null[ x ] ] ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | one => one x $\n  | y => x one\nend t" valued -> true }T
-:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
+' varies-double is pattern-variable?
 \ Steps begin in the line of the =>, and end below the bar.
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | x => by\n    by-a\n    by-b\n  by-end\nend t" valued -> true }T
@@ -54,6 +54,9 @@ T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structIns
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]"
    s\" def t\n  B\nwhere\n  field x\n    | x => x\nend t" valued -> true }T
 T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
+\ A field's variables end with it: one of the next field is the library's again, with its one value.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ f null[ ] ] null[ null[ one ] null[ ] structInstFieldDef[ ':= null[ ] one ] ] ] null[ ] structInstField[ structInstLVal[ g null[ ] ] null[ null[ y ] null[ ] structInstFieldDef[ ':= null[ ] app[ one null[ y ] ] ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field f var: one := one\n  field g var: y := y one\nend t" valued -> true }T
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]"
    s\" def t\n  B\nwhere\n  field x := private y\nend t" valued -> true }T
 \ A field alone. Without words: private alternatives, one of a field, one more where.
@@ -84,9 +87,13 @@ T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ struct
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" struct[ .. ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
 \ ---- struct[ ... .. ]
-\ { a , .. } in a pattern says its pattern; elsewhere field a takes the value of a.
 T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" struct[ field a .. ]" term
-   s" termIfLet[ 'if 'let structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] ': x 'then a 'else y ]" s" x if:[ struct[ field a := a .. ] ] a y then-else" term -> true true }T
+   s" termIfLet[ 'if 'let structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] ': x 'then a 'else y ]" s" x if:[ struct[ field a .. ] ] a y then-else" term -> true true }T
+\ { x , y } in a pattern is no set, and as a value it is one.
+T{ s" termIfLet[ 'if 'let choice[ term{_}[ '{ null[ x ', y ] '} ] structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] ': x 'then a 'else y ]" s" x if:[ struct[ field x field y ] ] a y then-else" term
+   s" choice[ term{_}[ '{ null[ x ', y ] '} ] structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ]" s" set[ x y ]" term -> true true }T
+\ one is a constant, and { one } in a pattern is that, which the words would not say.
+T{ s" termIfLet[ 'if 'let structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ one null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] ': x 'then a 'else y ]" s" x if:[ lean[ { one .. } ]lean ] a y then-else" term -> true }T
 T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ': null[ ] x ] ] ] ', ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]"
    s" struct[ field a := x .. ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ': x ] '} ]" s" lean[ { .. : x } ]lean" term -> true true }T

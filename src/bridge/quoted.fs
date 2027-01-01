@@ -65,8 +65,8 @@ lf-bridge set-current
   e app-fn app-arg quoted-name dup if x counted xt execute then ;
 : let-gone ( x | 0 -- ) ?dup if dec then ;
 : both-asked ( x1 x2 xt -- flag true | false )   \ of-both; false where one is missing
-  {: x1 x2 xt :}  x1 0<> x2 0<> and  dup if x1 x2 xt execute swap then
-  x1 let-gone  x2 let-gone ;
+  >r 2dup both-there? if 2dup r> execute true 2swap else rdrop false -rot then
+  let-gone let-gone ;
 : of-both ( x1 x2 xt -- flag ) both-asked dup if drop then ;
 : quoted-alike? ( a b -- flag )   \ (the cheap question first: it is asked of every pair)
   over 2 s" Lean.Name.mkNum" called? 0= if 2drop false exit then

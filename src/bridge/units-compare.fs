@@ -62,7 +62,7 @@ lf-bridge-private set-current
 : unit-restaged ( k -- ) staged-new unit-staged ?room ;
 \ (Lines that the stage refuses leave it empty: then nothing of the unit equals Lean's.)
 : beside-staged? ( cinfos -- flag )   \ taken; the stage takes no text without a line
-  {: a :}  a array-size if a staged-cinfos ok? else true then  a dec ;
+  dup array-size if dup staged-cinfos ok? else true then  swap dec ;
 : unit-beside ( k -- ) dup cp cp-unit !  unit-restaged  staged# cp cp-own# ! ;
 : lines-read? ( -- flag )
   cp cp-own# @ leans-beside beside-staged?

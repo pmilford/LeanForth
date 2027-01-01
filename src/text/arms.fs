@@ -47,7 +47,7 @@ bracket: start-signs ← end             \ the actions of initialize
 : case-opened ( -- )   \ steps behind the => of a match that is a step
   newest op-head @  locals# newest op-locals @ -  dup names-stay
   newest-forgotten  case-signs block-opened
-  opened# 2 - opened-at op-style @ match-acts-signs =  newest op-acts ! ;
+  match-acts-signs outside? newest op-acts ! ;
 : of-block? ( -- flag )   \ the alternative that is open has steps, or actions
   match-steps-signs outside? match-acts-signs outside? or ;
 : arm-assigned ( v1 .. vn -- )   \ =>
@@ -110,9 +110,12 @@ bracket: start-signs ← end             \ the actions of initialize
 : field-closed ( -- )
   newest dup op-head @ swap op-word 2@ {: p a u :}
   newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
+: field-noted ( a-addr -- ) dup op-word 2@ drop text-offset swap op-at @ bound-by ;
+: field-binds ( -- )   \ in a pattern
+  newest field-noted  newest op-word 2@ drop  newest op-head @ first-part binds-itself ;
 : field-named ( -- )   \ field b, whose value has its name
-  rd rd-patterned @ ?assigned
-  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;
+  values 0<> s" ':=' and a value are missing before this word" ?refuse
+  rd rd-patterned @ if field-binds then  field-closed ;
 : field-done ( | v -- )
   newest op-noted @ 0= if field-named exit then
   s" one value stands behind a field" 1 ?at-most 1 ?values

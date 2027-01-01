@@ -35,7 +35,7 @@ lf-text-private set-current
 : quoted-term-out ( stx -- )   \ `( v ); one of another category, `(doElem| ), has 5 parts
   dup children# 3 <> ?words  ['] term-quote say  1 child-of inner-out ;
 : some-steps-out ( seq1 -- )   \ s; t: each in its line
-  indent {: n :}  0 child-of n 2 + steps-lines  n fresh-line ;
+  0 child-of indent tuck 2 + steps-lines fresh-line ;
 : quoted-steps-out ( stx -- )   \ `(tactic| steps )
   ['] step-quote say  1 child-of
   dup s" seq1" kind-is? if ['] some-steps-out else ['] one-step then scoped-out ;

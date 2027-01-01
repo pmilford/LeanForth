@@ -65,6 +65,13 @@ T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> 
 T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
    s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
 T{ s" a.1 h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a.1 , e : h x with ⟨ b , c ⟩" steps -> true }T
+\ The place of a word of Lean's is the word it was made from, not the end of the pattern.
+2variable sought
+: this-token ( from place -- from' ) dup place-text sought 2@ is= if nip place-from @ else drop then ;
+: from-of ( c-addr u token-a token-u -- from )   \ counted from the first step
+  sought 2!  proved-by 0 command-read drop command-text 2drop  -1 ['] this-token places-each 22 - ;
+T{ s" h by-rcases[ << y z >> ]" 2dup s" rcases" from-of -rot 2dup s" with" from-of -rot s" ⟩" from-of -> 2 2 20 }T
+T{ s" h by-obtain[ << y z >> ]" s" obtain" from-of  s" h by-rcases[ y | z ]" s" rcases" from-of -> 2 2 }T
 \ One name for what may be a variable: Lean's rcases gives it none, and the name would be
 \ whatever was called so before.
 : no-new? ( c-addr u -- flag ) s" Lean gives a variable no new name here" refused-with nip ;

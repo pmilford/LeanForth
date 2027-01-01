@@ -77,11 +77,11 @@ T{ s" doLetArrow[ 'let null[ ] letConfig[ null[ ] ] doPatDecl[ typeAscription[ '
    -> true true }T
 \ The parts of a structure by their names; {x, y} is a set for Lean too.
 T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]"
-   s"  p do-let:= struct[ field x := x field y := y .. ]" act
+   s"  p do-let:= struct[ field x field y .. ]" act
    s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] hole[ '_ ] ] ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]"
-   s"  p do-let:= struct[ field x := _ field y := y ]" act
+   s"  p do-let:= struct[ field x := _ field y ]" act
    s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ choice[ term{_}[ '{ null[ x ', y ] '} ] structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] null[ ] null[ ] ':= p ] ] ]"
-   s"  p do-let:= struct[ field x := x field y := y ]" act -> true true true }T
+   s"  p do-let:= struct[ field x field y ]" act -> true true true }T
 \ No words: sources, a type, variables, a type of a field, private, a field of a field, a value
 \ that is no pattern, and a set.
 T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ null[ s ] 'with ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words?
@@ -207,7 +207,7 @@ T{ s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'let one ] null[ ] ] doSeqItem[ d
    s\" do[\n    do-lean[ let one ]lean\n    one x $ do-run\n  ]do" term
    s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'const one ] null[ ] ] doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ]"
    s\" do[\n    do-lean[ const one ]lean\n    x one do-run\n  ]do" term -> true true }T
-:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
+' varies-double is pattern-variable?
 
 \ ---- Loops.
 T{ s" doWhile[ 'while doIfProp[ null[ ] c ] null[ ] null[ ] 'do doSeqIndent[ null[ doSeqItem[ doBreak[ 'break ] null[ ] ] ] ] ]"

@@ -1,0 +1,47 @@
+import Lean
+\ Names that Lean gives, and some that it never meets: none of these texts is refused.
+lean[ set_option linter.unusedVariables false ]lean
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Two where (left : Nat) (right : Nat) ]lean
+open[ Mode ]
+lean[ set_option linter.constructorNameAsVariable false ]lean
+lean[ structure Job where (fast : Mode) (size : Nat) ]lean
+\ A variable called like a constant that is open.
+def same  Mode explicit: fast  Mode := fast end same
+theorem sames  ' Mode.slow same ' Mode.slow = := rfl end sames
+def arrows  Mode Mode → := var: fast fast fun end arrows
+\ Names that nothing uses, and an alternative that Lean does not try, or that fails.
+def unused  Nat explicit: n  Nat := 1 end unused
+def tries  Nat explicit: n  Nat
+:= by
+  by-first
+  | n by-exact
+  | n by-obtain[ << a b >> ] a by-exact
+  by-end
+by-end
+end tries
+def fails  Nat explicit: n  Nat
+:= by
+  by-first
+  | n True.intro by-have: h  h by-obtain[ << a >> ] a by-exact
+  | n by-exact
+  by-end
+by-end
+end fails
+\ Fields alone in a pattern, where each name is given.
+def adds  Two explicit: t  Nat := match[ t | struct[ field left field right ] => left right + ] end adds
+def lets  Two explicit: t  Nat := t let:= struct[ field left .. ] left in end lets
+def takes  Two explicit: t  Nat Option := do[ t some do-let← struct[ field right .. ] right do-return ]do end takes
+\ A function called by a name that the text gave: h.symm, t.left.
+theorem turned  Nat explicit: a  Nat explicit: b  a b = explicit: h  b a = := h.symm end turned
+def dotted  Two explicit: t  Nat := t.left t.right + end dotted
+\ Helpers, which are constants for what stands outside of them.
+def helped  Nat explicit: n  Nat := twice n $ where-def twice  Nat explicit: k  Nat := k k + end twice
+end helped
+def counts  Nat Nat →
+| 0 => 0
+| n 1 + => counts n $ 1 +
+end counts
+\ In a pattern a name that is a constructor is that constructor, as in Lean.
+def written  Job explicit: j  Mode := match[ j | struct[ field fast := fast .. ] => fast | _ => ' .slow ] end written
+def parts  Mode Nat × explicit: p  Nat := match[ p | << fast n >> => n | _ => 0 ] end parts

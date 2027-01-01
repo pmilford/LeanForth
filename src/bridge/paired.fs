@@ -97,13 +97,13 @@ end-structure
   cp cp-inits @ [: ['] same-entry? array-first ;] array-first nip 0<> ;
 : entry-lacking? ( nat entry -- nat flag )
   2dup swap entry-of? if entry-there? 0= else drop false then ;
-: lacking-entry? ( nat -- nat flag )   \ one of Lean's entries of that command
+: lacking-entry? ( nat -- nat flag )   \ one of the file's own entries of that command
   pg pg-inits @ [: ['] entry-lacking? array-first ;] array-first 0<> ;
 : entries-paired? ( own# lean# -- flag )
   cp cp-inits @ entries# over pg pg-inits @ entries# <> if drop false exit then
   lacking-entry? nip 0= ;
 : commands-alike? ( own# lean# -- flag )
-  2dup entries-paired? -rot members-paired? and ;
+  2dup members-paired? if entries-paired? else 2drop false then ;
 : with-it-alike? ( own# lean# n -- flag )
   drop 2dup goes+ if commands-alike? else 2drop false then ;
 : could-be-one? ( own# lean# -- flag )   \ with no other command asked

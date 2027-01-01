@@ -54,8 +54,7 @@ bracket: unfit-signs | ]              \ what is done when a pattern does not fit
 : ?one-act-value ( | v -- | v ) ?acts s" an action takes one value" 1 ?at-most ;
 : ?act-value ( | v -- v ) ?one-act-value 1 ?values ;
 : acts-opened ( head names style -- ) block-opened newest op-acts on ;
-: part-of ( first head names style -- )   \ first is no value: the floor goes below it
-  acts-opened newest op-first !  depth rd rd-floor ! ;
+: part-of ( head names style first -- ) >r acts-opened r> newest op-first ! ;
 : compound-begun ( head names style -- ) acts-opened  newest op-head @ newest op-first ! ;
 : ?some-acts ( -- )
   last-step 0= s" an action is missing before this word" ?refuse ;
@@ -200,8 +199,8 @@ bracket: fits-signs matches[ ]
 : names-kept ( -- n )   \ those of the conditions; the branch's own end with it
   newest op-names @  dup names-stay ;
 : otherwise ( -- )   \ else
-  ?open choice-signs ?its-own  names-kept >r  part-done
-  s" else" stands-for wrapped r@ otherwise-signs part-of  r> newest op-names ! ;
+  ?open choice-signs ?its-own  names-kept >r  part-done >r  s" else" stands-for wrapped
+  2r@ drop otherwise-signs r> part-of  r> newest op-names ! ;
 : ?further ( | c -- c )   \ else-if goes on where else began
   ?act-value  otherwise-signs newest-is? last-step 0= and 0=
   s" 'else' and one condition stand before this word" ?refuse ;
@@ -257,11 +256,11 @@ bracket: fits-signs matches[ ]
 : try-begun ( -- ) ?bare-act s" try" stands-for wrapped 0 try-signs compound-begun ;
 : trying? ( -- flag ) try-signs newest-is? catch-signs newest-is? or ;
 : catching ( "e" -- )   \ catch:
-  ?open trying? ?closes  part-done  locals# catch-line swap names-since catch-signs
-  part-of ;
+  ?open trying? ?closes  part-done >r  locals# catch-line swap names-since catch-signs
+  r> part-of ;
 : at-last ( -- )   \ finally
-  ?open trying? ?closes  part-done
-  s" finally" stands-for wrapped 0 finally-signs part-of ;
+  ?open trying? ?closes  part-done >r
+  s" finally" stands-for wrapped 0 finally-signs r> part-of ;
 
 \ ---- match x with | p => s end match
 : match-acts-opened ( p -- ) 0 match-acts-signs compound-begun  newest op-only on ;

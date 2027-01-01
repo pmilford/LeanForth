@@ -35,7 +35,7 @@ lf-text-private set-current
 : expected-named ( p -- )
   first-part begin dup while
     dup piece-text s" <=" lfa-token=
-    if dup next-part piece-text name-local then  next-part repeat drop ;
+    if dup next-part ?dup if piece-text name-local then then  next-part repeat drop ;
 : macro-begun ( "pattern :=" -- )
   pattern-opened dup ['] ?argument-name operands-bound  value-awaited
   rd rd-command @ first-part next-part expected-named ;

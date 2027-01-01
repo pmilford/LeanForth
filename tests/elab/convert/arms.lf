@@ -83,4 +83,47 @@ theorem by_f
   end h
   << rfl h >> by-exact
 end by_f
-\ Made by bin/leanforth convert; SHA-256 of all before this line: f9460b91a76700f55dabc701b03bfa815b487cd7e6375276520d9cc0670fc84c
+structure Two
+where
+  field left Nat
+  field right Nat
+end Two
+def adds
+  Two explicit: t
+  Nat
+:= match[ t | struct[ field left field right ] => left right + ]
+end adds
+def adds2
+  Two Nat →
+  | struct[ field left field right := r ] => left r +
+end adds2
+def adds3
+  Two explicit: t
+  Nat
+:= t let:= struct[ field left := left field right := r ] left r + in
+end adds3
+def adds4
+  Two Option explicit: p
+  Nat Option
+:= do[
+  p do-let← struct[ field left field right ]
+  left right + do-return
+]do
+end adds4
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+structure Fs
+where
+  field f Nat Nat →
+  field g Nat Nat →
+end Fs
+def fs
+  Fs
+where
+  field f var: dbl := dbl
+  field g var: y := y dbl
+end fs
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4981946a763ffbcc5dc2cb37386b84c7cfa6e0961ac59939076c1071488b1db4

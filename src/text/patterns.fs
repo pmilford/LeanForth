@@ -61,30 +61,27 @@ defer pattern ( c-addr u -- p )
   2>r ['] tuple-end? ['] this-pattern 2r> stands-for wrapped parts-by
   s" ⟩" stands-for part+ ;
 : tuple-pattern ( "patterns >>" -- p ) s" ⟨" tuple-from ;
-: tuple-names ( "patterns ]" -- p )
-  ['] list-end? ['] this-pattern s" (" stands-for wrapped parts-by
-  s" )" stands-for part+ ;
+: bracketed-parts ( one bracket "parts ]" -- p )   \ of Lean's signs, commas between
+  >r ['] list-end? swap  r@ bracket-open stands-for wrapped parts-by
+  r> bracket-close stands-for part+ ;
+: tuple-names ( "patterns ]" -- p ) ['] this-pattern round-signs bracketed-parts ;
 ' tuple-names is pair-names
-\ struct[ field a := a  field b := p  .. ], a structure's parts by their names:
-\ { a , b := p , .. }, for a := a is what Lean's macro makes of a alone.
+\ struct[ field a  field b := p  .. ], a structure's parts by their names:
+\ { a , b := p , .. }. field a alone binds a.
 : lone-text ( p | 0 -- c-addr u )   \ none of a piece with parts
   dup if dup first-part if drop 0 then then  dup if piece-text else 0 then ;
 : token-is? ( p | 0 c-addr u -- flag ) rot lone-text lfa-token= ;
-: said-twice? ( node -- flag )   \ its value is its name alone
-  dup last-part ['] lone-part outermost  swap first-part piece-text token-is? ;
-: field-by-name ( node -- p )   \ a for a := a
-  dup said-twice? if last-part then ;
-: field-pattern ( "NAME := p" -- p )   \ behind field
-  name-token 2drop here-token wrapped  next-token s" :=" lfa-token= 0= ?assigned
-  here-token part+  next-token one-pattern part+  field-by-name ;
+: assigned+ ( p -- p )   \ := and the pattern behind it
+  here-token part+  next-token one-pattern part+ ;
+: field-pattern ( "NAME" -- p )   \ behind field; := p can follow
+  name-token 2drop here-token wrapped  s" :=" ahead? if assigned+ exit then
+  the-token local+  the-token drop over first-part binds-itself  next-token 2drop ;
 : struct-part ( -- p )
   the-token s" .." lfa-token= if here-token next-token 2drop exit then
   the-token s" field" lfa-token= 0=
   s" 'field' and a name stand in the struct[ ] of a pattern" ?refuse
   field-pattern ;
-: struct-pattern ( "fields ]" -- p )
-  ['] list-end? ['] struct-part  s" {" stands-for wrapped parts-by
-  s" }" stands-for part+ ;
+: struct-pattern ( "fields ]" -- p ) ['] struct-part curly-signs bracketed-parts ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
 : bracket-pattern ( c-addr u -- xt | 0 )   \ which reads the rest of it
@@ -105,10 +102,16 @@ defer pattern ( c-addr u -- p )
     this-pattern level-max level-max placed part+ repeat ;
 
 \ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
-\ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a := a ].
+\ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a field b ].
 : name-or-pattern ( c-addr u -- p )
   opened-pattern 0= if 2dup ?name local+ here-token then ;
-: names-or-pattern ( p c-addr u -- p ) name-or-pattern part+ ;
+\ (fun { a } => is for Lean a function of an implicit variable a, and no pattern.)
+: field-alone? ( p -- flag )   \ struct[ field a ]
+  first-part dup lone-text s" {" lfa-token= 0= if drop false exit then
+  next-part dup lone-part 0<>  swap next-part lone-text s" }" lfa-token= and ;
+: ?field-alone ( p -- )
+  field-alone? s" one field alone says its pattern here: field NAME := NAME" ?refuse ;
+: names-or-pattern ( p c-addr u -- p ) name-or-pattern dup ?field-alone part+ ;
 : one-untyped ( p "x" -- p ) next-token names-or-pattern ;
 : untyped-to ( p "names ]" -- p )
   0 {: n :}  begin next-token 2dup list-end? 0= while names-or-pattern n 1+ to n repeat

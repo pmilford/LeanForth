@@ -119,11 +119,17 @@ lf-text-private set-current
 \ `( ), `(tactic| ), `(kind| ), and ~q( ).
 : syntax-quote? ( stx -- flag )
   dup kept-as-data kind-value quote-kind =  swap s" matcher" kind-is? or ;
+name-table: binding-parts   \ of a node, the part in it that binds: xt ( stx -- stx' )
+:noname ( structInstField -- stx' )   \ p of a := p, a of a
+  dup 1 child-of dup children# if nip else drop 0 child-of then ;
+binding-parts swap has-words structInstField
+:noname ( stx -- stx' ) 1 child-of ; binding-parts swap has-words typeAscription
+: pattern-leaf ( stx -- )
+  dup ident? if leaf-text pattern-names+ else stx-text dollar-named then ;
 : pattern-known ( stx -- ) recursive
-  dup ident? if leaf-text pattern-names+ exit then
-  dup syntax-quote? if stx-text dollar-named exit then
-  dup s" typeAscription" kind-is? if 1 child-of pattern-known exit then
-  ['] pattern-known children-each ;
+  dup ident? over syntax-quote? or if pattern-leaf exit then
+  dup binding-parts kind-value ?dup
+  if execute pattern-known else ['] pattern-known children-each then ;
 
 \ ---- Lines for a term's parts.
 : indent ( -- n ) wr wr-indent @ ;
@@ -447,9 +453,17 @@ term-forms ' vector-out has-words vecNotation
 : numbered? ( stx -- flag )
   kind-text [char] _ after-last-char decimal-digits? ;
 : worded? ( stx -- flag ) dup numbered? if drop false else term-form 0<> then ;
-: chosen-reading ( stx -- stx' )
+: first-worded ( stx -- stx' )
   dup children# 0 ?do dup i child-of worded? if i child-of unloop exit then loop
   0 child-of ;
+: record-pair? ( stx -- flag ) s" structInst" kind-is? ;
+\ {a, b} is a set for Lean too; where names stand it is a structure's.
+: record-reading ( stx -- stx' )
+  dup s" choice" kind-is? 0= if exit then
+  dup children# 0 ?do dup i child-of record-pair? if i child-of unloop exit then loop ;
+: chosen-reading ( stx -- stx' )
+  rd rd-patterned @ if record-reading then
+  dup s" choice" kind-is? if first-worded then ;
 \ Which of them Lean takes is known only when it has the types. So where the words of a
 \ text are written again, all must have the same tokens in the same groups; and where the
 \ words tell of a form of Lean's own, none may be a form that a file made.
@@ -563,11 +577,6 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 \ Variables without a type: names, and pairs of them, << a b >> or tuple[ a b ].
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
 : tuple-pair? ( stx -- flag ) s" tuple" kind-is? ;
-: record-pair? ( stx -- flag ) s" structInst" kind-is? ;
-\ {a, b} is a set for Lean too; where names stand it is a structure's.
-: record-reading ( stx -- stx' )
-  dup s" choice" kind-is? 0= if exit then
-  dup children# 0 ?do dup i child-of record-pair? if i child-of unloop exit then loop ;
 : record-taken ( stx -- stx' )   \ to be written, for all the readings
   dup record-reading  2dup <> ww ww-again @ and if 2dup ?readings-alike then  nip ;
 : named-parts? ( stx -- flag )   \ what has names for its parts
@@ -586,16 +595,19 @@ defer untyped-part ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
 : pattern-angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
-\ { a , b := p , .. } is struct[ field a := a field b := p .. ].
+\ { a , b := p , .. } is struct[ field a field b := p .. ].
+: field-own-name ( structInstField -- leaf ) 0 child-of 0 child-of ;
 : field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
   1 child-of dup children# 0= if drop 0 then ;
 : assigned-part-out ( structInstField null -- )   \ a := p
   swap field-own-name leaf-text ?one-name word-out  s" :=" word-out
   2 child-of 2 child-of untyped-part ;
-: names-itself-out ( leaf -- ) s" :=" word-out variable-out ;   \ a := a
+: ?binds ( structInstField -- )   \ a field alone: for Lean its name must be no constant
+  ww ww-again @ if drop exit then   \ of a text that is read, recorded.fs asks Lean
+  field-own-name leaf-text pattern-name? 0= ?words ;
 : field-part-out ( structInstField -- )
   s" field" word-out  dup field-assigned ?dup if assigned-part-out exit then
-  field-own-name dup leaf-text ?one-name word-out  names-itself-out ;
+  dup ?binds field-own-name variable-out ;
 : record-names-out ( stx -- )
   s" struct[" word-out  dup 2 child-of 0 child-of ['] field-part-out items-each
   3 child-of dup leaves# if stx-text word-out else drop then  ['] list-closed say ;

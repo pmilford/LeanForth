@@ -1722,12 +1722,11 @@ defer cli-convert-run ( -- code )
 \ Python 3 and the pinned Lean (the owner's V1 decision of 2026-11-13).
 : cli-verify-what. ( -- )
   ."   verify: one Forth word against its contract (plan 8.4.1, V1): pinned Lean" cr
-  ."     writes the proofs, this checker re-checks them, a receipt records it;" cr ;
-: cli-verify-needs. ( -- )
+  ."     writes the proofs, this checker re-checks them, a receipt records it;" cr
   ."     needs Python 3 and the pinned Lean 4.35.0 (owner, 2026-11-13: V1 only)" cr ;
 : cli-checks. ( -- )
   ." supported:" cr cli-check-input. cli-check-rules. cli-text-final. cli-text-check.
-  cli-elab-what. cli-other-commands. cli-verify-what. cli-verify-needs. ;
+  cli-elab-what. cli-other-commands. cli-verify-what. ;
 : cli-lacks. ( -- )
   ." not yet supported (check answers unsupported or unknown, exit 2):" cr
   ."   a block with both safe and unsafe members (5.2.7 part b)," cr

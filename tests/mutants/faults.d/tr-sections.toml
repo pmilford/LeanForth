@@ -103,8 +103,8 @@ reason = "two other names written out in a constant count as made-up numbers"
 [[fault]]
 id = "quoted-one-side"
 file = "src/bridge/quoted.fs"
-old = '''x1 0<> x2 0<> and  dup if'''
-new = '''x1 0<> dup if'''
+old = '''2dup both-there? if'''
+new = '''dup if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "what is no name on one side is taken for one"
 
@@ -729,8 +729,10 @@ reason = "the JSON report does not name the imports"
 [[fault]]
 id = "imports-freed-not"
 file = "src/bridge/compare.fs"
-old = '''  cp cp-imports 2 cells bounds held-all-go  cp cp-alone'''
-new = '''  cp cp-alone'''
+old = '''tallied-each  cp cp-imports 2 cells bounds held-all-go
+  cp cp-alone'''
+new = '''tallied-each
+  cp cp-alone'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "the lists of the imports are kept for good, once for each comparison"
 
