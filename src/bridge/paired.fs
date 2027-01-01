@@ -104,9 +104,10 @@ end-structure
   lacking-entry? nip 0= ;
 : commands-alike? ( own# lean# -- flag )
   2dup entries-paired? -rot members-paired? and ;
+: with-it-alike? ( own# lean# n -- flag )
+  drop 2dup goes+ if commands-alike? else 2drop false then ;
 : could-be-one? ( own# lean# -- flag )   \ with no other command asked
-  renaming# -rot  2dup goes+ if commands-alike? else 2drop false then
-  swap renaming-cut ;
+  renaming# ['] with-it-alike? ['] renaming-cut finally ;
 
 \ ---- Which goes with which.
 : own-number ( i -- nat ) pg pg-own slab-at @ ;
