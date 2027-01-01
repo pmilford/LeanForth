@@ -48,3 +48,11 @@ old = '''        elif token == "is" and 1 < i < len(toks) - 1:'''
 new = '''        elif token == "no-is" and 1 < i < len(toks) - 1:'''
 test = "python3 tests/scripts/test_check_file_words.py"
 reason = "a word that reaches a file through a DEFER has no row, and nobody is told"
+
+[[fault]]
+id = "build-path-option-renamed"
+file = "src/cli/build.fs"
+old = '''  s" --packages" bd bd-packages place-option if true exit then'''
+new = '''  s" --package-list" bd bd-packages place-option if true exit then'''
+test = "python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed"
+reason = "an option that takes a path has another name on the command line than in the help"
