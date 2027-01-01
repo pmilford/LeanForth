@@ -2835,3 +2835,18 @@ Shown with it: the table of the words that the page of 2026-12-30 had not shown,
 - The words: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md), "Texts with values in them" and "Actions"; [design, section 12](../design/LEANFORTH_PROGRAMS.md#12-what-branch-b-built-2026-12-30).
 - The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
 - Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.
+
+## A theorem that never reached the checker: Lean's status, and 6 with a flag (2026-12-31)
+
+Written down by the agent that joins the branches, from the coordinating agent's messages and the owner's answer. His words were compared with the record of the session.
+
+**Background.** In a Lean file a proof can interrupt itself. Lean then shows the theorem as if it were there, but it was never checked ([issue 17691](https://github.com/leanprover/lean4/issues/17691)). Lean ends with status 0, and so did `elab`, also with `--final`. No false theorem was accepted.
+
+**What was asked** (2026-12-31, 13:16, again 13:23): "May I have LeanForth name every stated theorem that never reached our checker and end with status 6 (NOT PROVED) instead of 0, in every mode?" The recommendation was yes.
+
+**Answered** (2026-12-31, 13:26): "for leanforth status 6 - what does lean do? we should do the same, with a flag for different behaviour. (does leaan 4.38 behave the same way?)"
+
+- So not in every mode: without a switch the status is Lean's, 0.
+- He was told at 13:29: Lean 4.35.0 and 4.38.0-rc2 both give 0; the flag is `--strict-axioms`, which gives 6; `--final` turns that flag on already, so a final run gives 6, "Tell me if you'd rather have `--final` give Lean's 0 in this case." No other answer of his to this is known.
+- Not covered: that the report lists what *is* proved in place of what is missing, the definitions printed with it and the notation it is printed in, and what `warm` answers. What he was told at 13:29 was one more line that names the missing theorems; a review then showed that such a line can be avoided, so it is only a help.
+- **Not built in batch ten**, with which this entry was written: it belongs to batch eleven (branch `tr-attacks`). Until that is on `main`, `elab` ends with 0 for such a file in every mode, `--final` and `--strict-axioms` included, and its report does not name the theorem.
