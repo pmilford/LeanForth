@@ -57,6 +57,7 @@ listed as equivalent or as a gap is caught (the list must then be
 corrected), or a fault's test changed its copy. Exit 2 means the list is
 malformed, a test failed on (or changed) the unchanged copy, or the
 temporary directory would lie inside the root.
+An entry is stale too when its test names a file of tests/ or scripts/ that is not there.
 --check only validates the list and looks for stale entries, running
 nothing. --quick runs the faults marked quick (every entry is still checked
 for staleness); --only runs the named ones.
@@ -345,13 +346,20 @@ def expected(fault):
     return "caught"
 
 
+TEST_FILE = re.compile(r"(?<![\w./-])(?:tests|scripts)/[\w./-]+\.(?:py|fs|sh)\b")
+
+
 def stale_reason(root, fault):
-    """None when the old text occurs exactly once in the file, else why not."""
+    """None when the old text occurs exactly once in the file and each test file that the
+    test names is there, else why not."""
     path = root / fault["file"]
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
         return "file missing or unreadable"
+    for name in TEST_FILE.findall(fault["test"]):
+        if not (root / name).is_file():
+            return f"its test names {name}, which is not there"
     count = text.count(fault["old"])
     return None if count == 1 else f"old text found {count} times"
 

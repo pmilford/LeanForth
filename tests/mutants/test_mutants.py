@@ -130,6 +130,14 @@ class RunnerTest(unittest.TestCase):
         self.assertRegex(output, r"(?m)^STALE +gone +src/word.txt: old text found 0 times")
         self.assertRegex(output, r"(?m)^caught +drops-alpha")
 
+    def test_an_entry_whose_test_file_is_missing_is_stale(self):
+        """2027-01-01: a fault named a test that nobody had written, and --check said nothing."""
+        gone = entry("no-test", "alpha", "gamma", test="sh tests/none.sh Some.case")
+        status, output = self.run_list(gone + CAUGHT, "--check")
+        self.assertEqual(status, 1, output)
+        self.assertRegex(output, r"(?m)^STALE +no-test +src/word.txt: its test names tests/none.sh, which is not there")
+        self.assertIn("1 stale", output)
+
     def test_check_runs_nothing(self):
         status, output = self.run_list(CAUGHT + STALE, "--check")
         self.assertEqual(status, 1, output)

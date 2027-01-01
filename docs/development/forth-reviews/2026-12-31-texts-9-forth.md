@@ -61,7 +61,7 @@ side by side, `: share ( k -- a-addr ) cells wt wt-translated + ;`, `share-keys`
   renaming takes: `: renamable-kind? ( kind -- flag ) kind-opaque 1+ u< ;` once, in `compare.fs`.
 
 **Answers: all eight repaired.**
-- M1: the test and the fault `scope-letters-left`, caught.
+- M1: the test and the fault `scope-letters-left`, caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" on the [trust page](2026-12-31-texts-9-trust.md).)
 - M2: `name-pre` alone. M3: `lined-renamed?` asks `lean-staged`; `array-of-one` in `rt/array.fs`, five callers. M4: `before-char`. M5: `by-parens part+`.
 - M6: one table, `kept-as-data` (same.fs), where a quotation of syntax has the number `quote-kind`; `syntax-quote?` asks it. A second table would have been one more global.
 - M7: `share`, `share-keys`, `share-texts`; `.shares`, `j-counts-of`, `shares-read`, `commands#` and `in-full?` walk them.

@@ -1250,7 +1250,7 @@ id = "text-end-elaborated"
 file = "src/cli/text.fs"
 old = '''  tx tx-order @  tx tx-ended @ 0=  and if dup state-kept then dec ;'''
 new = '''  tx tx-order @  if dup state-kept then dec ;'''
-test = "python3 tests/elab/text_ends.py"
+test = "$GFORTH tests/text/lean.fs"
 reason = "a text without a command ends in an internal fault"
 
 [[fault]]

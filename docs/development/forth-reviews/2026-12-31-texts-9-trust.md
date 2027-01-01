@@ -32,7 +32,7 @@ Test that was missing: `checked` in `elab_text.py` compares `check` with `elab -
 **Answer: repaired.** One word, `final-run!` in `src/cli/elab.fs`, sets all three; `--final` calls it, and `check` at the start of its command
 line, behind the resets that undid it. `tests/elab/elab_text.py` runs seven contents (honest, `sorry`, an axiom of its own, `native_decide`, a `False` of its
 own, a notation of its own, a proof that breaks off) through `check`, `elab --final` on the text and `elab --final` on the Lean file. The first two print the
-same bytes; the third has the same status and the same verdicts, without the statements that only a text's report shows. Faults `check-text-final` and `check-text-*`, `final-sorry-is-0`, `final-without-text`: caught.
+same bytes; the third has the same status and the same verdicts, without the statements that only a text's report shows. Faults `check-text-final` and `check-text-*`, `final-sorry-is-0`, `final-without-text`: caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" below.)
 
 ### B2, medium: the file picks the older reader, which is the weaker one
 A first word `kernel-form` sends the file to the older reader, whatever the user meant. There:
@@ -46,7 +46,7 @@ statements are not shown"); or it is taken only by a switch.
 **Answer: repaired, by a switch.** The command line chooses the reader. `check FILE.lf` always takes the new one; a text that begins with `kernel-form` is refused
 there (status 1) with "this begins an older text, which check --old-text FILE.lf reads". With `--old-text`, the older reader's report begins with the line that it is
 the older reader's, prints below each verdict the statement of each declaration of the text's own, and counts as `--strict-axioms` does: `k7.lf` gives 6. `k8.lf`
-gives 1 by the new way. Our own callers have the switch. Faults `old-text-*`, `check-text-switch`: caught.
+gives 1 by the new way. Our own callers have the switch. Faults `old-text-*`, `check-text-switch`: caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" below.)
 
 ### Held
 `--trust-imports`, `--kept`, `--own-seeds`, `-o x.lf`, `--all`, `--fast`, `--fuel`, `--record`, two files: status 4. `--no-kept`, `--rested-on`, `--closed`,
@@ -74,7 +74,7 @@ general rule. Until then say on the page that such programs are not in the class
 
 **Answer: repaired, narrower than the trial.** `src/bridge/renamed.fs` has a table of its own for numbers met first inside a compared pair. They pair one with one
 for the whole file, and only in names of bound variables: with the trial's rule a made-up name that is *data* would have been paired too. `paired.fs`'s check holds
-as it was. X, Y and Z give status 0 in all three modes, run from their folder; `r-order`, `v-bname`, `v-which`, `own-*` still 7. Faults `renamed-met-data`, `-many`, `-huge`, `renamed-lines-variable`, `quoted-by-variables`: caught.
+as it was. X, Y and Z give status 0 in all three modes, run from their folder; `r-order`, `v-bname`, `v-which`, `own-*` still 7. Faults `renamed-met-data`, `-many`, `-huge`, `renamed-lines-variable`, `quoted-by-variables`: caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" below.)
 
 ### A2, medium: what `initialize` leaves is compared only when some constant is renamed
 `cases/fill.pair`: `p1`, `p2` with other values; Lean's file has `@[init p1] opaque a`, `@[init p2] opaque b`, the text has them exchanged: **"the file's constants are all Lean's", status 0** (plain, `--final`, `--json`). With one
@@ -84,7 +84,7 @@ Repair: compare the list for every `.lf` file when both have it; say it on a lin
 
 **Answer: repaired.** The two lists are compared for every LeanForth text, whether or not a constant is renamed. Where they differ, or one cannot be read, a line of the
 report says which, the JSON has the key `initialize`, and the status is 7. `fill`, `fill2` and `order` give 7, `ctl` 0. The page says so. Faults `inits-unasked`,
-`inits-unread-same`, `inits-line-lost`, `inits-lean-file`: caught.
+`inits-unread-same`, `inits-line-lost`, `inits-lean-file`: caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" below.)
 
 ### A3, low
 - A number that the file's own code wrote (`addDecl` of ``foo._@.X.7._hygCtx._hyg.1`` against 8, `own-num.pair`) is in the class. The page: "A name that a person wrote is never taken for another". Say "a name in Lean's made-up form".
@@ -110,7 +110,7 @@ Not caught, 2: `entries-count` (the count of entries in `entries-paired?`; the o
 The missing strict counting of B1 is a fault that the branch's tests do not catch either.
 
 **Answer.** `kinds-any` has a test, a renamed quotient (fault `paired-any-kind`). `entries-count` is not redundant: a list with one entry more on Lean's side than the
-text's passes without it. It is kept, with that test (fault `paired-more-entries`). Both caught.
+text's passes without it. It is kept, with that test (fault `paired-more-entries`). Both caught. (2027-01-01: that "caught" came from the author's own runner and proves nothing; run anew with `scripts/mutants.py` on batch ten's joined head, and caught: see "The planted faults, run anew" below.)
 
 ## Not tried
 A `.lean`-reader comparison on Mathlib files; a renamed inductive end to end (a macro that makes one is refused by Lean itself in the form tried); `extern`; stopping a comparison in the middle (`with-names?` in `staged.fs` sets its flag back by a plain store, read only);
@@ -375,7 +375,7 @@ trial. No suite of the repository was run.
 - **`if:[`:** the first of the two ways that the look names: the names end before the second value (`named-outside`, `src/text/terms.fs`), so `j1` is accepted and means what the page says. Refusing it, as first built here, refused `outer` of `tests/elab/convert/values.lean`, a text that was right.
 - **The launcher** is the reviewer's second patch, with a test for each of the six commands (`test_checker_launcher.py`, fault `checker-elab-runs`).
 - **Measured again:** 251 files of Mathlib read on one commit with the code of these answers, 152 of them those of the looks before and 99 new ones with `induction .. with`, `extends`, `<;>` or many patterns: 249 accepted on trust (`--trust-imports`); `RingTheory/WittVector/MulP` stops in the checker as before, with no name refused; `Topology/EMetricSpace/Paracompact` is refused, and was accepted before. There `rfl` in a pattern takes the i of the fact `Hgt` away, and the i behind it is for Lean an older one, from around the fact: the text, as Mathlib's own, reads as if it were the fact's. With another name for the fact's i the file is accepted.
-- **What was run.** On the last commit before the merge of batch 9: the 251 files, all of `tests/elab/text` (Mathlib's own two parts not), 96 quick test files, each changed fault. On the merge: the quick files (but not `tests/text/every-word.fs`, which was red there, as the fourth Forth look found), eight texts of `tests/elab/text`, eleven files of Mathlib, the faults whose text had moved, and `tests/cli/test_leanforth.py`: 169 of 170 pass, and `test_elab_listed` fails on batch 9's own head 4d19ac111 too (the test does not know how `build` reads `--source` and `-o` now). Three files of Mathlib, twice each with the code before and after: 62.8 s and 62.1 s, the same memory.
+- **What was run.** On the last commit before the merge of batch 9: the 251 files, all of `tests/elab/text` (Mathlib's own two parts not), 96 quick test files, each changed fault (2027-01-01: by the author's own runner, which proves nothing; see "The planted faults, run anew" below). On the merge: the quick files (but not `tests/text/every-word.fs`, which was red there, as the fourth Forth look found), eight texts of `tests/elab/text`, eleven files of Mathlib, the faults whose text had moved, and `tests/cli/test_leanforth.py`: 169 of 170 pass, and `test_elab_listed` fails on batch 9's own head 4d19ac111 too (the test does not know how `build` reads `--source` and `-o` now). Three files of Mathlib, twice each with the code before and after: 62.8 s and 62.1 s, the same memory.
 - **Not run:** `pre-tier.sh`, `cover-changed`, the other faults that the branch reaches, Gforth 0.7.3, the 465 files of programs.
 
 ## Fifth look: 4d19ac111..c52fe01ca (2027-01-01)
@@ -551,3 +551,14 @@ Not run: any suite, Mathlib's own steps with silent names together with `cases`,
 - **G2:** the first record of an id counts, a later one is dropped (`renewal-met`). `e2` and `e3` are `r10` and `r11` of `two-goals.lf`, both refused; by hand in `tests/text/recorded.fs`, in both orders; fault `renewal-last-counts`. The patch asked `nmap-of`, here it is `nmap-has?`, which answers the same.
 - **The comment** in `older.fs` no longer says that the new id is always made after the old one.
 - **The page** has the addition. `d3` and `d25` stay as they are, as the look says.
+
+## The planted faults, run anew on batch ten's joined head (2027-01-01)
+
+On this branch the author ran the planted faults with a runner of their own. It counted any error as "caught", a missing test file and a time-out too, and never ran the test on the unchanged source first. So no
+"caught" of the author on these pages, or in the branch's commit messages, is evidence. It came to light by `text-end-elaborated`, whose test was a file that nobody had written; its test is `tests/text/lean.fs` now.
+
+The integrator of batch ten ran all 257 faults that the two branches of the batch added or changed with `scripts/mutants.py`, which first sees each test pass on the unchanged copy: 127 at `360e01bc0`, 129 at `8fad04ca9`, and
+`text-end-elaborated` with its right test: **257 caught, none survived.** Seven ended otherwise than with status 1, and were read one by one. Six are an invalid memory address (139), each where the fault lets
+a wrong object through, or at the line of the test that asks for what the fault breaks: `imports-unshaped`, `imports-no-array`, `imports-lengths-unasked`, `quoted-one-side`, `texts-told-dropped`, `text-end-elaborated`.
+One is the endless loop that the fault `renewal-ring-unbounded` makes, ended by the limit of 20 s in its own test.
+`scripts/mutants.py --check` names a fault whose test file is not there from now on. The faults that the reviewers planted by hand are not meant here: they were run by the reviewers.
