@@ -94,8 +94,8 @@ T{ fun-x  23 ident-at fvar true info-term one  25 ident-at fvar false info-term 
 \ A constant where a name of the text stands or is bound; its arguments and notes are none.
 T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false info-term array-push kept-trees others -> 25 1 }T
 T{ fun-x  23 ident-at s" x" const applied noted applied false info-term one kept-trees others -> 23 1 }T
-T{ fun-x  23 ident-at s" A.x" const false info-term one kept-trees
-   0 [: seen-constant @ s" " mk-string swap msg-name+ string-text s" A.x" is= ;] others-each -> 0 true }T
+: is-a-x ( record -- flag ) seen-constant @ s" " mk-string swap msg-name+ string-text s" A.x" is= ;
+T{ fun-x  23 ident-at s" A.x" const false info-term one kept-trees  0 ' is-a-x others-each -> 0 true }T
 \ A name that only a Lean text may have bound: no word promises what it is.
 T{ records-new s" def f := do[ do-lean[ let y := k ]lean k do-run ]do end f" text
    39 ident-at s" k" const false info-term one kept-trees others  39 seen-of seen-constant @ -> 0 0 }T
@@ -134,7 +134,8 @@ T{ dotted-x  25 ident-at fvar false info-term one  none s" Mode.x.symm" symm-ove
 : new-x ( -- tree ) 41 ident-at 2 variable# false x2 info-in ;
 : given ( n -- tree ) 39 ident-at swap variable# true x2 info-in ;
 T{ two-x  25 x1 term-at one old-x array-push kept-trees others -> 41 1 }T
-T{ two-x  25 x1 term-at one old-x array-push kept-trees  0 [: given-by seen-from @ ;] others-each -> 0 39 }T
+: given-from ( record -- from ) given-by seen-from @ ;
+T{ two-x  25 x1 term-at one old-x array-push kept-trees  0 ' given-from others-each -> 0 39 }T
 T{ two-x  25 x1 term-at one 2 given array-push new-x array-push kept-trees others -> 0 }T
 \ Renewed by a match, once or twice: the older one is meant, and Lean has it by another id.
 : x3 ( -- lctx ) x2 3 s" x" knows ;
@@ -210,8 +211,9 @@ T{ records-new s" def f := Nat explicit: this this fun end f" text
    9 empty 1 s" this" knows term-at one  28 ident-at 1 variable# false empty 1 s" this" knows info-in array-push kept-trees others -> 28 1 }T
 T{ records-new s" def f := Nat explicit: x _ explicit: x x fun x + fun end f" text
    9 x1 term-at one 39 ident-at 1 variable# false x1 info-in array-push kept-trees others  39 seen-of given-by -> 0 0 }T
+: given-word ( record -- word ) given-by seen-word @ ;
 T{ fun-x  23 ident-at fvar true info-term one  25 ident-at s" x" const false info-term array-push kept-trees
-   0 [: given-by seen-word @ ;] others-each -> 0 13 }T
+   0 ' given-word others-each -> 0 13 }T
 : bound-at ( from -- from' )   \ where the name there was bound; -2: it is no variable
   seen-of dup if seen-bound @ else drop -2 then ;
 \ h of [ h | k ] is for one goal, and the h in the other goal is the older one; but not if
@@ -278,7 +280,8 @@ T{ records-new  0 def-read  mk-empty-array kept-trees  read-to def-read
 T{ records-new  0 def-read  25 ident-at s" x" const false info-term one kept-trees  read-to def-read
    mk-empty-array kept-trees others -> 25 1 }T
 \ A command behind the last one, which nobody read, as Lean has for the end of a text.
-T{ records-new  [: mk-empty-array kept-trees ;] catch  others -> -2 0 }T
+: none-kept ( -- ) mk-empty-array kept-trees ;
+T{ records-new  ' none-kept catch  others -> -2 0 }T
 T{ records-new wrong-x one 0 box rc rc-commands held+ kept-trees others -> 0 }T
 
 \ ---- Which names a text binds, and which are only named.

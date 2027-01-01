@@ -440,12 +440,14 @@ T{ 5 s" hidT" changed-init  9 s" hidT" fills-u beside-renamed -> outcome-ok 0 0 
 : entry-type ( entry -- ) pair-parts swap name-type. name-type. ;
 : list-type ( a -- ) ['] entry-type array-each ." / " ;
 : handed-types ( -- ) handed-inits ?dup if ['] list-type array-each else ." none" then ;
+[defined] >string-execute [if]   \ (printed-text aborts on a host without it)
 : went-over ( entries|0 -- c-addr u )
   inits-told  fine-world written  out$ text? 0= abort" no text"
-  ['] handed-types >string-execute ;
+  ['] handed-types printed-text ;
 T{ two-lists went-over s" b a c initFn._@.M.5._hygCtx._hyg.2 / e d / " compare -> 0 }T
 T{ mk-empty-array mk-empty-array 2 exprs went-over s" / / " compare -> 0 }T
 T{ 0 went-over s" none" compare -> 0 }T
+[else] .( bridge/units: left out, as this Forth cannot keep what a word prints: the 3 tests of went-over, what `initialize` leaves) cr [then]
 \ A line of them that is none: before it is said that they come; that said twice; of a third
 \ attribute; with a name less or more.
 T{ s" t 0 1 1" lines?  s\" b\nt 0 1 1" lines?  s\" b\nb" lines?
