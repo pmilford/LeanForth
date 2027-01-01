@@ -68,6 +68,7 @@
 
 base @ decimal
 require ../lib/slab.fs
+require ../rt/persistent.fs
 require ./session.fs
 require ./compare.fs
 require ./recheck.fs
@@ -91,19 +92,8 @@ end-structure
 : founds ( state -- slab ) 1- /slab * st st-founds + ;
 
 \ ---- The file's own constants. Lean's are an SMap: map1 of the imports, map2 (a
-\ PersistentHashMap, whose one field is its root) of the file; still in stage 1, all of
-\ them are in map1, which nothing here can tell apart.
-\ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
-\ empty (a scalar), or the keys and the values of one hash (tag 1).
-defer node-each ( i*x xt node -- j*x xt )   \ xt ( i*x cinfo -- j*x )
-: entry-given ( i*x xt cinfo -- j*x xt ) over >r swap execute r> ;
-: entry-each ( i*x xt entry -- j*x xt )
-  dup scalar? if drop exit then
-  dup obj-tag if 0 ctor-get node-each else 1 ctor-get entry-given then ;
-:noname ( i*x xt node -- j*x xt )
-  dup obj-tag if 1 ctor-get ['] entry-given
-  else 0 ctor-get ['] entry-each then array-each ;
-is node-each
+\ PersistentHashMap) of the file; still in stage 1, all of them are in map1, which nothing
+\ here can tell apart.
 lf-bridge set-current
 \ What the finished file says to an importer, by the names that it misshows: what each
 \ stands for in st-names.
@@ -112,7 +102,7 @@ lf-bridge set-current
   #states 1 ?do i founds slab-free loop  st st-names nmap-free  st st-strays held-go
   st /st erase ;
 : own-constants? ( kenv -- flag ) 0 ctor-get 2 cells ctor-get-uint8 0= ;
-: own-constants-each ( i*x xt kenv -- j*x ) 0 ctor-get 1 ctor-get node-each drop ;
+: own-constants-each ( i*x xt kenv -- j*x ) 0 ctor-get 1 ctor-get lean-map-each ;
 ' settled-free context-teardown
 
 \ ---- A slot's name as a Lean Name.

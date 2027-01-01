@@ -13,7 +13,8 @@
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
 \   lean-sign ( c-addr u from to -- p )  a sign or keyword of Lean's that a word of the
 \                                        text stands for: Lean may not read it as a name
-\   kept-token ( c-addr u from to -- p ) the same, for a text that will not stay: a copy
+\   token-kept ( at u from to -- p )   one whose text will not stay: at u is kept-copy's
+\   picture-token ( at u from to -- p ) the same of Lean text, by picture-copy
 \   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
 \                                        right end and +part ( p part -- p ) at its left
@@ -108,8 +109,9 @@ end-structure
 
 lf-text-private set-current
 \ A table of names alone, each with the cell 1 behind it.
-: these-names ( table "names" -- )   \ the rest of the line
-  {: table :}  begin parse-name dup while table name-entry 1 , repeat 2drop ;
+: names-worth ( n table "names" -- )   \ the rest of the line
+  begin parse-name dup while 2 pick name-entry over , repeat 2drop 2drop ;
+: these-names ( table "names" -- ) 1 swap names-worth ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
   2 cells +field piece-word   \ a token's text; no text for a piece with parts
@@ -121,7 +123,7 @@ begin-structure /piece
   field: piece-kept           \ true: piece-word is a place in pc-kept and a length
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
-  field: piece-raw            \ Lean text: true or raw-step. It and 3 more are a token's
+  field: piece-raw            \ Lean text: true, raw-step, raw-picture. It and 3 more are
                               \ marks, which its place gets (place+)
   field: piece-sign           \ true: a sign or keyword of Lean's; or of-notation
   field: piece-local          \ true: the name of a variable that is in scope
@@ -145,7 +147,7 @@ end-structure
 begin-structure /pieces
   2 cells +field pc-text      \ the LeanForth text
   /slab +field pc-pieces
-  /slab +field pc-kept        \ the texts of the tokens that kept-token made
+  /slab +field pc-kept        \ the texts of the tokens that kept-copy made
   /slab +field pc-made        \ the bytes of Lean's text
   /slab +field pc-places      \ a /place for each token of it, in order
   field: pc-column            \ where the lines of the block being written begin, or -1
@@ -184,12 +186,19 @@ lf-text set-current
 8 constant raw-step
 : as-step ( p -- ) raw-step swap piece piece-raw ! ;
 \ A token whose text will not stay where it is: it is copied.
-: kept-token ( c-addr u from to -- p )
-  pc pc-kept slab-count {: a u from to at :}  a u pc pc-kept slab-append ?room
-  at u from to token  dup piece piece-kept on ;
-: piece-text ( p -- c-addr u )   \ valid until the next kept-token
-  piece dup piece-word 2@ {: a at u :}
-  a piece-kept @ if at pc pc-kept slab-at else at then u ;
+: kept+ ( c-addr u -- ) pc pc-kept slab-append ?room ;
+: kept# ( -- n ) pc pc-kept slab-count ;
+: token-kept ( at u from to -- p )   \ its text is the u kept from at on
+  token  dup piece piece-kept on ;
+: kept-copy ( c-addr u -- at u ) tuck kept+  kept# over - swap ;
+\ Lean text of the quotation `( ), whose signs are put around it: its columns stay.
+16 constant raw-picture
+: picture-copy ( c-addr u -- at u' )   \ in `( )
+  s" `(" kept+  tuck kept+  s" )" kept+  3 +  kept# over - swap ;
+: picture-token ( at u from to -- p )
+  swap 2 - swap token-kept  raw-picture over piece piece-raw ! ;
+: piece-text ( p -- c-addr u )   \ valid until the next kept-copy
+  piece dup piece-word 2@  rot piece-kept @ if swap pc pc-kept slab-at swap then ;
 \ More can go into its last part: only what binds more loosely than that level ends it.
 : open-to ( p level -- p )
   over piece 2dup piece-own min!  piece-right min! ;
@@ -431,7 +440,8 @@ lf-text set-current
 : dot-closed ( from -- )
   place-at dup place-unsaid @ if place-met off else drop then ;
 lf-text-private set-current
-: whole-node? ( place -- flag ) dup place-last @ dup 0<> rot place-one @ rot = and ;
+: whole-node? ( place -- flag )
+  dup place-last @ swap place-one @ over = swap 0<> and ;
 : met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;
 : unmet-one ( place|0 place -- place'|0 )
   over if drop exit then  dup met? if drop else nip then ;

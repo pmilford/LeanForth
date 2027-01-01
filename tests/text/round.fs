@@ -116,6 +116,10 @@ T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
 T{ s" do[ do-lean[ return x ]lean ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doReturn[ 'return null[ x ] ] null[ ] ] ] ] ]" round -> -1 }T
 \ A value that stood as Lean text is one again, though it is all of the action.
 T{ s" do[ lean[ f x ]lean do-run y do-run ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doExpr[ app[ f null[ x ] ] ] null[ ] ] doSeqItem[ doExpr[ y ] null[ ] ] ] ] ]" round -> -1 }T
+\ A quotation stands in Lean's order or in words as the text has it, and is no other thing that begins as one.
+T{ s" `[[ x + y ]]" s" quot[ '`( term_+_[ x '+ y ] ') ]" round  s" `( x y + )" s" quot[ '`( term_+_[ x '+ y ] ') ]" round
+   s" `( x y + z = )" s" quot[ '`( term_+_[ x '+ term_=_[ y '= z ] ] ') ]" round -1 =  s" `[[ x ) + `( y ]]" s" term_+_[ quot[ '`( x ') ] '+ quot[ '`( y ') ] ]" round -1 =
+   -> -1 -1 false false }T
 \ In parentheses, too.
 T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
 \ Parentheses that Lean's reading makes a function of a · by: a word of the text must have made

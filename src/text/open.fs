@@ -65,6 +65,8 @@ lf-text-private set-current
 : refuse-open ( c-addr u -- )
   why+  opened# if newest still-open+ then  s" " refuse ;
 : ?refuse-open ( flag c-addr u -- ) {: flag a u :} flag if a u refuse-open then ;
+\ (Those of a pattern or a condition hold on in the block that it opens, and end with it.)
+: names-stay ( n -- ) newest op-locals +! ;   \ the newest n are not its own
 \ What is opened now is a text of its own: the names before it are none in it.
 : names-hidden ( -- ) locals# rd rd-hidden !  rd rd-patterned off ;
 
@@ -86,33 +88,91 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
-: local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
-\ The names of a pattern, once it is over: of its text, or of all tokens of a piece.
+\ The names of a pattern, once it is over.
 : ?pattern-local ( c-addr u -- ) 2dup pattern-name? if local+ else 2drop then ;
-: pattern-names+ ( c-addr u -- ) ['] ?pattern-local names-in ;
-: pattern-bound ( p -- ) recursive
-  dup first-part dup 0= if drop piece-text pattern-names+ exit then
-  nip begin dup while dup pattern-bound next-part repeat drop ;
-\ A Lean text among actions may give names to what stands behind it, if one of these is in
-\ it. Which they are only Lean can tell, so each of its names is taken for one; and that
-\ directly behind these is one whatever it is: let succ := .. hides Nat.succ.
+: pattern-names+ ( c-addr u -- )   \ (`name and ``name are values, and bind nothing)
+  2dup s" `" string-prefix? if 2drop else ['] ?pattern-local names-in then ;
+\ A Lean text may give names to what stands behind it, if one of these is in it. Which
+\ they are only Lean can tell, so each of its names is taken for one; and the first behind
+\ these is one whatever it is, unless a colon comes before it: let succ := .. hides
+\ Nat.succ, have := succ n does not. In let some b ← e and let some b := e | other it is a
+\ constructor, which takes e apart; let some b := e makes a function some.
 name-table: naming-words   naming-words these-names let have mut rec erased
+s" variable" naming-words name-entry
 : gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
-: ?text-local ( behind? c-addr u -- behind?' )
-  {: behind? a u :}  a u gives-name? if true exit then
-  a u behind? if local+ else ?pattern-local then  false ;
-: lean-names-bound ( c-addr u -- )
-  {: a u :}  false a u [: gives-name? or ;] names-in
-  if false a u ['] ?text-local names-in drop then ;
+: named-behind? ( end c-addr -- flag )   \ end: that of a naming word, or 0
+  over if over - s" :" search nip nip 0= else drop then ;
+: name-bound ( c-addr u naming? -- )
+  >r 2dup pattern-name? r> or if name-known else 2drop then ;
+: before ( c-addr u c-addr' u' -- c-addr u" flag )   \ false: that sign is not in it
+  2over 2swap search >r nip - r> ;
+: name-between? ( c-addr u -- flag )   \ something stands there, and no type
+  2dup s" :" search nip nip if 2drop false else lfa-token-of nip 0<> then ;
+: taken-by-arrow? ( c-addr u -- flag )
+  s" ←" before if name-between? else 2drop false then ;
+\ Behind such a word, or in braces, a | belongs to something else.
+name-table: bar-words   bar-words these-names match with fun do let have if for try return
+: plain-value? ( c-addr u -- flag )
+  2dup s" {" search nip nip if 2drop false exit then
+  false -rot [: bar-words name-table-find 0<> or ;] names-in 0= ;
+: with-other? ( c-addr u -- flag )   \ b := e | other
+  2dup s" :=" before drop  2dup name-between? 0= if 2drop 2drop false exit then
+  nip 2 + /string  s"  | " before if plain-value? else 2drop false then ;
+: takes-apart? ( text-end c-addr -- flag )   \ what stands behind let
+  tuck - lfa-next-token 2drop  2dup taken-by-arrow? if 2drop true else with-other? then ;
+: ?text-local ( text-end end c-addr u -- text-end end' )
+  2dup gives-name? if + nip  2dup takes-apart? 0= and exit then
+  3dup drop named-behind? name-bound drop 0 ;
+: gives-names? ( c-addr u -- flag ) false -rot [: gives-name? or ;] names-in ;
+: lean-names-bound ( c-addr u -- )   \ of a Lean text
+  2dup gives-names? if 2dup + 0 2swap ['] ?text-local names-in 2drop else 2drop then ;
+\ A command of Lean's where none is open, else a value.
+: lean-text ( "text" c-addr u -- | v )
+  lean-begun  in-header? if true rd rd-lean-header ! then
+  between? if none-taken lean-to dup piece-text lean-names-bound whole-command
+  else lean-to then ;
+\ The names of a pattern that is a piece. A type behind a colon binds none, and in ~q( )
+\ only what $ takes in is one: the others are the library's.
+: behind-type ( part -- part' | 0 )   \ the next one but a colon and its type
+  next-part dup 0= if exit then  dup piece-text s" :" lfa-token= 0= if exit then
+  next-part dup if next-part then ;
+: name-in-front ( c-addr u -- )   \ (Lean gives each, and does not record those of ~q( ))
+  2dup name? if 2dup name-size nip name-known else 2drop then ;
+: dollar-named ( c-addr u -- )   \ $x, $x:term, %$x, [$[$xs],*]; any name, zero too
+  begin [char] $ byte-scan dup while 1 /string 2dup name-in-front repeat 2drop ;
+: dollar-names ( p -- ) recursive   \ (a type binds here too: (x : $T))
+  dup first-part ?dup 0= if piece-text dollar-named exit then
+  nip begin dup while dup dollar-names next-part repeat drop ;
+\ ~q( ), and a quotation of syntax: `( ), `(tactic| ) and `[[ ]].
+: pattern-quote? ( p -- flag )
+  dup first-part ?dup if nip then  piece-text
+  2dup s" ~q(" lfa-token= if 2drop true exit then  s" `(" string-prefix? ;
+: field-label? ( part -- flag )   \ the field's name in a := p
+  next-part dup if piece-text s" :=" lfa-token= then ;
+: binds-itself ( c-addr token -- ) piece piece-local ! ;   \ bound there, by itself
+: leaf-bound ( p -- )   \ (a field alone is one whatever else has its name: arms.fs)
+  dup piece piece-local @ if piece-text local+ else piece-text pattern-names+ then ;
+defer pattern-bound ( p -- )
+: parts-bound ( part -- )
+  begin dup while dup field-label? 0= if dup pattern-bound then behind-type repeat drop ;
+:noname ( p -- )
+  dup pattern-quote? if dollar-names exit then
+  dup first-part ?dup if parts-bound drop else leaf-bound then ; is pattern-bound
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
 : name-or-none ( p "name" -- p ) name-token 2dup anonymous? if 2drop else name+ then ;
-: names-to ( p "names ]" -- p )
-  locals# >r
-  begin next-token 2dup s" ]" lfa-token= 0= while
-    2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name name+
-  repeat 2drop  r> locals# = s" a name must stand between the brackets" ?refuse ;
+: name-there? ( c-addr u -- c-addr u flag )   \ false at the ]
+  2dup s" ]" lfa-token= if false exit then
+  2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name true ;
+: names-with ( p xt "names ]" -- p )   \ xt ( p c-addr u -- p )
+  >r begin next-token name-there? while r@ execute repeat 2drop rdrop ;
+: names-read ( p xt "names ]" -- p )   \ one at least
+  locals# >r names-with  r> locals# = s" a name must stand between the brackets" ?refuse ;
+: names-to ( p "names ]" -- p ) ['] name+ names-read ;
+\ Names that are there already, as open[ and hiding[ take them (variables-each has them).
+: listed+ ( p c-addr u -- p ) 2drop here-token part+ the-token name-known ;
+: names-only ( p "names ]" -- p ) ['] listed+ names-read ;
 \ (Lean's own _ for a type, (k : _), is '_ : a value whose piece has no text itself.)
 : untyped? ( T -- flag ) piece-text anonymous? ;
 : hole-type ( -- v ) ?open level-max closed whole s" _" stands-for part+ ;
@@ -122,9 +182,11 @@ name-table: naming-words   naming-words these-names let have mut rec erased
 : type+ ( p T n -- p )
   over untyped? if 2drop exit then if typed else alone part+ then ;
 \ xt ( p "names" -- p ) reads the names.
+: bracket-names ( T style xt -- T p )   \ (x) without a type can be the x that is there
+  bound# >r  swap bracket-open stands-for wrapped swap execute
+  over untyped? if r> may-be-older else rdrop then ;
 : group-open ( T style xt -- p )
-  locals# {: T style xt before :}
-  style bracket-open stands-for wrapped xt execute  T locals# before - type+ ;
+  locals# >r  bracket-names swap  locals# r> - type+ ;
 : group ( T style xt -- p )
   {: style xt :}  style xt group-open  style bracket-close stands-for part+ ;
 : variable-opened ( T style xt takes -- )
@@ -298,11 +360,14 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type by-parens ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
-\ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
+\ of nothing else. (In Type Type → both are types, and in ℕ Type → too.) One that an
+\ earlier `variable` gives is no obstacle: universe u, {u : Level}, and u Type is Type u.
+: own-variable? ( c-addr u -- flag )   \ of this very command
+  ['] variable?  rd rd-outer @ rd rd-hidden @ max  rd rd-hidden cell-with ;
 : universe-name? ( p -- flag )
   piece-text  2dup s" _" lfa-token= if 2drop true exit then
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
-  2dup variable? if 2drop false exit then
+  2dup own-variable? if 2drop false exit then
   2dup takes-of takes-unknown <> if 2drop false else sign-name? 0= then ;
 \ And what is made of them: 2, u v max, u 1 +.
 name-table: universe-signs

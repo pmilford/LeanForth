@@ -733,7 +733,7 @@ def library_of(path):
 
 def leanforth_check(path, library=None, *options):
     """bin/leanforth check of a text: (exit code, its output)."""
-    command = ["bin/leanforth", "check", *options]
+    command = ["bin/leanforth", "check", "--old-text", *options]
     command += ["--env", library] if library else []
     run = subprocess.run(command + [str(path)], stdin=subprocess.DEVNULL, capture_output=True,
                          timeout=TEST_LIMIT)
@@ -813,7 +813,7 @@ def check_arrows():
             path = pathlib.Path(workdir) / f"arrows-{n}.lf"
             path.write_text(arrows(n), encoding="utf-8")
             command = ["sh", "-c", f'ulimit -t {ARROW_BUDGET}; exec "$@"', "sh",
-                       "bin/leanforth", "check", str(path)]
+                       "bin/leanforth", "check", "--old-text", str(path)]
             try:
                 run = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
                                      timeout=10 * ARROW_BUDGET)
@@ -839,7 +839,7 @@ def cli_cases():
     head = "theorem t\n  Nat explicit: n\n  Eq 1 ^ Nat $ n $ n $\n:=\n"
     return [
         ("axiom", "axiom ax\n  Prop implicit: P  P\nend ax\n"
-         "theorem uses\n  Prop implicit: Q  Q\n:=\n  ax Q $\nend uses\n", [], None, 0,
+         "theorem uses\n  Prop implicit: Q  Q\n:=\n  ax Q $\nend uses\n", [], None, 6,
          "uses: accepted; axioms: unlisted; NOT PROVED: depends on ax"),
         ("axiom strict", "axiom ax\n  Prop implicit: P  P\nend ax\n"
          "theorem uses\n  Prop implicit: Q  Q\n:=\n  ax Q $\nend uses\n", ["--strict-axioms"],

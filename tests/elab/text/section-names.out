@@ -1,0 +1,5 @@
+section-names.lf:18:2: error: this value is left over: one statement at most stands before this word
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

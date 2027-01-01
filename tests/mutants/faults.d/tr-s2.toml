@@ -124,7 +124,7 @@ reason = "a definition of another value counted as one statement with another pr
 [[fault]]
 id = "s2-compare-missing"
 file = "src/bridge/compare.fs"
-old = '''if 2drop else cmp-lean tally+ then ;'''
+old = '''if 2drop else true cinfo-lone+ then ;'''
 new = '''if 2drop else drop then ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a constant that only Lean's module has goes unsaid"

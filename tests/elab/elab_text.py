@@ -41,13 +41,14 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "names.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "names.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean", "section-names.lean", "quotations.lean", "grammar.lean", "helpers.lean", "values.lean", "initialize.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
-COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments",
-           "programs.lean": "programs.lf: 39 commands: 36 translated, 1 mixed, 2 still Lean; and 1 comments",
-           "names.lean": "names.lf: 24 commands: 22 translated, 2 mixed, 0 still Lean; and 1 comments",
-           "actions.lean": "actions.lf: 18 commands: 15 translated, 2 mixed, 1 still Lean; and 1 comments",
-           "options.lean": "options.lf: 5 commands: 5 translated, 0 mixed, 0 still Lean; and 1 comments"}
+COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 2 with a picture, 3 mixed, 0 still Lean; and 1 comments",
+           "programs.lean": "programs.lf: 39 commands: 37 translated, 1 with a picture, 1 mixed, 0 still Lean; and 1 comments",
+           "names.lean": "names.lf: 24 commands: 22 translated, 0 with a picture, 2 mixed, 0 still Lean; and 1 comments",
+           "actions.lean": "actions.lf: 18 commands: 17 translated, 0 with a picture, 1 mixed, 0 still Lean; and 1 comments",
+           "quotations.lean": "quotations.lf: 25 commands: 14 translated, 10 with a picture, 1 mixed, 0 still Lean; and 1 comments",
+           "options.lean": "options.lf: 5 commands: 5 translated, 0 with a picture, 0 mixed, 0 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("too-deep.lean", 5, "no LeanForth file was written: the run ended before it"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]
@@ -60,14 +61,17 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 # What --compare says of a text: all Lean's, and which are so but for the place of a recursive call that Lean notes in a proof
 # (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
+OWN_NAMES = "equal but for a made-up number in its own name"
+BOTH_WAYS = ("places.lf", "options.lf", "initialize.lf")   # as objects and as lines: one answer
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
             "quoted.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
             "open-signs.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 2 ("),
-            # (the programs of register_option are constants whose names hold a number made from the command's characters)
-            "options.lf": (7, "; different: 0; only here: 6 ("),
+            # (the programs of register_option and initialize are constants whose names hold a number made from the command's characters)
+            "options.lf": (0, f"; different: 0; only here: 0; only in Lean's: 0; {OWN_NAMES}: 6 ("),
+            "initialize.lf": (0, f"; different: 0; only here: 0; only in Lean's: 0; {OWN_NAMES}: 6 ("),
             "actions.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (told)"),
             "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 7 ("),
-            "blanks.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
+            "blanks.lf": (0, "; equal but for numbers in names that Lean makes up: 1 (_aux_blanks___macroRules_term_Behind!_1); equal but for the place of a panic: 1 (half)")}
 
 
 # quoted.lf and places.lf with one thing changed: which constant no longer is Lean's. A made-up number counts in a value and in a
@@ -101,6 +105,27 @@ def unlike(folder, lean, run, expect, stem, old, new, name):
         status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", f"{stem}.lf")
         expect(f"{stem}.lf with {new!r} for {old!r}{' '.join(['', *how])}: {name} is different",
                status == 7 and f"; different: 1 ({name});" in output, output)
+
+
+def exchanged(folder, lean, run, expect):
+    """The attack on the class of the made-up numbers in names: initialize.lf with the programs of `small` and `large` exchanged. Each
+    program is still one of Lean's but for its number; which one fills which constant is not. Then what `initialize` leaves is not Lean's
+    list, and no constant of the file is in the class: the two are only here, and the other four, each with its one partner, different."""
+    subprocess.run([lean, "-R", ".", "-o", "built.olean", "initialize.lean"], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+    text = (folder / "initialize.lf").read_text()
+    first, second = "  0 parens IO.mkRef do-run\nend small", "  9 IO.mkRef do-run\nend large"
+    assert text.count(first) == 1 and text.count(second) == 1
+    (folder / "initialize.lf").write_text(text.replace(first, "  9 IO.mkRef do-run\nend small").replace(second, "  0 parens IO.mkRef do-run\nend large"))
+    validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text()))
+    for how in ([], ["--final"]):
+        status, output = run("elab", folder, "--no-kept", *how, "--json", "--compare", "built.olean", "initialize.lf")
+        lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+        told = [line for line in lines if "comparedWith" in line]
+        counts = [{key: group["constants"] for key, group in line["checked"].items() if key in ("different", "onlyHere", "onlyInLean", "renamed")}
+                  for line in told]
+        expect(f"two programs of `initialize` exchanged are not Lean's{' '.join(['', *how])}", status == 7 and not told[0]["same"]
+               and counts == [{"different": 4, "onlyHere": 2, "onlyInLean": 6, "renamed": 0}], f"{status} {counts}")
+        expect(f"the report of it follows the schema{' '.join(['', *how])}", not [line for line in lines if validator.errors(line)], output)
 
 
 # A text whose header has other imports than Lean's file: X has a panicWithPos of its own, whose value is the line, so the same
@@ -157,7 +182,7 @@ def conversion(folder, lean, run, expect, write, name):
     expect(f"the commands of {name} are counted", COUNTED.get(name, "") in output, output)
     subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
     wanted, says = COMPARED.get(str(text), ALL_LEANS)
-    for how in ([], ["--final"]) if str(text) == "places.lf" else ([],):   # (as objects and as lines: one answer)
+    for how in ([], ["--final"]) if str(text) in BOTH_WAYS else ([],):
         status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", str(text))
         expect(f"{text} has the constants of Lean's {name}{' '.join(['', *how])}", status == wanted and says in output, output)
 
@@ -231,6 +256,18 @@ def undescribed(folder, lean, expect):
            [line.split() for line in printed.splitlines()] == listed, printed)
 
 
+# A content, the status that each of the three commands gives it, and what all three say.
+VERDICTS = [
+    ("honest", 0, "t: accepted; axioms: none", ["theorem t : 1 + 1 = 2 := rfl"]),
+    ("by-sorry", 6, "t: accepted; NOT PROVED: depends on sorryAx", ["theorem t : (2 : Nat) = 3 := sorry"]),
+    ("own-axiom", 6, "t: accepted; NOT PROVED: depends on cheat", ["axiom cheat (P : Prop) : P", "theorem t : (2 : Nat) = 3 := cheat _"]),
+    ("by-native", 6, "t: accepted; NOT PROVED: depends on ", ["theorem t : (7 : Nat) < 8 := by native_decide"]),
+    ("own-false", 0, "uses of this file: False", ["def False : Prop := (P : Prop) → P → P", "theorem t : False := fun _ h => h"], "prelude\n"),
+    ("own-sign", 0, "t: accepted; axioms: none", ['notation:50 a " ≅≅ " b => a = b + 0', "theorem t : 2 ≅≅ 2 := rfl"]),
+    ("unfinished", 1, "no declaration counts as accepted", ["theorem u : 1 = 1 := rfl", "theorem t : (2 : Nat) = 3 := by skip"]),
+]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -249,14 +286,15 @@ def main():
         print(f"{'ok' if passed else 'FAILED'}: {what}" + ("" if passed else f"\n{found}"), flush=True)
         failures.extend([] if passed else [what])
 
-    def run(command, folder, *arguments):
+    def run(command, folder, *arguments, within=()):
         """The exit status and all that is printed, but for the word that these seeds have no index (elab_index.py looks at it)."""
-        done = subprocess.run([ROOT / "bin" / "leanforth", command, "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
+        done = subprocess.run([*within, ROOT / "bin" / "leanforth", command, "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
                               *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return done.returncode, re.sub("(?m)^leanforth: the seeds are read whole, .*\n", "", done.stdout)
 
     def elab(folder, *arguments):
-        return run("elab", folder, "--no-kept", *arguments)
+        """Within 15 minutes, for a text that takes one at the most: renewal-ring.lf must come to an end."""
+        return run("elab", folder, "--no-kept", *arguments, within=("timeout", "-s", "KILL", "900"))
 
     def says(folder, path):
         status, output = elab(folder, path.name)
@@ -305,6 +343,44 @@ def main():
         expect(f"--final of {text_file} has the statements and the notes of the plain run",
                parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (text_file != "wrong.lf"), f"{plain}\n{final}")
 
+    def checked(folder):
+        """check FILE.lf: the final run of elab, whatever the text says; the older reader by a switch alone."""
+        paths = "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean"
+        final = elab(folder, "--final", "box.lf")
+        expect("check box.lf is elab --final box.lf", run("check", folder, "box.lf") == final and "\nFINAL RUN" in f"\n{final[1]}", final[1])
+        status, output = run("check", folder, "wrong.lf")
+        expect("check of a wrong text: status 1, and a final run", status == 1 and "FINAL RUN" in output and ": accepted; axioms" not in output, output)
+        (folder / "old.lf").write_text("\\ a comment\n\n  kernel-form\ntheorem identity\n  Prop implicit: P\n  P explicit: proof\n  P\n:=\n  proof\nend identity\n")
+        (folder / "later.lf").write_text("theorem t  1 1 =  :=  rfl  end t\nkernel-form\n")
+        def plain(*arguments):
+            done = subprocess.run([ROOT / "bin" / "leanforth", "check", *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return done.returncode, done.stdout
+        expect("--old-text needs no seeds", plain("--old-text", "old.lf")[0] == 0 and "\n  identity : " in plain("--old-text", "old.lf")[1], plain("--old-text", "old.lf"))
+        for name in ("old.lf", "later.lf"):
+            status, output = run("check", folder, name)
+            expect(f"check {name}: refused, and the switch named", status == 1 and "this begins an older text, which check --old-text FILE.lf reads" in output, output)
+        for arguments, says in ((("--kept", "box.lf"), "--kept is not given with --final"), (("--trust-imports", "box.lf"), "a final run takes nothing on trust"),
+                                (("box.lf", "same.lean"), "usage: check "), (("-o", "x.lf", "same.lean"), "usage: check ")):
+            status, output = plain(*paths, *arguments)
+            expect(f"check {' '.join(arguments)}: status 4", status == 4 and says in output, output)
+        status, output = plain("--elab-data", "none", "box.lf")
+        expect("with a library's data the older reader has the text", status == 4 and "FINAL" not in output and "usage: check [--lean-path" not in output, output)
+
+    def judged(output):
+        """What a final run says of the declarations: not where the file lies, what it read, or (of a text alone) what they state."""
+        report = output.partition("---- LeanForth's report ----\n")[2]
+        return [line for line in report.splitlines() if not line.startswith(("Can change", "rested on", "Gforth ", "  ", "the checker ran", "(The number"))]
+
+    def one_verdict(folder, name, status, says, commands, head=""):
+        """One content by check, by elab --final, and by elab --final of the Lean file: one status, one report."""
+        (folder / f"{name}.lean").write_text(head + "\n".join(commands) + "\n")
+        (folder / f"{name}.lf").write_text(head + "\n".join(f"lean[ {command} ]lean" for command in commands) + "\n")
+        text = run("check", folder, f"{name}.lf")
+        expect(f"check of {name}: status {status}", text[0] == status and says in text[1], text[1])
+        expect(f"elab --final of {name}.lf says the same", elab(folder, "--final", f"{name}.lf") == text, text[1])
+        lean_file = elab(folder, "--final", f"{name}.lean")
+        expect(f"so does elab --final of {name}.lean", (lean_file[0], judged(lean_file[1])) == (status, judged(text[1])) and judged(text[1]), f"{text[1]}\n{lean_file[1]}")
+
     def both_kinds(folder):
         (folder / "list").write_text("box.lf\nwrong.lf\nsame.lean\n")
         status, output = elab(folder, "--all", "list")
@@ -313,10 +389,11 @@ def main():
                and "\nwrong.lf: Lean reported errors;" in output and "\nsame.lean: accepted: 16 declarations" in output, output)
 
     # Pieces of work, each with the folder that it gets a copy of.
-    work = [(TEXTS, says, path) for path in sorted(TEXTS.glob("*.lf"))] + [(TEXTS, same), (TEXTS, reports), (TEXTS, both_kinds)]
+    work = [(TEXTS, says, path) for path in sorted(TEXTS.glob("*.lf"))] + [(TEXTS, same), (TEXTS, reports), (TEXTS, both_kinds), (TEXTS, checked)]
+    work += [(None, one_verdict, *row) for row in VERDICTS]
     work += [(TEXTS, final_like_plain, name) for name in ("box.lf", "own-names.lf", "wrong.lf")]
     work += [(LEAN_FILES, conversion, lean, run, expect, options.write, name) for name in CONVERTED]
-    work += [(LEAN_FILES, unlike, lean, run, expect, *row) for row in UNLIKE]
+    work += [(LEAN_FILES, unlike, lean, run, expect, *row) for row in UNLIKE] + [(LEAN_FILES, exchanged, lean, run, expect)]
     work += [(LEAN_FILES, not_written, run, expect), (LEAN_FILES, converted_list, run, expect)]
     work += [(LEAN_FILES, with_error, run, expect), (LEAN_FILES, undescribed, lean, expect),
              (None, known_forms, lean, options.mathlib, expect), (LEAN_FILES, typed_texts, options.mathlib, prefix, run, expect)]

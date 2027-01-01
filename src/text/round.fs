@@ -27,7 +27,7 @@
 \ name a sign.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./sign-words.fs
+require ./grammar-words.fs
 require ./shape.fs
 require ../lib/bounds.fs
 

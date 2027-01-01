@@ -1,0 +1,120 @@
+import Lean
+open[ Lean Meta Elab ]
+
+/-! Values that choose, and how a function is seen to end (docs/user/LF_PROGRAMS.md). -/
+
+def nameOf
+  Expr explicit: e
+  Name
+:=
+  e.getAppFn if:[ ' .const n $ _ $ ]
+    n
+    e.find? · .isConst parens $ if:[ k some ] k.constName! `none then-else
+  then-else
+end nameOf
+def careful
+  Nat MetaM explicit: x
+  Nat MetaM
+:=
+  try[ x do-run catch: e
+    do-block
+      e.toMessageData logInfo do-run
+      0 do-return
+    end do-block
+  ]try
+end careful
+def careful'
+  Nat MetaM explicit: x
+  Nat MetaM
+:= try[ x do-run catch: _ 1 pure do-run ]try var: n n 1 + pure fun >>=
+end careful'
+unsafe def fastImpl
+  Nat explicit: n
+  Nat
+:= n
+end fastImpl
+def fast
+  Nat explicit: n
+  Nat
+:= n fastImpl unsafe_
+end fast
+def len
+  Nat List Nat →
+  | [ ] => 0
+  | _ l :: => len l $ 1 +
+termination-by-structural[ l ] l
+end len
+def len'
+  Nat List explicit: l
+  Nat
+:=
+  match[ l
+    | [ ] => 0
+    | _ l :: => l len' 1 +
+  ]
+termination-by-structural l
+end len'
+def depends
+  Nat List explicit: l
+  Nat MetaM
+:= do[
+  l match-dependent
+    | [ ] => 0 do-return
+    | a _ :: => a do-return
+  end match
+]do
+end depends
+def outer
+  Nat explicit: some
+  Nat Option explicit: x
+  Nat
+:= x if:[ ' .some some $ ] some some then-else
+end outer
+\ the parts of a structure by their names
+structure Pt
+where
+  field px Nat
+  field py Nat
+  field pz Nat := 0
+end Pt
+def sumOf
+  Pt explicit: p
+  Nat
+:= p let:= struct[ field px field py .. ] px py + in
+end sumOf
+def allOf
+  Pt Nat →
+:= var: struct[ field px := a field py := b field pz ] a b + pz + fun
+end allOf
+def partsOf
+  Pt explicit: p
+  Pt List explicit: ps
+  Nat MetaM
+:= do[
+  p do-let:= struct[ field px field py field pz ]
+  Core.State getThe do-let← struct[ field env .. ]
+  p do-mut:= struct[ field px := q .. ]
+  ps for: struct[ field px .. ] q px + env.constants.map₁.size + do-to:= q end for
+  px py + pz + q + do-return
+]do
+end partsOf
+\ a type behind an arrow, a field of a word that ends in a sign, universes behind @, a priority's name
+def typedParts
+  Nat MetaM explicit: x
+  Nat List explicit: xs
+  Nat MetaM
+:= do[
+  decl_name% .toString Core.checkSystem do-run
+  x do-let← a of[ Nat ]
+  a do-mut:= n
+  xs for: k of[ Nat ] n k + do-to:= n end for
+  n default eval_prio_ + low eval_prio_ + do-return
+]do
+end typedParts
+def differ.{u}
+  u Type implicit: α
+  α explicit:[ a b ]
+  Prop
+:= @Ne.{u+1} α $ a $ b $
+end differ
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e8231c9ad9a0859a61a75c06b09a9a78ecb324ac9c12fc0eef1e384f96b8355c

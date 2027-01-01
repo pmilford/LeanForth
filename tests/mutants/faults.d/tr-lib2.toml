@@ -288,15 +288,15 @@ reason = "the report of a file that cannot be read has no mark, so it counts as 
 [[fault]]
 id = "trlib2-compare-other-state"
 file = "src/bridge/units-compare.fs"
-old = '''  k handed@ handed-state @ state-same = and own#'''
-new = '''  own#'''
+old = '''  cp cp-unit @ handed@ handed-state @ state-same = and ;'''
+new = '''  ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "a constant that the finished file has otherwise counts as Lean's"
 
 [[fault]]
 id = "trlib2-compare-lean-only-unsaid"
 file = "src/bridge/units-compare.fs"
-old = '''  if cmp-lean tally+ else drop then ;'''
+old = '''  if true cinfo-lone+ else drop then ;'''
 new = '''  2drop ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "a constant that only Lean's module has is not missed"

@@ -23,12 +23,12 @@ lf-text-private set-current
 : sign-pattern-out ( stx -- )
   dup dup children# 2 - 4 parts-out
   dup children# 3 - child-of ['] operand-named children-each ;
-: value+end-out ( stx c-addr u -- )   \ := v end NAME
-  {: a u :}  ['] any-assigned say  2 wr wr-indent !  term-out  a u ended-in-line ;
+: assigned-out ( stx -- )   \ := v
+  ['] any-assigned say  2 wr wr-indent !  given-out ;
 : sign-command ( stx -- )
   3 0 do dup i child-of i modifier-out loop
   dup 3 child-of ['] any-leaf first-leaf leaf-text 2dup word-out 2>r
-  dup sign-pattern-out  last-part-of 2r> value+end-out ;
+  dup sign-pattern-out  last-part-of assigned-out  2r> ended-in-line ;
 command-forms ' sign-command has-words notation
 command-forms ' sign-command has-words mixfix
 command-forms ' sign-command has-words notation3
@@ -59,7 +59,7 @@ command-forms ' syntax-out has-words syntax
 command-forms ' syntax-out has-words syntaxAbbrev
 : option-registered-out ( stx -- )   \ register_option NAME : T := v
   dup up-to-word-out drop  dup 2 child-of leaf-text ?one-name 2dup word-out 2>r
-  dup 4 child-of 2 line-from  last-part-of 2r> value+end-out ;
+  dup 4 child-of 2 line-from  last-part-of assigned-out  2r> ended-in-line ;
 command-forms ' option-registered-out has-words registerOption
 
 \ ---- Others, in Lean's order.
@@ -85,7 +85,7 @@ command-forms ' spelling-out has-words recommended_spelling
 command-forms ' terms-out has-words grindPattern
 : value-command ( stx -- )   \ to_dual_for f := v
   dup 0 child-of leaf-text 2dup word-out 2>r  dup 1 child-of leaf-text ?one-name word-out
-  last-part-of 2r> value+end-out ;
+  last-part-of assigned-out  2r> ended-in-line ;
 command-forms ' value-command has-words commandTo_dual_insert_cast_:=_
 command-forms ' value-command has-words commandTo_dual_for_:=_
 : note-out ( stx -- )   \ #adaptation_note /-- ... -/

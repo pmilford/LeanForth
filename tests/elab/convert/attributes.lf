@@ -1,7 +1,7 @@
 /-! Attributes with arguments. Names, numbers, texts and the attribute's own words are arguments of a word; a term or a step
 is Lean text, so its command is mixed. -/
-lean[ macro "noted " "(" &"with" " := " term ")" (ident)? : attr => `(attr| simp) ]lean
-lean[ macro "stepped " tactic : attr => `(attr| simp) ]lean
+macro "noted " "(" &"with" " := " term ")" (ident)? : attr := `[[ attr| simp ]] end macro
+macro "stepped " tactic : attr := `[[ attr| simp ]] end macro
 
 @[ deprecated[[ Nat.add_comm (since := "2025-01-01") ]] simp[[ high ]] ] theorem one
   Nat explicit: a
@@ -34,4 +34,4 @@ end four
 end five
 
 attribute[ noted[[ (with := fun x => x) ]] ] five end attribute
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 69b425d01fe1909014e4c637bfcb2070628c46822d3b7f6a5d2c9adc6e7bcfaa
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 6f6853405600dbb240ed328573218bd21311e9539270318c3cbf1f386556a133

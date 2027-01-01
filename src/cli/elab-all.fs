@@ -161,7 +161,7 @@ end-structure
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
 : final-word ( c-addr u -- true | c-addr u false )
   s" --final" option-is dup
-  if true el el-final-run ! true cli-strict-axioms! true ks-text! then ;
+  if final-run! then ;
 : all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
   s" --jobs" option-is if al al-jobs true exit then
   s" --max-memory" option-is if al al-megabytes true exit then
@@ -926,7 +926,7 @@ end-structure
 : .sums ( -- )
   ." LeanForth files written: " texts-written .decimal
   ." , translated in full: " in-full# .decimal ." ; of their commands "
-  wt wt-translated texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum .shares cr ;
+  ['] texts-sum .shares cr ;
 : .texts ( -- )
   texts? 0= if exit then  [: ."   " .text-end ;] with-texts  .sums
   in-full# texts-written < if .names-said then ;
@@ -987,8 +987,7 @@ end-structure
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
 : j-lf-texts ( -- )
   texts-written s" textsWritten" j-n  in-full# s" filesTranslatedInFull" j-n
-  wt wt-translated texts-sum s" translated" j-n
-  wt wt-mixed texts-sum s" mixed" j-n  wt wt-lean texts-sum s" stillLean" j-n ;
+  ['] texts-sum j-counts-of ;
 : j-counts-all ( -- )
   j-library  outputs? if placed# s" moduleFiles" j-n then
   items# s" files" j-n  0 with-status s" status0" j-n

@@ -375,12 +375,11 @@ T{ cli-olean-run -> 4 }T
 : jobs-note ( n -- c-addr u ) cli-jobs! ['] cli-text-jobs-note >string-execute ;
 : note-text ( -- c-addr u )
   s\" note: --jobs does not apply to LeanForth text yet; checking one declaration at a time\n" ;
-: names-text? ( -- flag )
-  ['] capabilities-command >string-execute rot drop s" FILE.lf: a LeanForth text" search
-  nip nip ;
+: names? ( c-addr u -- flag )   \ capabilities does
+  2>r ['] capabilities-command >string-execute rot drop 2r> search nip nip ;
 T{ 0 jobs-note nip 1 jobs-note nip -> 0 0 }T
 T{ 2 jobs-note note-text compare 64 jobs-note note-text compare -> 0 0 }T
-T{ names-text? -> true }T
+T{ s" FILE.lf: a LeanForth text" names? s" check --old-text FILE.lf" names? -> true true }T
 
 \ How the checker ran (code-mode.fs): check's note when an entry that makes machine code
 \ ran, or --machine-code asked for it; a line of the resources, a member of the JSON.

@@ -48,6 +48,7 @@ require ./bvars.fs
 
 bridge-open
 import: consume-annotations Lean.Expr.consumeTypeAnnotations ( e -- e' )
+import: local-decl-find Lean.LocalContext.find? ( lctx fvar-id -- option )
 lf-bridge-private set-current
 begin-structure /lx
   field: lx-kept            \ every object the build made

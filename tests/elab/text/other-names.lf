@@ -1,0 +1,33 @@
+import Lean
+\ Each pattern here reads as one that gives a name, and for Lean it holds a constant of that
+\ name, or gives none. The words alone do not show that: Lean's own record of the names does.
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Job where (fast : Mode) (size : Nat) ]lean
+lean[ structure Two where (zero : Nat) (other : Nat) ]lean
+open[ Mode Nat ]
+\ A field alone in the pattern of an alternative: zero is 0, and not whatever stands there.
+def cost  Job explicit: j  Nat := match[ j | struct[ field fast .. ] => 1 | _ => 0 ] end cost
+theorem costs  ' .slow 9 Job.mk cost 0 = := rfl end costs
+def first  Two explicit: p  Nat := match[ p | struct[ field zero .. ] => 1 | _ => 2 ] end first
+def used  Two explicit: p  Nat := match[ p | struct[ field zero .. ] => zero | _ => 2 ] end used
+\ The same in the other words with alternatives.
+def cases  Job Nat → | struct[ field fast .. ] => 1 | _ => 0 end cases
+def funs  Job Nat → := fun[ | struct[ field fast .. ] => 1 | _ => 0 ] end funs
+def fits  Job explicit: j  Bool Option := do[ j matches[ struct[ field fast .. ] ] do-return ]do end fits
+def iffits  Job explicit: j  Nat Option := do[ j if-let[ struct[ field fast .. ] ] 1 do-return else 0 do-return then ]do end iffits
+def iftaken  Job explicit: j  Nat := j if:[ struct[ field fast .. ] ] 1 0 then-else end iftaken
+def acts  Job explicit: j  Nat Option := do[ j do-let[ struct[ field fast .. ] | 0 do-return ] 1 do-return ]do end acts
+\ Steps that take apart what has no such part: Lean drops the name, and says nothing.
+def obtains  Unit explicit: u  Mode := by u by-obtain[ << fast >> ] fast by-exact by-end end obtains
+def intros  Unit Mode → := by by-rintro[ << fast >> ] fast by-exact by-end end intros
+def inner  Mode Unit × explicit: p  Mode := by p by-rcases[ << m << fast >> >> ] fast by-exact by-end end inner
+theorem inners  tuple[ ' Mode.slow tuple[ ] ] inner ' Mode.fast = := rfl end inners
+\ Here the name is given, and Lean refuses what would be true of another reading.
+lean[ class Weight (α : Type) where weight : α → Nat ]lean
+lean[ structure W where a : Nat ]lean
+lean[ instance : Weight Nat := ⟨fun n => n⟩ ]lean
+lean[ instance : Weight W := ⟨fun _ => 0⟩ ]lean
+open[ Weight ]
+def weighs  W Nat → := var: struct[ field a := a ] a weight fun end weighs
+theorem weight7  7 W.mk weighs 0 = := rfl end weight7
+def alone  W Nat → := var: struct[ field a ] a weight fun end alone

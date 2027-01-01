@@ -47,6 +47,7 @@ T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymou
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
 T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" x :)" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
+T{ s" prioLow[ 'low ]" s" low" term  s" prioDefault[ 'default ]" s" default" term -> true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
@@ -193,10 +194,13 @@ T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\"
    rd rd-openings slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
    s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
-\ The names of the first are not the second's; a string of two words is no word.
+\ The names of `variable .. in` are the second's: one takes nothing there. A string of two words is no word.
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
-   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
+   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
+\ Those of another first command are its own: behind it, one is the library's.
+T{ s" in[ lemma[ declModifiers[ ] group[ 'lemma declId[ s null[ ] ] declSig[ null[ explicitBinder[ '( null[ one ] null[ ': B ] null[ ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
+   s\" lemma s\n  B explicit: one\n  B\n:= one\nend s in\nlemma t\n  B\n:= ' one\nend t" becomes -> true }T
 \ The arguments of one have blanks where the file has them.
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
@@ -310,6 +314,10 @@ T{ s" k[ x 'a ]" 2dup alike  s" k[ x ]" s" j[ x ]" alike  s" k[ x ]" s" k[ y ]" 
 T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
    s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
    -> false 1 false 2 false false }T
+\ { a } and { a := a } are two: behind fun the first is no pattern.
+T{ s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" 2dup alike -> false false true }T
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
 T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip
@@ -343,6 +351,8 @@ T{ s" k[ a null[ ] ]" s" k[ a ]" alike  s" null[ a null[ b ] ]" s" null[ a ]" al
 \ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
 T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
    s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
+T{ s" quot[ k[ '=> ] ]" s" quot[ k[ '↦ ] ]" alike  s" quotSeq[ '; ]" s" quotSeq[ null[ ] ]" alike  s" dynamicQuot[ k[ '=> ] ]" s" dynamicQuot[ k[ '↦ ] ]" alike
+   -> false false false }T
 T{ s" binderTactic[ '; ]" 2dup alike other-signs?  s" k[ '=> binderTactic[ '; ] ]" s" k[ '↦ binderTactic[ '; ] ]" alike other-signs?
    s" k[ binderTactic[ '; ] '=> ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T

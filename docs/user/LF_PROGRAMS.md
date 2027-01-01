@@ -1,10 +1,9 @@
 # LeanForth text: words for programs
 
 A part of [LF_TEXT.md](LF_TEXT.md), the text that `bin/leanforth elab FILE.lf` reads and `bin/leanforth convert FILE.lean -o FILE.lf` writes. Lean is a programming language too: Mathlib's tactics are Lean programs, and a file
-can define new notation. This page has the words for the *data* of such programs, for their *actions* (Lean's `do` blocks) and for the commands that define grammar. Quotations with parts to
-fill in, `macro` and `elab` have no words yet: they stand between `lean[` and `]lean` ([the design](../design/LEANFORTH_PROGRAMS.md), branch C).
+can define new notation. This page has the words for the *data* of such programs, for their *actions* (Lean's `do` blocks) and for the commands that define grammar ([the designs](../design/LEANFORTH_PROGRAMS.md), [of these](../design/LEANFORTH_TEXTS_9.md)).
 
-Every longer sample is from `tests/elab/convert/`: `programs`, `options` or `actions`, each as `.lean` and `.lf`, which `make test-elab-text` converts and runs. The one with `Q( )` and `q( )` is `typed`, which it runs where a built Mathlib is, for the two words are of its library Qq.
+Every longer sample is from `tests/elab/convert/`: `programs`, `options`, `actions`, `quotations`, `grammar`, `helpers` or `values`, each as `.lean` and `.lf`, which `make test-elab-text` converts and runs. The one with `Q( )` and `q( )` is `typed`, which it runs where a built Mathlib is, for the two words are of its library Qq.
 
 ## Values
 
@@ -64,6 +63,40 @@ end same
 **A text with values has a hole `{_}` for each, and they stand before it in the order of the holes**, as with `printf`. A brace that is one is written `\{`; any other `{` is refused, for Lean would read a value there. In a plain text, `"{_}"`, and behind `panic!`, nothing is a hole.
 A word without `_` always reads the text behind it, a word with `_` always takes a value from the stack.
 
+## Quotations
+
+A quotation is a piece of Lean's syntax as a value, which a program takes apart or puts together: Lean's `` `(...) ``. It stands in words where all of it has some, and else in Lean's own order, as a *picture*.
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `` `( v ) `` | `( -- v )` | the term v as syntax: `` `( $e 1 + ) `` is `` `($e + 1) `` |
+| `` `(tactic\| step .. ) `` | `( -- v )` | one step or several: `` `(tactic\| by-simp $s by-exact ) `` is `` `(tactic\| simp; exact $s) `` |
+| `` `[[ text ]] `` | `( -- v )` | a picture: what stands between `[[` and `]]` is Lean's text of the quotation, blanks and lines as they are. `` `[[ tactic\| abel ! ]] `` is `` `(tactic\| abel !) `` |
+| `$x`, `$x:term` | `( -- v )` | the syntax that the variable x of the program holds, with its category or without |
+| `$xs*`, `$xs,*` | `( -- v )` | a row of them: `` `( foo $xs* $ ) ``, `` `( << $xs,* a >> ) `` |
+| `$(_)` | `( v -- v )` | the syntax that the program v gives |
+
+**Between the two signs is another text**, as in `q( )`: a variable of the program is no name there and `$x` takes its value in. **As a pattern**, behind `|` in a `match`, a quotation names what stands behind each `$`, in a picture
+too: `` | `[[ tactic| bar! $[$xs]* ]] => .. `` has `xs` in its value. Any name can stand there, also one that the library has (`$zero`).
+
+**What a picture counts as.** It shows the shape of a tactic or a sign that has no words, often one that this very file has just defined. Its command is counted by itself, *with a picture*, and never as translated. One with a
+program in it, `$(f x)`, makes the command *mixed*, for there Lean text says what is done.
+
+**`convert` takes words only if they give the same syntax sign by sign**, for Lean keeps a quotation as data. `` `(fun x ↦ x) `` stays a picture, since the words give `=>`; so does `(simp; rfl)` in parentheses, whose `;` they would give as a new line.
+
+```text
+def four                                          def four (x : Ident) : MacroM (TSyntax `tactic) :=
+  Ident explicit: x                                 `(tactic| bar! $x y)
+  `tactic TSyntax MacroM
+:= `[[ tactic| bar! $x y ]]
+end four
+match[ stx                                        match stx with
+  | `( $succ foo!_ ) => `( $succ succ + )         | `(foo! $succ) => `($succ + succ)
+  | `( $a:ident $_ + ) => `( $a )                 | `($a:ident + $_) => `($a)
+  | _ => `( 0 )                                   | _ => `(0)
+]
+```
+
 ## Actions
 
 `do[ ... ]do` is a value: a program. Between the two stand actions. **An action that takes a value ends with a word `do-NAME`**, and that word stands behind the value, as everywhere in LeanForth. A value that no such word takes is an error.
@@ -85,7 +118,7 @@ A word without `_` always reads the text behind it, a word with `_` always takes
 | `do-NAME` | `( -- )` | an action of a library that is one word; one of the file itself is `do-lean[ NAME ]lean` | `do-assumeInstancesCommute` |
 | `do-lean[ ... ]lean` | Lean text, one action | what has no word | |
 
-`x` can be `_` or a pattern of names: `do-let← tuple[ a b ]`. `<-` can be written for `←` in each of these words.
+`x` can be `_` or a pattern of names: `do-let← tuple[ a b ]`, `do-let:= struct[ field a field b .. ]`. Behind an arrow a name can have its type: `e do-let← x of[ T ]` is `let (x : T) ← e`. Behind `do-let:=` that is refused, since Lean takes `let (x : T) := e` for a function of x without a name; write `T e do-let: x`. `<-` can be written for `←` in each of these words.
 
 **The difference between `:=` and `←`** is Lean's: `:=` names a value, `←` runs an action and names what it gives. `get do-let:= x` names the action `get` itself and runs nothing.
 
@@ -143,15 +176,64 @@ A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values 
 - If it has a `let`, `have` or `erased`, it may give names to what stands behind it. Which ones only Lean can tell, so behind it no name of that text takes values: `f 5 $`, and not `5 f`. A constructor does, as in a pattern, unless it is the first name behind `let`, `have`, `mut`, `rec` or `erased`: `let succ := ..` hides `Nat.succ`. (Signs are passed over: behind `have := succ n` too `n succ` is refused; write `succ n $`.) (A form of your own that names something without one of these words is not seen; the report of `elab` names each `do-lean[`.)
 - It is one action. Lean's `let some x := e | s` has all actions behind it as a part, so they have to stand in the same text; else the message is `this Lean text is not whole by itself`. In words this is `do-let[ ]`, and the actions go on behind it.
 
+## Values that choose
+
+| Word | Stack | Lean | LeanForth |
+| --- | --- | --- | --- |
+| `if:[ p ] .. then-else` | `( e a b -- v )` | `if let p := e then a else b` | `e if:[ x some ] x 0 then-else`; the names in p are known up to `then-else`. (`c if: h a b then-else` is `if h : c then a else b`) |
+| `try[ .. catch: e .. ]try` | `( -- v )` | `try s catch e => t`, a value | `try[ x do-run catch: e 0 do-return ]try`: actions between the brackets, as in `do[ ]do` |
+| `unsafe_` | `( v -- v )` | `unsafe v` | `n fastImpl unsafe_` |
+| `match-dependent` | actions | `match (dependent := true) x with` in a `do` | as `match-with`: `x match-dependent \| p => s end match` |
+
+In `if:[ p ] a b then-else` Lean knows the names of p only in a. In b the same name is what it is outside, for Lean reads the line, not the reader. `o if:[ m some ] m m then-else` with an m in the header gives the m of the option, or the one of the header.
+
+## Functions behind a value
+
+`where-def f ... T := v end f` stands behind the value of a declaration, before its `end`: Lean's `where`, a function that the value can name. Several follow one another. Before each can stand `/-- ... -/` and `@[ ... ]`, and behind its value its own `termination-by` and `decreasing-by`.
+
+```text
+def total                                 def total (l : List Nat) : Nat := go l 0
+  Nat List explicit: l                    where
+  Nat                                       /-- With what was summed. -/
+:= go l $ 0 $                               go : List Nat → Nat → Nat
+/-- With what was summed. -/                  | [], n => n
+where-def go Nat List Nat Nat → →             | x :: xs, n => go xs (n + x)
+    | [ ] n => n
+    | x xs :: n => go xs $ n x + $
+  end go
+end total
+```
+
+A function of a `where` takes nothing from the stack: `go 1 $`, not `1 go`. Its words stand behind the first use, so the reader can not know there how much it takes.
+
+`termination-by-structural n` and `termination-by-structural[ x ] x` are Lean's `termination_by structural n` and `termination_by structural x => x`, as [`termination-by`](LF_TEXT.md#by-cases) else.
+
 ## Commands
 
 | Word | Meaning |
 | --- | --- |
 | `syntax "foo " ident (" at " term)? : tactic end syntax` | Lean's `syntax`: from the word to `end syntax` stands Lean's own pattern, token for token and in Lean's order; so with `syntax NAME := ... end syntax` |
+| `macro "one! " x:term : term := v end macro` | Lean's `macro .. => v`: up to `:=` stands Lean's pattern, as in `syntax`; in v each name with a category, x, is a variable |
+| `elab "try_it" : tactic := v end elab`, `elab "e! " : term <= t := v end elab` | the same for `elab`; t is the type that is expected, a variable of v |
+| `macro_rules \| q => v \| .. end macro_rules`, `elab_rules : term \| q => v end elab_rules` | alternatives, as in a definition by cases. What stands before the first bar, `(kind := k)`, `: term <= t`, is Lean's too |
+| `simproc_decl f p := v end f` | Lean's `simproc_decl f (p) := v`; p is one value. So with `dsimproc_decl`, `simproc` and `dsimproc`; one with `↓` or `[simp]` before its name stays Lean text |
+| `initialize f T ← a do-run end f` | actions that run when the file is imported, and f is what they give: Lean's `initialize f : T ← a`; so with `builtin_initialize` |
+| `initialize _ a do-run end initialize` | the same without a name: Lean's `initialize a` |
 | `declare_syntax_cat[[ shape ]]` | a new category of syntax |
 | `opaque NAME ... T end NAME`, `opaque NAME ... T := v end NAME` | Lean's `opaque`: a constant whose value nobody can see. Alone of the declarations it can end behind its type |
 | `register_option a.b T := v end a.b` | Lean's `register_option a.b : T := v` |
 | `COMMAND[[ ... ]]` | any other command of Lean, of Mathlib or of the file itself, with what stands behind its word in Lean's order: `register_simp_attr[[ my_rules ]]`, `library_note[[ «a b» /-- ... -/ ]]`, `deriving[[ instance Repr for Except ]]` |
+
+```text
+macro "with_name " x:ident " in " t:term : term := do[     macro "with_name " x:ident " in " t:term : term => do
+  x.getId `y ++ mkIdent do-let:= y                          let y := mkIdent (x.getId ++ `y)
+  `[[ let $y := 1; $t + $y ]] do-run                        `(let $y := 1; $t + $y)
+]do end macro
+simproc_decl twoIsOne                                      simproc_decl twoIsOne (1 + _) := fun e => do
+  1 _ + := var: e do[                                        return .done { expr := e }
+    ' .done struct[ field expr := e ] $ do-return
+  ]do fun end twoIsOne
+```
 
 `/-- ... -/`, `@[ ... ]`, `scoped`, `local` and `scoped[ N ]` stand before each of them, as before a declaration.
 
@@ -159,11 +241,12 @@ A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values 
   counts as *mixed*. With a term or a step of more than one word it stays Lean text, *still Lean*, between `lean[` and `]lean`, and so does one with a value behind `:=` or `=>` outside of round brackets: `mutual ... end`, `elab ... => f`. You can write a command this way that has no words of its own; what it does is Lean's. `theorem[[ ... ]]`, `open[[ ... ]]` or `attribute[[ ... ]]` are refused: these have words. An action, a command or a step of `conv` inside a command is a program, however short: `run_cmd do return` stays Lean text.
 - **What such a command changes.** `syntax`, `COMMAND[[ ]]` and `open` can change how the lines behind them are read. The reader asks Lean's grammar as it is at each command, so a sign that the line before has defined is known in the next one. The report names each word that can do this
   ([Can change what the words after it mean](LF_TEXT.md#what-the-report-says)).
-- **Names that Lean makes up.** `register_option`, `register_simp_attr` and their like define a program that runs when the file is imported, a constant named `initFn._@.MODULE.N._hygCtx._hyg.K`, where N is made from the characters of the command. The LeanForth text has other characters, so `--compare` finds these constants under other names:
-  `only here` and `only in Lean's`, status 7. All else is equal (`options.lf`).
+- **Names that Lean makes up.** `register_option`, `register_simp_attr` and their like define a program that runs when the file is imported, a constant named `initFn._@.MODULE.N._hygCtx._hyg.K`, where N is made from the characters of the command. The LeanForth text has other characters, so `--compare` finds these constants under other names.
+  It counts them as Lean's when nothing else differs, and names them apart: [`equal but for a made-up number in its own name`](ELAB.md#programs-of-a-command) (`options.lf`, `initialize.lf`).
 
 ## What does not go
 
-- `if let p := e then a else b`, `try` and `for` as a value without `do`, `unsafe e` and a `where` with functions behind a program: Lean text.
+- `for` and `unless` as a value without `do`, `try` as a value with `finally` or two `catch`, `where` with `finally`, `mutual`, `let rec`: Lean text.
+- A term or a step that the file, or a library, defined with signs of its own (`twice! 1`): Lean text inside the words around it.
 - `$x` alone, outside `Q( )` and `q( )`, is read and handed to Lean, which refuses it.
 - A raw text, `r"a\b"`, `x@h:p` with a name for the proof, and `StateRefT S $ M` have no word: Lean text.

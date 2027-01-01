@@ -69,7 +69,6 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 
 bridge-open
-import: local-decl-find Lean.LocalContext.find? ( lctx fvar-id -- option )
 lf-bridge-private set-current
 begin-structure /aq
   field: aq-ask             \ which question: asked-check, asked-whnf or asked-def-eq

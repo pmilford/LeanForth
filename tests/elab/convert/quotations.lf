@@ -1,0 +1,154 @@
+import Lean
+open Lean
+
+/-! Pieces of syntax as data for a program: in words, and as pictures (docs/user/LF_PROGRAMS.md, "Quotations"). -/
+
+syntax "foo!" term : term end syntax
+syntax "bar!" ident* : tactic end syntax
+
+def one
+  Term explicit: e
+  Term MacroM
+:= `( $e 1 + )
+end one
+def two
+  Term explicit: e
+  `tactic TSyntax MacroM
+:= `(tactic| $e by-exact )
+end two
+def three
+  Term explicit: e
+  Term MacroM
+:= `( var: x x $e + fun )
+end three
+def four
+  Ident explicit: x
+  `tactic TSyntax MacroM
+:= `[[ tactic| bar! $x y ]]
+end four
+def five
+  `term TSyntaxArray explicit: es
+  Term MacroM
+:= `( foo $es* $ )
+end five
+def six
+  `term "," Syntax.TSepArray explicit: es
+  `tactic TSyntax MacroM
+:= `(tactic| << $es,* ?_ >> by-refine )
+end six
+def seven
+  Term explicit: e
+  Term MacroM
+:= `( 3 quote $(_) $e + )
+end seven
+def eight
+  ``Lean.Parser.Tactic.tacticSeq TSyntax MacroM
+:=
+  `[[
+    tacticSeq| intro x
+               exact x
+  ]]
+end eight
+def nine
+  Term explicit: s
+  `tactic TSyntax MacroM
+:= `[[ tactic| (simp; exact $s) ]]
+end nine
+def nine'
+  Term explicit: s
+  `tactic TSyntax MacroM
+:=
+  `(tactic| by-parens
+    by-simp
+    $s by-exact
+  by-end
+  )
+end nine'
+def ten
+  Term explicit: s
+  Syntax MacroM
+:=
+  `(tactic|
+    by-simp
+    $s by-exact
+  )
+end ten
+def eleven
+  Term explicit: stx
+  Term MacroM
+:=
+  match[ stx
+    | `( $succ foo!_ ) => `( $succ succ + )
+    | `( $a:ident $_ + ) => `( $a )
+    | `[[ tactic| bar! $[$xs]* ]] => `( f $xs* $ )
+    | _ => `( 0 )
+  ]
+end eleven
+def twelve
+  Command MacroM
+:= `[[ def f := 1 ]]
+end twelve
+def thirteen
+  `doElem TSyntax MacroM
+:= `[[ doElem| let x := 1 ]]
+end thirteen
+def ident
+  Ident explicit: x
+  Term explicit: t
+  Term MacroM
+:= `[[ let $x : $t := 1; $x ]]
+end ident
+def commented
+  Term MacroM
+:= `( 1 2 + )
+\ a
+end commented
+def withProgram
+  Term explicit: e
+  String explicit: s
+  Term MacroM
+:=
+  `(
+    $e
+    s.length quote $(_) `succ mkIdent $(_) * +
+  )
+end withProgram
+def programInPicture
+  String explicit: s
+  `tactic TSyntax MacroM
+:= `[[ tactic| bar! $(mkIdent s.toName) ]]
+end programInPicture
+def rows
+  Ident Array explicit: xs
+  Term explicit: b
+  Term MacroM
+:= `[[ fun $xs* => ($b, [$[$xs],*]) ]]
+end rows
+def located
+  `Lean.Parser.Tactic.location TSyntax Option explicit: loc
+  `tactic TSyntax MacroM
+:= `[[ tactic| rw [Nat.succ_eq_add_one] $[$loc]? ]]
+end located
+/-- A name of the program is none in the quotation, and one again behind it. -/
+def inside
+  Term explicit: succ
+  Term MacroM
+:= do[
+  `( succ Nat.succ $succ + ) do-let← t
+  `( $succ $t + ) ←_ do-return
+]do
+end inside
+def shapes
+  Syntax explicit: stx
+  Nat MacroM
+:= do[
+  stx match-with
+    | `(tactic| $_ by-exact ) => 1 do-return
+    | `[[ tactic| (skip; $two:tactic) ]] => two.raw.getNumArgs do-return
+    | `[[ term| ($a : $type) ]] =>
+      a.raw.getNumArgs type.raw.getNumArgs + do-return
+    | _ => 0 do-return
+  end match
+]do
+end shapes
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 01e019cc6cc9b0d104b828ddcd04a732e1cad23f9e5b49c6d8900e850eee2fc4

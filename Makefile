@@ -1288,6 +1288,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/nat.fs
 	$(RUN) $(GFORTH) tests/rt/fixed.fs
 	$(RUN) $(GFORTH) tests/rt/array.fs
+	$(RUN) $(GFORTH) tests/rt/persistent.fs
 	$(RUN) $(GFORTH) tests/rt/string.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/io.fs
 	$(RUN) $(GFORTH) tests/rt/math.fs
@@ -1357,6 +1358,7 @@ test-bridge:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
+	$(RUN) $(GFORTH) tests/bridge/paired.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/two-ways.fs
 	$(RUN) $(GFORTH) tests/bridge/term-sum.fs
@@ -1496,6 +1498,8 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) -d 1M -r 1M -l 1M tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/every-word.fs
+	$(RUN) $(GFORTH) tests/text/scopes.fs
+	$(RUN) $(GFORTH) tests/text/recorded.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
 	$(RUN) $(GFORTH) tests/text/steps.fs
@@ -1503,6 +1507,11 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/words.fs
 	$(RUN) $(GFORTH) tests/text/step-words.fs
 	$(RUN) $(GFORTH) tests/text/arm-words.fs
+	$(RUN) $(GFORTH) tests/text/quotations.fs
+	$(RUN) $(GFORTH) tests/text/quotation-words.fs
+	$(RUN) $(GFORTH) tests/text/grammar.fs
+	$(RUN) $(GFORTH) tests/text/grammar-words.fs
+	$(RUN) $(GFORTH) tests/text/action-values.fs
 	$(RUN) $(GFORTH) tests/text/signs.fs
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
 	$(RUN) $(GFORTH) tests/text/programs.fs

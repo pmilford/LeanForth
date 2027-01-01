@@ -237,6 +237,12 @@ T{ s" def f := struct[ field a := 1 .. ] end f" s" def f := {~ a := 1 ,~ .. }" r
 T{ s" def f := struct[ field a := .. ] end f" s" a value is missing" refused-with nip -> true }T
 T{ s" def f := struct[ field a := 1 .. field b ] end f" s" this value is left over" refused-with nip -> true }T
 T{ s" def f := [ a .. ] end f" s" def f := [ a , .. ]" reads -> true }T
+\ In an alternative each field says its pattern too; behind => it is a value again.
+T{ s" def f := match[ x | struct[ field a := a field b := 1 ] => struct[ field a ] ] end f" s" def f := match x with~ | {~  a := a ,~  b := 1 } => {~  a }" reads
+   s" def f := match[ x | struct[ field a ] => 1 ] end f" s" def f := match x with~ | {~  a } => 1" reads
+   s" def f := match[ x | << struct[ field a .. ] b >> => 1 ] end f" s" def f := match x with~ | ⟨ {~  a ,~  .. } , b ⟩ => 1" reads
+   s" def f := fun[ | struct[ field a .. ] some => 1 ] end f" s" def f := fun~ | {~  a ,~  .. } , some => 1" reads
+   s" def f := match[ struct[ field a ] | 0 => 1 ] end f" s" def f := match {~ a } with~ | 0 => 1" reads -> true true true true true }T
 
 \ ---- A field in brackets, with the words of a header.
 T{ s" structure C where a explicit: x a implicit:[ y z ] x double instance: h a 1 default: d end C"
@@ -268,4 +274,9 @@ T{ s" def f := struct[ [ a .. ] field b := 1 ] end f" s" def f := { [ a , .. ] w
    s" def f := struct[ tuple[ s .. ] field b := 1 ] end f" s" def f := { ( s , .. ) with~ b := 1 }" reads
    s" def f := struct[ field b := [ a .. ] ] end f" s" def f := {~ b := [ a , .. ] }" reads -> true true true }T
 T{ s" structure C where 2 default: x end C" s" default: takes a type and a value" refused-with nip -> true }T
+\ One field alone behind fun and let is no pattern for Lean, but a variable that is not written.
+T{ s" def f := var: struct[ field a ] 1 fun end f" s" one field alone says its pattern here: field NAME := NAME" refused-with nip
+   s" def f := 1 let:= struct[ field a ] 1 in end f" s" one field alone says its pattern here" refused-with nip
+   s" def f := var: struct[ field a := a ] 1 fun end f" s" def f := fun { a := a } => 1" reads
+   s" def f := var: struct[ field a .. ] 1 fun end f" s" def f := fun { a , .. } => 1" reads -> true true true true }T
 .( tests/text/arms.fs: all tests passed) cr bye

@@ -267,9 +267,9 @@ reason = "a constant's finished list is not used"
 
 [[fault]]
 id = "final-without-text"
-file = "src/cli/elab-all.fs"
-old = '''true cli-strict-axioms! true ks-text! then'''
-new = '''true cli-strict-axioms! then'''
+file = "src/cli/elab.fs"
+old = '''true cli-strict-axioms!  true ks-text! ;'''
+new = '''true cli-strict-axioms! ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run that does not take the other way (ADR 0030 D9)"
 

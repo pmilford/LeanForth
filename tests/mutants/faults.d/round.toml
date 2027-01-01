@@ -304,8 +304,8 @@ reason = "a notation foo_ that Lean read counts as the function foo of the words
 [[fault]]
 id = "round-pattern-unsigned"
 file = "src/text/notation.fs"
-old = '''kept-token as-notation'''
-new = '''kept-token'''
+old = '''token-kept as-notation'''
+new = '''token-kept'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the signs of a notation are names"
 
@@ -345,18 +345,16 @@ reason = "a notation ( a ) of the file is the parentheses of the words"
 [[fault]]
 id = "word-of-a-row"
 file = "src/text/words.fs"
-old = '''stx kind-text k n compare ?words'''
-new = '''stx drop'''
+old = '''if kind-by-row ?sign-row else kind-by-row ?kind-row then'''
+new = '''if kind-by-row 3drop else kind-by-row named-by-signs? ?signs-hold then'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a file's if ... then ... else is written if_then_else_, Lean's"
 
 [[fault]]
 id = "word-of-a-row-any"
 file = "src/text/words.fs"
-old = '''if stx 1 ctor-get own-form? 0= ?words then
-'''
-new = '''drop
-'''
+old = '''if drop else 1 ctor-get own-form? 0= ?words then ;'''
+new = '''2drop ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own termIfThenElse is written as Lean's"
 
@@ -429,16 +427,18 @@ reason = "Lean text in parentheses is written in words, and the text refused"
 [[fault]]
 id = "word-of-a-row-sign"
 file = "src/text/words.fs"
-old = '''k n named-by-signs? a u sign-first? or 0= if'''
-new = '''k n named-by-signs? 0= if'''
+old = '''2dup sign-first? if kind-by-row'''
+new = '''false if kind-by-row'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file that defines the composition of linear maps has no words for it"
 
 [[fault]]
 id = "own-form-last-name"
 file = "src/text/own-kinds.fs"
-old = '''dup in-table? over of-antiquote? or if'''
-new = '''true if'''
+old = '''  dup in-table? over of-antiquote? or over of-splice? or
+  if library-kind?'''
+new = '''  true
+  if library-kind?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a library's or a hand-made kind with a known last name is written by that row"
 
@@ -509,7 +509,7 @@ reason = "the reader's own parentheses count as a word's"
 [[fault]]
 id = "variable-unmarked"
 file = "src/text/read.fs"
-old = '''the-token variable? over piece piece-local ! ;'''
+old = '''the-token variable-at over piece piece-local ! ;'''
 new = ''';'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a variable E is read as the notation E, and nobody says so"
@@ -517,8 +517,8 @@ reason = "a variable E is read as the notation E, and nobody says so"
 [[fault]]
 id = "variable-quoted"
 file = "src/text/read.fs"
-old = '''slab-at 2@ unquoted a u lfa-token= ;'''
-new = '''slab-at 2@ a u lfa-token= ;'''
+old = '''local-at 2@ unquoted 2over lfa-token= ;'''
+new = '''local-at 2@ 2over lfa-token= ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a variable «E» and the name E are two"
 

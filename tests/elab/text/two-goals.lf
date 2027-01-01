@@ -1,0 +1,77 @@
+\ Lean reads one place several times here, for two goals or two alternatives, and the name
+\ of the text is given for one of them and not for the other: there the same text means the
+\ constant Mode.fast, or an older variable. One reading that is otherwise is enough.
+lean[ set_option linter.unusedVariables false ]lean
+lean[ set_option linter.constructorNameAsVariable false ]lean
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Box where (m : Mode) ]lean
+lean[ structure Vec (n : Nat) where (x : Nat) ]lean
+lean[ inductive Three | one (m : Mode) | none | two (m : Mode) ]lean
+lean[ def Mode.toNat : Mode → Nat | .fast => 1 | .slow => 2 ]lean
+open[ Mode ]
+\ A constant for one goal: in the first, in the second, in the one between two others.
+def c1  Unit Mode Sum explicit: u  Mode := by u by-rcases[ << << fast >> >> | fast ] <;> fast by-exact by-end end c1
+def c2  Unit Mode → Box Mode → × := by by-constructor <;> by-rintro[ << fast >> ] <;> fast by-exact by-end end c2
+def c3  Unit Mode → Box Mode → × := by by-constructor by-all-goals by-rintro[ << fast >> ] fast by-exact by-end by-end end c3
+def c4  Three explicit: u  Mode := by u by-rcases[ << fast >> | << fast >> | << fast >> ] <;> fast by-exact by-end end c4
+def c5  Unit Mode Sum explicit: u  Nat := by u by-rcases[ << << fast >> >> | fast ] <;> fast.toNat by-exact by-end end c5
+\ An older variable for one goal: of the header, of the section, of a name that Lean bound
+\ by itself, of a step before; and for one that has no other goal.
+def v1  Mode explicit: m  Unit Mode Sum explicit: u  Mode := by u by-rcases[ << << m >> >> | m ] <;> m by-exact by-end end v1
+def v2  Mode explicit: m  Unit Box Sum explicit: u  Mode
+:= by by-first | u by-rcases[ << << m >> >> | << << m >> >> ] <;> m by-exact by-end by-end end v2
+variable Mode explicit: k end variable
+def v3  Unit Mode Sum explicit: u  Mode := by u by-rcases[ << << k >> >> | k ] <;> k by-exact by-end end v3
+def v4  n Vec explicit: v  Unit explicit: u  Nat := by u by-obtain[ << n >> ] n by-exact by-end end v4
+def v5  Mode Unit Mode Sum Mode → → := by by-intro[ m u ] u by-rcases[ << << m >> >> | m ] <;> m by-exact by-end end v5
+\ One value for two patterns; and a theorem's statement with one.
+def p1  Mode explicit: m  Mode Unit Sum explicit: u  Mode := match[ u | m Sum.inl | _ Sum.inr => m ] end p1
+theorem p2  Nat explicit: n  n 7 = explicit: h  match[ tuple[ ] Sum.inr Nat Unit Sum : | n Sum.inl | _ Sum.inr => n 7 = ] := h end p2
+\ The type of i depends on the value that is matched, so Lean renews i in each alternative,
+\ under another id: in the second it is still the older one. So for two variables in a row,
+\ and where an alternative is matched again.
+theorem r1  Nat explicit: n  n Fin explicit: i  i.val 3 < explicit: h
+  match[ n tuple[ ] Sum.inr n Fin Unit ⊕ : | k ' .inl i $ | k ' .inr _ $ => i.val 3 < ]
+:= h end r1
+def r2  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ | k ' .inr _ $ => i.val ] end r2
+def r3  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n | k => match[ k u | j ' .inl i $ | j ' .inr _ $ => i.val ] ] end r3
+\ Given in both, it is the new one; and so is one that only its own alternative uses.
+def r4  Nat explicit: n  n Fin explicit: i  n Fin n Fin ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ | k ' .inr i $ => i.val ] end r4
+def r5  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
+:= match[ n u | k ' .inl i $ => i.val | k ' .inr _ $ => k ] end r5
+\ The older m that u does not give is renewed by the cases of k, and then joined with z by
+\ those of an equation, in either order. Lean writes a record for both; the first counts.
+def r10  Unit explicit: u  Nat explicit: k  k 1 + Fin explicit: m  k 1 + Fin explicit: z z m = explicit: h Nat ∀ ∀
+:= by u by-rcases[ << m >> ] k by-cases-with
+  | zero => by-intro[ z h ] 0 by-exact
+  | succ j => by-intro[ z h ] h by-cases-with | refl => m.val by-exact by-end by-end by-end end r10
+def r11  Unit explicit: u  Nat explicit: k  k 1 + Fin explicit: m  k 1 + Fin explicit: z m z = explicit: h Nat ∀ ∀
+:= by u by-rcases[ << m >> ] k by-cases-with
+  | zero => by-intro[ z h ] 0 by-exact
+  | succ j => by-intro[ z h ] h by-cases-with | refl => m.val by-exact by-end by-end by-end end r11
+\ x do-to:= changes a variable of the program: for Lean a new one each time, and always made
+\ anew from that of do-mut:=, which is the one that the words mean too.
+def r6  Nat List explicit: l  Nat Option
+:= do[ 0 do-mut:= s  l for: a  s a + do-to:= s  s 1 + do-to:= s  end for  s do-return ]do end r6
+def r7  Nat List explicit: l  Nat Option
+:= do[ 0 do-mut:= s  1 do-mut:= t  l for: a  tuple[ t s a + ] do-to:= tuple[ s t ]  s t + do-to:= s  end for
+  s t + do-return ]do end r7
+def r8  Nat explicit: s  Nat Option
+:= do[ 0 do-mut:= t  s 1 = if s do-to:= t  t 1 + do-to:= t then  t 1 + do-to:= t  t do-return ]do end r8
+\ `_` gives Lean's own name this, which is older than the one that a Unit loses.
+theorem p4  Nat explicit:[ a b ]  a b = explicit: h  Unit explicit: u  b a =
+:= by h.symm by-have:= _  u by-rcases[ << this >> ]  this by-exact by-end
+end p4
+\ In one alternative only, and lost there; then in both, and lost in the first.
+theorem p5  Nat explicit:[ a b ]  a b = explicit: h  Unit Nat Sum explicit: u  b a =
+:= by u by-rcases[ << << h >> >> | k ] <;> h.symm by-exact by-end end p5
+theorem p6  Nat explicit:[ a b ]  a b = explicit: h  Unit Nat Sum explicit: u  b a =
+:= by u by-rcases[ << << h >> >> | h ] { h.symm by-exact } { by-omega } by-end end p6
+\ What a macro of the file gives is no name of the text, but hides none that a word gives.
+lean[ set_option hygiene false in macro "grab" : tactic => `(tactic| intro a) ]lean
+def h1  Mode Unit Mode → → := by by-lean[ grab ]lean by-rintro[ << a >> ] a by-exact by-end end h1
+lean[ set_option tactic.hygienic false ]lean
+def h2  Mode Unit Mode → → := by by-intro by-rintro[ << a >> ] a by-exact by-end end h2

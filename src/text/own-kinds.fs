@@ -41,7 +41,9 @@ forms: - MulActionHomLocal≺ MulDistribMulActionHomIdLocal≺ MulDistribMulActi
 forms: - MulSemiringActionHomIdLocal≺ MulSemiringActionHomLocal≺ adaptationNoteCmd
 forms: - boolIfThenElse char choice coeFunNotation coeNotation coeSortNotation group
 forms: - hygieneInfo interpolatedStrKind lemma null num rawNatLit scientific str
-forms: - tacticBy_cases_:_ tacticFunext___ term#[_,] termDepIfThenElse termIfThenElse
+forms: - prioDefault prioHigh prioLow prioMid
+forms: - tacticBy_cases_:_ tacticFunext___ term#[_,] termDepIfThenElse termIfLet
+forms: - termIfThenElse
 forms: - termS!_ term[_] term__[_] term__[_]_! term__[_]_? term{_:_//_} term{_}
 forms: - term|___| term¬_ termΣ'_,_ termΣ_,_ term∃_,_
 forms: AddMonoidAlgebra term__[_]
@@ -63,10 +65,15 @@ forms: Lean.Elab.Tactic clearExceptTactic
 forms: Lean.Elab.Tactic.Ext ext tacticExt1___
 forms: Lean.Elab.Term termSort* termType*
 forms: Lean.Option registerOption
+forms: Lean.Parser command_Dsimproc_decl_(_):=_ command_Simproc_decl_(_):=_
+forms: Lean.Parser command__Dsimproc__[_]_(_):=_ command__Simproc__[_]_(_):=_
 forms: Lean.Parser.Command abbrev addDocString assertNotExists assertNotImported
 forms: Lean.Parser.Command attribute declModifiers declValEqns declValSimple declaration
 forms: Lean.Parser.Command definition deprecated_module docComment end eoi eraseAttr
+forms: Lean.Parser.Command elab elab_rules elabTail macro macroArg
+forms: Lean.Parser.Command macroRhs macroTail macro_rules quot
 forms: Lean.Parser.Command example exit export grindPattern in include inductive
+forms: Lean.Parser.Command initialize initializeKeyword
 forms: Lean.Parser.Command initialize_simps_projections instance mixfix moduleDoc
 forms: Lean.Parser.Command namespace notation omit opaque open openHiding openOnly
 forms: Lean.Parser.Command openScoped openSimple optDeriving recommended_spelling
@@ -80,6 +87,7 @@ forms: Lean.Parser.Tactic discharger failIfSuccess first focus generalize grindE
 forms: Lean.Parser.Tactic grindLemma grindParam induction intro intros location
 forms: Lean.Parser.Tactic locationHyp locationType match negConfigItem obtain open
 forms: Lean.Parser.Tactic optConfig paren posConfigItem rcases rcasesPatLo rcasesPatMed
+forms: Lean.Parser.Tactic quot quotSeq seq1
 forms: Lean.Parser.Tactic renameI repeat' replace revert rintro rwRule rwaAt set_option
 forms: Lean.Parser.Tactic show simpErase simpLemma simpStar simpaArgsRest simpaUsingBang
 forms: Lean.Parser.Tactic simpaUsingBangArgsRest subst tacDepIfThenElse tacIfThenElse
@@ -102,16 +110,18 @@ forms: Lean.Parser.Term doLetElse doMatch doNested doReassign doReassignArrow do
 forms: Lean.Parser.Term doReturn doSeqBracketed doSeqIndent doSeqItem doTry doUnless
 forms: Lean.Parser.Term doWhile
 forms: Lean.Parser.Term dotIdent
-forms: Lean.Parser.Term doubleQuotedName ellipsis explicit explicitBinder explicitUniv
+forms: Lean.Parser.Term doubleQuotedName dynamicQuot quot
+forms: Lean.Parser.Term ellipsis explicit explicitBinder explicitUniv
 forms: Lean.Parser.Term forall fromTerm fun have haveI hole implicitBinder
 forms: Lean.Parser.Term inferInstanceAs instBinder let letEqnsDecl letI letId letIdDecl
 forms: Lean.Parser.Term letPatDecl macroDollarArg match matchAlts namedArgument
 forms: Lean.Parser.Term namedPattern negConfigItem nestedAction nofun omission open
 forms: Lean.Parser.Term panic paren pipeProj posConfigItem proj prop quotedName
 forms: Lean.Parser.Term set_option show sorry sort stateRefT strictImplicitBinder
-forms: Lean.Parser.Term structInst structInstFieldDef structInstFieldEqns subst
+forms: Lean.Parser.Term structInst structInstField structInstFieldDef
+forms: Lean.Parser.Term structInstFieldEqns subst
 forms: Lean.Parser.Term syntheticHole termReturn tuple type typeAscription valConfigItem
-forms: Lean.Parser.Term unreachable
+forms: Lean.Parser.Term termTry unreachable unsafe
 forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation
@@ -192,21 +202,29 @@ name-table: libraries
 defer built-in-kind? ( kind -- flag )   \ cli/text.fs: Lean's parser has it from the start
 \ $x has the name of what it stands for before its own.
 : of-antiquote? ( kind -- flag ) s" antiquot" last-part? ;
+\ $xs* and $xs,* : no parser has their kinds as its own.
+: of-splice? ( kind -- flag )
+  dup s" many.antiquot_suffix_splice" name-is?
+  swap s" sepBy.antiquot_suffix_splice" name-is? or ;
 : of-term? ( kind -- flag ) s" term.pseudo" name-is? ;   \ $h, as any term
 : undeclared-own? ( kind -- flag )
   {: kind :}  kind built-in-kind? if kind declared? 0= else false then ;
+: other-kind? ( kind -- flag )   \ one of no module
+  dup of-splice? if declared? 0= exit then
+  dup of-term? if drop true else undeclared-own? then ;
 : asked-kind? ( kind -- flag ) recursive
   dup ends-in-text? 0= if drop false exit then
   dup asked-env swap module-index option-take ?dup if nip unbox library-module? exit then
   dup of-antiquote? if name-pre asked-kind? exit then
-  dup of-term? if drop true else undeclared-own? then ;
+  other-kind? ;
 \ (Outside `asking`, in a test with trees alone, all kinds are taken for a library's.)
 : nothing-to-ask? ( -- flag ) ak ak-context @ dup if object? then 0= ;
 lf-text set-current
 : library-kind? ( kind -- flag ) nothing-to-ask? if drop true else asked-kind? then ;
 : own-form? ( kind -- flag )
   nothing-to-ask? if drop true exit then
-  dup in-table? over of-antiquote? or if library-kind? else drop false then ;
+  dup in-table? over of-antiquote? or over of-splice? or
+  if library-kind? else drop false then ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

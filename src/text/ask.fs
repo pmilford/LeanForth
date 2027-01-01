@@ -33,6 +33,7 @@ require ../bridge/closure.fs
 
 bridge-open
 import: name-of-text String.toName ( s -- name )
+import: name-joined Lean.Name.append ( n1 n2 -- n )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
 import: namespaces-meant Lean.ResolveName.resolveNamespace ( env ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
@@ -99,9 +100,12 @@ lf-text-private set-current
   over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
 : meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name
   dup tl scalar? if hd count-of joined else drop then ;
-: meanings ( c-addr u -- list )
-  mk-string name-of-text {: name :}
-  asked-env counted asked-options 2 asked counted opens-now name names-meant ;
+: text-name ( c-addr u -- name ) mk-string name-of-text ;   \ owned, as the next two
+: namespace-now ( -- name ) 2 asked counted ;
+: in-namespace ( name -- name' ) namespace-now swap name-joined ;   \ N.x of x
+: name-meant ( name space -- list )   \ both owned
+  2>r asked-env counted asked-options r> opens-now r> names-meant ;
+: meanings ( c-addr u -- list ) text-name namespace-now name-meant ;
 :noname ( c-addr u -- n )
   meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
 \ Whether an explicit argument of a name has a value of its own, (k : Nat := 5).
@@ -123,11 +127,18 @@ lf-text-private set-current
 : in-patterns? ( name -- flag )
   dup constructor? if drop true exit then
   asked-env counted swap counted pattern-function? 0<> ;
+\ Lean reads `def A.f` in the namespace A, where the constructor A.nil is nil
+\ (Lean.Elab.Command.expandNamespacedDeclaration).
+: own-space ( -- name )   \ owned
+  rd rd-name 2@ dotted-parent dup if
+    text-name in-namespace
+  else 2drop namespace-now then ;
 : pattern-meaning ( flag pair -- flag' ) ['] in-patterns? or-meaning ;
 :noname ( c-addr u -- flag )
   2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
   2dup variable? if 2drop true exit then
-  meanings false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
+  text-name own-space name-meant
+  false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
 
 \ ---- How a sign binds.
 \ The parts of a ParserDescr: how Lean's constructors number them.

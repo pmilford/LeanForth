@@ -1,0 +1,18 @@
+import Lean
+\ A term of the file's own can write into Lean's record what it likes, so here that two
+\ variables were each the other before. The reader follows such records back (older.fs), and
+\ must come to an end. (That m is the older one is not found: the type of it names u, so
+\ that `rcases` makes it anew without a record; docs/user/LF_TEXT.md names this case.)
+lean[ def Sel (_ : Unit) : Type := Nat ]lean
+lean[ open Lean Elab Command Term in
+elab "ring!" : term => do
+  let a ← mkFreshFVarId
+  let b ← mkFreshFVarId
+  for d in (← getLCtx) do
+    unless d.isImplementationDetail || d.userName != `m do
+      pushInfoLeaf <| .ofFVarAliasInfo { userName := `x, id := d.fvarId, baseId := a }
+  pushInfoLeaf <| .ofFVarAliasInfo { userName := `x, id := a, baseId := b }
+  pushInfoLeaf <| .ofFVarAliasInfo { userName := `x, id := b, baseId := a }
+  return mkNatLit 3 ]lean
+def f  Unit explicit: u  u Sel explicit: m  Nat
+:= by u by-rcases[ << m >> ] lean[ ring! ]lean by-have:= y  m by-exact by-end end f

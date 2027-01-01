@@ -48,22 +48,47 @@ term-forms ' match-out has-words match
 
 \ ---- What stands in the place of a declaration's := and value, and behind it: how Lean
 \ sees that a function ends, by a measure, with names for the variables, and by steps.
-: measure-word ( null -- )   \ [names =>]
-  dup leaves# 0= if drop ['] measured say exit then
-  ['] measured-with say
-  0 child-of ['] variable-out swap leaves-each  ['] list-closed say ;
-: measure-out ( null -- )
+: measure-alone ( null -- xt )   \ [structural]
+  leaves# if ['] measured-by-structure else ['] measured then ;
+: measure-with ( null -- xt )
+  leaves# if ['] measured-with-structure else ['] measured-with then ;
+: measure-names-out ( null -- )   \ names =>
+  ['] variable-out swap 0 child-of leaves-each  ['] list-closed say ;
+: measure-word-out ( terminationBy -- )
+  dup 1 child-of  over 2 child-of leaves# if
+    measure-with say  2 child-of measure-names-out else measure-alone say drop then ;
+: measured-out ( terminationBy n -- )
+  2dup line-for  over measure-word-out  2 + wr wr-indent !  3 child-of term-out ;
+: measure-out ( null n -- )
+  over leaves# 0= if 2drop exit then  swap 0 child-of swap
+  over s" terminationBy" kind-is? 0= ?words  measured-out ;
+: decreasing-out ( null n -- )
+  over leaves# 0= if 2drop exit then  swap 0 child-of swap
+  2dup line-for  ['] decreasing say  swap 1 child-of seq-items swap 2 + steps-lines ;
+:noname ( stx n -- )
+  over 0 child-of over measure-out  swap 1 child-of swap decreasing-out ; is suffix-out
+
+\ ---- where-def f T := v end f, a function behind the value: Lean's `where` has them all.
+: where-part-out ( stx i -- )   \ as modifier-out's
+  over leaves# if over 0 line-for modifier-out else 2drop then ;
+: helper-begun ( letRecDecl -- )   \ [comment] [attributes] f
+  dup 0 child-of 0 where-part-out  dup 1 child-of 1 where-part-out
+  dup 0 line-for  ['] where-def say  2 child-of let-name 2dup word-out name-had ;
+: helper-given ( letRecDecl n -- )   \ its value, and how it ends
+  over 2 child-of let-value over fact-value  swap 3 child-of
+  dup leaves# 0= if 2drop exit then  over 2 + suffix-out fresh-line ;
+: helper-ended ( letRecDecl -- )
+  ['] any-ended say  2 child-of let-name 2dup word-out name-had ;
+: helper-out ( letRecDecl n -- )
+  over helper-begun  over 2 child-of fact-type-out  helper-given ;
+: where-def-out ( letRecDecl -- )
+  dup indent ['] helper-out scoped-out  helper-ended ;
+:noname ( null -- )
   dup leaves# 0= if drop exit then  0 child-of
-  dup s" terminationBy" kind-is? 0= ?words
-  dup 1 child-of leaves# ?words
-  dup 0 line-for  dup 2 child-of measure-word  2 wr wr-indent !  3 child-of term-out ;
-: decreasing-out ( null -- )
-  dup leaves# 0= if drop exit then
-  0 child-of dup 0 line-for  ['] decreasing say  1 child-of seq-items 2 steps-lines ;
-:noname ( stx -- ) dup 0 child-of measure-out  1 child-of decreasing-out ; is suffix-out
+  dup 2 child-of leaves# ?words  1 child-of ['] where-def-out items-each ; is helpers-out
 : equations-out ( stx -- )
-  0 child-of dup 2 child-of leaves# ?words
-  dup 0 child-of 2 arms-out  1 child-of suffix-out ;
+  0 child-of dup 0 child-of 2 arms-out  dup 1 child-of 0 suffix-out
+  2 child-of helpers-out ;
 value-forms ' equations-out has-words declValEqns
 \ A field: its name, its variables, its type, and := and its value or alternatives.
 : private-value ( stx -- )
@@ -81,10 +106,13 @@ value-forms ' equations-out has-words declValEqns
   over children# 3 <> ?words  over 2 child-of 0 child-of leaves# 1 > ?words
   {: parts n :}  parts 0 child-of fact-binders  parts 1 child-of type-if-given-out
   parts 2 child-of n field-assigned-out ;
+: ?field-binds ( structInstField -- ) rd rd-patterned @ if ?binds else drop then ;
+: field-words-out ( stx n -- )
+  ['] field-begun say  over 0 child-of stx-text ?one-name word-out
+  over 1 child-of dup children#
+  if swap field-parts else 2drop dup ?field-binds then drop ;
 : named-field-out ( stx n -- )   \ field a, whose value has its name, or field a := v
-  locals# {: f n names :}  ['] field-begun say
-  f 0 child-of stx-text ?one-name word-out
-  f 1 child-of dup children# if n field-parts else drop then  names names-back ;
+  ['] field-words-out scoped-out ;
 : where-field-out ( stx n -- ) 2dup line-for named-field-out ;
 : where-out ( stx -- )   \ where and fields; the separators between them stay out
   dup 2 child-of leaves# ?words

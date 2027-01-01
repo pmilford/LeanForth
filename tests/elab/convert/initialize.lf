@@ -1,0 +1,38 @@
+import Lean
+open[ Lean Meta ]
+
+/-! Programs that run when the file is imported. Lean gives each a constant with a number in its name, made from the
+command's characters: a text has other characters, so another number (docs/user/ELAB.md, `--compare`). -/
+
+/-- One counter. -/
+initialize small
+  Nat IO.Ref ←
+  0 parens IO.mkRef do-run
+end small
+initialize large
+  Nat IO.Ref ←
+  9 IO.mkRef do-run
+end large
+initialize _
+  `abc.d registerTraceClass do-run
+end initialize
+initialize names
+  NameSet ←
+  do-block
+    NameSet {} do-let: s
+    s.insert `a $ do-return
+  end do-block
+end names
+private initialize hidden
+  Nat IO.Ref ←
+  9 IO.mkRef do-run
+end hidden
+
+register_option initialize.loud
+  Bool := struct[ field defValue := true field descr := "how loud" ] end initialize.loud
+
+def loudness
+  Bool
+:= initialize.loud.defValue
+end loudness
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4ae56e083016ff84024bb2e1b81bc9632c1e238598a49baa2a3a0293c62403d2

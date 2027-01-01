@@ -1,0 +1,389 @@
+import Lean
+\ fast is a constructor, and its namespace is open: in a pattern Lean reads such a name as
+\ the constructor. Behind each of these words it names what stands before the word,
+\ as the text reads: each theorem would fail if fast were Mode.fast above it.
+lean[ set_option linter.constructorNameAsVariable false ]lean
+lean[ set_option linter.unusedVariables false ]lean
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Job where (fast : Mode) (size : Nat) ]lean
+open[ Mode ]
+def f1
+  Mode explicit: p
+  Mode
+:= var: fast fast fun p $
+end f1
+theorem t1  ' Mode.slow f1 ' Mode.slow = := rfl end t1
+def f2
+  Mode explicit: p
+  Mode
+:= p let:= fast fast in
+end f2
+theorem t2  ' Mode.slow f2 ' Mode.slow = := rfl end t2
+def f3
+  Mode explicit: p
+  Mode
+:= p have:= fast fast in
+end f3
+theorem t3  ' Mode.slow f3 ' Mode.slow = := rfl end t3
+def f4
+  Mode explicit: p
+  Mode
+:= p letI:= fast fast in
+end f4
+theorem t4  ' Mode.slow f4 ' Mode.slow = := rfl end t4
+def f5
+  Mode explicit: p
+  Mode
+:= p haveI:= fast fast in
+end f5
+theorem t5  ' Mode.slow f5 ' Mode.slow = := rfl end t5
+def f6
+  Mode explicit: p
+  Mode
+:= Mode p let: fast fast in
+end f6
+theorem t6  ' Mode.slow f6 ' Mode.slow = := rfl end t6
+def f7
+  Mode explicit: p
+  Mode
+:= Mode p have: fast fast in
+end f7
+theorem t7  ' Mode.slow f7 ' Mode.slow = := rfl end t7
+def f8
+  Mode explicit: p
+  Mode
+:= by p by-let:= fast fast by-exact by-end
+end f8
+theorem t8  ' Mode.slow f8 ' Mode.slow = := rfl end t8
+def f9
+  Mode explicit: p
+  Mode
+:= by p by-have:= fast fast by-exact by-end
+end f9
+theorem t9  ' Mode.slow f9 ' Mode.slow = := rfl end t9
+def f10
+  Mode explicit: p
+  Mode
+:= by Mode p by-let: fast fast by-exact by-end
+end f10
+theorem t10  ' Mode.slow f10 ' Mode.slow = := rfl end t10
+def f11
+  Mode explicit: p
+  Mode
+:= by Mode p by-have: fast fast by-exact by-end
+end f11
+theorem t11  ' Mode.slow f11 ' Mode.slow = := rfl end t11
+def f12
+  Mode Nat × explicit: p
+  Mode
+:= by p by-obtain[ << fast m >> ] fast by-exact by-end
+end f12
+theorem t12  tuple[ ' Mode.slow 3 ] f12 ' Mode.slow = := rfl end t12
+def f13
+  Mode Nat × explicit: p
+  Mode
+:= by p by-rcases[ << fast m >> ] fast by-exact by-end
+end f13
+theorem t13  tuple[ ' Mode.slow 3 ] f13 ' Mode.slow = := rfl end t13
+def f14
+  Mode explicit: p
+  Mode Option
+:= do[ p do-let:= fast fast do-return ]do
+end f14
+theorem t14  ' Mode.slow f14 ' Mode.slow some = := rfl end t14
+def f15
+  Mode explicit: p
+  Mode Option
+:= do[ p some do-let← fast fast do-return ]do
+end f15
+theorem t15  ' Mode.slow f15 ' Mode.slow some = := rfl end t15
+def f16
+  Mode explicit: p
+  Mode Option
+:= do[ p do-have:= fast fast do-return ]do
+end f16
+theorem t16  ' Mode.slow f16 ' Mode.slow some = := rfl end t16
+def f17
+  Mode explicit: p
+  Mode Option
+:= do[ p do-mut:= fast fast do-return ]do
+end f17
+theorem t17  ' Mode.slow f17 ' Mode.slow some = := rfl end t17
+def f18
+  Mode explicit: p
+  Mode Option
+:= do[ p some do-mut← fast fast do-return ]do
+end f18
+theorem t18  ' Mode.slow f18 ' Mode.slow some = := rfl end t18
+def f19
+  Mode explicit: p
+  Mode Option
+:= do[ ' Mode.fast do-mut:= r [ p ] for: fast fast do-to:= r end for r do-return ]do
+end f19
+theorem t19  ' Mode.slow f19 ' Mode.slow some = := rfl end t19
+def f20
+  Mode Nat × explicit: p
+  Mode
+:= by p by-obtain[ << fast m >> ] fast by-exact by-end
+end f20
+theorem t20  tuple[ ' Mode.slow 3 ] f20 ' Mode.slow = := rfl end t20
+def f21
+  Mode explicit: p
+  Mode
+:= by p id by-obtain[ fast ] fast by-exact by-end
+end f21
+theorem t21  ' Mode.slow f21 ' Mode.slow = := rfl end t21
+def f22
+  Mode Nat × explicit: p
+  Mode
+:= by p id by-obtain[ << fast m >> ] fast by-exact by-end
+end f22
+theorem t22  tuple[ ' Mode.slow 3 ] f22 ' Mode.slow = := rfl end t22
+def f23
+  Mode Nat × explicit: p
+  Mode
+:= by Mode Nat × p by-obtain[ << fast m >> ] fast by-exact by-end
+end f23
+theorem t23  tuple[ ' Mode.slow 3 ] f23 ' Mode.slow = := rfl end t23
+def f24
+  Mode Nat × explicit: p
+  Mode
+:= by p by-rcases[ << fast m >> ] fast by-exact by-end
+end f24
+theorem t24  tuple[ ' Mode.slow 3 ] f24 ' Mode.slow = := rfl end t24
+def f25
+  Mode explicit: p
+  Mode
+:= by p id by-rcases[ fast ] fast by-exact by-end
+end f25
+theorem t25  ' Mode.slow f25 ' Mode.slow = := rfl end t25
+def f26
+  Mode Nat × explicit: p
+  Mode
+:= by p id by-rcases[ << fast m >> ] fast by-exact by-end
+end f26
+theorem t26  tuple[ ' Mode.slow 3 ] f26 ' Mode.slow = := rfl end t26
+def f27
+  Mode Nat × Mode → := by by-rintro[ << fast m >> ] fast by-exact by-end
+end f27
+theorem t27  tuple[ ' Mode.slow 3 ] f27 ' Mode.slow = := rfl end t27
+def f28
+  Mode Mode → := by by-intro: fast fast by-exact by-end
+end f28
+theorem t28  ' Mode.slow f28 ' Mode.slow = := rfl end t28
+def f29
+  Mode Option explicit: p
+  Mode
+:= by p by-cases-with | none => ' Mode.fast by-exact | some fast => fast by-exact by-end by-end
+end f29
+theorem t29  ' Mode.slow some f29 ' Mode.slow = := rfl end t29
+def f30
+  Mode Option explicit: p
+  Mode
+:= by p by-rcases[ _ | fast ] ' Mode.fast by-exact fast by-exact by-end
+end f30
+theorem t30  ' Mode.slow some f30 ' Mode.slow = := rfl end t30
+def f31
+  Mode Option explicit: p
+  Mode
+:= by p by-cases ' Mode.fast by-exact by-next fast => fast by-exact by-end by-end
+end f31
+theorem t31  ' Mode.slow some f31 ' Mode.slow = := rfl end t31
+def f32
+  Mode Option explicit: p
+  Mode
+:= by p by-cases ' Mode.fast by-exact by-case: some fast => fast by-exact by-end by-end
+end f32
+theorem t32  ' Mode.slow some f32 ' Mode.slow = := rfl end t32
+def f33
+  Mode explicit: fast
+  Mode
+:= fast
+end f33
+theorem t33  ' Mode.slow f33 ' Mode.slow = := rfl end t33
+def f34
+  Mode explicit:[ n fast ]
+  Mode
+:= fast
+end f34
+theorem t34  ' Mode.fast ' Mode.slow f34 ' Mode.slow = := rfl end t34
+def f35
+  Mode implicit: fast
+  Mode
+:= fast
+end f35
+theorem t35  ' f35 ' Mode.slow named: fast $ ' Mode.slow = := rfl end t35
+def f36
+  Mode ' Mode.slow default: fast
+  Mode
+:= fast
+end f36
+theorem t36  f36 ' Mode.slow = := rfl end t36
+def f37
+  Nat Mode Mode → →
+:= var:[ n fast ] fast fun
+end f37
+theorem t37  3 ' Mode.slow f37 ' Mode.slow = := rfl end t37
+def f38
+  Mode explicit: p
+  Mode
+:= Mode p letI: fast fast in
+end f38
+theorem t38  ' Mode.slow f38 ' Mode.slow = := rfl end t38
+def f39
+  Mode explicit: p
+  Mode
+:= Mode p haveI: fast fast in
+end f39
+theorem t39  ' Mode.slow f39 ' Mode.slow = := rfl end t39
+def f40
+  Mode explicit: p
+  Mode Option
+:= do[ Mode p do-let: fast fast do-return ]do
+end f40
+theorem t40  ' Mode.slow f40 ' Mode.slow some = := rfl end t40
+def f41
+  Mode explicit: p
+  Mode Option
+:= do[ Mode p do-mut: fast fast do-return ]do
+end f41
+theorem t41  ' Mode.slow f41 ' Mode.slow some = := rfl end t41
+def f42
+  Mode explicit: p
+  Mode Option
+:= do[ Mode p do-have: fast fast do-return ]do
+end f42
+theorem t42  ' Mode.slow f42 ' Mode.slow some = := rfl end t42
+def f43
+  Mode explicit: p
+  Mode Option
+:= do[ Mode p some do-let←: fast fast do-return ]do
+end f43
+theorem t43  ' Mode.slow f43 ' Mode.slow some = := rfl end t43
+def f44
+  Mode explicit: p
+  Mode Option
+:= do[ ' Mode.fast do-mut:= fast p do-to:= fast fast do-return ]do
+end f44
+theorem t44  ' Mode.slow f44 ' Mode.slow some = := rfl end t44
+def f45
+  Mode explicit: p
+  Mode Option
+:= do[ ' Mode.fast do-mut:= fast p some do-to← fast fast do-return ]do
+end f45
+theorem t45  ' Mode.slow f45 ' Mode.slow some = := rfl end t45
+def f46
+  Mode explicit: p
+  Mode Mode Except
+:= do[ try p throw do-run catch: fast fast do-return end try ]do
+end f46
+theorem t46  ' Mode.slow f46 ' Mode.slow Except.ok = := rfl end t46
+def f47
+  Mode explicit: p
+  Mode
+:= by Mode p by-letI: fast fast by-exact by-end
+end f47
+theorem t47  ' Mode.slow f47 ' Mode.slow = := rfl end t47
+def f48
+  Mode explicit: p
+  Mode
+:= by Mode p by-haveI: fast fast by-exact by-end
+end f48
+theorem t48  ' Mode.slow f48 ' Mode.slow = := rfl end t48
+def f49
+  Mode explicit: p
+  Mode
+:= by p by-letI:= fast fast by-exact by-end
+end f49
+theorem t49  ' Mode.slow f49 ' Mode.slow = := rfl end t49
+def f50
+  Mode explicit: p
+  Mode
+:= by p by-haveI:= fast fast by-exact by-end
+end f50
+theorem t50  ' Mode.slow f50 ' Mode.slow = := rfl end t50
+def f51
+  Mode explicit: p
+  Mode
+:= by p by-replace:= fast fast by-exact by-end
+end f51
+theorem t51  ' Mode.slow f51 ' Mode.slow = := rfl end t51
+def f52
+  Mode explicit: p
+  Mode
+:= by Mode p by-replace: fast fast by-exact by-end
+end f52
+theorem t52  ' Mode.slow f52 ' Mode.slow = := rfl end t52
+def f53
+  Nat Mode Mode → →
+:= by by-intro[ n fast ] fast by-exact by-end
+end f53
+theorem t53  3 ' Mode.slow f53 ' Mode.slow = := rfl end t53
+def f54
+  Nat Mode Mode → →
+:= by by-intros[ n fast ] fast by-exact by-end
+end f54
+theorem t54  3 ' Mode.slow f54 ' Mode.slow = := rfl end t54
+def f55
+  Nat Mode Mode → →
+:= by by-rintro[ n fast ] fast by-exact by-end
+end f55
+theorem t55  3 ' Mode.slow f55 ' Mode.slow = := rfl end t55
+def f56
+  Mode Nat × explicit: p
+  Mode
+:= by p by-cases by-rename-i[ fast n ] fast by-exact by-end
+end f56
+theorem t56  tuple[ ' Mode.slow 3 ] f56 ' Mode.slow = := rfl end t56
+\ In an alternative a constructor's name is the constructor, as in Lean.
+def slowCosts Job explicit: j Nat := match[ j | struct[ field fast := fast .. ] => 1 | _ => 0 ] end slowCosts
+theorem slowCosts_slow  ' Mode.slow 9 Job.mk slowCosts 0 = := rfl end slowCosts_slow
+def named Job explicit: j Mode := match[ j | struct[ field fast := m .. ] => m ] end named
+theorem named_slow  ' Mode.slow 9 Job.mk named ' Mode.slow = := rfl end named_slow
+\ Where Nat is open, zero is Nat.zero in the pattern: 5 is not, so this is the other case.
+open[ Nat ]
+lean[ structure P where (zero : Nat) (other : Nat) ]lean
+def first P explicit: p Nat := match[ p | struct[ field zero := zero .. ] => zero | _ => 2 ] end first
+theorem first_two  5 7 P.mk first 2 = := rfl end first_two
+def given P explicit: p Nat := match[ p | struct[ field zero := z field other := o ] => z o + ] end given
+theorem given_twelve  5 7 P.mk given 12 = := rfl end given_twelve
+\ The words that say what an action gives or take a row of alternatives; and the rows of names
+\ behind steps. (A name that the pattern of an alternative gives is none of a constructor.)
+def g1  Mode explicit: p  Nat List explicit: l  Mode Nat × Option
+:= do[
+  0 do-mut:= r
+  l membership: fast for: n  r n + do-to:= r end for
+  1 1 = if p some do-run else p some do-run then do-result← fast
+  tuple[ fast r ] do-return
+]do
+end g1
+def g2  Mode explicit: p  Mode Option Option
+:= do[
+  p some do-let[ quick some | none do-return ]
+  p some some do-let←[ other some | none do-return ]
+  p some matches[ third some ] if quick some do-return else other some do-return then
+]do
+end g2
+def g3  Mode explicit: p  Mode Option
+:= do[ p some if-let[ quick some ] quick do-return else p do-return then ]do
+end g3
+def g4  Mode Nat × explicit: p  Mode := p if:[ << quick 3 >> ] quick ' .fast then-else end g4
+theorem g5  Prop implicit: a  Prop implicit: b  a b ∨ explicit: h  b a ∨
+:= by
+  h by-rcases[ quick | fast ]
+  { quick Or.inr by-exact }
+  { fast Or.inl by-exact }
+by-end
+end g5
+theorem g6  Prop implicit: a  Prop implicit: b  a b ∨ explicit: h  b a ∨
+:= by
+  h by-cases-with
+  | inl fast => fast Or.inr by-exact
+  | inr fast => fast Or.inl by-exact
+  by-end
+by-end
+end g6
+theorem t57  ' Mode.slow [ 1 2 ] g1 tuple[ ' Mode.slow 3 ] some = := rfl end t57
+theorem t58  ' Mode.slow g2 ' Mode.slow some some = := rfl end t58
+theorem t59  ' Mode.slow g3 ' Mode.slow some = := rfl end t59
+theorem t60  tuple[ ' Mode.slow 3 ] g4 ' Mode.slow = := rfl end t60

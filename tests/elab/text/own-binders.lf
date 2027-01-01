@@ -1,0 +1,133 @@
+import Lean
+\ Names that Lean gives, and some that it never meets: none of these texts is refused.
+lean[ set_option linter.unusedVariables false ]lean
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Two where (left : Nat) (right : Nat) ]lean
+open[ Mode ]
+lean[ set_option linter.constructorNameAsVariable false ]lean
+lean[ structure Job where (fast : Mode) (size : Nat) ]lean
+\ A variable called like a constant that is open.
+def same  Mode explicit: fast  Mode := fast end same
+theorem sames  ' Mode.slow same ' Mode.slow = := rfl end sames
+def arrows  Mode Mode → := var: fast fast fun end arrows
+\ Names that nothing uses, and an alternative that Lean does not try, or that fails.
+def unused  Nat explicit: n  Nat := 1 end unused
+def tries  Nat explicit: n  Nat
+:= by
+  by-first
+  | n by-exact
+  | n by-obtain[ << a b >> ] a by-exact
+  by-end
+by-end
+end tries
+def fails  Nat explicit: n  Nat
+:= by
+  by-first
+  | n True.intro by-have: h  h by-obtain[ << a >> ] a by-exact
+  | n by-exact
+  by-end
+by-end
+end fails
+\ Fields alone in a pattern, where each name is given.
+def adds  Two explicit: t  Nat := match[ t | struct[ field left field right ] => left right + ] end adds
+def lets  Two explicit: t  Nat := t let:= struct[ field left .. ] left in end lets
+def takes  Two explicit: t  Nat Option := do[ t some do-let← struct[ field right .. ] right do-return ]do end takes
+\ A function called by a name that the text gave: h.symm, t.left.
+theorem turned  Nat explicit: a  Nat explicit: b  a b = explicit: h  b a = := h.symm end turned
+def dotted  Two explicit: t  Nat := t.left t.right + end dotted
+\ Helpers, which are constants for what stands outside of them.
+def helped  Nat explicit: n  Nat := twice n $ where-def twice  Nat explicit: k  Nat := k k + end twice
+end helped
+def counts  Nat Nat →
+| 0 => 0
+| n 1 + => counts n $ 1 +
+end counts
+\ In a pattern a name that is a constructor is that constructor, as in Lean.
+def written  Job explicit: j  Mode := match[ j | struct[ field fast := fast .. ] => fast | _ => ' .slow ] end written
+def parts  Mode Nat × explicit: p  Nat := match[ p | << fast n >> => n | _ => 0 ] end parts
+\ A declaration A.f stands in the namespace A for Lean: there the constructor A.red is red.
+lean[ inductive Light | red | green (n : Nat) ]lean
+def Light.cost  Light Nat →
+| red => 1
+| green n $ => n
+end Light.cost
+def Light.next  Light explicit: l  Light := match[ l | red => ' .green 1 $ | green _ $ => red ] end Light.next
+\ Of a Lean text each name is taken for one that it may bind; only Lean can tell.
+def mixed  Nat Option := do[ do-lean[ let y ← pure 1 ]lean pure y $ do-run ]do end mixed
+def quoted  Lean.Name explicit: n  Nat := match[ n | ``Nat.succ => 1 | `zero => 2 | _ => 0 ] end quoted
+theorem filled  Nat explicit:[ a b ] a b = b a = → := by by-rintro: rfl by-rfl by-end end filled
+\ Names that hide an older one: of `injection` and of a name without a type Lean does not tell.
+theorem injects  Nat explicit:[ a b ]  a Nat.succ b Nat.succ = explicit: h  b a = := by h by-injection with[ h ] h.symm by-exact by-end end injects
+variable Nat explicit: k end variable
+variable _ implicit: k end variable in
+def doubled  Nat := k k + end doubled
+\ A variable of a pattern can be an older one by the type of the value.
+lean[ inductive Of : Nat → Type | one (i : Nat) : Of i ]lean
+def index  Nat explicit: i  i Of explicit: x  Nat := by x by-match-with | i Of.one => i by-exact by-end by-end end index
+\ In a Lean text `some` takes a value apart here and is no name.
+def both  Nat Option := do[ do-lean[
+  let c ←
+    let some b := some 1 | none
+    pure b
+  ]lean c some do-run ]do end both
+\ The label of an alternative is a case's name, whatever hypothesis is called so; and two
+\ of them side by side give none.
+theorem labels  Mode Prop → implicit: P  P ' Mode.fast $ explicit: fast  P ' Mode.slow $ explicit: slow  Mode explicit: m  P m $
+:= by
+  m by-induction-with
+  | fast => fast by-exact
+  | slow => slow by-exact
+  by-end
+by-end
+end labels
+theorem beside  Mode explicit: m  m m = := by m by-cases-with | fast | slow => rfl by-exact by-end by-end end beside
+theorem labelled  Mode explicit: m  m m = := by m by-cases by-case: fast => rfl by-exact by-end by-case: slow => rfl by-exact by-end by-end end labelled
+\ A field without a type is one of A, which gets its value here, and no new name.
+structure A where field n Nat end A
+structure B extends[ A ] where field n := 3 field k Nat end B
+\ Each goal has a variable of its own for a name, and each reading of it has the right one.
+def each  Mode Mode Sum explicit: u  Mode := by u by-rcases[ fast | fast ] <;> fast by-exact by-end end each
+def either  Mode explicit: m  Mode Mode Sum explicit: u  Mode := match[ u | m Sum.inl | m Sum.inr => m ] end either
+\ The names of an alternative are others for Lean once the equations are used up.
+theorem chains  Nat explicit:[ a b ]  a b ≤ explicit: h  a b 1 + ≤
+:= by
+  h by-induction-with
+  | refl => a Nat.le_succ by-exact
+  | step h ih => h Nat.le.step Nat.le.step by-exact
+  by-end
+by-end
+end chains
+\ A variable that was there without a name gets one: it is no older one of that name.
+def renames  Mode Mode → := by by-intro by-rename-i: m m by-exact by-end end renames
+\ A later fact without a name is this, whatever a word before it gave or lost.
+theorem later  Nat explicit:[ a b ]  a b = explicit: h  Unit explicit: u  b a =
+:= by u by-rcases[ << this >> ]  h.symm by-have:= _  this by-exact by-end
+end later
+\ h is given for the first goal only, and is the older one in the second.
+theorem one_goal  Nat explicit:[ a b ]  a b = explicit: h  b a =
+:= by a b Nat.lt_or_ge by-rcases[ h | h' ] { by-omega } h.symm by-exact by-end
+end one_goal
+\ Behind by-clear the name is the older one's again, in the block that has it.
+theorem cleared  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  by-clear[ h ]  h.symm by-exact by-end
+end cleared
+theorem cleared_one  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  h by-clear  h.symm by-exact by-end
+end cleared_one
+theorem cleared_in  Nat explicit:[ a b ]  a b = explicit: h  b b = explicit: k  b a =
+:= by k by-have:= h  { by-clear[ h ]  h.symm by-exact } by-end
+end cleared_in
+\ Behind a step that takes h apart h is free again, for a constant too.
+theorem apart  Nat explicit:[ a b ]  a b = explicit: h  a b = a b = ∧ explicit: k  b a =
+:= by k by-have:= h  h by-rcases[ << p q >> ]  h.symm by-exact by-end
+end apart
+theorem apart_cases  Nat explicit:[ a b ]  a b = explicit: h  a b = a b = ∧ explicit: k  b a =
+:= by k by-have:= h  h by-cases  h.symm by-exact by-end
+end apart_cases
+def apart_constant  Mode Mode × explicit: fast  Mode := by fast by-rcases[ << a b >> ]  fast by-exact by-end
+end apart_constant
+\ The names of if:[ are the first value's only; what the second one binds itself stays.
+def outside  Mode explicit: m  Mode Option explicit: o  Mode := o if:[ m some ] m m then-else end outside
+def outside_let  Nat Option explicit: o  Nat Option := o if:[ k some ] k some 3 let:= k k some in then-else end outside_let
+def outside_fun  Nat explicit: n  Nat Option explicit: o  Nat Nat → := o if:[ n some ] var: k k n + fun var: k k n + fun then-else end outside_fun
+def outside_twice  Nat explicit: n  Nat Option explicit: o  Nat := o if:[ n some ] n  o if:[ n some ] n n then-else  then-else end outside_twice

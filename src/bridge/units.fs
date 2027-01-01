@@ -66,6 +66,10 @@
 \   What the layer above says of names, for the report (cli/statement.fs), as untrusted:
 \   handed-texts ( -- a )  an Array of pairs: a name and an Array of Strings
 \   texts-told ( a -- )  units-write hands these over (a taken)
+\   What `initialize` leaves in the file's module, as untrusted (inits.fs; --compare):
+\   inits-told ( entries | 0 -- )  units-write hands these over (taken)
+\   told-inits ( -- entries | 0 )  this process's own again (borrowed)
+\   handed-inits ( -- entries | 0 )  as read (borrowed); 0 when they were not said
 \   What the layer above says of its machine code, for the report, as untrusted:
 \   bodies-now ( -- n )  a deferred word: how many functions this process ran as Forth, as
 \       no machine code could be made of them; units-write and units-stopped hand over it
@@ -78,7 +82,8 @@
 \ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
 \ NAME" an import that the finished file has otherwise, "w TEXT MARK SUM" a
 \ file opened, "y NAME TEXT..." what texts-told gave of a name, "m COUNT" what bodies-now
-\ gave, when it is not 0. The last line of a file without an error is "f IMPORTS", 1 when
+\ gave, when it is not 0, "b" that what inits-told gave follows, each as "t BUILTIN FILLED
+\ PROGRAM". The last line of a file without an error is "f IMPORTS", 1 when
 \ it has the imports of its text.
 \
 \ State: three context records, un, fn (the files opened) and tt (texts-told).
@@ -94,6 +99,7 @@ require ./recheck.fs
 require ./settled.fs
 require ./replaced.fs
 require ./text-imports.fs
+require ./inits.fs
 
 bridge-open
 lf-bridge set-current
@@ -105,13 +111,18 @@ begin-structure /handed
   2 cells +field handed-text            \ its lines, as they came
 end-structure
 lf-bridge-private set-current
+begin-structure /un-arrays  \ each holds an Array that is the record's, or 0
+  field: un-list            \ reading: the names by number - 1
+  field: un-meant   field: un-unowned   field: un-beside   field: un-misshown
+  field: un-texts           \ handed-texts's
+  field: un-inits           \ reading: handed-inits's, or 0
+  field: un-built           \ reading: the texts of a line
+end-structure
 begin-structure /un
+  /un-arrays +field un-arrays   \ first, so that their names serve here
   field: un-out             \ the slab being written to
   /memo +field un-names     \ writing: a Name -> its number, boxed
   field: un-name#           \ the names written
-  field: un-list            \ reading: the names by number - 1, a Lean Array
-  field: un-meant  field: un-unowned  field: un-beside  field: un-misshown
-  field: un-texts          \ handed-texts's Array
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
   /memo +field un-replaced  \ reading: an import's name -> its state, boxed
@@ -131,14 +142,15 @@ begin-structure /fn         \ the files opened: this process's, whatever text is
 end-structure
 /fn context-record: fn
 1 cells context-record: tt    \ what texts-told gave, or 0
-: fn-free ( -- ) fn fn-lines slab-free  fn fn-once memo-free  tt held-go ;
+1 cells context-record: ti    \ what inits-told gave, or 0
+: fn-free ( -- )
+  fn fn-lines slab-free  fn fn-once memo-free  tt held-go  ti held-go ;
 ' fn-free context-teardown
 : handed-free ( a-addr -- ) handed-uses held-go ;
 lf-bridge set-current
 : units-let-go ( -- )
   ['] handed-free un un-units slab-free-each  un un-line slab-free  un un-names nmap-free
-  un un-list held-go  un un-meant held-go  un un-unowned held-go
-  un un-beside held-go  un un-texts held-go  un un-misshown held-go  un un-why held-go
+  un un-arrays /un-arrays bounds held-all-go  un un-why held-go
   un un-numbers slab-free  un un-replaced nmap-free  un /un erase ;
 ' units-let-go context-teardown
 : handed# ( -- n ) un un-units slab-count ;
@@ -155,6 +167,9 @@ lf-bridge set-current
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-texts ( -- a ) un un-texts @ ;
 : texts-told ( a -- ) tt held-go  tt ! ;
+: inits-told ( entries | 0 -- ) ti held-go  ti ! ;
+: told-inits ( -- entries | 0 ) ti @ ;
+: handed-inits ( -- entries | 0 ) un un-inits @ ;
 defer bodies-now ( -- n )   :noname ( -- 0 ) 0 ; is bodies-now
 : handed-bodies ( -- n ) un un-bodies @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
@@ -274,8 +289,14 @@ lf-bridge-private set-current
   dup hd name>number  s" y" put number+
   tl [: ( s -- ) string-text text+ ;] array-each line. ;
 : texts-lines ( -- ) tt @ ?dup if ['] texts-line array-each then ;
+: init-line ( builtin? entry -- builtin? )
+  pair-parts ['] name>number 2each
+  s" t" put  2 pick flag+  swap number+  number+  line. ;
+: inits-lines ( -- )
+  ti @ ?dup 0= if exit then  s" b" put line.
+  false swap [: ( flag a -- true ) ['] init-line array-each 0= ;] array-each drop ;
 : own-told ( -- )
-  texts-lines  units-written  ['] misshown-line misshown-each
+  texts-lines  inits-lines  units-written  ['] misshown-line misshown-each
   ['] unowned-line rv rv-kenv @ own-constants-each  own#-line ;
 : finished-line ( -- )
   s" f" put  rv rv-env @ rv rv-kenv @ text-imports? flag+ line. ;
@@ -307,9 +328,9 @@ lf-bridge-private set-current
   mk-empty-array {: a :}
   begin dup while a-name counted a swap array-push to a repeat 2drop  a array-to-list ;
 : string-name-read ( c-addr u -- )
-  a-name counted {: p :} field p -rot mk-string name-mk-str  un un-list held+ ended ;
+  a-name >r field mk-string r> counted swap name-mk-str un un-list held+ ended ;
 : number-name-read ( c-addr u -- )
-  a-name counted {: p :} number p swap cell-to-nat name-mk-num un un-list held+ ended ;
+  a-name >r number r> counted swap cell-to-nat name-mk-num un un-list held+ ended ;
 : refusal-read ( c-addr u -- )
   code {: k :} flag {: checked :} field mk-string {: text :} a-name {: name :}
   name-list  refusal+ {: r :}  r refusal-names !  name counted r refusal-name !
@@ -357,9 +378,18 @@ lf-bridge-private set-current
 : opened-read ( c-addr u -- )
   field-next 0= ?bad drop  number drop  field-next 0= ?bad drop  ended ;
 : told-texts-read ( c-addr u -- )
-  a-name counted {: n :}  mk-empty-array {: a :}
-  begin dup while field mk-string {: s :} a s array-push to a repeat 2drop
-  n a 0 ctor-2 un un-texts held+ ;
+  a-name >r  mk-empty-array un un-built held!
+  begin dup while field mk-string un un-built held+ repeat 2drop
+  r> counted un un-built cell-take 0 ctor-2 un un-texts held+ ;
+: inits-read ( c-addr u -- )   \ what follows is known; none yet
+  ended  un un-inits @ ?bad
+  mk-empty-array array-of-one mk-empty-array array-push un un-inits ! ;
+: names-entry ( c-addr u -- entry )   \ a pair of the two names that end a line
+  a-name -rot a-name >r ended r>  ['] counted 2each 0 ctor-2 ;
+\ (Nothing is counted up before the line is known to be whole.)
+: init-slot ( i -- a-addr ) cells un un-inits @ array-cptr + ;   \ the i-th list
+: init-read ( c-addr u -- )
+  un un-inits @ 0= ?bad  flag 1 and init-slot -rot names-entry swap held+ ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;
 : letter ( char -- i ) [char] a - ;
@@ -370,6 +400,7 @@ lf-bridge-private set-current
 ' unit-read by-letter u   ' unowned-read by-letter a   ' misshown-read by-letter p
 ' replaced-read by-letter v   ' own#-read by-letter c   ' finished-read by-letter f
 ' bodies-read by-letter m   ' opened-read by-letter w   ' told-texts-read by-letter y
+' inits-read by-letter b   ' init-read by-letter t
 ' errors-read by-letter e   ' stop-read by-letter x
 : one-read ( c-addr u -- )
   un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then

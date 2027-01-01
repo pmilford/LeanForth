@@ -158,7 +158,18 @@ mk-empty-array 3 box array-push 5 box array-push 9 box array-push constant a359
 T{ 7 4 a359 ' over? array-first a359 rc@ -> 7 4 5 1 }T
 T{ 7 9 a359 ' over? array-first -> 7 9 0 }T
 mk-empty-array constant a0
-T{ 7 1 a0 ' over? array-first -> 7 1 0 }T   a359 dec a0 dec
+T{ 7 1 a0 ' over? array-first -> 7 1 0 }T
+\ Whether all are so: the first that is not ends the question.
+: above? ( n x -- n flag ) unbox over > ;
+: above+? ( m n x -- m' n flag ) rot 1+ -rot above? ;
+T{ 2 a359 ' above? array-every?  3 a359 ' above? array-every?  9 a0 ' above? array-every? -> 2 true 3 false 9 true }T
+T{ 0 4 a359 ' above+? array-every?  a359 rc@ -> 1 4 false 1 }T
+\ Two beside each other: another length is another Array, and the order counts.
+: of-two ( m n -- a ) swap box array-of-one swap box array-push ;
+: alike? ( a1 a2 -- flag ) 2dup ['] = arrays-alike? -rot dec dec ;
+T{ 3 5 of-two 3 5 of-two alike?  3 5 of-two 5 3 of-two alike?  3 5 of-two 3 box array-of-one alike?
+   3 box array-of-one 3 5 of-two alike?  mk-empty-array mk-empty-array alike? -> true false false false true }T
+a359 dec a0 dec
 \ held+ and held-go: an Array a cell holds grows; let go, the cell holds nothing; again harmless.
 variable held-cell  mk-empty-array held-cell !
 T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@

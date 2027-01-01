@@ -868,6 +868,8 @@ variable trail
 : trailed ( x -- x ) dup trail @ 10 * + trail ! ;
 T{ 3 4 ' negate 2each 0 trail ! 1 2 ' trailed 2each trail @ -> -3 -4 1 2 21 }T
 T{ 5 6 ' 1+ ' 2each rs-checked -> 6 7 }T
+\ both-there?: neither is 0, whatever bits the two share.
+T{ 1 2 both-there? 0 2 both-there? 1 0 both-there? 0 0 both-there? 1 2 ' both-there? rs-checked -> true false false false true }T
 \ ok-then3? keeps three values only on ok (review FRI B6).
 T{ 5 6 7 outcome-ok ok-then3? -> 5 6 7 true }T
 T{ 5 6 7 outcome-full ok-then3? -> outcome-full false }T

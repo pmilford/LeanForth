@@ -28,10 +28,12 @@ bracket: discharger-signs disch[ ]
 
 \ ---- Alternatives of a match and of first. The patterns of a match are values, each of
 \ its cases is that of by-cases-with from its => on.
-: match-head ( v1 .. vn -- p )
+: matched-with ( p discriminants -- p' ) part+ s" with" stands-for part+ ;
+: discriminants ( v1 .. vn -- p )
   values 0= s" a value to match is missing before this word" ?refuse
-  values 0 closed whole listed {: discriminants :}
-  s" match" stands-for wrapped discriminants part+ s" with" stands-for part+ ;
+  values 0 closed whole listed ;
+: match-head ( v1 .. vn -- p )
+  discriminants s" match" stands-for wrapped swap matched-with ;
 : match-begun ( v1 .. vn -- )
   ?steps match-head 0 match-steps-signs block-opened  newest op-only on ;
 : first-begun ( -- )

@@ -226,7 +226,7 @@ lf-bridge-private set-current
   dup handed-replaced ?dup if replaced-refused else real then ;
 : handed-needs ( -- ) rv rv-now @ read-unit read-names @ ks-need-names ;
 : lean-staged ( cinfo -- outcome )
-  mk-empty-array swap counted array-push dup staged-cinfos swap dec ;
+  counted array-of-one dup staged-cinfos swap dec ;
 \ An import of the same name: an equal theorem is one constant with it.
 : theorem-beside? ( cinfo lean -- flag ) {: c lean :}
   staged-new  c number-of unit-staged ok? 0= if false exit then  staged# {: own# :}

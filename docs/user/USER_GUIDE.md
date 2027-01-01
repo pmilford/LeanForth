@@ -10,8 +10,8 @@ declarations; later builds have not been run on all of Mathlib:
 [progress](../project/PROJECT_PROGRESS.md)),
 but the checker is [kernel] code
 and several parts have not passed their review gates.
-`leanforth check [--env EXPORT] FILE.lf` checks LeanForth text with the
-same checker ([checking a file](LEANFORTH_SYNTAX.md#checking-a-file); plan 8.2.1c-d).
+`leanforth check FILE.lf` checks LeanForth text with the
+same checker ([which text needs what](COMMAND_LINE.md#checking-leanforth-text)).
 There is a Forth data model for Lean's terms, a Forth reader for Lean's
 export format, a term printer, and the first steps of a program-verification
 pipeline whose proofs Lean writes; for the clamp word LeanForth's checker re-checks Lean's

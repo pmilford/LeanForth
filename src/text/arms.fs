@@ -29,6 +29,8 @@ bracket: match-signs [ ]
 bracket: arm-signs => |               \ one of them
 bracket: fields-signs where end
 bracket: struct-signs { }
+bracket: where-signs where-def end      \ the functions behind a declaration
+bracket: start-signs ← end             \ the actions of initialize
 
 \ ---- One alternative: op-head is what it has so far, op-noted that its => was read.
 : head+ ( p -- ) newest op-head @ swap part+ drop ;
@@ -43,9 +45,9 @@ bracket: struct-signs { }
   values 0= s" a pattern is missing before this word" ?refuse
   values 0 closed whole listed  dup pattern-bound head+ ;
 : case-opened ( -- )   \ steps behind the => of a match that is a step
-  newest op-head @  locals# newest op-locals @ -  locals# newest op-locals !
-  newest-forgotten  match-acts-signs newest-is? {: acts? :}
-  case-signs block-opened  acts? newest op-acts ! ;
+  newest op-head @  locals# newest op-locals @ -  dup names-stay
+  newest-forgotten  case-signs block-opened
+  match-acts-signs outside? newest op-acts ! ;
 : of-block? ( -- flag )   \ the alternative that is open has steps, or actions
   match-steps-signs outside? match-acts-signs outside? or ;
 : arm-assigned ( v1 .. vn -- )   \ =>
@@ -101,15 +103,24 @@ bracket: struct-signs { }
 : field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
   struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
 \ The fields of a structure being declared: name, variables, type, and := and a value or
-\ none. Those behind it can name it, and it takes nothing there.
+\ none. Those behind it can name it, and it takes nothing there. (One without a type is an
+\ inherited one, whose value this is: no new name.)
 1 constant with-fields   2 constant with-constructors
 : record? ( -- flag ) rd rd-record @ 0<> ;
 : inductive? ( -- flag ) rd rd-record @ with-constructors = ;
+: field-name-had ( c-addr u typed? -- )   \ for the fields behind it
+  record? inductive? 0= and 0= if drop 2drop exit then
+  if local+ else name-known then ;
 : field-closed ( -- )
-  newest dup op-head @ swap op-word 2@ {: p a u :}
-  newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
+  newest op-word 2@  newest op-typed @  newest op-head @  newest-forgotten
+  field+  field-name-had ;
+: field-noted ( a-addr -- )
+  dup op-word 2@ drop text-offset swap op-at @ bound-by ;
+: field-binds ( -- )   \ in a pattern
+  newest field-noted  newest op-word 2@ drop  newest op-head @ first-part binds-itself ;
 : field-named ( -- )   \ field b, whose value has its name
-  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;
+  values 0<> s" ':=' and a value are missing before this word" ?refuse
+  rd rd-patterned @ if field-binds then  field-closed ;
 : field-done ( | v -- )
   newest op-noted @ 0= if field-named exit then
   s" one value stands behind a field" 1 ?at-most 1 ?values
@@ -218,21 +229,50 @@ bracket: struct-signs { }
 : parts-ended ( | v -- | v )   \ the last steps, equation or field, and all fields
   steps-ended-here ?equations-done
   field-signs newest-is? record? or if ?field-done then
-  fields-signs newest-is? if ?no-values steps-done then ;
-\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
-: ?suffix-here ( -- )
+  fields-signs newest-is? where-signs newest-is? or start-signs newest-is? or
+  if ?no-values steps-done then ;
+\ What stands behind the value of a declaration, or of a function behind where-def.
+: ?value-over ( -- )
   between? ended-already? or in-header? or
   s" this stands behind the value of a declaration" ?refuse ;
-: measured ( | v -- )   \ termination-by
-  ?suffix-here parts-ended all-taken  s" termination_by" stands-for command+ ;
+\ def f := v where-def g x := w end g  end f: a function that v can name. Lean has one
+\ `where` for all of them, with what documents each.
+: where-opened ( | v -- )
+  where-signs newest-is? if ?no-values exit then
+  ?value-over parts-ended all-taken
+  0 closed whole s" where" stands-for part+ 0 where-signs block-opened ;
+\ What documents a function stands before its where-def; behind it a command would begin.
+: where-def-begins? ( -- flag )   \ or attributes before it
+  rest lfa-token-of 2dup s" where-def" lfa-token= if 2drop true exit then
+  s" @[" lfa-token= ;
+: ?where-def-ahead ( from -- )   \ from: where what stands before it begins
+  where-def-begins? if drop exit then  rd rd-from ! ?closed ;
+: before-where-def ( | v p from -- ) ?where-def-ahead  >r where-opened r> line+ ;
+: where-doc ( | v -- ) rd rd-from @ comment-piece swap before-where-def ;
+: where-attributes ( | v "attributes ]" -- )
+  rd rd-from @  s" @[" stands-for wrapped attributes-to  swap before-where-def ;
+: where-def ( | v "name" -- )
+  where-opened  name-token 2drop  0 closed whole here-token part+ fact-signs list-open
+  the-token local+  the-token newest op-word 2! ;
+: in-where? ( -- flag ) fact-signs newest-is? where-signs outside? and ;
+\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
+: value-over ( | v -- )   \ the declaration's, or that of the function behind where-def
+  ?value-over  steps-ended-here ?equations-done
+  in-where? 0= if parts-ended all-taken exit then
+  newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
+  s" one value stands before this word" 1 ?at-most 1 ?values alone head+ ;
+: behind-value+ ( p -- ) in-where? if head+ else command+ then ;
+: measure-head ( | v -- p )
+  value-over level-max closed whole s" termination_by" stands-for part+ ;
+: by-structure+ ( p -- p ) s" structural" stands-for part+ ;
+: measured ( | v -- ) measure-head behind-value+ ;   \ termination-by
+: measured-by-structure ( | v -- ) measure-head by-structure+ behind-value+ ;
 \ termination-by[ x y ]: the measure is of these, which stand for the function's own.
-: measured-with ( | v "names ]" -- )
-  ?suffix-here parts-ended all-taken
-  level-max closed whole s" termination_by" stands-for part+ names-to
-  s" =>" stands-for part+ command+ ;
+: measured-of ( p "names ]" -- ) names-to s" =>" stands-for part+ behind-value+ ;
+: measured-with ( | v "names ]" -- ) measure-head measured-of ;
+: measured-with-structure ( | v "names ]" -- ) measure-head by-structure+ measured-of ;
 : decreasing ( | v -- )   \ decreasing-by
-  ?suffix-here parts-ended all-taken
-  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
+  value-over  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
 : any-ended ( | v "name" -- )
   between? if block-named exit then  parts-ended
   at-end closer-here ?dup if execute else declaration-ended then ;

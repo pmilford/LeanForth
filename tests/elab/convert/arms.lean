@@ -38,3 +38,21 @@ theorem by_f (a : Nat) : a = a ∧ (∀ b : Nat, b = b) := by
     | 0 => rfl
     | _ + 1 => rfl
   exact ⟨rfl, h⟩
+structure Two where
+  left : Nat
+  right : Nat
+def adds (t : Two) : Nat := match t with
+  | {left, right} => left + right
+def adds2 : Two → Nat
+  | { left, right := r } => left + r
+def adds3 (t : Two) : Nat := let { left := left, right := r } := t; left + r
+def adds4 (p : Option Two) : Option Nat := do
+  let {left, right} ← p
+  return left + right
+def dbl (n : Nat) : Nat := n + n
+structure Fs where
+  f : Nat → Nat
+  g : Nat → Nat
+def fs : Fs where
+  f dbl := dbl
+  g y := dbl y

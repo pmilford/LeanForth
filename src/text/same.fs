@@ -1,6 +1,6 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for six things that LeanForth's words do not tell apart, and Lean's elaborators neither:
+\ for six things that LeanForth's words do not tell apart, nor Lean's elaborators:
 \ the arrow of `fun` (=> or ↦); the parentheses of variables of one type that stand alone
 \ behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line between two
 \ steps or actions, and `,` or one between two fields or behind the last; parentheses in a
@@ -8,7 +8,8 @@
 \ elaborator takes; and show T by ... or show T from by ..., which Lean's macro makes of
 \ the first.
 \ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
-\ variable or a field has when none are given, and the right side of a sign of one's own.
+\ variable or a field has when none are given, the right side of a sign of one's own, and
+\ a quotation.
 \ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
@@ -53,8 +54,9 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   {: stx a u :}  stx scalar? stx node? or if false else stx a u atom-is? then ;
 : comma? ( stx -- flag ) s" ," sign? ;
 : separator? ( stx -- flag ) dup s" ;" sign? swap comma? or ;
+: separated-by? ( stx1 stx2 -- flag ) no-separator? swap separator? and ;
 : separates-alike? ( stx1 stx2 -- flag )   \ `;`, or `,` of fields, and a new line
-  2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
+  2dup separated-by? if 2drop true else swap separated-by? then
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
 \ (Steps with a line behind them at their column, as `⟩` can stand, or fields with a `,`
@@ -89,9 +91,8 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : name-said ( s leaf -- s' )
   leaf-text msg+ s"  " msg+ ;
 : names-said ( stx -- s ) s" " msg-new swap ['] name-said swap leaves-each ;
-: same-names? ( names1 names2 -- flag )
-  names-said swap names-said {: s t :}
-  s string-text t string-text compare 0=  s dec t dec ;
+: one-text? ( s1 s2 -- flag ) 2dup string-eq -rot dec dec ;   \ both let go
+: same-names? ( names1 names2 -- flag ) names-said swap names-said one-text? ;
 : same-typed? ( names1 T1 names2 T2 -- flag )
   {: n1 t1 n2 t2 :}
   t1 scalar? t2 scalar? or if false exit then
@@ -122,11 +123,11 @@ collections these-names extBinderCollection bigOpBinderCollection
   0 child-of dup collection? if
     0 child-of dup children# 1 = if 0 child-of 1 child-of then then ;
 \ For each kind the part of it that must be alike: xt ( node -- stx ).
-: first-child ( stx -- stx' ) 0 child-of ;
 name-table: said-otherwise
 said-otherwise ' only-group has-words extBinders
 said-otherwise ' only-group has-words bigOpBinders
 said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, or not
+: first-child ( stx -- stx' ) 0 child-of ;
 : same-but-signs? ( node1 node2 -- flag )
   dup said-otherwise kind-value ?dup if alike-but-signs? exit then
   dup binder-reader dup 0= if nip nip exit then
@@ -145,8 +146,10 @@ said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
   2dup one-kind? 0= if shown-alike? exit then
   2dup same-children? if 2drop true else same-but-signs? then ;
 \ What Lean keeps as data has the signs in it, so they must be the same ones.
+2 constant quote-kind   \ a quotation of syntax, among them
 name-table: kept-as-data
 kept-as-data these-names binderTactic notation mixfix notation3
+quote-kind kept-as-data names-worth quot quotSeq dynamicQuot
 : same-to-the-sign? ( node1 node2 -- flag )
   cp cp-signs @ {: before :}  cp cp-signs off
   same-node? cp cp-signs @ 0= and  before cp cp-signs ! ;

@@ -223,7 +223,7 @@ lf-bridge-private set-current
   over swap read-part ?dup if shaped-data else drop 0 then ;
 : beside ( s c-addr u -- s s' ) 2>r dup string-text msg-new 2r> msg+ ;
 : outers! ( main server private -- )
-  >r mk-empty-array rot counted array-push swap counted array-push
+  >r swap counted array-of-one swap counted array-push
   dup r> 0 mp mp-outers cache-put dec ;
 : private-part ( mod s main -- md | 0 ) {: mod s main :}
   deps+ mod s s" .server" beside nip data-part dup 0= if exit then {: server :}

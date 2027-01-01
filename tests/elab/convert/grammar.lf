@@ -1,0 +1,68 @@
+import Lean
+open[ Lean Meta Elab Term Command Tactic ]
+
+/-! Commands that say what a piece of syntax means (docs/user/LF_PROGRAMS.md, "Commands that define grammar"). -/
+
+macro "one!" : term := `( 1 ) end macro
+/-- Twice a value. -/
+macro (name := twice) "twice! " x:term:max : term := `( $x $x + ) end macro
+local macro (priority := high) "exact_all " xs:term,+ : tactic :=
+  `[[ tactic| first $[| exact $xs]* ]] end macro
+macro "with_name " x:ident " in " t:term : term := do[
+  x.getId `y ++ mkIdent do-let:= y
+  `[[ let $y := 1; $t + $y ]] do-run
+]do end macro
+
+elab "try_it" : tactic := do[
+  getMainGoal do-let← g
+  g.assumption do-run
+]do end elab
+elab (name := lengthOf) "length! " s:str : term := s.getString.length mkNatLit return_ end elab
+elab "expected! " s:(ppSpace str)? : term <= type := do[
+  type s.isSome m!"{_} {_}" logInfo do-run
+  type mkDefault do-run
+]do end elab
+elab "#say " s:str : command := s.getString logInfo end elab
+
+syntax "pick " term,* : term end syntax
+macro_rules
+  | `[[ pick ]] => `( 0 )
+  | `[[ pick $x ]] => `( $x )
+  | `[[ pick $x, $xs,* ]] => `[[ $x + pick $xs,* ]]
+end macro_rules
+syntax (name := byHand) "by_hand " (term)? : term end syntax
+macro_rules (kind := byHand)
+  | `[[ by_hand ]] => `( 2 )
+end macro_rules
+elab_rules : term
+  | `[[ by_hand $t ]] => do[ t none elabTerm do-run ]do
+end elab_rules
+syntax "skip_it" : tactic end syntax
+elab_rules : tactic
+  | `(tactic| by-skip-it ) => tuple[ ] pure
+end elab_rules
+
+simproc_decl twoIsOne
+  1 _ + := var: e do[ ' .done struct[ field expr := e ] $ do-return ]do fun end twoIsOne
+dsimproc_decl plusNone
+  _ 0 HAdd.hAdd := var: e ' .done e.appFn!.appArg! $ return_ fun end plusNone
+simproc sumIsSame
+  2 _ + := var: _ ' .continue return_ fun end sumIsSame
+lean[ simproc ↓ sumBefore (3 + _) := fun _ => return .continue ]lean
+
+theorem used
+  1 1 + lean[ twice! 1 ]lean = explicit: h
+  1 1 + lean[ twice! one! ]lean =
+:= by
+  by-try-it
+end used
+example
+  lean[ (pick 1, 2, 3) ]lean 1 2 3 + + =
+:= rfl
+end example
+example
+  Nat
+:= lean[ length! "abc" ]lean
+end example
+#say[[ "said" ]]
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 5ca4e8a1dd2a63633a3da4b4f8bb57c6f74e607756be4447922926da0383293a

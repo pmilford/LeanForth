@@ -97,6 +97,14 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
   cli-data-refused? if exit then cli-checks-only? if cli-checks-only exit then
   lfc-failed? if cli-text-error exit then lfc-refused? if cli-records-error exit then
   cli-fed-tally cli-fed-report cli-open-parts cli-steps-write ;
+: .unless-whole ( outcome -- )
+  dup ok? if drop else ."  (not printed whole: " outcome-text type ." )" then ;
+\ Below the verdict of each declaration that the text makes, what it says; a library's
+\ are not the text's. (Its variables have the printer's names: the input keeps none.)
+: cli-statement ( d -- )
+  dup lfc-texts? 0= if drop exit then  ."   " dup cli-name. ."  : "
+  lf-input-decl lf-idecl-type @ ['] type true lf-print-to  .unless-whole cr ;
+' cli-statement is cli-statement.
 : cli-text-load ( -- outcome )
   cli-library-file lfc-env! cli-elab-file lfc-elab-file! cli-simp-hide-file lfc-hide-file!
   0 cli-file cli-checked? ck-lf-load ;
@@ -107,8 +115,11 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 : cli-elab-fuel-set ( -- )
   cli-state opt-elab-fuel-given @ if cli-state opt-elab-fuel @ else lf-meta-default-budget
   then lf-elab-fuel! ;
+: cli-old-text-note ( -- )   \ first of all, which reader it is
+  c" an older text, read by the older reader; below each verdict, what it says" cli-note
+  cli-library-file nip if cli-unchecked-note then ;
 :noname ( -- )
-  cli-steps? lf-steps-record! cli-elab-fuel-set
+  cli-old-text-note  cli-steps? lf-steps-record! cli-elab-fuel-set
   lfc-fresh cli-text-loaded ok? if cli-elab-note cli-text-lines ck-check
   then cli-text-report ;
 is cli-text-run

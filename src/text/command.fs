@@ -91,8 +91,7 @@ name-table: programs
   quiet? 0= if rd rd-from @ by-attribute act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
   over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
-: less-one? ( c-addr u -- flag )
-  2dup s" -" string-prefix? if 1 /string one-name? else 2drop false then ;
+: less-one? ( c-addr u -- flag ) s" -" name-behind? ;
 : attribute-here ( c-addr u -- p )
   2dup lean-opener? if 2drop lean-part exit then  attribute-read
   2dup s" [[" text-ends? if 2 - 2dup tactic-name? if argued exit then then
@@ -136,11 +135,15 @@ name-table: programs
 \ One value or none is on the stack, else the first is one too many: its place is told.
 : ?one-statement ( | T -- | T )
   s" one statement at most stands before this word" 1 ?at-most ;
+: statement+ ( p T -- )
+  rd rd-form @ of-pattern = if by-parens part+ else typed then drop ;
 : statement-taken ( | T -- )
-  variables-taken ?one-statement  values if rd rd-command @ swap typed drop then ;
-: assigned ( | T -- )   \ :=
+  variables-taken ?one-statement  values if rd rd-command @ swap statement+ then ;
+: ?value-here ( -- )
   rd rd-record @ s" the fields of a structure stand behind where" ?refuse
-  ?header statement-taken here-token command+ in-body rd rd-phase ! ;
+  rd rd-form @ of-actions = s" '←' and actions stand behind this type" ?refuse ;
+: assigned ( | T -- )   \ :=
+  ?value-here ?header statement-taken here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
 : ?own-end ( c-addr u -- )
@@ -162,12 +165,12 @@ name-table: programs
 : opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
-  s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
+  s" (" stands-for wrapped names-only s" )" stands-for part+ command+ ;
 \ open[ A ] hiding[ b c ]: all but these.
 : all-but ( "names ]" -- )
-  s" hiding" stands-for command+ level-max closed whole names-to command+ ;
+  s" hiding" stands-for command+ level-max closed whole names-only command+ ;
 : bracketed-heading ( "names ]" -- )   \ the word is Lean's with a bracket behind it
-  the-token 1- names-heading  level-max closed whole names-to command+ ;
+  the-token 1- names-heading  level-max closed whole names-only command+ ;
 : names-all ( "names ]" -- ) bracketed-heading command-done ;
 \ (What open[ ] and open-scoped[ ] have between their brackets was read as names. Behind
 \ only[ ] and hiding[ ] Lean opens no signs for the command behind `in`.)
@@ -179,7 +182,7 @@ name-table: programs
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
-  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;
+  names-only command+  [: 2@ scoped-noted ;] variables-each  command-done ;
 : option-set ( "name" "value" -- )   \ set_option
   heading here-place drop named-only act-at  name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse

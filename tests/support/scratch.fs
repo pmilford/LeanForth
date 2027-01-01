@@ -15,6 +15,12 @@
 \ The folder: LF_TEST_SCRATCH, or /tmp when it is unset or empty.
 : scratch-folder ( -- c-addr u )
   s" LF_TEST_SCRATCH" getenv dup 0= if 2drop s" /tmp" then ;
+\ For a test that needs that folder empty at its start: what an earlier run left in /tmp would
+\ be read as its own.
+: own-scratch ( -- )
+  s" LF_TEST_SCRATCH" getenv nip 0= if
+    ." run this test through scripts/with-scratch.sh, which gives it an empty folder" cr
+    1 (bye) then ;
 \ c-addr u copied to addr; the address after the copy.
 : scratch-put ( addr c-addr u -- addr' ) rot 2dup + >r swap move r> ;
 \ The length of a name of u characters in the folder: folder, "/", name.

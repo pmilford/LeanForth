@@ -38,20 +38,28 @@ lf-text-private set-current
 : inside-quotes ( c-addr u -- c-addr' u' ) 1- 1 /string lfa-trim ;
 : ?sign-noted ( c-addr u -- )
   inside-quotes 2dup one-name? if swap offset tuck + sign-noted else 2drop then ;
-\ x and y:100 are operands; what stands in parentheses is none: (scoped f => f).
-: ?operand ( c-addr u -- )
-  2dup s" :" search if nip - else 2drop then
-  2dup one-name? if local+ else 2drop then ;
+\ x and y:100 are operands; what stands in parentheses is none: (scoped f => f). Of the
+\ words of `macro` and `elab` x:term is one, and no ppSpace.
+: before-colon ( c-addr u n -- c-addr u' )   \ n: the length where there is no colon
+  >r 2dup [char] : before-char nip  tuck = if drop r> else rdrop then ;
+: name-local ( c-addr u -- ) 2dup one-name? if local+ else 2drop then ;
+: ?operand ( c-addr u -- ) dup before-colon name-local ;
+: ?argument-name ( c-addr u -- ) 0 before-colon name-local ;
 : depth-here ( c-addr u -- n )   \ 1 at a (, -1 at a )
   2dup s" (" string-prefix? if 2drop 1 else s" )" string-prefix? then ;
 : depth-of ( c-addr u -- n )   \ how many more ( than ) a token has
   0 {: n :}  begin dup while 2dup depth-here n + to n  1 /string repeat 2drop n ;
-: plain-token ( n c-addr u -- n' )
-  {: n a u :}  n 0= if a u ?operand then  a u depth-of n + ;
+: outer-part ( n xt part -- n' )
+  dup piece-text string-token? if 2drop exit then
+  piece-text rot >r  2 pick 0= if 2dup r@ execute then  rdrop depth-of + ;
+\ xt ( c-addr u -- ) on each token of a pattern outside of parentheses.
+: operands-bound ( p xt -- )
+  dup 1+ swap ?do  0 swap first-part begin dup while
+    tuck i swap outer-part  swap next-part repeat 2drop loop ;
 \ A quote begins a token of its own, wherever it stands: (" at " x)? is ( " at " x)? .
 : up-to-quote ( c-addr u -- c-addr u' ) [char] " before-char 2dup token! ;
 : pattern-token ( n c-addr u -- n' )
-  2dup string-token? if string-token ?sign-noted else up-to-quote plain-token then ;
+  2dup string-token? if string-token ?sign-noted else up-to-quote depth-of + then ;
 \ The word that ends it stands outside of all its parentheses, n of which are open.
 : pattern-ends? ( n c-addr u end-addr end-u -- flag ) lfa-token= swap 0= and ;
 : ?pattern-goes-on ( u end-addr end-u -- )   \ u: the token's length, 0 behind the last
@@ -65,10 +73,13 @@ lf-text-private set-current
   2drop drop p ;
 : pattern-taken ( "pattern :=" -- p ) s" :=" pattern-to ;
 
-: sign-begun ( "pattern :=" -- )
+: pattern-opened ( "pattern :=" -- p )
   act+ heading the-token own-name!  pattern-taken
-  dup first-part 0= s" a pattern stands before ':='" ?refuse  command+
-  s" =>" stands-for command+  in-body rd rd-phase ! ;
+  dup first-part 0= s" a pattern stands before ':='" ?refuse ;
+: value-awaited ( p -- )
+  command+  s" =>" stands-for command+  in-body rd rd-phase ! ;
+: sign-begun ( "pattern :=" -- )
+  pattern-opened dup ['] ?operand operands-bound  value-awaited ;
 : scoped-in ( "name ]" -- )   \ scoped[
   ?closed s" scoped" stands-for before+ s" [" stands-for before+
   name-token 2drop here-token before+

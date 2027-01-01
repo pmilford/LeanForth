@@ -19,22 +19,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 # Tables of names that are no forms: Lean's words, attributes, options, our own words.
 OTHER = {"act-words", "text-signs", "rule-words", "programs", "quiet-attributes", "quiet-options",
-         "naming-words"}
+         "naming-words", "row-signs", "untold-steps", "bar-words"}
 # Last names under `Lean` that need `import Mathlib`.
 MATHLIBS = {"clearExceptTactic", "termSort*", "termType*", "initialize_simps_projections",
             "configItem", "negConfigItem", "posConfigItem", "valConfigItem"}
 # The forms of the words that rows.fs spells as `itself`: Lean's own text is the word.
 ITSELF = {"_": "hole", "?_": "syntheticHole", "..": "ellipsis", "Prop": "prop", "nofun": "nofun", "decl_name%": "declName",
           "unreachable!": "unreachable", "Type*": "termType*", "Sort*": "termSort*"}
-BY_ITSELF = {"antiquot"}  # own-form? knows it without the list
+BY_ITSELF = {"antiquot", "antiquot_suffix_splice"}  # own-form? knows them without the list
 
 
 def asked(text):
     """The last names that a source text asks for, with the table or the word."""
     for line in text.splitlines():
         words = re.sub(r"(^|\s)\\ .*", "", line).split()
-        if "these-names" in words[1:]:
-            at = words.index("these-names")
+        if (word := next((w for w in ("these-names", "names-worth") if w in words[1:]), None)) and words[0] != ":":
+            at = words.index(word)
             yield from ((words[at - 1], name) for name in words[at + 1:])
         if "has-words" in words[1:]:
             yield words[0], words[words.index("has-words") + 1]

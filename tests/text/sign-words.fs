@@ -47,9 +47,10 @@ T{ s" null[ ] null[ ]" s\" \nend t" ends-as
    s" null[ terminationBy[ 'termination_by null[ ] null[ null[ two hole[ '_ ] ] '=> ] two ] ] null[ ]" s\" \ntermination-by[ two _ ] two\nend t" ends-as
    s" null[ ] null[ decreasingBy[ 'decreasing_by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] ] ]" s\" \ndecreasing-by\n  by-a\nend t" ends-as
    -> true true true true }T
-\ termination_by? asks Lean for the measure; termination_by structural is another kind.
-T{ s" null[ terminationBy[ 'termination_by null[ 'structural ] null[ ] x ] ] null[ ]" s" " ends-as
-   s" null[ terminationBy?[ 'termination_by? ] ] null[ ]" s" " ends-as -> false false }T
+T{ s" null[ terminationBy[ 'termination_by null[ 'structural ] null[ ] x ] ] null[ ]" s\" \ntermination-by-structural x\nend t" ends-as
+   s" null[ terminationBy[ 'termination_by null[ 'structural ] null[ null[ two hole[ '_ ] ] '=> ] two ] ] null[ ]" s\" \ntermination-by-structural[ two _ ] two\nend t" ends-as -> true true }T
+\ termination_by? asks Lean for the measure.
+T{ s" null[ terminationBy?[ 'termination_by? ] ] null[ ]" s" " ends-as -> false }T
 
 \ ---- Names with universes.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ '~.{ null[ '~u '~, 'v ] '~} ] ] declSig[ null[ ] typeSpec[ ': x ] ] declValSimple[ ': x suffix[ null[ ] null[ ] ] null[ ] ] ] ]"

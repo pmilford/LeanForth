@@ -222,11 +222,10 @@ lf-lib-private set-current
 : iv-ends ( iv -- lo hi ) dup iv-lo swap iv-hi ;
 : iv-los ( a b -- lo1 lo2 ) ['] iv-lo 2each ;
 : iv-his ( a b -- hi1 hi2 ) ['] iv-hi 2each ;
-: iv-both? ( x y -- flag ) 0<> swap 0<> and ;
-: iv-opt= ( x y -- flag ) 2dup iv-both? if bigint-compare 0= else = then ;
+: iv-opt= ( x y -- flag ) 2dup both-there? if bigint-compare 0= else = then ;
 \ lo compared with hi (bigint-compare's -1, 0 or 1), when both are there.
 : iv-order ( iv -- n true | false )
-  iv-ends 2dup iv-both? if bigint-compare true else 2drop false then ;
+  iv-ends 2dup both-there? if bigint-compare true else 2drop false then ;
 lf-lib set-current
 : iv-impossible? ( iv -- flag ) iv-order if 0> else false then ;
 : iv-exact? ( iv -- flag ) iv-order if 0= else false then ;
@@ -244,12 +243,12 @@ lf-lib-private set-current
 \ add: each end the sum of both, none when either has none; combine: the
 \ larger lower end and the smaller upper end, an end missing on one side
 \ the other's (Option.merge).
-: iv-opt+ ( x y -- z|0 ) 2dup iv-both? if int+ else 2drop 0 then ;
+: iv-opt+ ( x y -- z|0 ) 2dup both-there? if int+ else 2drop 0 then ;
 : iv-add-in ( a b -- iv ) 2dup iv-los iv-opt+ -rot iv-his iv-opt+ iv-new-in ;
 : iv-max ( x y -- z ) 2dup bigint-compare 0< if nip else drop then ;
 : iv-min ( x y -- z ) 2dup bigint-compare 0< if drop else nip then ;
-: iv-lower ( x y -- z ) 2dup iv-both? if iv-max else or then ;
-: iv-upper ( x y -- z ) 2dup iv-both? if iv-min else or then ;
+: iv-lower ( x y -- z ) 2dup both-there? if iv-max else or then ;
+: iv-upper ( x y -- z ) 2dup both-there? if iv-min else or then ;
 : iv-combine-in ( a b -- iv ) 2dup iv-los iv-lower -rot iv-his iv-upper iv-new-in ;
 \ neg: [-hi, -lo]; div by k > 0: [-((-lo) / k), hi / k] (inward).
 : iv-opt-neg ( x|0 -- y|0 ) dup if int-negate then ;

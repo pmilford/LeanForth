@@ -1,0 +1,119 @@
+import Lean
+\ fast is a constructor, and its namespace is open: in a pattern Lean reads such a name as
+\ the constructor. So each command here is refused: a pattern in parts with such a
+\ name leaves out the cases with slow.
+lean[ set_option linter.constructorNameAsVariable false ]lean
+lean[ set_option linter.unusedVariables false ]lean
+lean[ inductive Mode | fast | slow ]lean
+lean[ structure Job where (fast : Mode) (size : Nat) ]lean
+open[ Mode ]
+def f1
+  Mode Nat × explicit: p
+  Mode
+:= var: << fast m >> fast fun p $
+end f1
+def f2
+  Job explicit: p
+  Mode
+:= var: struct[ field fast := fast field size := m ] fast fun p $
+end f2
+def f3
+  Mode Nat × explicit: p
+  Mode
+:= p let:= << fast m >> fast in
+end f3
+def f4
+  Job explicit: p
+  Mode
+:= p let:= struct[ field fast := fast field size := m ] fast in
+end f4
+def f5
+  Mode Nat × explicit: p
+  Mode
+:= Mode Nat × p have: << fast m >> fast in
+end f5
+def f6
+  Job explicit: p
+  Mode
+:= Job p have: struct[ field fast := fast field size := m ] fast in
+end f6
+def f7
+  Mode Nat × explicit: p
+  Mode
+:= p letI:= << fast m >> fast in
+end f7
+def f8
+  Job explicit: p
+  Mode
+:= p letI:= struct[ field fast := fast field size := m ] fast in
+end f8
+def f9
+  Mode Nat × explicit: p
+  Mode
+:= by p by-have:= << fast m >> fast by-exact by-end
+end f9
+def f10
+  Job explicit: p
+  Mode
+:= by p by-have:= struct[ field fast := fast field size := m ] fast by-exact by-end
+end f10
+def f11
+  Mode Nat × explicit: p
+  Mode
+:= by Mode Nat × p by-let: << fast m >> fast by-exact by-end
+end f11
+def f12
+  Job explicit: p
+  Mode
+:= by Job p by-let: struct[ field fast := fast field size := m ] fast by-exact by-end
+end f12
+def f13
+  Mode Nat × explicit: p
+  Mode Option
+:= do[ p some do-let← << fast m >> fast do-return ]do
+end f13
+def f14
+  Job explicit: p
+  Mode Option
+:= do[ p some do-let← struct[ field fast := fast field size := m ] fast do-return ]do
+end f14
+def f15
+  Mode Nat × explicit: p
+  Mode Option
+:= do[ p do-mut:= << fast m >> fast do-return ]do
+end f15
+def f16
+  Job explicit: p
+  Mode Option
+:= do[ p do-mut:= struct[ field fast := fast field size := m ] fast do-return ]do
+end f16
+def f17
+  Mode Nat × explicit: p
+  Mode Option
+:= do[ p do-have:= << fast m >> fast do-return ]do
+end f17
+def f18
+  Job explicit: p
+  Mode Option
+:= do[ p do-have:= struct[ field fast := fast field size := m ] fast do-return ]do
+end f18
+def f19
+  Mode Nat × explicit: p
+  Mode Option
+:= do[ ' Mode.fast do-mut:= r [ p ] for: << fast m >> fast do-to:= r end for r do-return ]do
+end f19
+def f20
+  Job explicit: p
+  Mode Option
+:= do[ ' Mode.fast do-mut:= r [ p ] for: struct[ field fast := fast field size := m ] fast do-to:= r end for r do-return ]do
+end f20
+\ These two steps give a variable no new name, and fast would be Mode.fast behind them.
+def p1 Mode explicit: p Mode := by p by-obtain[ fast ] fast by-exact by-end end p1
+def p2 Mode explicit: p Mode := by p by-rcases[ fast ] fast by-exact by-end end p2
+def p3 Mode explicit: p Mode := by Mode p by-obtain[ fast ] fast by-exact by-end end p3
+def p4 Mode Nat × explicit: p Nat explicit: q Mode := by p q by-rcases[ << a fast >> ] fast by-exact by-end end p4
+\ A field alone gives the variable of its name, and where that is a constructor none.
+def cost Job explicit: j Nat := match[ j | struct[ field fast .. ] => 1 | _ => 0 ] end cost
+def both Job explicit: j Nat := match[ j | struct[ field fast field size ] => 1 | _ => 0 ] end both
+def opens Job explicit: j Nat := j let:= struct[ field size .. ] size in end opens
+def sets Job explicit: j Nat Option := do[ j do-let:= struct[ field size .. ] size do-return ]do end sets
