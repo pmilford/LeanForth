@@ -188,4 +188,4 @@ Of the class `translated-word` with all of `elab` loaded, gforth-fast 1.0.2, as 
 
 The Python (adb90a124, c7ea2395c) was seen in the diff and not reviewed.
 
-Answers (the integrator), 45aa5ee7c: T1: `own-set` changes `lean.seed`; the planted fault `kept-lean-seed-unsummed` leaves that seed out of the sum and is caught at the line with the two sets. T2: `seeds-copied ( c-addr u -- )` serves both. T3: both commands go through `shell`, which ends the test when one fails; the word stands like this in six test files beside it. These changes had no review of their own.
+Answers (the integrator), 45aa5ee7c: T1: `own-set` changes `lean.seed`; the planted fault `kept-lean-seed-unsummed` leaves that seed out of the sum and is caught at the line with the two sets. T2: `seeds-copied ( c-addr u -- )` serves both. T3: both commands go through `shell`, which ends the test when one fails; the word stands like this in six test files beside it. These changes, and the Python of adb90a124, c7ea2395c and 10e5fdaf2, had no independent review: the lead agent of batch 9 (AI, Opus 5.6) read them, compared T1 with what the reviewer had tried, and accepted them; it ran nothing.
