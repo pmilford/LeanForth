@@ -239,8 +239,7 @@ texts-end constant seeds-words
 : seeds-noted ( n -- ) el el-seeds-are @ max el el-seeds-are ! ;
 \ (What the report of another process says: elab --all --separate.)
 : seeds-told ( c-addr u -- )
-  {: | said[ 2 cells ] :}  said[ 2!
-  said[ ['] text-at= seeds-words texts-index 0 max seeds-noted ;
+  seeds-words text-index 0 max seeds-noted ;
 : seeds-strange? ( -- flag ) el el-seeds-are @ seeds-known > ;
 : seeds-unnamed? ( -- flag ) el el-seeds-are @ seeds-other = ;
 \ Whether `accepted` may stand alone: every import checked, and Lean's own code read the

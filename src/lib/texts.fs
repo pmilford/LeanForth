@@ -21,7 +21,8 @@
 \ ( entry -- entry' ) steps to the next entry (a zero count: the end).
 \ text-at= ( a-addr c-addr u -- flag ) is an xt for both: x is the address of a text's
 \ address and length (as 2@ reads them), true for the same text.
-\ text-entry ( c-addr u table -- entry | 0 ) is texts-find for that very text.
+\ text-entry ( c-addr u table -- entry | 0 ) and text-index ( c-addr u table -- i | -1 )
+\ are the two searches for that very text.
 \ texts-at ( k table -- c-addr u ) is the text at index k (0 for the
 \ first), the empty text (u = 0) for a k at or past the end (statement
 \ review R2, 2026-12-02: a table of names read by number).
@@ -46,7 +47,8 @@
 \   char r ' starts? stack-words texts-find .   \ prints: swap 2 0
 \
 \ Interface: texts-begin texts+ text, texts-end text-next texts-find
-\ texts-index text-at= text-entry texts-at bytes, parse-name-across.
+\ texts-index text-at= text-entry text-index texts-at bytes,
+\ parse-name-across.
 \ State: none of its own; a table is dictionary space laid down while
 \ loading. Requires portability.fs and module.fs;
 \ helpers are private in lf-lib-private (ADR 0010). Loads in decimal
@@ -60,8 +62,7 @@ lf-lib-private module-open
 
 : text-room ( u -- u ) dup 1 256 within 0= abort" text,: a text of 1 .. 255 characters" ;
 : texts-hit? ( x xt entry -- x xt entry flag ) >r 2dup r@ count rot execute r> swap ;
-: text-hit? ( c-addr u entry -- c-addr u entry flag )
-  >r 2dup r@ count compare 0= r> swap ;
+: entry-is? ( c-addr u entry -- c-addr u entry flag ) 3dup count compare 0= ;
 \ The next text of the line; none (0 0) at its end or at a \ comment,
 \ whose rest of the line is skipped.
 : texts-comment? ( c-addr u -- flag ) s" \" compare 0= ;
@@ -87,7 +88,11 @@ lf-lib set-current
 : text-at= ( a-addr c-addr u -- flag ) rot 2@ compare 0= ;
 \ The entry whose text is this one, 0 when the table has none such.
 : text-entry ( c-addr u table -- entry | 0 )
-  begin dup c@ while text-hit? if nip nip exit then text-next repeat 3drop 0 ;
+  begin dup c@ while entry-is? if nip nip exit then text-next repeat 3drop 0 ;
+\ Its index, 0 for the first, or -1.
+: text-index ( c-addr u table -- i | -1 )
+  0 >r begin dup c@ while entry-is? if 3drop r> exit then
+    text-next r> 1+ >r repeat 3drop rdrop -1 ;
 \ The text at index k; the end's empty text when the table is shorter.
 : texts-at ( k table -- c-addr u )
   swap 0 ?do dup c@ 0= if leave then text-next loop count ;

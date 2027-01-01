@@ -379,9 +379,9 @@ defer walk ( name -- )
 : gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
 : believed ( name-addr name-u xt -- name-addr name-u xt' )
   >r 2dup says-nothing? if rdrop ['] gone-answer else r> then ;
-: noted-under ( xt name-addr name-u s -- ) dup >r string-text file-noted-as  r> dec ;
+: noted-under ( name-addr name-u xt s -- ) dup >r string-text file-noted-as  r> dec ;
 : noted-here ( name-addr name-u xt mark-addr mark-u -- )
-  2>r believed  -rot 2dup 2r> noted-name noted-under ;
+  2>r believed  >r 2dup r> -rot  2r> noted-name noted-under ;
 : opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;
 \ (The Strings stay until the process ends, one for each name.)
 : answer$ ( name-addr name-u -- c-addr u ) true name-answer string-text ;
@@ -399,9 +399,10 @@ defer walk ( name -- )
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : files-noted ( -- ) ['] opened-here bytes-wanted!  ['] asked-here io-asks! ;
+: none-noted ( -- ) 0 bytes-wanted!  0 io-asks! ;
 : file-copy ( k slab -- )
   own-tally  library-left  files-noted  regions-only-kept
-  swap this-module  ['] run-there ended-how
+  swap this-module  ['] run-there ended-how  none-noted
   own-saves? if own-saves-told cli-code! el el-short held! then
   message-made  io-flush-all ;
 
@@ -463,11 +464,11 @@ defer walk ( name -- )
 : record-placed ( mod -- )
   dup mod-pack swap mod-record  2dup sources-placed  tuck package-placed
   packages-space swap record-space ;
+: record-starts ( k mod -- )
+  >r  r@ mod-name @  swap item it-text @  r@ made-imports @  r> mod-record record-begun ;
 : record-got ( k -- )
-  dup mod {: m :}  m mod-name @ swap item it-text @ m made-imports @
-  m mod-record record-begun  m record-placed
-  bd bd-final @ if exit then
-  m older-record ;
+  dup mod tuck record-starts  dup record-placed
+  bd bd-final @ if drop else older-record then ;
 : records-got ( -- ) items# 0 ?do i record-got loop ;
 : import-key ( keys import -- keys )
   import-of mod-number mod mod-record record-key counted array-push ;

@@ -355,8 +355,8 @@
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
-  "shuffles": 4,
+  "rstack": 6,
+  "shuffles": 3,
   "words": 82
  },
  "src/bridge/words.fs": {
@@ -3012,7 +3012,7 @@
   "globals": 7,
   "long lines": 0,
   "long words": 0,
-  "rstack": 18,
+  "rstack": 24,
   "shuffles": 35,
   "words": 114
  },

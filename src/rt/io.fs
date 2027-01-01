@@ -264,8 +264,8 @@ lf-rt-private set-current
 : shut? ( c-addr u mode -- flag )   \ (mode 0 only reads)
   if io-closed? else answered? then ;
 : file-opened ( c-addr u mode -- fid ior )
-  {: mode :}  2dup mode shut? if 2drop 0 ior-closed exit then
-  mode if 2dup io-acted then  2dup bytes-wanted  mode cells open-modes + @ execute ;
+  >r  2dup r@ shut? if rdrop 2drop 0 ior-closed exit then
+  r@ if 2dup io-acted then  2dup bytes-wanted  r> cells open-modes + @ execute ;
 lf-rt set-current
 \ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
 : io-prim-handle-mk ( fname mode -- r )
@@ -403,7 +403,7 @@ lf-rt-private set-current
   over string-text nul-inside? if drop nul-error exit then
   over string-text 2 pick io-asked
   over string-text io-answer ?dup if nip answer-given exit then
-  /stat allocate throw {: st :}  st stat-result  st free drop ;
+  /stat allocate throw dup >r stat-result  r> free drop ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;
 [else] : now-ns ( -- u ) utime drop 1000 * ; [then]

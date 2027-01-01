@@ -205,9 +205,10 @@ end-structure
   2dup opened-place >r  swap rc-opened @ swap pair-value
   r@ string-text same-sum?  r> dec ;
 \ xt ( s -- ) on the place of each file that the record names, taken by xt.
+: place-given ( i*x xt r k -- j*x xt r )
+  over >r opened-place  swap dup >r execute  r> r> ;
 : opened-each ( i*x xt r -- j*x )
-  dup rc-opened @ dup if array-size then
-  0 ?do dup i opened-place  -rot 2dup 2>r drop execute 2r> 2 +loop 2drop ;
+  dup rc-opened @ dup if array-size then  0 ?do i place-given 2 +loop 2drop ;
 : opened-same? ( r -- flag )
   true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
 \ ---- What code learned of a name that it did not open: none, folder, other, link, file-N
@@ -227,9 +228,11 @@ end-structure
   r> swap ?dup if errno-kind+ else st[ kind+ then ;
 : answered-now ( place-s c-addr u -- s' )   \ asked as that answer was; place-s is taken
   s" itself-" string-prefix? 0= >r  dup string-text r> name-answer  swap dec ;
+: asked-place ( r k -- s ) over rc-asked @ pair-placed ;
+: answer-then ( r k -- s ) swap rc-asked @ swap pair-value ;   \ borrowed
 : question-held-same? ( r k -- flag )
-  over rc-asked @ swap  3dup swap pair-placed >r  pair-value nip
-  r> over string-text answered-now  tuck string-eq  swap dec ;
+  2dup asked-place -rot answer-then  tuck string-text answered-now
+  tuck string-eq  swap dec ;
 : asked-same? ( r -- flag )
   dup rc-asked @ 0= if drop false exit then
   true over rc-asked @ array-size 0 ?do over i question-held-same? and 2 +loop nip ;

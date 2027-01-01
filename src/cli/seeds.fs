@@ -192,9 +192,9 @@ end-structure
 
 \ ---- What came out.
 : made-summed ( k -- )
-  ss ss-new @ seed-file {: s :}  s string-text file-slurped 0= if
-    s string-text s" the dump did not write '" exit-fault cannot then
-  2dup sum-of-text ss ss-made held+  drop free drop  s dec ;
+  ss ss-new @ seed-file >r  r@ string-text file-slurped 0= if
+    r> string-text s" the dump did not write '" exit-fault cannot then
+  2dup sum-of-text ss ss-made held+  drop free drop  r> dec ;
 : made-sum ( k -- c-addr u ) ss ss-made @ swap array-uget-borrowed string-text ;
 : made-known? ( k -- flag ) dup made-sum rot seed-pin hex$ compare 0= ;
 : all-known? ( -- flag ) true seeds# 0 do i made-known? and loop ;

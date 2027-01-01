@@ -43,9 +43,8 @@ reason = "a file that the source includes changed, and the module is taken over"
 [[fault]]
 id = "record-final-believed"
 file = "src/cli/build.fs"
-old = '''  bd bd-final @ if exit then
-'''
-new = ''''''
+old = '''bd bd-final @ if drop else older-record then ;'''
+new = '''older-record ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "--final takes modules over"
 

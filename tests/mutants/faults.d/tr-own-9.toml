@@ -324,8 +324,12 @@ reason = "a record begins with what an old one left there"
 [[fault]]
 id = "noted-as-other-file"
 file = "src/bridge/units.fs"
-old = '''if fn-named fn-told else'''
-new = '''if 2dup 2>r fn-named 2drop 2r> fn-told else'''
+old = ''': file-noted-as ( name-addr name-u xt as-addr as-u -- )
+  2dup fn-new? if fn-named fn-told else'''
+new = ''': fn-marked-as ( name-addr name-u xt mark -- )
+  s"  " fn-put  u>decimal fn-put  s"  " fn-put  execute fn-put  s\" \n" fn-put ;
+: file-noted-as ( name-addr name-u xt as-addr as-u -- )
+  2dup fn-new? if 2dup file-mark >r fn-named r> fn-marked-as else'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "the mark is asked of the name and not of the file"
 
@@ -656,8 +660,8 @@ reason = "what a file's code did to the disk is taken for a question: one whose 
 [[fault]]
 id = "io-open-act-untold"
 file = "src/rt/io.fs"
-old = '''  mode if 2dup io-acted then  2dup bytes-wanted'''
-new = '''  2dup bytes-wanted'''
+old = '''r@ if 2dup io-acted then  2dup bytes-wanted'''
+new = '''2dup bytes-wanted'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "a file opened to be written is recorded as one that was read"
 
@@ -674,7 +678,31 @@ reason = "a module file saved by its path is in no record (U1)"
 [[fault]]
 id = "text-entry-next"
 file = "src/lib/texts.fs"
-old = '''text-hit? if nip nip exit'''
-new = '''text-hit? if nip nip text-next exit'''
+old = '''entry-is? if nip nip exit'''
+new = '''entry-is? if nip nip text-next exit'''
 test = "$GFORTH tests/lib/texts.fs"
 reason = "the entry after the one sought: a member of a list is then looked for under another key"
+
+[[fault]]
+id = "text-index-from-one"
+file = "src/lib/texts.fs"
+old = '''if 3drop r> exit'''
+new = '''if 3drop r> 1+ exit'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "the index of the entry after it: seeds said to be known are told as ones of the user's own"
+
+[[fault]]
+id = "asked-mark-alone"
+file = "src/cli/build-record.fs"
+old = '''if nip 1 > else 2drop false then ;'''
+new = '''if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file whose name is ? is read as a question, and the two bytes of its mark are taken off one"
+
+[[fault]]
+id = "file-hooks-left"
+file = "src/cli/build.fs"
+old = '''ended-how  none-noted'''
+new = '''ended-how'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "what asks a build's file about names stays set, and runs for whatever the process does next"

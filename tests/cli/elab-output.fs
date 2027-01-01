@@ -412,8 +412,7 @@ T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ strin
 ' saved-again is writes
 T{ ' good copy-says mod-says drop 2drop 0<> -> true }T
 ' five-parts is writes
-\ (A file's own process ends with what asks it about names; this one goes on without.)
-bd-free al-free  0 bytes-wanted!  0 io-asks!
+bd-free al-free
 lf-rt-private >order  false kept kept-only !  previous   \ (that process reads no other file)
 all-gone  output /output erase  ' noop is writes  strict? on
 set-order set-current

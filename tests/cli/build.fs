@@ -565,6 +565,9 @@ T{ s" All" from-second  runs  s" Base: accepted: 4 constants" taken?  s" One: ac
 s" printf 2 > '" src2 s+ s" /data'" s+ shell
 \ (What One read then lies in no folder of that run's sources: its whole name is in the record.)
 T{ s\" \"name\":\"/" s" One.json" out-file slurp-file 2swap holds  s" All" rebuilt  runs -> true 1 false false false }T
+\ A file whose name is ? alone is one that was opened, and so is one with a ? further on.
+T{ s" ?" question-line?  s" ?=" question-line?  s" x?=" question-line?
+   s" " question-line? -> false true false false }T
 \ Which name stands in a record: the place below S, as S was given or by its real path; another
 \ whole one as it is; a relative one has no sum, as its file hangs on where the build was started.
 /record buffer: two   two /record erase
