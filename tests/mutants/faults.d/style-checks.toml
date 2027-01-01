@@ -1,0 +1,184 @@
+# The checks of 2026-12-31 on long words, locals, loose copies and excuses (scripts/forth-metrics.py, check-forth-quality.py,
+# check-duplicates.py, lib-index.py).
+[[fault]]
+id = "style-limit-26"
+file = "scripts/forth-metrics.py"
+old = '''TOKEN_LIMIT = 25'''
+new = '''TOKEN_LIMIT = 26'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a word of 26 tokens passes"
+
+[[fault]]
+id = "style-reason-any"
+file = "scripts/forth-metrics.py"
+old = '''(\\|\()\s+locals:'''
+new = '''(\\|\()\s+(?:.*\s)?locals:'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "a comment that only mentions its locals counts as a reason"
+
+[[fault]]
+id = "style-quotation-one-word"
+file = "scripts/forth-metrics.py"
+old = '''            frames.append([0, 0, 0])'''
+new = '''            pass'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "the lists of two quotations count as two lists of one word"
+
+[[fault]]
+id = "style-while-runs-once"
+file = "scripts/forth-metrics.py"
+old = '''"begin", "ahead"'''
+new = '''"ahead"'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "a list inside a loop passes"
+
+[[fault]]
+id = "style-ruled-out-passes"
+file = "scripts/check-forth-quality.py"
+old = '''for kind, word in newly_ruled_out(now, base.get(name))]
+    return problems'''
+new = '''for kind, word in []]
+    return problems'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a form that the style guide rules out is never told"
+
+[[fault]]
+id = "style-kernel-locals"
+file = "scripts/check-forth-quality.py"
+old = '''("src/kernel/", "src/core/"))'''
+new = '''("src/kernel/",))'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "locals come into src/core"
+
+[[fault]]
+id = "style-update-takes-all"
+file = "scripts/check-forth-quality.py"
+old = '''            entry["ruled out"][kind].remove(word)'''
+new = '''            pass'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "--update-baseline records a new word of a form that is ruled out"
+
+[[fault]]
+id = "dup-locals-literal"
+file = "scripts/check-duplicates.py"
+old = '''loose_body(body), names | local_names(body)'''
+new = '''loose_body(body), names'''
+test = "python3 tests/scripts/test_check_duplicates.py Loose"
+reason = "a copy with renamed locals is not seen"
+
+[[fault]]
+id = "dup-texts-literal"
+file = "scripts/check-duplicates.py"
+old = '''in STRING_OPENERS else t)'''
+new = '''in () else t)'''
+test = "python3 tests/scripts/test_check_duplicates.py Loose"
+reason = "a copy that prints another message is not seen"
+
+[[fault]]
+id = "dup-layer-unknown"
+file = "scripts/check-duplicates.py"
+old = '''p.is_dir()} - NO_LAYER'''
+new = '''False} - NO_LAYER'''
+test = "python3 tests/scripts/test_check_duplicates.py Layers"
+reason = "a new folder of src/ is missing in the table of layers, and nobody is told"
+
+[[fault]]
+id = "dup-excuse-unreviewed"
+file = "scripts/check-duplicates.py"
+old = '''if not any(set(key.split(":", 1)) <= names for page'''
+new = '''if not any(key.split(":", 1)[0] in names for page'''
+test = "python3 tests/scripts/test_small_copies.py NewWords"
+reason = "a review that accepts another word of the file excuses this copy"
+
+[[fault]]
+id = "lib-index-no-native"
+file = "scripts/lib-index.py"
+old = '''"src/lib/native").glob("*.fs")'''
+new = '''"src/lib/native").glob("*.none")'''
+test = "python3 tests/scripts/test_lib_index.py Staleness"
+reason = "the library words of src/lib/native are missing in the index"
+
+[[fault]]
+id = "style-reason-one-word"
+file = "scripts/forth-metrics.py"
+old = '''REASON_WORDS = 3'''
+new = '''REASON_WORDS = 1'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "`locals: yes` passes as a reason"
+
+[[fault]]
+id = "style-long-word-grows"
+file = "scripts/check-forth-quality.py"
+old = '''sum(max(0, d["words"] - metrics.TOKEN_LIMIT) for d in defs)'''
+new = '''sum(d["words"] > metrics.TOKEN_LIMIT for d in defs)'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a recorded long word grows without end"
+
+[[fault]]
+id = "style-raised-unreviewed"
+file = "scripts/check-forth-quality.py"
+old = '''elif name not in told or needed - told:'''
+new = '''elif name not in told:'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a review that accepts the file, not the word, lets any number of it rise"
+
+[[fault]]
+id = "style-any-old-review"
+file = "scripts/check-forth-quality.py"
+old = '''        elif text.startswith("+"):
+            line(page, text[1:])'''
+new = '''            [line(page, old) for old in (pathlib.Path(root) / REVIEWS / page).read_text().splitlines()]'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a line that stood in the page before the branch accepts the branch's words"
+
+[[fault]]
+id = "style-ruled-out-by-hand"
+file = "scripts/check-forth-quality.py"
+old = '''        if word:
+            problems.append'''
+new = '''        if word and name not in told:
+            problems.append'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a ruled-out form is written into the baseline and a review's line covers it"
+
+[[fault]]
+id = "dup-loose-results"
+file = "scripts/check-duplicates.py"
+old = '''t in ("|", "--"):'''
+new = '''t in ():'''
+test = "python3 tests/scripts/test_check_duplicates.py Loose"
+reason = "a list that names its result hides a copy"
+
+[[fault]]
+id = "style-no-merge-base-passes"
+file = "scripts/check-forth-quality.py"
+old = '''    if not fork:
+        print('''
+new = '''    if False:
+        print('''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a base that does not exist compares nothing and passes"
+
+[[fault]]
+id = "style-head-with-itself"
+file = "scripts/check-forth-quality.py"
+old = '''    if fork == asked(ROOT, "rev-parse", "HEAD").strip():'''
+new = '''    if False:'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "main is compared with main, and nothing says so"
+
+[[fault]]
+id = "style-not-compared-hidden"
+file = "scripts/pre-tier.sh"
+old = '''grep '^NOT COMPARED' <<<"$out" | sed 's/^/        /'; '''
+new = ''''''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "the pre-tier prints ok for a check that compared nothing"
+
+[[fault]]
+id = "style-push-compares-main"
+file = "scripts/push.sh"
+old = '''--strict --base origin/main; q=$?'''
+new = '''--strict; q=$?'''
+test = "python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
+reason = "the last gate compares main with itself"

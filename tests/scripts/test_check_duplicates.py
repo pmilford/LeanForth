@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of scripts/check-duplicates.py on throw-away source trees: tokenizing, alpha-renaming of file-local
 words (every defining word), the copy form (calls of another file's helpers, roles, constants by value), the
-length threshold, cross-file and within-file groups, the ratchet with its reasons, and a check of today's tree."""
+length threshold, cross-file and within-file groups, the loose form (locals renamed, other texts), the table of layers, the ratchet with its reasons, and a check of today's tree."""
 import importlib.util
 import json
 import pathlib
@@ -166,7 +166,7 @@ class Copies(unittest.TestCase):
             for name, text in (("a", a), ("b", b), ("c", c)):
                 (pathlib.Path(tmp) / "src").mkdir(exist_ok=True)
                 (pathlib.Path(tmp) / "src" / (name + ".fs")).write_text(text)
-            copy = {m[2]: cform for m, _, cform in cd.Tree(pathlib.Path(tmp)).forms()}
+            copy = {m[2]: cform for m, _, cform, _ in cd.Tree(pathlib.Path(tmp)).forms()}
         self.assertEqual(copy["in-x"], copy["ic-x"])
         self.assertNotEqual(copy["in-x"], copy["ib-x"])
         self.assertEqual(copy["in-make"], ["=1", "+"])
@@ -184,6 +184,57 @@ class Copies(unittest.TestCase):
         c = ": x h over + swap execute drop ;\n: y h over + swap execute drop ;\n"
         found = groups({"src/a.fs": a, "src/b.fs": b, "src/c.fs": c})
         self.assertEqual(len(found), 1)
+
+
+class Loose(unittest.TestCase):
+    ONE = ': w {: a b :} s" one" type b a + dup emit drop ;\n'               # 14 tokens
+
+    def kinds(self, *files):
+        return [g["kind"] for g in groups({f"src/{k}.fs": text for k, text in enumerate(files)}).values()]
+
+    def test_renamed_locals_and_another_text(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} s" two" type y x + dup emit drop ;\n'), ["loose"])
+
+    def test_locals_in_another_order_are_no_copy(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} s" two" type x y + dup emit drop ;\n'), [])
+
+    def test_another_kind_of_string_is_no_copy(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} c" two" type y x + dup emit drop ;\n'), [])
+
+    def test_a_shape_group_is_not_told_twice(self):
+        self.assertEqual(self.kinds(self.ONE, self.ONE), ["shape"])
+
+    def test_ten_tokens(self):
+        body = ': %s s" %s" type dup emit %s drop ;\n'
+        self.assertEqual(self.kinds(body % ("w", "one", "1 2 + ."), body % ("v", "two", "1 2 + .")), [])      # 9
+        self.assertEqual(self.kinds(body % ("w", "one", "1 2 + . 3"), body % ("v", "two", "1 2 + . 3")), ["loose"])
+
+    def test_the_result_of_a_list_and_its_uninitialised_locals(self):
+        for other in ("{: x y -- z :}", "{: x y | z :}"):
+            self.assertEqual(self.kinds(self.ONE, f': v {other} s" two" type y x + dup emit drop ;\n'), ["loose"])
+
+    def test_a_renamed_helper_beside_renamed_locals(self):
+        """w calls its own helper, v that of w's file by its name: the copy form sees it, the shape form does not."""
+        one = ': in-h dup 1+ swap 2 * max 3 + 4 xor ;\n: w {: a b :} s" one" type b a + dup in-h emit drop ;\n'
+        self.assertEqual(self.kinds(one, ': v {: x y :} s" two" type y x + dup in-h emit drop ;\n'), ["loose"])
+
+    def test_a_group_inside_a_larger_one_is_not_told(self):
+        other = ': %s {: x y :} s" two" type y x + dup emit drop ;\n'
+        self.assertEqual(self.kinds(self.ONE, other % "v", other % "u"), ["shape", "loose"])
+
+    def test_the_names_of_a_list(self):
+        self.assertEqual(cd.local_names("{: a b | c -- d :} x {: e :}".split()), {"a", "b", "c", "e"})
+
+
+class Layers(unittest.TestCase):
+    def test_every_folder_of_src_is_known(self):
+        self.assertEqual(cd.unknown_layers(ROOT), [])
+
+    def test_a_folder_that_is_missing_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("lib", "load", "newer"):
+                (pathlib.Path(tmp) / "src" / name).mkdir(parents=True)
+            self.assertEqual(cd.unknown_layers(pathlib.Path(tmp)), ["newer"])
 
 
 class Ratchet(unittest.TestCase):
@@ -246,7 +297,7 @@ class Ratchet(unittest.TestCase):
                 problems = cd.ratchet(self.group(2), self.based(2, reason))
                 self.assertEqual(len(problems), 1)
                 self.assertIn("without a plan row id", problems[0])
-        self.assertEqual(cd.PLAN_ID.pattern, cd.plan_id().pattern)
+        self.assertEqual(cd.PLAN_ID.pattern, cd.quality().PLAN_ID.pattern)
 
     def test_update_keeps_reasons_by_key_and_by_members(self):
         old = self.based(2, "accepted: kept")

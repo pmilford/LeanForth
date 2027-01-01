@@ -72,10 +72,13 @@ class NoCrashDumps(Base):
         stubs = self.repo.path / "stubs"
         stubs.mkdir()
         for name in ("python3", "make"):
-            (stubs / name).write_text(f"#!/bin/sh\n{self.SHOW} >> {stubs}/seen\n")
+            (stubs / name).write_text(f"#!/bin/sh\n{self.SHOW} >> {stubs}/seen\necho other words\n"
+                                      "case $* in *forth-quality*) echo 'NOT COMPARED, because of a stub';; esac\n")
             (stubs / name).chmod(0o755)
-        subprocess.run(["bash", str(tier_fixture.ROOT / "scripts/pre-tier.sh")], cwd=self.repo.path, timeout=60,
-                       capture_output=True, env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"})
+        run = subprocess.run(["bash", str(tier_fixture.ROOT / "scripts/pre-tier.sh")], cwd=self.repo.path, timeout=60,
+                             capture_output=True, text=True, env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"})
+        self.assertRegex(run.stdout, r"(?m)^ok    forth quality.*\n +NOT COMPARED, because of a stub$", "a check that compared nothing says so")
+        self.assertNotIn("        other words", run.stdout)
         seen = (stubs / "seen").read_text().splitlines()
         self.assertGreater(len(seen), 20)
         for line in seen:
@@ -726,7 +729,7 @@ class Push(Base):
             shutil.copy(ROOT / "scripts" / name, self.repo.path / "scripts" / name)
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")
-        self.repo.stub("scripts/check-forth-quality.py", "print('quality stub')\n")
+        self.repo.stub("scripts/check-forth-quality.py", "import sys\nprint('quality stub', *sys.argv[1:])\n")
         self.repo.stub("scripts/check-verdict-version.py", "import os, sys\nprint(' '.join(sys.argv[1:]))\n"
                        "sys.exit(int(os.environ.get('STUB_VERDICT', '0')))\n")
         self.repo.write(".claude/work/CPU_MODE", "day\n")
@@ -845,6 +848,7 @@ class Push(Base):
         self.code_change()
         out = self.assertRan(self.push(STUB_FAIL_ON="tests/lib/a.fs"), 1)
         self.assertIn("test ran: exit 2", out)
+        self.assertIn("quality stub --strict --base origin/main", out, "main is compared with what was pushed, not with itself")
         self.assertIn("not pushed", out)
         self.assertEqual(self.remote_head(), before)
         for stub in ("STUB_PROGRESS", "STUB_VERDICT"):
