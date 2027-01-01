@@ -31,7 +31,7 @@
 \ Example, inside `asking`:  tree file$ command-words .     \ prints -1
 \
 \ State: one record in the task's context, ww, during a command, and the reader's. No
-\ words THROWs no-words, which command-words catches, and any other THROW but Ctrl-C.
+\ words THROWs no-words, which command-words catches, and any THROW but ends-run?'s.
 \ Recursion as deep as the tree.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -889,8 +889,12 @@ defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here ha
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready  0 strange-told! ;
-: fault-noted ( n -- )   \ n: of a THROW. Ctrl-C goes on, and no-words is no fault
-  dup user-interrupt = if throw then
+\ A THROW that is no fault: Ctrl-C, and no memory, or the text would hang on what is free.
+: ends-run? ( n -- flag )
+  case user-interrupt of true endof  text-full of true endof
+    rt-internal-panic of true endof  -59 of true endof  false swap endcase ;
+: fault-noted ( n -- )   \ n: of a THROW; no-words is no fault
+  dup ends-run? if throw then
   dup no-words = if drop else ww ww-fault ! then ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )

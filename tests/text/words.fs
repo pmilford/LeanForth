@@ -249,12 +249,15 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSi
    s\" theorem t\n  A implicit: x\n  B\n:= lean[\nby\n--a\n x\n  ]lean\nend t" becomes -> true }T
 T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false }T
 \ Another THROW than the writer's own goes out of a term, and the command has no words: the
-\ caller asks which it was, once. Ctrl-C goes on to the caller.
+\ caller asks which it was, once. Ctrl-C goes on to the caller,
+\ and so does a lack of memory.
 : fails ( c-addr u -- ) 77 throw ;
 : interrupts ( c-addr u -- ) user-interrupt throw ;
 T{ ' fails is takes-of  s" x" example-of wordless fault-taken fault-taken  s" k[ 'x ]" wordless fault-taken
    ' interrupts is takes-of  s" x" example-of ' written catch nip nip fault-taken
    ' takes-double is takes-of -> true 77 0 true 0 user-interrupt 0 }T
+T{ user-interrupt ends-run?  text-full ends-run?  rt-internal-panic ends-run?  -59 ends-run?  -9 ends-run?  rt-bad-tag ends-run?  -5 ends-run?
+   -> true true true true false false false }T
 \ A node or nothing at all where a form has a leaf: no words, and no read outside the tree.
 T{ s" k[ x ]" tree-of ' leaf-text catch nip  0 box ' leaf-text catch nip  s" x" tree-of leaf-text s" x" is=
    -> no-words no-words true }T

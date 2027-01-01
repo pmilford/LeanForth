@@ -46,6 +46,7 @@ begin-structure /written
   field: wt-lean         \ those that are still Lean, the whole command,
   field: wt-comments     \ and the comments on the module
   field: wt-alike        \ how many of them differ from Lean's in what means the same
+  field: wt-faults       \ how often the writer itself failed: fault-told
   field: wt-put          \ true: FILE.lf is written
   field: wt-cut          \ true: the Lean file ends at #exit, and something is behind it
 end-structure
@@ -69,8 +70,10 @@ end-structure
 : each-met? ( stx -- flag )
   dup ends-reading? if drop false exit then  all-read? ;
 \ (Lean's tree of the text goes into words again: what `elab` asks of a text, round.fs.)
+: said-the-same? ( stx -- flag )   \ a fault of the second writer: no, and it is told of
+  ['] held-against catch ?dup if fault-noted drop false else 0< then ;
 : tree-kept? ( stx stx' -- flag )
-  tuck same-tree? if held-against 0< else drop false then ;
+  tuck same-tree? if said-the-same? else drop false then ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r read-whole? 0= if false exit then
   r hd each-met? if stx r hd tree-kept? else false then ;
@@ -149,6 +152,7 @@ end-structure
   lean-argument? lean-parts or if wt wt-mixed exit then
   picture-parts if wt wt-pictured else wt wt-translated then ;
 : counted-as ( addr -- ) 1 swap +! ;
+: still-lean+ ( -- ) wt wt-lean counted-as ;
 \ A fault of the writer itself costs this command its words, not the file its text: what
 \ is written instead was read back as well. It is told of: somebody has to repair it.
 : fault-text ( n from -- s )
@@ -157,12 +161,12 @@ end-structure
   s"  it may stand as Lean text" msg+ ;
 : fault-told ( from -- )
   fault-taken dup 0= if 2drop exit then
-  swap fault-text dup string-text stderr write-line throw  dec ;
+  1 wt wt-faults +!  swap fault-text dup string-text stderr write-line throw  dec ;
 : file-column ( offset -- n ) input-text drop column-in ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
   stx words-tried  from fault-told  if stx worded-count counted-as exit then
-  stx a u from file-column lean-tried if wt wt-lean counted-as exit then
+  stx a u from file-column lean-tried  from fault-told  if still-lean+ exit then
   s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.
@@ -275,7 +279,11 @@ texts-end constant share-texts
   ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
   ."  a new line for ; or , inferInstanceAs <| T for (T), show T from by for show T by,"
   ."  and a pattern's parentheses" cr ;
+: t-faults ( n -- )
+  ." internal faults of convert at its commands: " .decimal
+  ." ; the error output names each place" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
+  wt wt-faults @ ?dup if t-faults then
   wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
   then ;

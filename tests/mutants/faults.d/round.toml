@@ -411,7 +411,7 @@ reason = "a notation (name := k) is refused wherever it is used"
 [[fault]]
 id = "round-convert-unasked"
 file = "src/cli/text-out.fs"
-old = '''tuck same-tree? if held-against 0< else drop false then ;'''
+old = '''tuck same-tree? if said-the-same? else drop false then ;'''
 new = '''tuck same-tree? nip ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "convert writes a text that elab refuses"
