@@ -69,11 +69,11 @@ defer pattern ( c-addr u -- p )
 \ { a , b := p , .. }, for a := a is what Lean's macro makes of a alone.
 : same-named? ( name p -- flag )
   ['] lone-part outermost piece-text rot piece-text lfa-token= ;
-: field-assigned ( name := p -- p' )
+: field-by-name ( name := p -- p' )
   2 pick over same-named? if nip nip else -rot swap wrapped swap part+ swap part+ then ;
 : field-pattern ( "NAME := p" -- p )   \ behind field
   name-token 2drop here-token  next-token s" :=" lfa-token= 0= ?assigned  here-token
-  next-token one-pattern field-assigned ;
+  next-token one-pattern field-by-name ;
 : struct-part ( -- p )
   the-token s" .." lfa-token= if here-token next-token 2drop exit then
   the-token s" field" lfa-token= 0=

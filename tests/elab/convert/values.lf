@@ -117,4 +117,4 @@ def differ.{u}
   Prop
 := @Ne.{u+1} α $ a $ b $
 end differ
-\ Made by bin/leanforth convert; SHA-256 of all before this line: e8231c9ad9a0859a61a75c06b09a9a78ecb324ac9c12fc0eef1e384f96b8355c
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e4219d41cce79d94bd239dc052e59435b63dee87a6532d6bd659cccc4c185e26
