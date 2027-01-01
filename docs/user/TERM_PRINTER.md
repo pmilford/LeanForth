@@ -182,6 +182,12 @@ checker never loads either file. The precedences are Lean's own
 (`Init/Notation.lean` of the pinned toolchain), so the parentheses are
 Lean's: `(a + b) * c`, `a - (b - c)`, `¬a = b`, `a ^ (b ^ c)` is `a ^ b ^ c`.
 
+A notation also stands in parentheses when the text behind it would go into its last
+operand: `(¬p) = q` is another statement than `¬p = q`, which is `¬(p = q)`; `(-a) ^ 2` is not
+`-a ^ 2`; and `(a ∈ A) ∈ B` is no `a ∈ A ∈ B`, which Lean reads as `a ∈ (A ∈ B)`. What does not go
+in leaves it open: `¬p ∧ q`, `q = ¬p ∧ r`. One difference in the text from Lean's `#check`, not in
+what it says: behind an application, `f q (¬p) = r` where Lean writes `(f q ¬p) = r`.
+
 | Constant (arguments) | Lean | ASCII | LaTeX | Mathematical text |
 | --- | --- | --- | --- | --- |
 | `Eq` (3), `LT.lt`, `LE.le`, `GT.gt`, `GE.ge`, `Dvd.dvd` (4), `Ne` (3), `Membership.mem` (5) | `a = b`, `<`, `≤`, `>`, `≥`, `∣`, `≠`, `∈` | `a = b`, `<`, `<=`, `>`, `>=`; none for `∣ ≠ ∈` | `\le`, `\ge`, `\mid`, `\ne`, `\in` | as Lean |
@@ -390,7 +396,7 @@ entry per term (64 today) and 32 declarations.
   fixtures, `print-cases.golden` and `fixtures.golden`) and the examples
   on this page. Also on Gforth 0.7.3.
 - `tests/present/notation.fs` (also in `make test`) checks the notation
-  table's lookups and about 60 terms in the four modes with notation off and
+  table's lookups and about 90 terms in the four modes with notation off and
   on: precedences and parentheses, merged `∃` binders, the rows that decline,
   fuel. `make test-demos` and `make reference-demos` check the page
   [DEMOS.md](DEMOS.md); the latter compares the Lean form of five statements

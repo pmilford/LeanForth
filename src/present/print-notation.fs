@@ -69,30 +69,33 @@ require ./notation-table.fs
   dup lf-pn-ofnat? ?dup if lf-pn-literal-arg else drop false then ;
 
 \ ---- Positions and symbols ----------------------------------------------
-\ The position of an operand: its least precedence, whether text follows
-\ it, and whether the row's operands are propositions.
-: lf-pn-pos ( row prec followed -- pos )
-  lf-pos swap lf-nt-props @ if lf-pos-prop or then ;
-: lf-pn-open? ( row pos -- flag ) swap lf-nt-prec @ false lf-pp-parens? ;
+\ The position of an operand, with whether the row's operands are propositions.
+: lf-pn-pos ( row pos -- pos' ) swap lf-nt-props @ if lf-pos-prop or then ;
+\ Would what follows go into the row's last operand, as in (¬p) = q and (a ∈ A) ∈ B?
+: lf-pn-goes-in? ( row pos -- flag ) lf-pos-follow 1- swap lf-nt-rprec @ >= ;
+: lf-pn-open? ( row pos -- flag )
+  2dup lf-pn-goes-in? if 2drop true exit then
+  swap lf-nt-prec @ false lf-pp-parens? ;
 : lf-pn-op ( row -- ) lf-pn-mode-sym lf-pp-emit ;
 \ The operand of a prefix notation: tight in the mathematical modes.
 : lf-pn-tight? ( row -- flag )
   lf-nt-mprec @ 0<> lf-pp-mode lf-print-latex lf-print-mathtext between? and ;
 : lf-pn-rprec ( row -- prec ) dup lf-pn-tight? if lf-nt-mprec else lf-nt-rprec then @ ;
-\ Does text follow what the notation prints, outside a parenthesis it opened?
-: lf-pn-rest-followed ( pos paren -- flag ) 0= swap lf-pos-followed? and ;
+\ What follows that which the notation prints, outside a parenthesis it opened.
+: lf-pn-rest-follow ( pos paren -- follower ) if drop 0 else lf-pos-follow then ;
 \ The operands with their positions: a OP's left one, followed by the
-\ symbol; OP b's right one and OP a's, followed when rf says so.
-: lf-pn-left ( term row -- arg pos ) tuck lf-pn-a swap dup lf-nt-lprec @ true lf-pn-pos ;
+\ symbol; OP b's right one and OP a's, followed by what rf says.
+: lf-pn-left ( term row -- arg pos )
+  tuck lf-pn-a swap dup lf-nt-lprec @ true lf-pos lf-pn-pos ;
 : lf-pn-right ( term row rf -- arg pos )
-  >r tuck lf-pn-b swap dup lf-nt-rprec @ r> lf-pn-pos ;
+  >r tuck lf-pn-b swap dup lf-nt-rprec @ r> lf-pos-with lf-pn-pos ;
 : lf-pn-prefixed ( term row rf -- arg pos )
-  >r tuck lf-pn-a swap dup lf-pn-rprec r> lf-pn-pos ;
+  >r tuck lf-pn-a swap dup lf-pn-rprec r> lf-pos-with lf-pn-pos ;
 \ Open the notation's parenthesis when its position needs one, the flag
-\ waiting on the frames for lf-pp-wrapped, which closes it: rf is whether
-\ text follows the notation outside it.
+\ waiting on the frames for lf-pp-wrapped, which closes it: rf is the
+\ follower of the notation outside it.
 : lf-pn-opened ( row pos frames -- row rf frames )
-  >r 2dup lf-pn-open? lf-pp-open-if dup r@ frame-save lf-pn-rest-followed r> ;
+  >r 2dup lf-pn-open? lf-pp-open-if dup r@ frame-save lf-pn-rest-follow r> ;
 
 \ ---- One step per kind: ( term row pos frames -- ... frames next ) ----------
 : lf-pn-invalid ( term row pos frames -- outcome frames 0 )
@@ -104,7 +107,7 @@ require ./notation-table.fs
 
 \ a OP b, a ^ b and n + 1 have the left operand in common. While it
 \ prints, the notation's step record waits on the frames: term, row and rf
-\ (whether text follows the notation outside any parenthesis it opened),
+\ (the follower of the notation outside any parenthesis it opened),
 \ term on top. The rest of the notation, a part ( frames -- ... frames
 \ next ) chosen by the row's kind, reads the record in place and takes it
 \ back before it ends.

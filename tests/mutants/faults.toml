@@ -5529,16 +5529,16 @@ reason = "a redex whose argument cannot be rebuilt leaves its rebuilt function i
 [[fault]]
 id = "notation-left-operand-unfollowed"
 file = "src/present/print-notation.fs"
-old = ''': lf-pn-left ( term row -- arg pos ) tuck lf-pn-a swap dup lf-nt-lprec @ true lf-pn-pos ;'''
-new = ''': lf-pn-left ( term row -- arg pos ) tuck lf-pn-a swap dup lf-nt-lprec @ false lf-pn-pos ;'''
+old = '''  tuck lf-pn-a swap dup lf-nt-lprec @ true lf-pos lf-pn-pos ;'''
+new = '''  tuck lf-pn-a swap dup lf-nt-lprec @ false lf-pos lf-pn-pos ;'''
 test = "$GFORTH tests/present/notation.fs"
 reason = "an infix row's left operand is taken as not followed by text: (∃ x, x = 1) ∧ 1 = 2 loses its parentheses (review refactor-present L1b)"
 
 [[fault]]
 id = "notation-connective-operands-not-props"
 file = "src/present/print-notation.fs"
-old = '''  lf-pos swap lf-nt-props @ if lf-pos-prop or then ;'''
-new = '''  lf-pos nip ;'''
+old = ''': lf-pn-pos ( row pos -- pos' ) swap lf-nt-props @ if lf-pos-prop or then ;'''
+new = ''': lf-pn-pos ( row pos -- pos' ) nip ;'''
 test = "$GFORTH tests/present/notation.fs"
 reason = "a connective's operands are not known propositions: a Pi under ∧ prints as (x : Nat) → x = x, not ∀ (review refactor-present L1c)"
 

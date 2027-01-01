@@ -16,7 +16,7 @@ require ./goal-states.fs
 : ih-type ( k -- t ) zero. over add swap eq ;
 \ The free variables and views of the states below.
 0 value fn  0 value fn'  0 value fk  0 value fa  0 value fb  0 value fc
-0 value fp  0 value fx  0 value fy  0 value vw  0 value vw0
+0 value fp  0 value fl  0 value fx  0 value fy  0 value vw  0 value vw0
 
 \ t1: n : Nat ⊢ 0 + n = n, then the cases of induction n with | zero |
 \ succ k ih (n cleared), then the goal rewrite [Nat.add_succ] leaves.
@@ -74,6 +74,18 @@ start 0 t-prop s" p" hyp to fp  fp s" hp" hyp drop to vw
 fp s" left" tag vw goal  fp s" right" tag vw goal goals2  s" e2" show
 start 0 nat s" x" hyp to fx  nat fx one. add s" y" let-hyp to fy to vw
 fy fx one. add eq 0 vw goal goals1  s" e3" show
+
+\ n1: what follows ¬p or a ∈ b would go into its operand.
+: not. ( t -- t ) s" Not" t-const swap t-app ;
+: props. ( -- t ) s" List" t-const t-prop t-app ;
+: in-list. ( a l -- t )
+  2>r s" Membership.mem" t-const t-prop t-app props. t-app
+  s" List.instMembership" t-const t-prop t-app t-app r> t-app r> t-app ;
+start 0 t-prop s" p" hyp to fp  t-prop s" q" hyp to fb
+fp not. fb eq s" h" hyp drop  fp fb eq not. s" h'" hyp drop
+fb fp not. eq s" r" hyp drop  props. s" l" hyp to fl
+fp fl in-list. fl in-list. s" m" hyp drop to vw
+fb not. fp eq 0 vw goal goals1  s" n1" show
 
 \ g1, g3: a Π that is a proposition (a gap of the term printer).
 start 0 nat s" n" hyp to fn to vw
