@@ -4,6 +4,8 @@
 \ defined in their own word list, first in the search order, so the host's
 \ words keep their names and no redefinition warning is printed.
 \ RESIZE keeps a block's count; it is not counted.
+\ The count holds when workers allocate at the same time (2026-12-31: a plain +! lost one in
+\ about 500 loads of bridge/load-ahead.fs's test).
 \ heap-refusals fails one allocation: set to k, the k-th ALLOCATE or
 \ RESIZE from then on fails with a nonzero ior (-59, ALLOCATE's own;
 \ RESIZE keeps the block), as a full heap would; 0 (the start, and after
@@ -34,6 +36,11 @@
 \ test allocates in a run.
 
 variable live-blocks               \ blocks allocated and not yet freed
+[defined] atomic+!@ [if]
+: live-blocks+! ( n -- ) live-blocks atomic+!@ drop ;
+[else]
+: live-blocks+! ( n -- ) live-blocks +! ;
+[then]
 variable last-freed                \ the address most recently freed
 variable heap-refusals             \ the allocation that fails: 1, 2, ...; 0 none
 : heap-refused? ( -- flag )
@@ -74,10 +81,10 @@ wordlist constant heap-watch
 get-current heap-watch set-current
 : allocate ( u -- addr ior )
   heap-refused? if drop 0 -59 exit then heap-given if nip 0 exit then
-  allocate dup 0= if 1 live-blocks +! then ;
+  allocate dup 0= if 1 live-blocks+! then ;
 : free ( addr -- ior )
   heap-watch-free dup last-freed ! dup heap-keeps? over heap-spoils? or if drop 0 exit then
-  free dup 0= if -1 live-blocks +! then ;
+  free dup 0= if -1 live-blocks+! then ;
 : resize ( addr u -- addr' ior ) heap-refused? if drop -59 exit then resize ;
 set-current
 get-order heap-watch swap 1+ set-order
