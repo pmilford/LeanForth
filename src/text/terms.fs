@@ -38,7 +38,7 @@ bracket: let-signs let: in
   before if-signs part-opened ;
 \ Where the second value of if:[ begins only then-else can tell. A name of the pattern is
 \ in that value the one that it is outside, as for Lean.
-: same-local? ( c-addr k -- c-addr flag ) rd rd-locals slab-at 2@ drop over = ;
+: same-local? ( c-addr k -- c-addr flag ) local-at 2@ drop over = ;
 : of-this-word? ( c-addr -- flag )   \ a name that the word still open gives
   locals# ['] same-local? find-last-index if newest op-locals @ >= else false then ;
 : named-outside ( p -- false )

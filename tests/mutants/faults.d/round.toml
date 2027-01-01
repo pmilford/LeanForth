@@ -517,8 +517,8 @@ reason = "a variable E is read as the notation E, and nobody says so"
 [[fault]]
 id = "variable-quoted"
 file = "src/text/read.fs"
-old = '''slab-at 2@ unquoted 2over lfa-token= ;'''
-new = '''slab-at 2@ 2over lfa-token= ;'''
+old = '''local-at 2@ unquoted 2over lfa-token= ;'''
+new = '''local-at 2@ 2over lfa-token= ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a variable «E» and the name E are two"
 

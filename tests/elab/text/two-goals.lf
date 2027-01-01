@@ -42,6 +42,16 @@ def r4  Nat explicit: n  n Fin explicit: i  n Fin n Fin ⊕ explicit: u  Nat
 := match[ n u | k ' .inl i $ | k ' .inr i $ => i.val ] end r4
 def r5  Nat explicit: n  n Fin explicit: i  n Fin Unit ⊕ explicit: u  Nat
 := match[ n u | k ' .inl i $ => i.val | k ' .inr _ $ => k ] end r5
+\ The older m that u does not give is renewed by the cases of k, and then joined with z by
+\ those of an equation, in either order. Lean writes a record for both; the first counts.
+def r10  Unit explicit: u  Nat explicit: k  k 1 + Fin explicit: m  k 1 + Fin explicit: z z m = explicit: h Nat ∀ ∀
+:= by u by-rcases[ << m >> ] k by-cases-with
+  | zero => by-intro[ z h ] 0 by-exact
+  | succ j => by-intro[ z h ] h by-cases-with | refl => m.val by-exact by-end by-end by-end end r10
+def r11  Unit explicit: u  Nat explicit: k  k 1 + Fin explicit: m  k 1 + Fin explicit: z m z = explicit: h Nat ∀ ∀
+:= by u by-rcases[ << m >> ] k by-cases-with
+  | zero => by-intro[ z h ] 0 by-exact
+  | succ j => by-intro[ z h ] h by-cases-with | refl => m.val by-exact by-end by-end by-end end r11
 \ x do-to:= changes a variable of the program: for Lean a new one each time, and always made
 \ anew from that of do-mut:=, which is the one that the words mean too.
 def r6  Nat List explicit: l  Nat Option

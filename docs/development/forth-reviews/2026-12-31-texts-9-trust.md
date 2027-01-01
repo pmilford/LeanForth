@@ -468,3 +468,86 @@ Not run: `ext`, `choose`, `lift` and `peel` of Mathlib with a name too many, pro
 - **Found by the sweep: programs.** Lean's `do` notation records an alias too, from each value that a variable of `do-mut:=` gets to its first one. With the rule above, as first built, `Tactic/ITauto` and `Tactic/Sat/FromLRAT` were refused, which were accepted before: the words said that `decs do-to:= ..` gives `decs`, and the first `decs` is older than that word. Now `do-to:=` and `do-to←` give no name: the name there, and every one behind it, stands for the variable of `do-mut:=` (`changed-target`, `src/text/actions.fs`), which is what they do for Lean and for the reader of the text. Lean has the first value's id there, so the walk over the ids ends at it. Tests `r6` to `r8` of `two-goals.lf` and in `recorded.fs`; faults `changed-a-new-one`, `changed-names-stay`, `changed-place-stays`. The trial would have refused both files as well: the 21 files of the look have no such program.
 - **Measured:** with `56bea6604`, before the repair for programs, the 251 files of the answers to the fourth look and the reviewer's own copies of 21 files. Of the 251, 247 are accepted on trust, `ITauto` and `FromLRAT` refused as said, `MulP` stops in the checker as before, and `Paracompact` is refused as before; of the 21, 20 are accepted and `Paracompact` is refused. With `c78b33e73`, after that repair, the 26 of the 251 that have `do-to`: all accepted, those two too. The other 225 were not read again; the repair changes only what stands behind `do-to`. The cases of `fifth/`, at `56bea6604`: `s7` and `s8` refused; `h10`, `k1`, `k2`, `j1` and `a4` accepted; `q1`, `q3`, `q4`, `t4` and `a1` accepted, which is what the user's page names now.
 - **Not run:** `pre-tier.sh`, `cover-changed`, the other faults that the branch reaches, Gforth 0.7.3, the 465 files of programs.
+
+## Sixth look (F1 and do-to only): c52fe01ca..16285c2a7 (2027-01-01)
+
+**FIX FIRST**, for G1 and G2, two small repairs in the same two words (`repair-7.patch`, tried). The rest holds: F1 is answered
+for statements, and I found no text with `do-to` whose name means another variable. With these two and their tests in,
+no further look from me is needed.
+
+Run on a private copy of 16285c2a7, one process at nice 15. Cases: `review-compare-class/sixth/`.
+
+(My fifth look stood for some hours in the wrong folder, `review-compare-class/REVIEW-compare-class.md`; it is above now.)
+
+### 1. F1: following `FVarAliasInfo`
+
+- s7, s8, s6 are refused. Chains: `c1` (renewed twice, the name lost in the inner match) and `c2` (lost in the outer, used in the
+  inner) are refused; `c3` (i given by the first match, renewed by two more, and two in a statement) is accepted, rightly; `c4`
+  (the same as s8 in a program's `match-with`) is refused.
+- `met-as` changed while asking: sound. Each record (one variable at one place) is asked once, by `met-each`, and has its own
+  `met-as`; the map is found by the variable's id and the place, not by `met-as`. Several goals give several ids, so several records.
+
+#### G1, medium: a ring hangs the command
+
+`ring2.lf`, a whole file: an `elab` of its own pushes two renewals that name each other. `elab` did not end; stopped
+after 280 s. Nothing is accepted, but a check that never ends and says nothing is no answer. It is R1 of the Forth look,
+now with a real text. I found no ring made by Lean's own steps (`e4` was my try: x = y in one goal, y = x in the other; it ends).
+
+#### G2, low: the newest record hides the one that counts (`e2`, `e3`)
+
+This is what the direction does. Lean's `cases` on `z = m` writes a record too: the variable that stays is the id, the one that
+went is its base. One that stays can have a record already, from when it was renewed. The map keeps one base for
+each id, and the later one wins. So the older m, renewed by `k by-cases-with` (Lean says so), then joined with a z, is no longer
+known as the older m:
+
+    u by-rcases[ << m >> ]   k by-cases-with ..   by-intro[ z h ]   h by-cases-with | refl => m.val by-exact
+
+Status 0. `e1`, the same without z and h, is refused. Only behind steps, so in a proof or in a value made by steps; no statement: a `match` in
+a term gives each renewed variable a fresh id and one record.
+
+#### The two questions
+
+(a) **The direction alone** lets no wrong name through and refuses no right one that I could find or think of. When the newer variable is named as "the one before",
+the two are equal by the very equation that was taken apart, and the own id is asked first. `e4` and `e5` (`h by-cases-with | refl =>` with
+x and y in both orders, then the name x or y) are accepted. `e6` is refused: an x given by `by-intro[ x h ]` with `h : x_old = x`, then
+`cases`; Lean keeps the older x. That is the page's rule and has nothing to do with the records (the own id decides); another name helps.
+The harm is in the overwriting, G2.
+
+(b) **The bound is needed and is enough for G1. It does not repair G2.** The direction need not be known: keep the **first** record of an id
+and drop later ones. A renewed variable's first record is that of its making, for Lean writes it when it makes the variable.
+
+Tried together (`repair-7.patch`: one line in `renewal-met`, and the bound as the Forth look has it): `ring2` ends, e2 and e3
+are refused, e1, e4, e5, e6 as before; `own-binders`, `bound-names`, `two-goals` as their `.out`; the 20 files of Mathlib accepted,
+Paracompact refused; all cases of this look and h10, k1, k2, j1, j3 as on the branch. ITauto and FromLRAT were not run with it: run
+the 26 files with `do-to` again. Correct the comment "the new id is made after the old one" and add e2 and a ring as tests.
+
+### 2. `do-to:=` and `do-to←`
+
+No wrong name found. Lean itself closes most of it: a `mut` variable cannot be shadowed by `do-let`, `if-let[`, `match-with`, `do-let[`, `for:`, a
+pair, `catch:` or a second `do-mut` (d1, d2, d4, d10, d11, d16, d17, d22, d23, d24: all Lean errors), and nothing but a `mut` one can be
+changed (d7; d9 in a nested `do[ ]do`).
+
+- Right, and accepted: a mut s in a branch with the s of the header behind `then` (`d5`, value 9 checked by `rfl`); a mut from `do-lean[ ]lean`
+  with an older s in the header (`d6`); an older `do-let` s before the mut one (`d12`); a function's own s between two changes (`d13`, value 10);
+  two blocks with a mut s each (`d8`); loops, `while`, `try`, pairs, one name in sibling blocks (`m0`), and the same with Lean's older `do`
+  (`backward.do.legacy`, `m0l`).
+- Refused, rightly: a name lost in a pattern behind a change, where Lean has the mut s (`d19`, in a loop `d20`, in a match `d21`), and the older m
+  of `| m Sum.inl | _ Sum.inr => m do-to:= s` (`d18`).
+- Lean does let the name of a **proof** hide a mut one: `membership: s` (`d25`) and `do-if: s` (`d3`). d25 is refused with "do-to:= gives the
+  name 's' here", which is no longer how `do-to` is described; d3 is Lean's type error. Nothing wrong is accepted; not worth a change.
+
+### 3. The page
+
+The two cases on LF_TEXT are true: `t4` and `a1` are accepted on this head as it says, and neither can be in a statement. One addition: a
+step can renew the older variable also without an equation, when its type names the value that is taken apart (`q1`: `u by-rcases[ << m >> ]` with an
+older m whose type depends on u). "`rfl` in the pattern itself does this too" could become "`rfl` in the pattern, or taking apart a value that
+the type of the older one names, does this too". If G2 is not repaired it belongs there as well.
+
+Not run: any suite, Mathlib's own steps with silent names together with `cases`, time and memory.
+
+### Answers to the sixth look (2027-01-01)
+
+- **G1:** the bound, in the form of the Forth look's R1. `ring2` is `tests/elab/text/renewal-ring.lf`.
+- **G2:** the first record of an id counts, a later one is dropped (`renewal-met`). `e2` and `e3` are `r10` and `r11` of `two-goals.lf`, both refused; by hand in `tests/text/recorded.fs`, in both orders; fault `renewal-last-counts`. The patch asked `nmap-of`, here it is `nmap-has?`, which answers the same.
+- **The comment** in `older.fs` no longer says that the new id is always made after the old one.
+- **The page** has the addition. `d3` and `d25` stay as they are, as the look says.

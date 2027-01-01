@@ -148,6 +148,12 @@ T{ two-x  25 x1 term-at one 2 given array-push 3 2 renewal array-push 3 x-of arr
 T{ two-x  25 x1 term-at one 3 2 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
 T{ two-x  25 x1 term-at one 2 given array-push 2 1 renewal array-push 3 2 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
 T{ two-x  25 x1 term-at one 3 given array-push 3 1 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+\ Two that name each other, as `cases` on x = y can write them: it ends, with each asked.
+T{ two-x  25 x1 term-at one 3 2 renewal array-push 2 3 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
+T{ two-x  25 x1 term-at one 3 1 renewal array-push 1 3 renewal array-push 3 x-of array-push kept-trees others -> 41 1 }T
+\ Of two records for one id the first counts, which is that of its making.
+T{ two-x  25 x1 term-at one 3 1 renewal array-push 3 2 renewal array-push 3 x-of array-push kept-trees others -> 41 1 }T
+T{ two-x  25 x1 term-at one 3 2 renewal array-push 3 1 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
 \ Another variable's renewal says nothing of this one.
 T{ two-x  25 x1 term-at one 2 1 renewal array-push 3 x-of array-push kept-trees others -> 0 }T
 \ What Lean has at the name too is what the word gave: the same one, by-obtain[ x ] of x.
@@ -193,6 +199,11 @@ T{ changed  14 x1 term-at one 2 24 x-at array-push 3 1 renewal array-push 3 38 x
 \ Two at once.
 T{ records-new s" def f := do[ 0 do-mut:= x 1 do-mut:= y 1 do-to:= tuple[ x y ] y do-run ]do end f" text
    56 seen-of seen-bound @ 58 seen-of seen-bound @ 62 seen-of seen-bound @ -> 24 37 37 }T
+T{ records-new s" def f := do[ 0 do-mut:= x 1 do-to:= struct[ field x field k ] x do-run ]do end f" text
+   50 seen-of seen-bound @ 58 seen-of seen-bound @ 62 seen-of seen-bound @ -> 24 58 24 }T
+\ g of where-def g is bound twice at its byte; the first is the one that is asked about.
+T{ records-new s" def f := g where-def g := 1 end g end f" text
+   21 binding-at binding-by @  21 seen-of seen-word @ =  21 binding-at 0 nth-bound = -> true true }T
 \ `this` is no other name. One without a type, _ explicit: x in a field, can be the older
 \ variable itself; Lean does not say so.
 T{ records-new s" def f := Nat explicit: this this fun end f" text

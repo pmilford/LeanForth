@@ -206,9 +206,10 @@ lf-text-private set-current
 \ Of the ids that a variable had, the newest first, one that Lean has at the name too is
 \ what the word gave; one that was there before the word is an older variable's.
 : older-by-id? ( met a-addr -- flag )
-  begin 2dup at-name? if 2drop false exit then
-    2dup before-word? if 2drop true exit then
-  over as-before? 0= until  2drop false ;
+  renewals# 1+ 0 ?do
+    2dup at-name? ?leave  2dup before-word? if 2drop true unloop exit then
+    over earlier-id? 0= ?leave
+  loop 2drop false ;
 : older? ( met a-addr -- flag )   \ than the word that gave the name, and not the name's
   dup of-one-goal? if 2drop false else older-by-id? then ;
 : met-judged ( met -- )

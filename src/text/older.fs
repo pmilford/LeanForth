@@ -18,15 +18,18 @@
 \   there-before? ( a-addr from -- flag )   it was there, by the name that it has where it
 \       was met, in the last context that begins no later than the word at that byte
 \   renewal-met ( aliasinfo -- )   Lean made a variable anew under another id, where the
-\       value that its type depends on was taken apart (FVarAliasInfo, same file)
-\   as-before? ( a-addr -- flag )   from now on met-at? and there-before? ask for what the
-\       variable was before it was renewed; false: it is no renewed one. (The new id is
-\       made after the old one, so this comes to an end.)
+\       value that its type depends on was taken apart (FVarAliasInfo, same file). Of two
+\       for one id the first counts: it is that of the variable's making. A later one says
+\       that `cases` on x = y joined it with another variable.
+\   earlier-id? ( a-addr -- flag )   from now on met-at? and there-before? ask for the id
+\       that the variable had before; false: it is no renewed one
+\   renewals# ( -- n )   no variable has had more ids than one more than these. Ask no more
+\       often: `cases` and code of the file's own can write a ring of ids.
 \
 \ Example:  older-new  .. info 5 context-met  .. terminfo fvar 23 variable-met
 \           0 [: 9 there-before? or ;] met-each    \ true: older than the word at 9
 \
-\ Cost: a walk over the contexts for each there-before?, a find for each as-before?.
+\ Cost: a walk over the contexts for each there-before?, a find for each earlier-id?.
 \ State: one record, od, for one command at a time.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -42,7 +45,8 @@ text-open
 lf-text set-current
 begin-structure /met
   field: met-id          \ the variable: its id, always the same object for one (borrowed)
-  field: met-as          \ the id that is asked for: this one, or one that it had before
+  field: met-as          \ the id that is asked for: this one, or one that it had before.
+                         \ earlier-id? moves it, so each record can be judged once only
   field: met-from        \ where the name stands
   field: met-info        \ Lean's TermInfo there
 end-structure
@@ -82,9 +86,11 @@ lf-text set-current
 : variable-met ( terminfo fvar from -- )
   swap fvar-name one-id swap  2dup od od-met memo-claim ?room
   tuck met-from !  2dup met-as !  tuck met-id !  met-info ! ;
+: renewals# ( -- n ) od od-renewed memo-count ;
 : renewal-met ( aliasinfo -- )
+  dup 1 ctor-get od od-renewed nmap-has? if drop exit then
   dup 2 ctor-get one-id counted  swap 1 ctor-get od od-renewed nmap! ;
-: as-before? ( a-addr -- flag )
+: earlier-id? ( a-addr -- flag )
   dup met-as @ od od-renewed nmap-of  dup if swap met-as ! true else nip then ;
 
 lf-text-private set-current

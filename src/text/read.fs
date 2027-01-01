@@ -339,8 +339,9 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : level+ ( n -- ) rd rd-levels slab-push ?room  s\" \z" sign+ ;
 : slot+ ( -- ) 0 rd rd-levels slab-push ?room  s\" \x01" sign+ ;
 : levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
+: local-at ( k -- a-addr ) rd rd-locals slab-at ;
 : named-at? ( c-addr u k -- c-addr u flag )
-  rd rd-locals slab-at 2@ unquoted 2over lfa-token= ;
+  local-at 2@ unquoted 2over lfa-token= ;
 : named-below ( c-addr u n -- k true | false )   \ the newest of the first n, if it can be
   ['] named-at? find-last-index
   if nip dup rd rd-hidden @ < if drop false else true then else drop false then ;
@@ -348,7 +349,7 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 \ (A _ names nothing.)
 : variable-below ( c-addr u n -- c-addr' | 0 )
   >r dotted-first unquoted  2dup s" _" lfa-token= if 2drop rdrop 0 exit then
-  r> named-below if rd rd-locals slab-at 2@ drop else 0 then ;
+  r> named-below if local-at 2@ drop else 0 then ;
 :noname ( c-addr u -- c-addr' | 0 )
   rd rd-locals slab-count variable-below ; is variable-at
 \ A name that the words of the text bind: cli/text.fs asks of each whether Lean bound it
@@ -365,8 +366,9 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : nth-bound ( k -- a-addr ) rd rd-bound slab-at ;
 : bound# ( -- n ) rd rd-bound slab-count ;
 : from-there? ( from k -- from flag ) nth-bound binding-from @ over = ;
-: binding-at ( from -- a-addr | 0 )   \ the newest of the name at that byte
-  bound# ['] from-there? find-last-index if nth-bound else 0 then ;
+\ (Some names are bound twice at one byte, as g of where-def g. recorded.fs takes the first.)
+: binding-at ( from -- a-addr | 0 )   \ the first of the name at that byte
+  bound# ['] from-there? find-index if nth-bound else 0 then ;
 \ The names bound since there were n: the word at that byte gives them.
 : given-at ( word n -- ) bound# swap ?do dup i nth-bound binding-by ! loop drop ;
 \ One of p | q that not all of them give: a goal of another one can have an older x.
@@ -708,7 +710,7 @@ lf-text set-current
 : command-place ( -- from ) rd rd-name 2@ drop offset ;
 : variables-each ( i*x xt -- j*x )   \ on each that the command itself has bound
   dup 1+ swap ?do  rd rd-locals slab-count rd rd-outer @ ?do
-    i rd rd-locals slab-at j execute loop loop ;
+    i local-at j execute loop loop ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : picture-parts ( -- n ) rd rd-pictures @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;

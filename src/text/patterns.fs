@@ -49,7 +49,7 @@ defer pattern ( c-addr u -- p )
 \ Each of p | q | r is for a goal of its own, and has the names that it gives.
 : bars# ( p -- n )
   1 swap first-part begin dup while swap 1+ swap next-part repeat drop 2/ ;
-: local-text ( k -- c-addr u ) rd rd-locals slab-at 2@ unquoted ;
+: local-text ( k -- c-addr u ) local-at 2@ unquoted ;
 : named-alike? ( k j -- k flag ) over local-text rot named-at? nip nip ;
 : times-named ( k from -- n )   \ the name of place k, in the list from there on
   over swap ['] named-alike? count-index

@@ -1404,15 +1404,15 @@ reason = "by-clear[ h ] gives the h that it takes away"
 [[fault]]
 id = "changed-a-new-one"
 file = "src/text/actions.fs"
-old = '''untyped-target r> changes-since ;'''
-new = '''untyped-target rdrop ;'''
+old = '''untyped-target swap changes-since ;'''
+new = '''untyped-target nip ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "x do-to:= gives a new x, which Lean renews from the older one, so right programs are refused"
 
 [[fault]]
 id = "changed-names-stay"
 file = "src/text/actions.fs"
-old = '''  swap rd rd-locals slab-at 2@ rot rd rd-locals slab-at 2! ;'''
+old = '''  swap local-at swap local-at 2 cells move ;'''
 new = '''  2drop ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "what stands behind x do-to:= is asked about as the x of that word"
@@ -1424,3 +1424,39 @@ old = '''if binding-home ! else drop then'''
 new = '''if 2drop else drop then'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "the name behind do-to:= is asked about as a new one"
+
+[[fault]]
+id = "renewal-ring-unbounded"
+file = "src/text/recorded.fs"
+old = '''  renewals# 1+ 0 ?do
+'''
+new = '''  max-n 0 ?do
+'''
+test = "timeout -s KILL 20 $GFORTH tests/text/recorded.fs"
+reason = "two renewals that name each other are followed for ever"
+
+[[fault]]
+id = "renewal-too-few"
+file = "src/text/recorded.fs"
+old = '''  renewals# 1+ 0 ?do
+'''
+new = '''  renewals# 0 ?do
+'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "the first id of a variable is not asked about"
+
+[[fault]]
+id = "renewal-last-counts"
+file = "src/text/older.fs"
+old = ''' nmap-has? if drop exit then'''
+new = ''' nmap-has? drop'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "an older variable that `cases` joins with another one is no longer known as the older one"
+
+[[fault]]
+id = "changed-second-binding"
+file = "src/text/read.fs"
+old = '''['] from-there? find-index if'''
+new = '''['] from-there? find-last-index if'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "of a name that is bound twice at one byte the other one is changed than is asked about"
