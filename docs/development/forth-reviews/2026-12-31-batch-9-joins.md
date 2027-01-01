@@ -166,3 +166,26 @@ Of the class `translated-word` with all of `elab` loaded, gforth-fast 1.0.2, as 
 | src/rt/tasks.fs | 1 | `go-to` |
 | tests/support/checks.fs | 4 | `case-failed`* `cases-done`* `rs-checked`* `run-case`* |
 | tests/support/tester.fs | 2 | `host-checks-depth?`* `lf-test-fail`* |
+
+## Test repairs 5b6e6a0e4 (4d19ac111..5b6e6a0e4; the Forth of c7ea2395c..5b6e6a0e4)
+
+**GO.** 0 high, 0 medium, 3 low. The tests now fail for the sum over the seeds, and real runs show that the product is right. Reviewer: Opus 5.6, 2027-01-01, independent AI review. One process, nice 15, beside the full run.
+
+**1. Does each test fail for its reason?** Yes, with one gap (T1).
+- *Two sets of own seeds:* the folders differ too, but the sum has the seed's short name, not its folder. Checked: the same bytes copied to another folder are believed. With a sum that has the seed's name and not its bytes (my fault), both `build.fs` and `elab.fs` fail at the new lines.
+- *Each member changed alone:* `other-record?` asks that One alone is run again and gives the same part. An edit that changed nothing would leave One taken over, so it fails as well. For `format`, `version`, `module` and `seeds` as `x`, the strict reading behind the comparison refuses too: two reasons, both right. `"known"` to `"own"`, `asStage0`, `lean`, `leanforth`, `source`, `options`, `package`, the import's module, marks and key are refused by the comparison alone.
+- *Order in elab and warm:* the real seed files of the tests are read there, so the order is really tested.
+- *The doubles:* in `build.fs` the double of `seeds-loaded` tells `init.seed` itself. So that test shows that `build` sums what it is told, in the right order, and not that the reading of real seeds tells it.
+- *A real run was needed for that, and is made; no other is needed.* Two sets of Lean's real seeds that differ in one byte of `lean.seed`, as `--own-seeds`: `elab --kept` A, A, B, B, A: believed only the second time for the same set, else "another LeanForth, or other seeds, wrote its file". `build Init.Prelude` A, A, B, B: made, taken over, made, taken over; the records say `own` both times, with two different sums.
+
+**2. Are all members covered?** Yes, all that `ours-said`, `head-said`, `pack-said` and `import-said` (build-record.fs) write: format, version, lean, leanforth, seeds, asStage0, module, source, options, package, and of an import module, marks and key. What stands behind them (files, opened, asked) has its own tests, which are older.
+
+**3. Forth.** Words of one to three lines with stack comments, no locals, no PICK. `own-seeds,`, `own-1$` and `own-2$` are used again by the warm test; `one-again?`, `using$`, `told?` and `asked$` are reused. `check-duplicates.py`: none new. One new test variable, `own-bytes`, beside the double's others. No change in `src`.
+
+- **T1, low.** With `seed-read.fs` telling of `init.seed` alone, `elab.fs` still passes: `own-set` changes only that seed. Repair, tried: `/init.seed'` becomes `/lean.seed'` in `own-set` (tests/cli/elab-runs.fs:508). The test then passes, and fails with that fault. It is worth a planted fault.
+- **T2, low.** `own-set` and `seeds-copied` (line 112) both write `cp -r tests/cli/elab-seeds`. One word `: seeds-copied ( c-addr u -- )` serves both.
+- **T3, low.** `own-set` does not look at the status of its `cp` and `sed`. A failure shows only as a wrong result later on.
+
+The Python (adb90a124, c7ea2395c) was seen in the diff and not reviewed.
+
+Answers (the integrator), 45aa5ee7c: T1: `own-set` changes `lean.seed`; the planted fault `kept-lean-seed-unsummed` leaves that seed out of the sum and is caught at the line with the two sets. T2: `seeds-copied ( c-addr u -- )` serves both. T3: both commands go through `shell`, which ends the test when one fails; the word stands like this in six test files beside it. These changes, and the Python of adb90a124, c7ea2395c and 10e5fdaf2, had no independent review: the lead agent of batch 9 (AI, Opus 5.6) read them, compared T1 with what the reviewer had tried, and accepted them; it ran nothing.
