@@ -502,6 +502,17 @@ T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab
 T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":1}" told?
    s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
    -> 0 true true true false }T
+\ Proofs kept with one set of own seeds are not believed with another, nor with the known ones: the report's word
+\ for both sets is the same, and only their bytes differ, by a name that nothing reads.
+: own-set ( c-addr u -- )   \ made in that folder, and named as it is
+  2>r  s" cp -r tests/cli/elab-seeds '" 2r@ s+ s" ' && sed -i '1s|[^ ]*$|" s+ 2r@ s+ s" |' '" s+ 2r> s+ s" /init.seed'" s+ system ;
+s" elab-runs-own-1" scratch-file 2constant own-1$   own-1$ own-set
+s" elab-runs-own-2" scratch-file 2constant own-2$   own-2$ own-set
+: own-seeds, ( c-addr u -- ) s" --own-seeds" arg+ arg+ ;
+: own-using$ ( c-addr u -- n f1 f2 )   \ its status; were the proofs checked now, or believed?
+  2>r t{ 2r> own-seeds, using$  s\" ; uses 1 imported constants, all checked in this run\n" told?  believed? ;
+T{ own-1$ own-using$  own-1$ own-using$  own-2$ own-using$ -> 0 true false 0 false true 0 true false }T
+T{ t{ using$ checked-now? believed? -> 0 true false }T
 \ A proof that the kernel needs is asked for by the check that had only its statement, which
 \ is made again with it and the one that it rests on: the same verdict as of a final run, and the report says so.
 : box$ ( -- n ) ['] uses-box is file ran$ ;

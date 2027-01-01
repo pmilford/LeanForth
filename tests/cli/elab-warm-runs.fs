@@ -449,6 +449,11 @@ T{ warm{ over-module s\" {\"id\":\"a\",\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\
    s\" \"importedChecked\":1,\"importedKept\":0,\"importedTrusted\":0," told#
    s\" \"importedChecked\":0,\"importedKept\":1,\"importedTrusted\":0,\"keptFrom\":\"" told#
    s\" \"status\":\"accepted\"" told#  stored? -> 0 1 1 2 true }T
+\ (Not by one with own seeds of other bytes, as in elab-runs.fs.)
+: own-kept$ ( c-addr u -- n1 n2 )   \ its status, and how many proofs it believed
+  2>r warm{ 2r> own-seeds,  over-module s\" {\"text\":\"KEPT\"}\n" asked$
+  s\" \"importedChecked\":0,\"importedKept\":1,\"importedTrusted\":0,\"keptFrom\":\"" told# ;
+T{ own-1$ own-kept$  own-1$ own-kept$  own-2$ own-kept$ -> 0 0 0 1 0 0 }T
 \ ---- What an attempt needs for the first time is made for the next ones
 \ (cli/warm-learn.fs): a function compiled, a constant of the imports in the kernel's session.
 : late-bodies ( -- ) ['] compiles-late is import-world ;

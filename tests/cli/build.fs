@@ -44,9 +44,10 @@ bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
 variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
 variable stage0-then   \ what Lean's code would have been told as the seeds were loaded
-\ (It tells their bytes too, which are others when the seeds are.)
+\ (It tells their bytes too, which are others when the seeds are: also those of two sets of own ones.)
+2variable own-bytes   s" own" own-bytes 2!
 :noname ( -- ) runtime-stage0? stage0-then !  seeds-kind @ seeds-noted
-  s" init.seed" seeds-kind @ seeds-own = if s" own" else s" known" then bytes-used ;
+  s" init.seed" seeds-kind @ seeds-own = if own-bytes 2@ else s" known" then bytes-used ;
 ' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
 :noname ; ' ?bodies-made replace-word
@@ -518,6 +519,9 @@ T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 fa
 \ What was made with other seeds is not taken over, whichever came first (ADR 0040).
 seeds-own seeds-kind !
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+\ Nor with own seeds of other bytes: the record's word for them is the same, the sum alone differs.
+s" own too" own-bytes 2!
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 seeds-known seeds-kind !
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 \ A part that is not what the record says, or is gone, and a record that is gone or cut short:
@@ -529,6 +533,21 @@ T{ s" printf x >> One.olean" one-again?  s" rm One.olean" one-again? -> 1 false 
 T{ s" printf '\377' | dd of=One.olean bs=1 seek=200 conv=notrunc 2>/dev/null" one-again? -> 1 false true false true }T
 T{ s" rm One.json" one-again?  s" head -c 300 One.json > x && mv x One.json" one-again?
    -> 1 false true false true 1 false true false true }T
+\ The record says of an import how it is marked and which one it is, so that another with its name does not fit.
+T{ s" One.json" out-file slurp-file s\" \"imports\":[{\"module\":\"Base\",\"marks\":2,\"key\":\"" holds -> true }T
+\ Each member of what went in is compared, whatever the others say: a record in which it alone is another
+\ makes its module again. (A member that no record had would change nothing here, and fail too.)
+: other-record? ( c-addr u -- flag )   \ after sed did that to One's
+  s" sed -i '" 2swap s+ s" ' One.json" s+ one-again?  swap 0= and  and  swap 0= and  swap 1 = and ;
+: other-text? ( c-addr u -- flag )   \ the first text of that name
+  s\" s/\\(\"" 2swap s+ s\" \":\"\\)[^\"]*/\\1x/" s+ other-record? ;
+T{ s" format" other-text?  s" version" other-text?  s" lean" other-text?  s" leanforth" other-text?
+   s" seeds" other-text?  s" module" other-text?  s" source" other-text?  s" key" other-text?
+   -> true true true true true true true true }T
+T{ s\" s/\"seeds\":\"known\"/\"seeds\":\"own\"/" other-record?  s\" s/\"seeds\":\"known\"/&,\"asStage0\":true/" other-record?
+   s\" s/\"options\":\\[/&\"x\"/" other-record?  s\" s/\"options\":\\[]/&,\"package\":\"x\"/" other-record?
+   s\" s/\"module\":\"Base\"/\"module\":\"x\"/" other-record?  s\" s/\"marks\":/&9/" other-record?
+   -> true true true true true true }T
 \ A record that lies, with the part that it describes: the kernel refuses that all the same.
 s" tests/cli/build-forge.sh '" out s+ s" ' One tests/bridge/fixtures/built/Bad.olean" s+ shell
 T{ s" All" rebuilt  runs  s" One: not accepted (status 1): x: rejected (" said?  s" of an earlier run; --final makes it again" said?
