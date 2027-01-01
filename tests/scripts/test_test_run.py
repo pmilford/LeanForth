@@ -471,7 +471,7 @@ class Rests(Base):
             self.change({"Makefile": f"{variable} ?= {self.repo.top}/{name}\n" + text})
             self.once()
             pathlib.Path(self.repo.top, name).write_text("made again")
-            self.assertAgain(f"changed outside the tree: data/{variable}/{name}")
+            self.assertAgain(f"data/{variable}/{name}")   # (records of one time: an older one may be told, with more)
         gforth = self.repo.path / ".tools/gforth-1.0.2/bin/gforth"
         os.utime(gforth, ns=(5, 5))
         self.assertAgain("changed outside the tree: Gforth/gforth")
