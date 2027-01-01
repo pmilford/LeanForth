@@ -175,7 +175,7 @@ class Source(unittest.TestCase):
     LONG = ": long-one " + "1 + " * 15 + ";\n"
 
     def test_a_raised_number_needs_a_new_review_line_with_the_file_and_the_word(self):
-        old, new = (f"docs/development/forth-reviews/2026-01-0{k}.md" for k in (1, 2))
+        old, new = (f"{cfq.REVIEWS}/2026-01-0{k}.md" for k in (1, 2))
         self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\n")
         self.git("add", ".")
         self.git("commit", "-qm", "a review of then")
@@ -205,7 +205,7 @@ class Source(unittest.TestCase):
         self.assertIn("not compared with the merge base with main", self.said)
 
     def test_a_form_ruled_out_written_in_by_hand_is_refused(self):
-        self.write("docs/development/forth-reviews/2026-01-02.md", "Ratchet, accepted: `src/a.fs`: `new-one`: why\n")
+        self.write(f"{cfq.REVIEWS}/2026-01-02.md", "Ratchet, accepted: `src/a.fs`: `new-one`: why\n")
         self.raised(self.OLD + ": new-one {: c d -- :}  c d ;\n")
         table = cfq.counts()
         self.assertEqual(table["src/a.fs"]["ruled out"]["locals pushed back in the same order at once"], ["new-one", "old-one"])
