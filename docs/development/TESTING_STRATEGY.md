@@ -1020,6 +1020,8 @@ python3 scripts/test-run.py run OUT --only 'test-rt@'    some of its jobs
 python3 scripts/test-run.py limit 8000 -- COMMAND        one trial with a memory limit
 ```
 
+**It has made no full run yet (2026-12-31):** until its first one agrees with the old way's, the full run of a branch is `make tier`.
+
 It runs what `make tier` would, asks for the passes once instead of once a target (that cost 64 to 69 s a target in
 batches 6 and 7), and ends with `make tier`, which finds a pass for everything. The order: the cheap checks
 (`make pre-tier-cheap`, the pre-tier without its unit tests; asked for at every start until they have passed on this tree,

@@ -62,7 +62,7 @@ Instructions in G (10^9) of `elab --no-kept` on gforth-fast 1.0.2 with machine c
 `--final` is as before (52.2). The index takes 10.7 MB of disk and is made in 3 s.
 
 ## Amendment (2026-12-31): `--final` reads by it
-Approval status: accepted 2026-12-31, gate: what a final run reads, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Three steps to a faster final run and a faster `warm` (2026-12-31)". Trust review the same day: yes with three conditions, all below.
+Approval status: accepted 2026-12-31, gate: what a final run reads, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Four questions: a faster final run and a faster `warm`; ProofWidgets' JavaScript (2026-12-31)". Trust review the same day: yes with three conditions, all below.
 
 `--final` looks functions up by the index as every other run does, when the index's SHA-256 is the one in LeanForth's own source (`src/il/seed-pins.fs`). It saves about 1.7 s for each file.
 

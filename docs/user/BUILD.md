@@ -101,7 +101,7 @@ The whole list for Mathlib is [mathlib-packages.json](mathlib-packages.json) (sc
 - **Another `workspace`, another file.** A name that a file's code gives relatively is recorded as one of the workspace. A later run asks for it in *its* workspace, and makes the module again when the file there is another one, or when the run has none (`--source`).
 - **A file that the code only asks about** is in the record too, with the answer: whether it is there, whether it is a file, a folder or a link, and a file's length (`asked` in `NAME.json`). A later run asks again, in its own workspace, and one other answer has the module made again. So a check that says nothing because a file is not there is made anew when the file comes.
 - What is in no record stands under [Going on](#going-on). The environment is the one that matters here: Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
-- All of Mathlib has not been built this way yet.
+- No module of Mathlib has been built this way yet. The example above was run with `--limit 30` only (2026-12-31): these 30 modules are all of `Init`.
 
 **Files that are used ready-made.** Some sources take in other files, as ProofWidgets does with JavaScript that draws pictures in an editor. They are not made here and no proof rests on them. The report names each one, once: `read besides the sources, used as they are, not made here:`, and the JSON has them as `readBesides`.
 
