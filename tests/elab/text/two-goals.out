@@ -13,11 +13,11 @@ two-goals.lf:29:114: error: 'n' is a variable by the words of the text, which th
 two-goals.lf:34:76: error: 'i.val' is a variable by the words of the text, which the pattern before | gives at 34:54, and Lean reads another one
 two-goals.lf:37:47: error: 'i.val' is a variable by the words of the text, which the pattern before | gives at 37:25, and Lean reads another one
 two-goals.lf:39:63: error: 'i.val' is a variable by the words of the text, which the pattern before | gives at 39:41, and Lean reads another one
-two-goals.lf:47:53: error: 'this' is a variable by the words of the text, which by-rcases[ gives at 47:42, and Lean reads another one
-two-goals.lf:51:43: error: 'h.symm' is a variable by the words of the text, which by-rcases[ gives at 51:25, and Lean reads another one
-two-goals.lf:53:41: error: 'h.symm' is a variable by the words of the text, which by-rcases[ gives at 53:35, and Lean reads another one
-two-goals.lf:56:74: error: 'a' is a variable by the words of the text, which by-rintro[ gives at 56:67, and Lean reads another one
-two-goals.lf:58:63: error: 'a' is a variable by the words of the text, which by-rintro[ gives at 58:56, and Lean reads another one
+two-goals.lf:56:53: error: 'this' is a variable by the words of the text, which by-rcases[ gives at 56:42, and Lean reads another one
+two-goals.lf:60:43: error: 'h.symm' is a variable by the words of the text, which by-rcases[ gives at 60:25, and Lean reads another one
+two-goals.lf:62:41: error: 'h.symm' is a variable by the words of the text, which by-rcases[ gives at 62:35, and Lean reads another one
+two-goals.lf:65:74: error: 'a' is a variable by the words of the text, which by-rintro[ gives at 65:67, and Lean reads another one
+two-goals.lf:67:63: error: 'a' is a variable by the words of the text, which by-rintro[ gives at 67:56, and Lean reads another one
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted
