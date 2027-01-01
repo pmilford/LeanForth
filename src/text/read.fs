@@ -81,7 +81,7 @@ lf-text-private set-current
 1 constant of-pattern   2 constant of-actions   \ simproc_decl, initialize
 begin-structure /binding
   2 cells +field binding-places   \ where the name begins, and the word that binds it
-  field: binding-over           \ true: a variable of that name was there already
+  field: binding-over           \ the older variable of that name, where one was; else 0
 end-structure
 begin-structure /reading
   2 cells +field rd-text
@@ -350,16 +350,27 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : name-known ( c-addr u -- ) rd rd-locals slab-2push ?room ;
 : text-offset ( c-addr -- from | -1 )   \ of a byte of this text
   rd rd-text 2@ drop -  dup rd rd-text @ u< 0= if drop -1 then ;
-: bound-by ( over? from word -- )   \ both places in the text
-  rd rd-bound slab-claim-one ?room >r  r@ binding-places 2!  r> binding-over ! ;
-\ (Lean gives the name `this` to what has none.)
-: hides? ( c-addr u -- flag ) 2dup variable? >r s" this" lfa-token= r> or ;
+: bound-by ( over from word -- )   \ both places in the text
+  rd rd-bound slab-claim-one ?room dup >r binding-places 2!  r> binding-over ! ;
+\ (Lean gives the name `this` to what has none: an older one can always be there.)
+: hidden-by ( c-addr u -- c-addr' | 0 | -1 )
+  2dup variable-at ?dup if nip nip else s" this" lfa-token= then ;
 : local+ ( c-addr u -- )
-  2dup hides? >r  over text-offset dup 0< if drop rdrop
-  else r> swap rd rd-running @ bound-by then  name-known ;
+  over text-offset 0< 0= if
+    2dup hidden-by  2 pick text-offset  rd rd-running @ bound-by then  name-known ;
+: nth-bound ( k -- a-addr ) rd rd-bound slab-at ;
 \ The names bound since rd-bound had n: Lean does not say of each that it binds it.
 : may-be-older ( n -- )
-  rd rd-bound slab-count swap ?do false i rd rd-bound slab-at binding-over ! loop ;
+  rd rd-bound slab-count swap ?do 0 i nth-bound binding-over ! loop ;
+\ A name that stands twice in one list, by-split-ifs with[ h x h ], is one for each of two
+\ goals: the second hides what the first hides.
+: as-the-first ( n c-addr -- n c-addr' )   \ c-addr: the older one of a name
+  rd rd-bound slab-count 2 pick ?do
+    dup text-offset i nth-bound binding-places cell+ @ = if
+      drop i nth-bound binding-over @ leave then loop ;
+: each-for-a-goal ( n -- )   \ of the names bound since rd-bound had n
+  rd rd-bound slab-count over ?do
+    i nth-bound binding-over @ as-the-first i nth-bound binding-over ! loop drop ;
 \ What is bound so far belongs to the commands behind this one.
 : locals-outer ( -- ) rd rd-locals slab-count rd rd-outer ! ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.

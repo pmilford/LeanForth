@@ -125,7 +125,8 @@ name-table: binding-parts   \ of a node, the part in it that binds: xt ( stx -- 
 binding-parts swap has-words structInstField
 :noname ( stx -- stx' ) 1 child-of ; binding-parts swap has-words typeAscription
 :noname ( stx -- stx' ) 3 child-of ; binding-parts swap has-words namedArgument
-:noname ( stx -- stx' ) 0 child-of ; binding-parts swap has-words doubleQuotedName   \ none
+:noname ( stx -- stx' ) 0 child-of ;   \ none: ``f is a value
+binding-parts swap has-words doubleQuotedName
 : pattern-leaf ( stx -- )
   dup ident? if leaf-text pattern-names+ else stx-text dollar-named then ;
 : pattern-known ( stx -- ) recursive

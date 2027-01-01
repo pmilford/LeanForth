@@ -64,3 +64,9 @@ def doubled  Nat := k k + end doubled
 \ A variable of a pattern can be an older one by the type of the value.
 lean[ inductive Of : Nat → Type | one (i : Nat) : Of i ]lean
 def index  Nat explicit: i  i Of explicit: x  Nat := by x by-match-with | i Of.one => i by-exact by-end by-end end index
+\ In a Lean text `some` takes a value apart here and is no name.
+def both  Nat Option := do[ do-lean[
+  let c ←
+    let some b := some 1 | none
+    pure b
+  ]lean c some do-run ]do end both

@@ -135,7 +135,8 @@ lf-text-private set-current
 :noname ( c-addr u -- flag )
   2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
   2dup variable? if 2drop true exit then
-  own-space meanings-in false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
+  own-space meanings-in
+  false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
 
 \ ---- How a sign binds.
 \ The parts of a ParserDescr: how Lean's constructors number them.

@@ -114,7 +114,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   values if p swap alone part+ else p then step+ ;
 : named ( p "name" -- p ) name-token 2dup anonymous? 0= if 2dup local+ then
   2drop here-token part+ ;
-: naming-step ( "name" c-addr u -- )   \ (by-rintro: rfl puts an equation in; intro names it)
+: naming-step ( "name" c-addr u -- )   \ (by-rintro: rfl gives no name)
   2dup s" rintro" lfa-token= >r  2>r ?no-values 2r> head-of
   r> if name-token pattern-name part+ else named then step+ ;
 
@@ -329,7 +329,7 @@ name-table: untold-steps   untold-steps these-names injection wlog wlog!
 : with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
   rd rd-bound slab-count >r  to-last s" with" stands-for part+
   s" <-" ahead? if s" ←" stands-for part+ then
-  patterns-to r> ?told drop ;
+  patterns-to r@ each-for-a-goal r> ?told drop ;
 : generalized ( "names ]" -- )   \ generalizing[
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>

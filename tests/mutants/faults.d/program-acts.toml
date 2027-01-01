@@ -570,8 +570,8 @@ reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
 [[fault]]
 id = "lean-act-names-any"
 file = "src/text/open.fs"
-old = '''2dup gives-names? if 0 -rot'''
-new = '''true if 0 -rot'''
+old = '''2dup gives-names? if 2dup + 0'''
+new = '''true if 2dup + 0'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind any Lean text the names in it are no functions"
 
@@ -594,8 +594,8 @@ reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
 [[fault]]
 id = "lean-act-first-name"
 file = "src/text/open.fs"
-old = '''if 0 -rot ['] ?text-local'''
-new = '''if over -rot ['] ?text-local'''
+old = '''if 2dup + 0 2swap'''
+new = '''if 2dup + dup 2swap'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
 
@@ -699,8 +699,10 @@ reason = "rfl in a pattern is a variable"
 id = "pattern-hidden-constructor"
 file = "src/text/ask.fs"
 old = '''  2dup variable? if 2drop true exit then
-  own-space meanings-in false over ['] pattern-meaning'''
-new = '''  own-space meanings-in false over ['] pattern-meaning'''
+  own-space meanings-in
+'''
+new = '''  own-space meanings-in
+'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a variable of the text with the name of a constructor is one in a pattern"
 
@@ -757,8 +759,8 @@ reason = "inside ~q( ) of a pattern a word of the library is written as a variab
 [[fault]]
 id = "lean-let-constructor"
 file = "src/text/open.fs"
-old = '''3dup drop named-behind? name-bound drop 0 ;'''
-new = '''2dup ?pattern-local 2drop drop 0 ;'''
+old = '''  3dup drop named-behind? name-bound drop 0 ;'''
+new = '''  2dup ?pattern-local 2drop drop 0 ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
 

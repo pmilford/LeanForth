@@ -46,7 +46,7 @@ begin-structure /seen
   field: seen-bound      \ where the name that it stands for was bound, its own place for
                          \ one that is bound there; -1: by no word of this text
   field: seen-word       \ where the word begins that binds it, -1 where none does
-  field: seen-over       \ true: a variable of that name was there when the word bound it
+  field: seen-over       \ not 0: a variable of that name was there when the word bound it
   field: seen-how        \ what Lean recorded there: the sum of the three below
   field: seen-constant   \ the constant's Name (borrowed), or 0
 end-structure
@@ -62,12 +62,12 @@ lf-text set-current
 
 lf-text-private set-current
 \ ---- What the reader took the names for.
-: seen+ ( over? bound word from -- )   \ unless it is there
+: seen-new ( from -- a-addr ) 0 rc rc-names memo-claim ?room  dup /seen erase ;
+: seen+ ( over bound word from -- )   \ unless it is there
   dup seen-of if 2drop 2drop exit then
-  dup 0 rc rc-names memo-claim ?room  dup /seen erase
-  tuck seen-from !  tuck seen-word !  tuck seen-bound !  seen-over ! ;
+  dup seen-new  tuck seen-from !  tuck seen-word !  tuck seen-bound !  seen-over ! ;
 : bound-entered ( k -- )
-  rd rd-bound slab-at dup binding-over @ swap binding-places 2@ over seen+ ;
+  nth-bound dup binding-over @ swap binding-places 2@ over seen+ ;
 : variable-noted ( place -- )
   dup place-local @ ?dup 0= if drop exit then
   text-offset swap place-from @  false -rot -1 swap seen+ ;

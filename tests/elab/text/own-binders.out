@@ -266,7 +266,9 @@ Of.one.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all chec
 index: accepted; axioms: none; uses 9 imported constants, all checked in this run
   type: (i : Nat) → Of i → Nat
     uses of this file: Of
-Can change what the words after it mean: lean[ (7), open[ (1), do-lean[ (1); the first at 3:0
-accepted: 94 declarations and 25 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
-imported constants: 679 reached and checked in this run; the other 207279 were not reached and not checked
+both: accepted; axioms: propext; uses 434 imported constants, all checked in this run
+  type: Option Nat
+Can change what the words after it mean: lean[ (7), open[ (1), do-lean[ (2); the first at 3:0
+accepted: 95 declarations and 27 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
+imported constants: 680 reached and checked in this run; the other 207278 were not reached and not checked
 status 0

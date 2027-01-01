@@ -126,6 +126,9 @@ T{ fun-x 23 bound-at 25 bound-at 27 bound-at 13 bound-at -> 23 23 23 -2 }T
 : over? ( from -- flag ) seen-of seen-over @ 0<> ;
 T{ records-new s" theorem t 0 0 = := by by-intro: h by-split-ifs with[ h ] h by-injection with[ h ] h by-cases: h h by-wlog: h by-end end t" text
    32 over? 53 over? 78 over? 94 over? 107 over? -> false true false true false }T
+\ A name twice in one list is one for each of two goals: no older one, but for the h of the list before.
+T{ records-new s" theorem t 0 0 = := by by-split-ifs with[ h x h ] by-split-ifs with[ h y y ] h by-exact by-end end t" text
+   41 over? 43 over? 45 over? 68 over? 70 over? 72 over? -> false false false true false false }T
 \ The rfl of by-rintro puts an equation in, and that of by-intro is a name.
 T{ records-new s" theorem t 0 0 = := by by-rintro: rfl by-rfl by-end end t" text  rd rd-bound slab-count
    records-new s" theorem t 0 0 = := by by-intro: rfl by-rfl by-end end t" text  rd rd-bound slab-count -> 0 1 }T

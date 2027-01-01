@@ -3132,10 +3132,10 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 9,
+  "globals": 10,
   "long lines": 0,
   "long words": 0,
-  "rstack": 14,
+  "rstack": 16,
   "shuffles": 3,
   "words": 93
  },
@@ -3167,11 +3167,11 @@
   "words": 22
  },
  "src/text/open.fs": {
-  "globals": 7,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
-  "rstack": 30,
-  "shuffles": 2,
+  "rstack": 34,
+  "shuffles": 5,
   "words": 112
  },
  "src/text/own-kinds.fs": {"globals": 4, "words": 9},
@@ -3197,8 +3197,8 @@
   "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 14,
-  "shuffles": 13,
+  "rstack": 16,
+  "shuffles": 15,
   "words": 184
  },
  "src/text/recorded.fs": {
@@ -3237,7 +3237,7 @@
   "globals": 20,
   "long lines": 0,
   "long words": 0,
-  "rstack": 25,
+  "rstack": 30,
   "shuffles": 11,
   "words": 91
  },

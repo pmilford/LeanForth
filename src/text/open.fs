@@ -93,7 +93,8 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 \ A Lean text may give names to what stands behind it, if one of these is in it. Which
 \ they are only Lean can tell, so each of its names is taken for one; and the first behind
 \ these is one whatever it is, unless a colon comes before it: let succ := .. hides
-\ Nat.succ, have := succ n does not.
+\ Nat.succ, have := succ n does not. In let some b ← e and let some b := e | other it is a
+\ constructor, which takes e apart; let some b := e makes a function some.
 name-table: naming-words   naming-words these-names let have mut rec erased
 s" variable" naming-words name-entry
 : gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
@@ -101,12 +102,28 @@ s" variable" naming-words name-entry
   over if over - s" :" search nip nip 0= else drop then ;
 : name-bound ( c-addr u naming? -- )
   >r 2dup pattern-name? r> or if name-known else 2drop then ;
-: ?text-local ( end c-addr u -- end' )
-  2dup gives-name? if + nip exit then
+: before ( c-addr u c-addr' u' -- c-addr u" flag )   \ false: that sign is not in it
+  2over 2swap search >r nip - r> ;
+: name-between? ( c-addr u -- flag )   \ something stands there, and no type
+  2dup s" :" search nip nip if 2drop false else lfa-token-of nip 0<> then ;
+: taken-by-arrow? ( c-addr u -- flag )
+  s" ←" before if name-between? else 2drop false then ;
+\ Behind such a word, or in braces, a | belongs to something else.
+name-table: bar-words   bar-words these-names match with fun do let have if for try return
+: plain-value? ( c-addr u -- flag )
+  2dup s" {" search nip nip if 2drop false exit then
+  false -rot [: bar-words name-table-find 0<> or ;] names-in 0= ;
+: with-other? ( c-addr u -- flag )   \ b := e | other
+  2dup s" :=" before drop  2dup name-between? 0= if 2drop 2drop false exit then
+  nip 2 + /string  s"  | " before if plain-value? else 2drop false then ;
+: takes-apart? ( text-end c-addr -- flag )   \ what stands behind let
+  tuck - lfa-next-token 2drop  2dup taken-by-arrow? if 2drop true else with-other? then ;
+: ?text-local ( text-end end c-addr u -- text-end end' )
+  2dup gives-name? if + nip  2dup takes-apart? 0= and exit then
   3dup drop named-behind? name-bound drop 0 ;
 : gives-names? ( c-addr u -- flag ) false -rot [: gives-name? or ;] names-in ;
 : lean-names-bound ( c-addr u -- )   \ of a Lean text
-  2dup gives-names? if 0 -rot ['] ?text-local names-in drop else 2drop then ;
+  2dup gives-names? if 2dup + 0 2swap ['] ?text-local names-in 2drop else 2drop then ;
 \ A command of Lean's where none is open, else a value.
 : lean-text ( "text" c-addr u -- | v )
   lean-begun  in-header? if true rd rd-lean-header ! then
@@ -117,7 +134,7 @@ s" variable" naming-words name-entry
 : behind-type ( part -- part' | 0 )   \ the next one but a colon and its type
   next-part dup 0= if exit then  dup piece-text s" :" lfa-token= 0= if exit then
   next-part dup if next-part then ;
-: name-in-front ( c-addr u -- )   \ (Lean gives each of these, and records none of ~q( )'s)
+: name-in-front ( c-addr u -- )   \ (Lean gives each, and does not record those of ~q( ))
   2dup name? if 2dup name-size nip name-known else 2drop then ;
 : dollar-named ( c-addr u -- )   \ $x, $x:term, %$x, [$[$xs],*]; any name, zero too
   begin [char] $ byte-scan dup while 1 /string 2dup name-in-front repeat 2drop ;

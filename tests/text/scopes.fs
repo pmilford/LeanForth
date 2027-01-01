@@ -79,6 +79,11 @@ T{ s" ~q( $b one )" reads-on?  s" ~q( $one b + )" reads-on?  s" lean[ ~q(f $one)
 :noname ( c-addr u -- flag ) s" one" compare 0<> ; is pattern-variable?   \ as a constructor
 T{ s" have one := b" behind-act  s" have := one b" behind-act  s" have : one = b := c" behind-act
    s" let mut one := b" behind-act  s" let x := one" behind-act -> false true true false true }T
+\ In `let some b ← e` it takes e apart and is no name; without b, or with := , it is one.
+T{ s" let one b ← x" behind-act  s" let one b := x" behind-act  s" let one ← x" behind-act
+   s" let one : b ← x" behind-act -> true false false false }T
+T{ s" let one b := x | y" behind-act  s" let one b := match x with | y => z" behind-act
+   s" let one b := {x | y}" behind-act  s" let one b : t := x | y" behind-act -> true false false false }T
 
 \ ---- The writer.
 T{ scopes-new var-one s" app[ one null[ x ] ]" s" one x $" term  scopes-new s" app[ one null[ x ] ]" s" x one" term -> true true }T

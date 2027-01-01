@@ -970,8 +970,10 @@ reason = "the names of the text before count for this one"
 [[fault]]
 id = "guard-word-unsaid"
 file = "src/text/read.fs"
-old = '''else r> swap rd rd-running @ bound-by then  name-known ;'''
-new = '''else rdrop drop then  name-known ;'''
+old = '''  over text-offset 0< 0= if
+'''
+new = '''  false if
+'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "no name of the text is known as given by a word"
 
@@ -1010,7 +1012,8 @@ reason = "``f in a pattern is taken for a variable f"
 [[fault]]
 id = "quoted-name-known"
 file = "src/text/words.fs"
-old = ''':noname ( stx -- stx' ) 0 child-of ; binding-parts swap has-words doubleQuotedName   \ none
+old = ''':noname ( stx -- stx' ) 0 child-of ;   \ none: ``f is a value
+binding-parts swap has-words doubleQuotedName
 '''
 new = ''''''
 test = "$GFORTH tests/text/scopes.fs"
@@ -1028,8 +1031,10 @@ reason = "the writer takes the name of an argument in a pattern for a variable"
 [[fault]]
 id = "pattern-own-space"
 file = "src/text/ask.fs"
-old = '''  own-space meanings-in false over'''
-new = '''  namespace-now meanings-in false over'''
+old = '''  own-space meanings-in
+  false'''
+new = '''  namespace-now meanings-in
+  false'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "def A.f takes A's constructor in a pattern for a variable"
 
@@ -1068,8 +1073,8 @@ reason = "a step that does not tell Lean of its names is refused, though only it
 [[fault]]
 id = "guard-this-unseen"
 file = "src/text/read.fs"
-old = '''2dup variable? >r s" this" lfa-token= r> or ;'''
-new = '''variable? ;'''
+old = '''if nip nip else s" this" lfa-token= then ;'''
+new = '''if nip nip else 2drop 0 then ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a lost name `this` reads as the one that Lean gave before"
 
@@ -1088,3 +1093,44 @@ old = '''seen-how @ as-binder as-variable or and or 0= ;'''
 new = '''seen-how @ as-binder and or 0= ;'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "a variable of a pattern that the type of the value fixes is refused"
+
+[[fault]]
+id = "guard-twice-in-a-list"
+file = "src/text/steps.fs"
+old = '''r@ each-for-a-goal r> ?told'''
+new = '''r> ?told'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "split_ifs with h x h, one h for each goal, is refused"
+
+[[fault]]
+id = "lean-let-takes-apart"
+file = "src/text/open.fs"
+old = '''2dup takes-apart? 0= and exit then'''
+new = '''exit then'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind let some b ← e in a Lean text `some` is a variable"
+
+[[fault]]
+id = "lean-let-colon"
+file = "src/text/open.fs"
+old = '''  2dup s" :" search nip nip if 2drop false else lfa-token-of nip 0<> then ;'''
+new = '''  lfa-token-of nip 0<> ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "let some : T ← e gives a name, and is taken for a pattern"
+
+[[fault]]
+id = "lean-let-any-bar"
+file = "src/text/open.fs"
+old = '''s"  | " before if plain-value? else 2drop false then ;'''
+new = '''s"  | " before nip nip ;'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "behind let some b := match .. a variable `some` is taken for the constructor"
+
+[[fault]]
+id = "lean-let-set"
+file = "src/text/open.fs"
+old = '''2dup s" {" search nip nip if 2drop false exit then
+  false'''
+new = '''false'''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "the bar of a set is taken for the other way of a let"
