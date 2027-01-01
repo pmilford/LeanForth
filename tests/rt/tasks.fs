@@ -244,6 +244,13 @@ variable seen-beats
 : beats-of ( w -- v ) drop heartbeats@ seen-beats ! 0 box ;
 T{ ' beats-of c1 0 box task-spawn 1000 heartbeats! task-get-own heartbeats@ seen-beats @
    -> 0 box 1000 0 }T
+\ A `sync` task that runs where the one before it is finished goes on with that count: to
+\ set it back there would give a declaration more than its maxHeartbeats.
+: beats-met ( v -- v' ) heartbeats@ seen-beats ! ;
+: near-1000? ( n -- flag ) 1000 1100 within ;
+T{ promised-task to ta  ta inc  ' beats-met c1 ta 0 box true task-map to tb
+   1000 heartbeats!  5 box ta task-resolve  heartbeats@ near-1000?  seen-beats @ near-1000?
+   tb task-get-own  ta dec -> true true 5 box }T
 
 \ ---- Tasks spawning tasks; stack effects.
 : spawn-inside ( w -- v ) drop 4 0 spawned task-get-own add1 ;
