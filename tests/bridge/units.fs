@@ -154,7 +154,7 @@ T{ marked2 ' said-of file-noted  marked2 ' said-of file-noted  told  files @ sum
 \ Under another name: that one is told, and the mark and the sum are of the file itself.
 marks? [if]
 T{ s" six" written-now  ' said-of marked s" @/m" file-noted-as  told  files @ mark-now =  sum# @ -> true 3 }T
-[then]
+[else]  ' said-of marked s" @/m" file-noted-as  [then]
 T{ files-opened$ s" @/m" search nip nip  ' said-of marked2 s" @/m" file-noted-as  asks @ -> true asks @ }T
 marked delete-file throw
 \ Those that this process opened are handed over once each, in their order, with the end or

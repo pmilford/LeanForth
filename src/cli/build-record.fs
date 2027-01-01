@@ -255,9 +255,8 @@ end-structure
   dup lists-new  tuck rc-lengths held!  rc-sums held! ;
 : record-ended ( status examples others r -- )
   {: r :}  r rc-on-others !  r rc-examples !  r rc-status ! ;
-: below-folder? ( c-addr u s|0 -- flag ) dup if in-that? else nip nip then ;
-: below-folder$ ( c-addr u s|0 -- s' true | false )   \ its place there
-  >r  2dup r@ below-folder? 0= if rdrop 2drop false exit then
+: below-folder$ ( c-addr u s -- s' true | false )   \ its place there
+  >r  2dup r@ in-that? 0= if rdrop 2drop false exit then
   r> string-text nip /string  s" ." msg-new -rot msg+  true ;
 : below-sources$ ( c-addr u r -- s true | false )
   >r  2dup r@ rc-folder @ below-folder$ if rdrop nip nip true exit then
