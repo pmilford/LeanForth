@@ -2026,6 +2026,11 @@ error: no declaration named noSuch
 exit status 4
 ```
 
+A statement that ends with `?` could not be printed to its end: what stands
+before the `?` is only its first part, not what was checked. `print` does this
+where a statement has a `let` (plan 9.4.9zzzzh); the verdict does not depend
+on it.
+
 Exit status of `print`: the status `check` gives, from the
 [verdicts](#exit-status) of the declarations printed — 0 when every one is
 accepted, whether or not its outline could be printed (an accepted

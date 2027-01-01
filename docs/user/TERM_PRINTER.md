@@ -185,8 +185,9 @@ Lean's: `(a + b) * c`, `a - (b - c)`, `¬a = b`, `a ^ (b ^ c)` is `a ^ b ^ c`.
 A notation also stands in parentheses when the text behind it would go into its last
 operand: `(¬p) = q` is another statement than `¬p = q`, which is `¬(p = q)`; `(-a) ^ 2` is not
 `-a ^ 2`; and `(a ∈ A) ∈ B` is no `a ∈ A ∈ B`, which Lean reads as `a ∈ (A ∈ B)`. What does not go
-in leaves it open: `¬p ∧ q`, `q = ¬p ∧ r`. One difference in the text from Lean's `#check`, not in
-what it says: behind an application, `f q (¬p) = r` where Lean writes `(f q ¬p) = r`.
+in leaves it open: `¬p ∧ q`, `q = ¬p ∧ r`. Two parentheses differ from Lean's `#check`, though
+not what the text says: `f q (¬p) = r` where Lean writes `(f q ¬p) = r`, and `(p → q) ↔ r` where
+Lean writes `p → q ↔ r`.
 
 | Constant (arguments) | Lean | ASCII | LaTeX | Mathematical text |
 | --- | --- | --- | --- | --- |
