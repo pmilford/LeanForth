@@ -2818,3 +2818,13 @@ Shown with it: the table of the words that the page of 2026-12-30 had not shown,
 - The words: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md), "Texts with values in them" and "Actions"; [design, section 12](../design/LEANFORTH_PROGRAMS.md#12-what-branch-b-built-2026-12-30).
 - The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
 - Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.
+
+## Batches nine and ten; a margin on the limit of work (2027-01-01)
+
+The owner, 2027-01-01, about 12:30, after the points of both batches had been put to them that morning: "for the batch 9 time limit: I don't understand how we can have same time limit as we compute at different speed and/or complexity - I'd like to ensure we pass everything that lean does, so allow a little extra time probabably.  ok to the points 1-3 and 4-6 and to merge and push - I did say to be more indedpendent on merge and push."
+
+- **Batch nine, points 1 to 3, approved with the merge.** (1) Lean's count of work (heartbeats: small objects allocated, not seconds) goes on through the tasks inside a declaration, so a theorem stops within about 1 % of where Lean stops; some files that passed wrongly now stop. (2) `leanforth build` also makes `Std`, `Lean`, and Mathlib from a list of packages (`--packages`), with the switch `--as-stage0`. (3) Stricter than Lean during a build: a file's code sees only the modules that it imports (ADR 0025, W7), and a finished module is used again only if all that its code read or asked about is unchanged (W9).
+- **Batch ten, points 4 to 6, approved; the merge follows when its tests are clean, without another question.** (4) The forms of LeanForth texts, a text refused if Lean understood a name differently, the order of `initialize` compared. (5) `check FILE.lf` is strict without a switch: the text's own declarations count, with everything they rest on, also an axiom of its own that nothing uses; what the library contains but the text does not use is only noted; a library theorem that the kernel rejects gives 1. Old texts need `--old-text`. (6) Parentheses in `print`, `check` and goals as Lean prints them.
+- **A margin on the limit:** whatever Lean passes has to pass here, so the limit gets a little extra. Not in batch nine; plan row 9.4.9zzzzm.
+- **Merge and push without asking**, said a second time (first 2026-12-31). A question about a review gate is asked early, and by itself.
+- Not answered: four processors by default for one file.

@@ -4,6 +4,9 @@
 Lean file, the *start file*, and then waits. Each attempt is a Lean file, or its text, with the same imports. It is elaborated by
 Lean's own code from the point where the imports are loaded, checked by LeanForth's kernel, and answered with one line of JSON.
 
+Give `warm` no `.lf` file as the start file, and none as an attempt with `after`: use `elab` or `check` for LeanForth texts. (The
+kernel checks every declaration all the same; the refusal of a text that Lean understood differently is missing here.)
+
 **The answer is that of [`elab --kept`](ELAB.md#kept-proofs):** the same verdicts, axioms and status codes. It is not a final run: proofs
 of the *imports* that were checked earlier are believed. When a proof is ready, run [`bin/leanforth elab --final FILE`](ELAB.md#the-final-run) on it once.
 
