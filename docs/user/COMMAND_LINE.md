@@ -2234,8 +2234,8 @@ supported:
     (docs/project/PROJECT_PROGRESS.md)
   check FILE.lf: a LeanForth text as the final run of elab; it needs the
     seeds and Lean's module files (docs/user/LF_TEXT.md)
-  check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel
-    form or with its library: its declarations built by LeanForth's words and
+  check --old-text FILE.lf, or with --env EXPORT or --snapshot FILE: an older
+    text (kernel-form): its declarations built by LeanForth's words and
     checked as an export's, one at a time (--jobs does not apply yet); not
     with --json, --record or --save-snapshot
   elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to

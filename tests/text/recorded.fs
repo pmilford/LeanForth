@@ -270,13 +270,12 @@ T{ fun-x clean wrong-x in-tail awaiting-none clean mk-empty-array task-of one st
 T{ fun-x mk-empty-array kept-trees wrong-x one kept-trees others -> 25 1 }T
 
 \ ---- Several commands; and a new text has none of the names before it.
-T{ records-new s" def f := Nat explicit: x x fun end f  def g := Nat explicit: y y fun end g" 0 command-read drop command-text 2drop variables-noted
-   mk-empty-array kept-trees  read-to >r
-   s" def f := Nat explicit: x x fun end f  def g := Nat explicit: y y fun end g" r> command-read drop command-text 2drop variables-noted
+: two-defs ( -- c-addr u ) s" def f := Nat explicit: x x fun end f  def g := Nat explicit: y y fun end g" ;
+: def-read ( n -- )   \ the command of them that begins there
+  two-defs rot command-read drop command-text 2drop variables-noted ;
+T{ records-new  0 def-read  mk-empty-array kept-trees  read-to def-read
    63 ident-at s" y" const false info-term one kept-trees others -> 63 1 }T
-T{ records-new s" def f := Nat explicit: x x fun end f  def g := Nat explicit: y y fun end g" 0 command-read drop command-text 2drop variables-noted
-   25 ident-at s" x" const false info-term one kept-trees  read-to >r
-   s" def f := Nat explicit: x x fun end f  def g := Nat explicit: y y fun end g" r> command-read drop command-text 2drop variables-noted
+T{ records-new  0 def-read  25 ident-at s" x" const false info-term one kept-trees  read-to def-read
    mk-empty-array kept-trees others -> 25 1 }T
 \ A command behind the last one, which nobody read, as Lean has for the end of a text.
 T{ records-new  [: mk-empty-array kept-trees ;] catch  others -> -2 0 }T
