@@ -98,9 +98,10 @@ s" variable" naming-words name-entry
 : gives-name? ( c-addr u -- flag ) naming-words name-table-find 0<> ;
 : named-behind? ( end c-addr -- flag )   \ end: that of a naming word, or 0
   over if over - s" :" search nip nip 0= else drop then ;
+: name-bound ( c-addr u variable? -- ) if local+ else ?pattern-local then ;
 : ?text-local ( end c-addr u -- end' )
   {: end a u :}  a u gives-name? if a u + exit then
-  a u  end a named-behind? if local+ else ?pattern-local then  0 ;
+  a u  end a named-behind?  name-bound  0 ;
 : lean-names-bound ( c-addr u -- )
   {: a u :}  false a u [: gives-name? or ;] names-in
   if 0 a u ['] ?text-local names-in drop then ;

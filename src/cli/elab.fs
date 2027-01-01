@@ -327,10 +327,11 @@ texts-end constant seeds-words
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then ;
 : usage ( -- )
   el el-usage @ ?dup if execute else own-usage then  string-text exit-malformed fail ;
+: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 \ A file or a list is there, not both; and for check it is a LeanForth text.
 : ?the-file ( -- )
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then
-  el el-check @ if el el-file 2@ s" .lf" text-ends? 0= if usage then then ;
+  el el-check @ lf-file? 0= and if usage then ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )
@@ -391,7 +392,6 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   value-option ?exit  seeds-option ?exit  usage ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
-: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 \ "All constants are Lean's" beside unchecked imports would read as a full check.
 : ?untrusted ( compared? -- )
   el el-trust @ and 0= if exit then

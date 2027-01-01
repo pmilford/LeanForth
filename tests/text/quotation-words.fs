@@ -20,7 +20,7 @@ T{ s" quot[ '`( k[ a 'b c ] ') ]" s" `[[ a b c ]]" term
 T{ s" app[ x null[ quot[ '`( app[ y null[ k[ a 'b ] ] ] ') ] ] ]" s" x `[[ y a b ]] $" term
    s" app[ x null[ quot[ '`( x ') ] k[ a 'b ] ] ]" s" x `( x ) $ lean[ a b ]lean $" term -> true true }T
 \ All of them so, once that is asked for.
-T{ true pictures-asked  s" quot[ '`( x ') ]" s" `[[ x ]]" term  false pictures-asked  s" quot[ '`( x ') ]" s" `( x )" term -> true true }T
+T{ s" quot[ '`( x ') ]" s" `[[ x ]]" ' term in-pictures  s" quot[ '`( x ') ]" s" `( x )" term -> true true }T
 
 \ ---- The names of one that is a pattern: those behind $, and no other.
 T{ s" quot[ '`( app[ one null[ antiquot[ '$ null[ ] ~two null[ ] ] ] ] ') ]" tree-of locals# swap pattern-known  locals# over -

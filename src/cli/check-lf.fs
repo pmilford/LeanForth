@@ -66,18 +66,21 @@ require ../front/meta-env.fs
 require ../front/mvars.fs
 require ./check-run.fs
 
-begin-structure /lfc
-  2 cells +field lfc-env         \ the library export's file name, or 0 0
+begin-structure /lfc-marks       \ of one text's run: none set at its start
   field: lfc-failed              \ true: the text stopped with an error
   field: lfc-refused             \ true: its records did not reach the stage whole
+  field: lfc-elab-failed         \ true: the elaboration data was refused
+  field: lfc-hide-failed         \ true: the file of --simp-hide was refused
+  field: lfc-library#            \ the stage's declarations before the text's
+  field: lfc-first               \ the first input declaration that is the text's
+end-structure
+begin-structure /lfc
+  /lfc-marks +field lfc-marks    \ first, so that its names serve here
+  2 cells +field lfc-env         \ the library export's file name, or 0 0
   field: lfc-sharing             \ the term store's sharing before the run
   field: lfc-names               \ the name store's capacity setting before it
   2 cells +field lfc-elab-file   \ the elaboration data's file name, or 0 0
-  field: lfc-elab-failed         \ true: the elaboration data was refused
   2 cells +field lfc-hide-file   \ the lemmas simp leaves out (--simp-hide), or 0 0
-  field: lfc-hide-failed         \ true: that file was refused
-  field: lfc-library#            \ the stage's declarations before the text's
-  field: lfc-first               \ the first input declaration that is the text's
 end-structure
 /lfc context-record: lfc
 
@@ -86,10 +89,8 @@ end-structure
 : lfc-library? ( -- flag ) lfc lfc-env @ 0<> ck-importing? or ;
 : lfc-failed? ( -- flag ) lfc lfc-failed @ ;
 : lfc-refused? ( -- flag ) lfc lfc-refused @ ;
-\ No flag set: at the start of each text's run (review N3).
-: lfc-fresh ( -- )
-  false lfc lfc-failed ! false lfc lfc-refused ! false lfc lfc-elab-failed !
-  false lfc lfc-hide-failed !  0 lfc lfc-library# !  0 lfc lfc-first ! ;
+\ At the start of each text's run (review N3).
+: lfc-fresh ( -- ) lfc lfc-marks /lfc-marks erase ;
 \ Which input declarations are the text's own: lfc-texts? tells, once they are fed.
 : lfc-fed ( d before after -- )
   drop swap lfc lfc-library# @ = if lfc lfc-first ! else drop then ;

@@ -757,7 +757,7 @@ reason = "inside ~q( ) of a pattern a word of the library is written as a variab
 [[fault]]
 id = "lean-let-constructor"
 file = "src/text/open.fs"
-old = '''  a u  end a named-behind? if local+ else ?pattern-local then  0 ;'''
+old = '''  a u  end a named-behind?  name-bound  0 ;'''
 new = '''  a u ?pattern-local  0 ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"

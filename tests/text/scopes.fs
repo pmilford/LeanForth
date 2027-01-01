@@ -86,4 +86,7 @@ T{ scopes-new var-one s" app[ one null[ x ] ]" s" one x $" term  scopes-new s" a
 :noname ( c-addr u -- true ) 2drop true ; is pattern-variable?
 T{ s" Term.typeAscription[ '( one ': null[ two ] ') ]" known  s" matcher[ '~~q( app[ two null[ antiquot[ '$ null[ ] ~one null[ ] ] ] ] ') ]" known
    s" app[ x null[ one y ] ]" known  s" app[ x null[ two one ] ]" known -> true true true false }T
+\ The letters of what has ended go too, else the next name has them in front.
+T{ scopes-new s" a" scope-name+  1 scopes+ s" bbb" scope-name+ 1 scopes-  s" c" scope-name+
+   s" a c " names-are -> true }T
 .( tests/text/scopes.fs: all tests passed) cr bye

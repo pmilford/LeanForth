@@ -492,16 +492,16 @@ reason = "a command with Lean text in it counts as translated"
 [[fault]]
 id = "text-mixed-called-translated"
 file = "src/cli/text-out.fs"
-old = ''': in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;'''
-new = ''': in-full? ( -- flag ) wt wt-lean @ wt wt-pictured @ or 0= ;'''
+old = ''': in-full? ( -- flag ) 1 shares-from 0= ;'''
+new = ''': in-full? ( -- flag ) 3 shares-from 1 share @ or 0= ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file with Lean parts inside its commands is called translated in full"
 
 [[fault]]
 id = "text-lean-called-translated"
 file = "src/cli/text-out.fs"
-old = ''': with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;'''
-new = ''': with-lean# ( -- n ) wt wt-mixed @ ;'''
+old = ''': in-full? ( -- flag ) 1 shares-from 0= ;'''
+new = ''': in-full? ( -- flag ) 1 share @ 2 share @ or 0= ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file with commands that are still Lean is called translated in full"
 
@@ -2153,7 +2153,7 @@ reason = "a quote behind a backslash ends the text of a sign"
 [[fault]]
 id = "sign-operand-in-parentheses"
 file = "src/text/signs.fs"
-old = '''n 0= if a u xt execute then  a u depth-of'''
+old = '''  dup 0= if a u xt execute then  a u depth-of'''
 new = '''a u xt execute  a u depth-of'''
 test = "$GFORTH tests/text/signs.fs"
 reason = "a name in the parentheses of a pattern hides a library name in the value"

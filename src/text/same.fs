@@ -146,8 +146,10 @@ said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
   2dup one-kind? 0= if shown-alike? exit then
   2dup same-children? if 2drop true else same-but-signs? then ;
 \ What Lean keeps as data has the signs in it, so they must be the same ones.
+2 constant quote-kind   \ a quotation of syntax, among them
 name-table: kept-as-data
-kept-as-data these-names binderTactic notation mixfix notation3 quot quotSeq dynamicQuot
+kept-as-data these-names binderTactic notation mixfix notation3
+quote-kind kept-as-data names-worth quot quotSeq dynamicQuot
 : same-to-the-sign? ( node1 node2 -- flag )
   cp cp-signs @ {: before :}  cp cp-signs off
   same-node? cp cp-signs @ 0= and  before cp cp-signs ! ;

@@ -54,9 +54,10 @@ lf-bridge set-current
 : loosely ( i*x xt -- j*x ) true renames rn-loose cell-with ;
 lf-bridge-private set-current
 : same-number? ( nat1 nat2 -- flag ) nat-eq 0<> ;
+: one-of-pair? ( nat1 nat2 a-addr -- flag )
+  {: p :}  p goes-to @ same-number? swap p goes-from @ same-number? or ;
 : goes-here? ( nat1 nat2 slab k -- nat1 nat2 slab flag )   \ the k-th pair has one of them
-  over slab-at {: n m s p :}
-  n m s  n p goes-from @ same-number?  m p goes-to @ same-number? or ;
+  over slab-at swap >r  >r 2dup r> one-of-pair?  r> swap ;
 : pair-of ( nat1 nat2 slab -- a-addr | 0 )
   {: s :}  s  s slab-count ['] goes-here? find-index
   if nip nip s slab-at else 2drop 0 then ;
@@ -74,23 +75,26 @@ lf-bridge-private set-current
 lf-bridge set-current
 : goes+ ( nat1 nat2 -- flag ) renames rn-pairs together+ ;
 lf-bridge-private set-current
-: name-before ( name -- name' ) 0 ctor-get ;
 : number-behind? ( name -- flag )   \ N._hygCtx: its last text says that a number is N
   dup numbered? if drop false exit then
-  dup s" _hygCtx" last-text? if name-before numbered? else drop false then ;
+  dup s" _hygCtx" last-text? if name-pre numbered? else drop false then ;
 : last-number ( name -- nat | 0 )   \ the last N of it
   begin dup scalar? 0= while
-    dup number-behind? if name-before name-last exit then  name-before repeat drop 0 ;
+    dup number-behind? if name-pre name-last exit then  name-pre repeat drop 0 ;
 lf-bridge set-current
 : command-number ( name -- nat | 0 ) dup made-up? if last-number else drop 0 then ;
 lf-bridge-private set-current
 : last-goes? ( name1 name2 hash? -- flag )   \ the last parts of both; hash?: they are N
   {: hash? :}  2dup ['] name-str? 2each and >r  ['] name-last 2each
   r> if string-eq 0<> exit then  hash? if goes-with? else same-number? then ;
+: last-renamed? ( name1 name2 hash? -- flag )
+  >r 2dup one-sort? if r> last-goes? else rdrop 2drop false then ;
+: either-anonymous? ( name1 name2 -- flag ) scalar? swap scalar? or ;
+: fronts ( name1 name2 -- name1' name2' ) swap name-pre swap name-pre ;
 : parts-renamed? ( name1 name2 hash? -- flag ) recursive
-  {: a b hash? :}  a scalar? b scalar? or if a b = exit then
-  a b one-sort? 0= if false exit then  a b hash? last-goes? 0= if false exit then
-  a b ['] name-before 2each  a number-behind? parts-renamed? ;
+  >r 2dup either-anonymous? if rdrop = exit then
+  2dup r> last-renamed? 0= if 2drop false exit then
+  over number-behind? >r fronts r> parts-renamed? ;
 lf-bridge set-current
 : name-renamed? ( name1 name2 -- flag ) false parts-renamed? ;
 : variable-renamed? ( name1 name2 -- flag )

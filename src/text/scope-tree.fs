@@ -25,13 +25,15 @@ lf-text-private set-current
 : scopes-of ( stx -- n )   \ how many a section, a namespace or an end is
   ['] ident? first-leaf dup if 2 ctor-get name-len else drop 1 then ;
 : opens-scope? ( stx -- flag ) dup s" section" kind-is? swap s" namespace" kind-is? or ;
+: levels-noted ( stx -- )   \ those that it begins or ends, if it does
+  dup opens-scope? if scopes-of scopes+ exit then
+  dup s" end" kind-is? if scopes-of scopes- else drop then ;
 
 lf-text set-current
 : variables-told ( xt stx -- ) 1 child-of ['] binder-told children-each drop ;
 : scope-noted ( stx -- )
-  dup s" variable" kind-is? if ['] scope-name+ swap variables-told exit then
-  dup opens-scope? if scopes-of scopes+ exit then
-  dup s" end" kind-is? if scopes-of scopes- else drop then ;
+  dup s" variable" kind-is?
+  if ['] scope-name+ swap variables-told else levels-noted then ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

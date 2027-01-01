@@ -21,7 +21,7 @@
 \   command-words ( stx c-addr u -- flag )  the command stx of the Lean file c-addr u is
 \       written with write.fs's words; false: it has no words, and what was begun is the
 \       caller's to take back
-\   pictures-asked ( flag -- )  true: each quotation is to stand in Lean's order
+\   in-pictures ( i*x xt -- j*x )  run xt, where each quotation stands in Lean's order
 \   pairs-forgotten ( -- )  no parentheses are to be written, but those around a `·`
 \   pairs-kept ( -- flag )  those that same-tree? missed are from now on; false: none that
 \       are not already
@@ -80,7 +80,7 @@ end-structure
 : pair-added ( flag offset -- flag' )
   dup pair-kept? if drop else ww ww-pairs slab-push ?room drop true then ;
 lf-text set-current
-: pictures-asked ( flag -- ) ww ww-pictures ! ;
+: in-pictures ( i*x xt -- j*x ) true ww ww-pictures cell-with ;
 : pairs-forgotten ( -- ) 1 cells ww ww-pairs slab-ready  ww ww-pairs slab-clear ;
 : pairs-kept ( -- flag ) false pairs-missing cells bounds ?do i @ pair-added cell +loop ;
 lf-text-private set-current
@@ -118,8 +118,7 @@ lf-text-private set-current
 \ As open.fs's pattern-bound: a type binds none, and ~q( ) only what $ takes in.
 \ `( ), `(tactic| ), `(kind| ), and ~q( ).
 : syntax-quote? ( stx -- flag )
-  dup s" quot" kind-is? over s" quotSeq" kind-is? or
-  over s" dynamicQuot" kind-is? or swap s" matcher" kind-is? or ;
+  dup kept-as-data kind-value quote-kind =  swap s" matcher" kind-is? or ;
 : pattern-known ( stx -- ) recursive
   dup ident? if leaf-text pattern-names+ exit then
   dup syntax-quote? if stx-text dollar-named exit then
@@ -255,11 +254,15 @@ defer term-out ( stx -- )
   2dup s" term" string-prefix? if [char] _ byte-scan nip 0<> else 2drop false then ;
 : sign-first? ( c-addr u -- flag )
   2dup s" _" string-prefix? if 1 /string then  name? 0= ;
-: ?own-word ( stx c-addr u -- c-addr u )
-  2dup kind-by-row {: stx a u k n :}  a u k n compare 0= if a u exit then
-  stx kind-text k n compare if k n here? ?words  a u exit then
-  k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-form? 0= ?words then
-  a u ;
+: ?signs-hold ( stx signs? -- )   \ the word is of signs, or the form is the file's own
+  if drop else 1 ctor-get own-form? 0= ?words then ;
+\ The row k n of a word is of another kind than stx, and holds here; or of its own.
+: ?row-holds ( signs? stx kind-addr kind-u -- )
+  {: stx k n :}  stx kind-text k n compare
+  if drop k n here? ?words else k n named-by-signs? or stx swap ?signs-hold then ;
+: ?own-word ( stx c-addr u -- c-addr u )   \ a word without a row names its kind
+  2dup kind-by-row {: stx a u k n :}
+  a u k n compare if a u sign-first? stx k n ?row-holds then  a u ;
 : notation-out ( stx -- )
   dup node-said
   dup 2 ctor-get ['] ?term-out array-each
@@ -607,19 +610,21 @@ defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its typ
 : odd-tuple? ( stx -- flag )
   1 child-of dup children# 0= if drop false exit then
   dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
+: signs-at? ( stx i -- flag ) child-of leaves# 0<> ;
 \ A field with variables, a type or alternatives of its own, and sources, are odd.
 : odd-field-name? ( structInstLVal -- flag )
-  dup 1 child-of leaves# 0<> swap 0 child-of ident? 0= or ;
+  dup 1 signs-at? swap 0 child-of ident? 0= or ;
+: odd-definition? ( stx -- flag )
+  dup s" structInstFieldDef" kind-is? 0= if drop true exit then
+  dup 1 signs-at? if drop true else 2 child-of odd-part? then ;
 : odd-assigned? ( null -- flag )   \ of what stands behind the name
-  dup 0 child-of leaves# over 1 child-of leaves# or if drop true exit then
-  2 child-of dup s" structInstFieldDef" kind-is? 0= if drop true exit then
-  dup 1 child-of leaves# if drop true exit then  2 child-of odd-part? ;
+  dup 0 signs-at? over 1 signs-at? or if drop true else 2 child-of odd-definition? then ;
 : odd-field? ( structInstField -- flag )
   dup node? 0= if drop false exit then   \ a comma
   dup 0 child-of odd-field-name? if drop true exit then
   field-assigned dup if odd-assigned? then ;
 : odd-record? ( stx -- flag )
-  dup 1 child-of leaves# over 4 child-of leaves# or if drop true exit then
+  dup 1 signs-at? over 4 signs-at? or if drop true exit then
   2 child-of 0 child-of ['] odd-field? any-child? ;
 :noname ( stx -- flag )
   record-reading  dup tuple-pair? if odd-tuple? exit then

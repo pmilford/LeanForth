@@ -54,7 +54,7 @@ end-structure
 : of-command? ( name nat -- flag )
   swap command-number dup if nat-eq 0<> else nip then ;
 : number-at? ( nat slab k -- nat slab flag )
-  {: n s k :}  n s  n k s slab-at @ nat-eq 0<> ;
+  over slab-at @ >r  over r> nat-eq 0<> ;
 : number-known? ( nat slab -- flag ) dup slab-count ['] number-at? any? nip nip ;
 : number-noted+ ( slab lone -- slab )
   over swap lone-name command-number {: s n :}
@@ -62,15 +62,13 @@ end-structure
 : commands-noted ( leans? slab -- )
   cell over slab-open ?room  swap lone-ones ['] number-noted+ array-each drop ;
 : members# ( nat leans? -- n )   \ the constants of a command
-  0 -rot lone-ones [: ( n nat lone -- n' nat )
-    lone-name over of-command? if swap 1+ swap then ;] array-each drop ;
+  lone-ones [: ( nat lone -- nat flag ) lone-name over of-command? ;] array-count-if nip ;
 
 \ ---- Whether two constants, two entries, two commands are one under the renaming.
-\ (One answer for objects and for lines: these kinds, no type or what comes with it.)
-: simple-pair? ( c1 c2 -- flag ) [: cinfo-kind kind-opaque 1+ u< ;] 2each and ;
+: simple-pair? ( c1 c2 -- flag ) [: cinfo-kind renamable-kind? ;] 2each and ;
 : objects-renamed? ( c1 c2 -- flag )
   2dup simple-pair? 0= if 2drop false exit then
-  ['] name-renamed? cp cp-names !  ['] expr-renamed same?  0 cp cp-names ! ;
+  [: ['] expr-renamed same? ;] ['] name-renamed? cp cp-names cell-with ;
 : renamed-same? ( own lean -- flag )   \ own: the text's, an object or a place in lines
   ['] lone-what 2each  over scalar?
   if swap unbox swap lined-renamed? else objects-renamed? then ;
@@ -85,20 +83,18 @@ end-structure
   false lone-ones ['] lone-member array-first nip 0= ;
 
 : entry-of? ( entry nat -- flag )   \ it names a constant of that command
-  {: n :}  init-names n of-command? swap n of-command? or ;
+  {: n :}  pair-parts n of-command? swap n of-command? or ;
 : entry-renamed? ( entry1 entry2 -- flag )
-  >r init-names r> init-names {: a b c d :}
-  a c name-renamed? if b d name-renamed? else false then ;
-: entry-kept+ ( n nat entry -- n' nat ) over entry-of? if swap 1+ swap then ;
-: entries# ( nat entries -- n ) 0 -rot ['] entry-kept+ inits-each drop ;
-: also+ ( entry flag entry2 -- entry flag' )
-  {: e f e2 :}  e  f if true else e e2 entry-renamed? then ;
-: entry-there? ( entry -- flag ) false cp cp-inits @ ['] also+ inits-each nip ;
-: entry-lacks+ ( nat flag entry -- nat flag' )
-  {: n f e :}  n  f e n entry-of? if e entry-there? 0= or then ;
+  over hd over hd name-renamed? if tl swap tl swap name-renamed? else 2drop false then ;
+: entries# ( nat entries -- n ) [: over entry-of? ;] inits-count-if nip ;
+: entry-there? ( entry -- flag )
+  cp cp-inits @ [: ( entry entry2 -- entry flag ) over swap entry-renamed? ;]
+  inits-any? nip ;
+: entry-lacking? ( nat entry -- nat flag )
+  2dup swap entry-of? if entry-there? 0= else drop false then ;
 : entries-paired? ( own# lean# -- flag )
   cp cp-inits @ entries# over pg pg-inits @ entries# <> if drop false exit then
-  false pg pg-inits @ ['] entry-lacks+ inits-each nip 0= ;
+  pg pg-inits @ ['] entry-lacking? inits-any? nip 0= ;
 : commands-alike? ( own# lean# -- flag )
   {: n m :}  n m members-paired? if n m entries-paired? else false then ;
 : could-be-one? ( own# lean# -- flag )   \ with no other command asked
@@ -108,8 +104,9 @@ end-structure
 \ ---- Which goes with which.
 : own-number ( i -- nat ) pg pg-own slab-at @ ;
 : lean-number ( j -- nat ) pg pg-lean slab-at @ ;
+: pair-numbers ( i j -- own# lean# ) lean-number swap own-number swap ;
 : ?maybe+ ( i j -- )
-  2dup lean-number swap own-number swap could-be-one?
+  2dup pair-numbers could-be-one?
   if pg pg-maybe slab-2push ?room else 2drop then ;
 : maybes-found ( -- )
   pg pg-own slab-count 0 ?do pg pg-lean slab-count 0 ?do j i ?maybe+ loop loop ;
@@ -118,18 +115,16 @@ end-structure
   2dup = if drop false exit then
   over maybe@ rot maybe@ rot = >r = r> or ;
 : only-maybe? ( k -- flag ) pg pg-maybe slab-count ['] rival? any? nip 0= ;
-: each-only ( xt -- )   \ xt ( i j -- )
-  pg pg-maybe slab-count 0 ?do i only-maybe? if i maybe@ 2 pick execute then loop drop ;
-: bad-pairing ( -- ) false pg pg-good ! ;
-: pair-goes ( i j -- ) lean-number swap own-number swap goes+ 0= if bad-pairing then ;
-: ?pair-holds ( i j -- )
-  lean-number swap own-number swap members-paired? 0= if bad-pairing then ;
+: every-only? ( xt -- flag )   \ xt ( own# lean# -- flag ) is true of each such pair
+  {: xt :}  pg pg-maybe slab-count 0 ?do
+    i only-maybe? if i maybe@ pair-numbers xt execute 0= if false unloop exit then then
+  loop true ;
 : entries-one? ( a1 a2 -- flag ) ['] entry-renamed? arrays-alike? ;
 : one-list? ( entries1 entries2 -- flag )   \ for init, and for builtin_init
   ['] entries-one? arrays-alike? ;
 : pairing-judged ( -- )   \ strictly, with the whole renaming
-  true pg pg-good !  ['] pair-goes each-only  ['] ?pair-holds each-only
-  pg pg-inits @ cp cp-inits @ one-list? 0= if bad-pairing then ;
+  ['] goes+ every-only? if ['] members-paired? every-only? else false then
+  if pg pg-inits @ cp cp-inits @ one-list? else false then  pg pg-good ! ;
 
 \ ---- What each of those constants is now.
 0 constant state-none   1 constant state-rivals   2 constant state-one

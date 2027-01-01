@@ -124,7 +124,7 @@ lf-bridge-private set-current
 : needs-met ( cinfo -- )   \ (once refused, the second asks nothing)
   cinfo-val dup val-type ks-need  kind-thm val-value ks-need ;
 : stepped-apart ( second -- outcome )
-  second-cinfo apart-thm mk-empty-array swap array-push
+  second-cinfo apart-thm array-of-one
   dup default-fuel ks-run-apart swap dec ;
 : sd-step ( second -- )
   {: s :}  s second-name ks-slot-of s sd-first !

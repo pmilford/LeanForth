@@ -257,10 +257,12 @@ act-forms ' try-out has-words doTry
 act-forms ' match-act-out has-words doMatch
 
 \ ---- Values: if let p := e then a else b, try s catch e => t, unsafe v.
-: if-fitting-words ( stx -- )   \ (the names stand to the end, as the reader has them)
+: if-pattern-out ( stx -- )   \ e if:[ p ]
   dup 4 child-of above-out  s" if:[" word-out
-  dup 2 child-of dup ['] term-out as-pattern  pattern-known  ['] list-closed say
-  dup 6 child-of inner-out  8 child-of inner-out  ['] if-ended closing-say ;
+  2 child-of dup ['] term-out as-pattern  pattern-known  ['] list-closed say ;
+: if-fitting-words ( stx -- )   \ (the names stand to the end, as the reader has them)
+  dup if-pattern-out  dup 6 child-of inner-out  8 child-of inner-out
+  ['] if-ended closing-say ;
 : if-fitting-out ( stx -- ) ['] if-fitting-words scoped-out ;
 term-forms ' if-fitting-out has-words termIfLet
 : one-catch ( null -- doCatch )

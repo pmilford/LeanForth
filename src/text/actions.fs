@@ -122,7 +122,7 @@ is step-token
 : aim ( "x" -- p )
   next-token 2dup anonymous? if 2drop here-token else name-or-pattern then ;
 : target ( p "x" -- p )   \ behind an arrow or for: with its type, x of[ T ]
-  aim begin s" of[" ahead? while typed-pattern repeat part+ ;
+  aim  s" of[" ahead? if typed-pattern then part+ ;
 \ (Lean reads let (x : T) := v as a function of x, without a name.)
 : untyped-target ( p "x" -- p )
   aim part+  s" of[" ahead?

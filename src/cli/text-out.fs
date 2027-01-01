@@ -90,10 +90,9 @@ end-structure
 \ With quotations in words, and once more with all of them in Lean's order: what Lean
 \ keeps as data must come back sign by sign.
 : words-or-pictures ( stx k -- flag )
-  {: stx k :}  pairs-forgotten false pictures-asked
-  stx k words-from ?dup if exit then  stx holds-quote? 0= if false exit then
-  k text-back  pairs-forgotten true pictures-asked
-  stx k words-from  false pictures-asked ;
+  pairs-forgotten  2dup words-from if 2drop true exit then
+  over holds-quote? 0= if 2drop false exit then
+  dup text-back  pairs-forgotten  ['] words-from in-pictures ;
 : words-tried ( stx -- flag )
   blanks-cut text-made nip {: stx n k :}
   stx k words-or-pictures  dup if other-signs? if 1 wt wt-alike +! then exit then
@@ -240,15 +239,21 @@ end-structure
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
-: with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
-: commands# ( -- n ) wt wt-translated @ wt wt-pictured @ + with-lean# + ;
-: in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;
-\ xt ( addr -- n ) gives what each of the four fields of wt has: here, or in all texts.
+\ The shares of the commands: four fields of wt side by side, with a key and a text each.
+4 constant #shares
+: share ( k -- a-addr ) cells wt wt-translated + ;
+texts-begin texts+ translated withPicture mixed stillLean
+texts-end constant share-keys
+texts-begin
+s" translated" text, s" with a picture" text, s" mixed" text, s" still Lean" text,
+texts-end constant share-texts
+: shares-from ( k -- n ) 0 #shares rot ?do i share @ + loop ;
+: commands# ( -- n ) 0 shares-from ;
+: in-full? ( -- flag ) 1 shares-from 0= ;
+\ xt ( addr -- n ) gives what such a field of wt has: here, or in all texts.
 : .shares ( xt -- )
-  {: xt :}  wt wt-translated xt execute .decimal ."  translated, "
-  wt wt-pictured xt execute .decimal ."  with a picture, "
-  wt wt-mixed xt execute .decimal ."  mixed, "
-  wt wt-lean xt execute .decimal ."  still Lean" ;
+  {: xt :}  #shares 0 do i if ." , " then
+    i share xt execute .decimal space  i share-texts texts-at type loop ;
 : .names-said ( -- )   \ what three of the four names say
   ." with a picture: Forth words, but a quotation in Lean's order, `[[ ]]; "
   ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
@@ -280,9 +285,7 @@ end-structure
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
 : j-counts-of ( xt -- )   \ as .shares
-  {: xt :}  wt wt-translated xt execute s" translated" j-n
-  wt wt-pictured xt execute s" withPicture" j-n
-  wt wt-mixed xt execute s" mixed" j-n  wt wt-lean xt execute s" stillLean" j-n ;
+  {: xt :}  #shares 0 do i share xt execute  i share-keys texts-at j-n loop ;
 \ Its fields, but for the first two.
 : j-shares ( -- )
   s" translatedInFull" jw jw-key in-full? jw jw-bool
@@ -322,10 +325,10 @@ is lean-file-parse
   dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
+: shares-read ( object view -- )   \ (a text of a table lies there counted)
+  {: o v :}  #shares 0 do i share-keys texts-at drop 1- o v said-n  i share ! loop ;
 : counts-read ( object view -- )
-  {: o v :}
-  c" translated" o v said-n wt wt-translated !  c" mixed" o v said-n wt wt-mixed !
-  c" withPicture" o v said-n wt wt-pictured !  c" stillLean" o v said-n wt wt-lean !
+  2dup shares-read {: o v :}
   c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !

@@ -8,7 +8,7 @@
 \
 \ State: the record of words.fs.
 
-\ (Nor is one in words that Lean would read otherwise: pictures-asked, cli/text-out.fs.)
+\ (Nor is one in words that Lean would read otherwise: in-pictures, cli/text-out.fs.)
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./term-words.fs
@@ -20,10 +20,12 @@ lf-text-private set-current
 \ ---- In Lean's order.
 : inside-quote ( from to -- from' to' ) 1- swap 2 + swap ;   \ without `( and )
 : picture-ended ( -- ) picture-closer out+ ;
-: picture-out ( stx -- )
-  dup all-said  span-of 2dup comments-in-lean  inside-quote lean-between lfa-trim
+: picture-text ( c-addr u -- )   \ of the Lean file, in `[[ ]]
   {: a u :}  a u  a ww ww-text 2@ drop - a u column-of
   picture-opener lean-within picture-ended ;
+: picture-out ( stx -- )
+  dup all-said  span-of 2dup comments-in-lean
+  inside-quote lean-between lfa-trim picture-text ;
 : picture-place? ( place|0 -- flag ) dup if place-raw @ raw-picture = then ;
 : picture-again ( stx place -- )
   swap all-said  ['] picture say  s"  " out+
@@ -45,10 +47,12 @@ lf-text-private set-current
 \ between the steps of `(tactic| s; t) they give the ; . (A text written again has these.)
 : other-signs-in? ( stx -- flag )
   dup node? if own-signs? else drop false then ;
+: other-signs-within? ( stx -- flag )   \ of a term, or between steps
+  dup s" seq1" kind-is?
+  if 0 child-of ['] other-signs-in? any-child? else other-signs-in? then ;
 : ?as-the-words ( stx -- )
   ww ww-again @ if drop exit then  ww ww-pictures @ ?words
-  1 child-of dup s" seq1" kind-is? if 0 child-of ['] other-signs-in? any-child? else
-  other-signs-in? then ?words ;
+  1 child-of other-signs-within? ?words ;
 : all-in-words ( stx -- )
   dup ?as-the-words
   [: ['] quote-words as-quoted ;] true ww ww-no-lean cell-with ;

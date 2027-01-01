@@ -345,18 +345,16 @@ reason = "a notation ( a ) of the file is the parentheses of the words"
 [[fault]]
 id = "word-of-a-row"
 file = "src/text/words.fs"
-old = '''stx kind-text k n compare if k n here? ?words  a u exit then'''
-new = '''stx drop'''
+old = '''if drop k n here? ?words else k n named-by-signs?'''
+new = '''drop true if k n named-by-signs?'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a file's if ... then ... else is written if_then_else_, Lean's"
 
 [[fault]]
 id = "word-of-a-row-any"
 file = "src/text/words.fs"
-old = '''if stx 1 ctor-get own-form? 0= ?words then
-'''
-new = '''drop
-'''
+old = '''if drop else 1 ctor-get own-form? 0= ?words then ;'''
+new = '''2drop ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own termIfThenElse is written as Lean's"
 
@@ -429,8 +427,8 @@ reason = "Lean text in parentheses is written in words, and the text refused"
 [[fault]]
 id = "word-of-a-row-sign"
 file = "src/text/words.fs"
-old = '''k n named-by-signs? a u sign-first? or 0= if'''
-new = '''k n named-by-signs? 0= if'''
+old = '''if a u sign-first? stx k n ?row-holds then'''
+new = '''if false stx k n ?row-holds then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file that defines the composition of linear maps has no words for it"
 

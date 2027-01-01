@@ -4,7 +4,7 @@
 \ let go, the text read, and the check over it. Then what only this way has: a text that is
 \ cut, longer or of another form is no text; and each lie of the other process, with its
 \ true twin beside it.
-include ../support/scratch.fs
+include ../support/scratch.fs  own-scratch
 : by-hand-over ( -- ) ;   \ recheck-cases.fs then checks through handed-way.fs
 include recheck-cases.fs
 require ../../src/bridge/paired.fs
@@ -422,7 +422,7 @@ T{ 9 s" A" fills-u beside-renamed  compared-alike? -> 0 0 1 1 false }T
   s" a" nm s" b" entry-of 5 program s" c" entry-of 2 exprs
   s" d" nm s" e" entry-of 1 exprs  2 exprs ;
 : name-type. ( name -- ) s" " msg-new swap msg-name+ string-text type space ;
-: entry-type ( entry -- ) init-names swap name-type. name-type. ;
+: entry-type ( entry -- ) pair-parts swap name-type. name-type. ;
 : list-type ( a -- ) ['] entry-type array-each ." / " ;
 : handed-types ( -- ) handed-inits ?dup if ['] list-type array-each else ." none" then ;
 : went-over ( entries|0 -- c-addr u )
@@ -436,6 +436,10 @@ T{ 0 went-over s" none" compare -> 0 }T
 T{ s" t 0 1 1" lines?  s\" b\nt 0 1 1" lines?  s\" b\nb" lines?
    s\" b\nt 2 1 1" lines?  s\" b\nt 0 1" lines?  s\" b\nt 0 1 1 1" lines?
    -> false true false false false false }T
+\ A line whose end is wrong has counted up none of its names: they would stay for ever.
+: name-count ( c-addr u -- n )   \ of the first name, after a text that is none
+  lines? abort" a text"  un un-list @ 0 array-uget-borrowed rc@ ;
+T{ s\" b\nb" name-count  s\" b\nt 0 1 1 1" name-count = -> true }T
 \ A unit of other lines than one declaration's; one that cannot be read; a wrong proof.
 lie{ meant-A meant-hidT t-unit s" t" s" hidT" proof-lines   T{ }lie -> outcome-invalid }T
 lie{ meant-A meant-hidT s" u 0 1 0" +l meta          T{ }lie -> outcome-invalid }T

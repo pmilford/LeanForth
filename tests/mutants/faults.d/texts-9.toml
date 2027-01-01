@@ -201,8 +201,8 @@ reason = "the library's statements are printed as the text's own"
 [[fault]]
 id = "old-text-alone"
 file = "src/cli/leanforth.fs"
-old = '''cli-state opt-old-text @ 0= if cli-elab-fuel-misplaced? exit then'''
-new = '''true if cli-elab-fuel-misplaced? exit then'''
+old = '''1 of cli-state opt-old-text @ endof'''
+new = '''1 of false endof'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "--old-text with an export is passed over in silence"
 
@@ -236,8 +236,8 @@ reason = "check of a text runs its code in the process that checks it"
 [[fault]]
 id = "check-text-lean"
 file = "src/cli/elab.fs"
-old = '''s" .lf" text-ends? 0= if usage then then ;'''
-new = '''s" .lf" text-ends? 0= if then then ;'''
+old = '''lf-file? 0= and if usage then ;'''
+new = '''lf-file? 0= and drop ;'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "check A.lf B.lean, or -o x.lf, takes a Lean file"
 
@@ -262,8 +262,8 @@ reason = "a command with a quotation in Lean's order is counted as translated"
 [[fault]]
 id = "quote-in-full"
 file = "src/cli/text-out.fs"
-old = ''': in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;'''
-new = ''': in-full? ( -- flag ) with-lean# 0= ;'''
+old = ''': in-full? ( -- flag ) 1 shares-from 0= ;'''
+new = ''': in-full? ( -- flag ) 2 shares-from 0= ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file with a picture is reported as translated in full"
 
@@ -295,8 +295,8 @@ reason = "a quotation with ↦ goes into words that give =>, another datum for t
 [[fault]]
 id = "quote-signs-alike"
 file = "src/text/same.fs"
-old = '''notation3 quot quotSeq dynamicQuot'''
-new = '''notation3'''
+old = '''quote-kind kept-as-data names-worth quot quotSeq dynamicQuot'''
+new = ''''''
 test = "$GFORTH tests/text/words.fs"
 reason = "=> for ↦ inside a quotation passes as the same text, though Lean keeps it as data"
 
@@ -351,7 +351,7 @@ reason = "initialize without a type is Lean's error, at no word of the text"
 [[fault]]
 id = "simproc-plain"
 file = "src/text/command.fs"
-old = '''rd rd-form @ of-pattern = if bracketed+ else typed then drop ;'''
+old = '''rd rd-form @ of-pattern = if by-parens part+ else typed then drop ;'''
 new = '''typed drop ;'''
 test = "$GFORTH tests/text/grammar.fs"
 reason = "the pattern of a simproc is read as a type"
@@ -415,10 +415,8 @@ reason = "the functions behind where are left out of the text"
 [[fault]]
 id = "macro-tail"
 file = "src/text/grammar-words.fs"
-old = '''tail expected-known
-'''
-new = '''
-'''
+old = '''name-noted children-each  expected-known ;'''
+new = '''name-noted children-each  drop ;'''
 test = "$GFORTH tests/text/grammar-words.fs"
 reason = "the name behind <= is written as one of the library's"
 
@@ -433,8 +431,8 @@ reason = "two programs of `initialize` exchanged go each with Lean's program of 
 [[fault]]
 id = "paired-order"
 file = "src/bridge/paired.fs"
-old = '''  pg pg-inits @ cp cp-inits @ one-list? 0= if bad-pairing then ;'''
-new = '''  ;'''
+old = '''  if pg pg-inits @ cp cp-inits @ one-list? else false then  pg pg-good ! ;'''
+new = '''  pg pg-good ! ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "two anonymous `initialize` run in another order and count as Lean's"
 
@@ -449,8 +447,8 @@ reason = "of two commands that could both be the one, one is taken"
 [[fault]]
 id = "paired-strict"
 file = "src/bridge/paired.fs"
-old = '''  true pg pg-good !  ['] pair-goes each-only  ['] ?pair-holds each-only'''
-new = '''  true pg pg-good !  ['] pair-goes each-only'''
+old = '''  ['] goes+ every-only? if ['] members-paired? every-only? else false then'''
+new = '''  ['] goes+ every-only?'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "a number that goes with no other stands for any in a variable's name"
 
@@ -473,8 +471,8 @@ reason = "a number that both files have in a name goes with another one too"
 [[fault]]
 id = "paired-kinds"
 file = "src/bridge/paired.fs"
-old = '''['] name-renamed? cp cp-names !  ['] expr-renamed same?'''
-new = '''['] name-renamed? cp cp-names !  ['] expr-renumbered same?'''
+old = '''[: ['] expr-renamed same? ;]'''
+new = '''[: ['] expr-renumbered same? ;]'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "the K of a variable's name is not asked, nor a constant's number in a value"
 
@@ -513,8 +511,8 @@ reason = "in lines a name written out as data is compared by its literals and no
 [[fault]]
 id = "renamed-lines-all"
 file = "src/bridge/staged.fs"
-old = '''swap r> swap tuple@ swap names-one? ;'''
-new = '''swap r> swap tuple@ names-one? ;'''
+old = '''items-at names-one? ;'''
+new = '''items-at swap names-one? ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "in lines the names of the `all` list are held against the renaming the wrong way round"
 
@@ -561,8 +559,8 @@ reason = "in lines a program with a match is none of the class, as an object it 
 [[fault]]
 id = "quoted-by-variables"
 file = "src/bridge/quoted.fs"
-old = '''  eq-constants @ {: names :}'''
-new = '''  eq-binders @ {: names :}'''
+old = '''  eq-constants @ >r'''
+new = '''  eq-binders @ >r'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "a name written out as data is compared as a variable's"
 
@@ -624,10 +622,52 @@ test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py ExitCodes.test_0_acce
 reason = "the report of an export has lines that the manual does not name, and a reader of it breaks"
 
 [[fault]]
+id = "scope-letters-left"
+file = "src/text/scopes.fs"
+old = '''dup names-before sc sc-letters slab-cut'''
+new = ''''''
+test = "$GFORTH tests/text/scopes.fs"
+reason = "a name behind an `end` is read with the letters of those that ended, so a variable is taken for the library's"
+
+[[fault]]
+id = "pattern-end-untold"
+file = "src/text/patterns.fs"
+old = '''  {: ends? :}  dup 0= s" the text ends inside this pattern" ?refuse'''
+new = '''  {: ends? :}'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a text that ends inside a pattern is told that 'field' must stand there"
+
+[[fault]]
+id = "init-read-leaks"
+file = "src/bridge/units.fs"
+old = '''a-name {: n :}  a-name {: p :}  ended  n p i init-entry+'''
+new = '''a-name counted {: n :}  a-name counted {: p :}  ended  n p i init-entry+'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "a line that is refused leaves the names it has counted up"
+
+[[fault]]
+id = "target-types-twice"
+file = "src/text/actions.fs"
+old = '''aim  s" of[" ahead? if typed-pattern then part+ ;'''
+new = '''aim  begin s" of[" ahead? while typed-pattern repeat part+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "x of[ T ] of[ T ] is written as ((x : T) : T)"
+
+[[fault]]
+id = "every-stops-late"
+file = "src/rt/array.fs"
+old = '''0= if false unloop exit then loop true ;
+: array-count-if'''
+new = '''0= if drop then loop true ;
+: array-count-if'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "array-every? is true of an Array with one that is not so"
+
+[[fault]]
 id = "inits-shape"
 file = "src/bridge/inits.fs"
-old = '''  dup two-fields? if pair-parts ['] name-shaped? 2each and 0= else drop true then ;'''
-new = '''  drop false ;'''
+old = '''  dup two-fields? if pair-parts ['] name-shaped? 2each and else drop false then ;'''
+new = '''  drop true ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "an entry of `init` that is no pair of names is read as one"
 
@@ -666,9 +706,9 @@ reason = "field some := a binds the field's name too"
 [[fault]]
 id = "struct-pattern-sources"
 file = "src/text/words.fs"
-old = '''dup 1 child-of leaves# over 4 child-of leaves# or if drop true exit then
+old = '''dup 1 signs-at? over 4 signs-at? or if drop true exit then
   2 child-of 0'''
-new = '''dup 4 child-of leaves# if drop true exit then
+new = '''dup 4 signs-at? if drop true exit then
   2 child-of 0'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "{ s with x } in a pattern is written without s"
@@ -676,7 +716,7 @@ reason = "{ s with x } in a pattern is written without s"
 [[fault]]
 id = "struct-pattern-private"
 file = "src/text/words.fs"
-old = '''  dup 1 child-of leaves# if drop true exit then  2 child-of odd-part? ;'''
+old = '''  dup 1 signs-at? if drop true else 2 child-of odd-part? then ;'''
 new = '''  2 child-of odd-part? ;'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "private in a field of a pattern is dropped by the words"
@@ -694,16 +734,16 @@ reason = "{x, y} where names stand is taken for a set, and stays Lean text"
 [[fault]]
 id = "row-elsewhere-unwritten"
 file = "src/text/words.fs"
-old = '''  stx kind-text k n compare if k n here? ?words  a u exit then'''
-new = '''  stx kind-text k n compare ?words'''
+old = '''if drop k n here? ?words else'''
+new = '''if drop true ?words else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "Mathlib's K⟦n⟧ has no word, because the sign has a row for Hahn series, which are not there"
 
 [[fault]]
 id = "row-here-unasked"
 file = "src/text/words.fs"
-old = '''if k n here? ?words  a u exit then'''
-new = '''if a u exit then'''
+old = '''if drop k n here? ?words else'''
+new = '''if drop else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that the reader takes for Lean's own form is written for another library's"
 

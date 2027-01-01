@@ -44,18 +44,21 @@ lf-bridge-private set-current
   read? if d own# how-beside else cmp-different then ;
 \ (compare.fs's lone-new: the place of declaration d of unit k, or 0 for none.)
 20 constant line-bits
-: line-place ( k d -- u ) swap 1+ line-bits lshift or ;
+: line-place ( k d -- u )   \ 0, so never renamed, for a d that has no room
+  dup line-bits rshift if 2drop 0 else swap 1+ line-bits lshift or then ;
 : placed-at ( u -- k d ) dup line-bits rshift 1- swap 1 line-bits lshift 1- and ;
 : line-lone+ ( u d -- )
   swap box swap dup staged-name swap staged-safe? 0= lone-new false lone+ ;
 : line-tallied ( d how -- )
   over staged-name {: name :}  name dup number-kept  rot loose-beside? rot tally-name+
   name dec ;
+: alone-tallied ( d k read? -- )   \ only the file has it; its place, where it was read
+  if over line-place else drop 0 then swap line-lone+ ;
+: constant-compared ( d k own# read? -- ) {: d k own# read? :}
+  d own# read? how-of dup cmp-here =
+  if drop d k read? alone-tallied else d swap line-tallied then ;
 : constants-compared ( k own# read? -- ) {: k own# read? :}
-  own# 0 ?do i staged-block? 0= if
-    i own# read? how-of dup cmp-here = if drop
-      read? if k i line-place else 0 then i line-lone+ else i swap line-tallied then
-    then loop ;
+  own# 0 ?do i staged-block? 0= if i k own# read? constant-compared then loop ;
 : unit-restaged ( k -- ) staged-new unit-staged ?room ;
 \ (Lines that the stage refuses leave it empty: then nothing of the unit equals Lean's.)
 : beside-staged? ( cinfos -- flag )   \ taken; the stage takes no text without a line
@@ -81,8 +84,8 @@ lf-bridge set-current
 : units-compare-with ( imports mod s -- flag )
   cl-again  over swap mp-file dup if units-agree else nip nip then ;
 : lined-renamed? ( place cinfo -- flag )
-  {: c :}  dup 0= if exit then  placed-at {: k d :}
-  k unit-restaged  staged#  mk-empty-array c counted array-push {: own# a :}
-  a staged-cinfos a dec  ok? if d own# staged-renamed? else false then ;
+  over 0= if drop exit then
+  swap placed-at swap unit-restaged  staged# rot lean-staged
+  ok? if staged-renamed? else 2drop false then ;
 bridge-close
 base !

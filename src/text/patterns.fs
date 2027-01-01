@@ -48,12 +48,16 @@ defer pattern ( c-addr u -- p )
     here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
 : one-pattern ( c-addr u -- p c-addr' u' ) single wrapped bars the-token ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
+: pattern-ended? ( c-addr u ends? -- c-addr u flag )
+  {: ends? :}  dup 0= s" the text ends inside this pattern" ?refuse  2dup ends? execute ;
+: next-part+ ( p c-addr u one more? -- p c-addr' u' )   \ a comma before all but the first
+  {: a u one more? :}  more? if comma part+ then
+  a u one execute {: b v :}  part+ b v ;
 \ ends? ( c-addr u -- flag ) tells the word that closes it;
 \ one ( c-addr u -- p c-addr' u' ) reads a part and the token behind it.
 : parts-by ( p ends? one "parts end" -- p )
-  false {: p ends? one more? :}  next-token
-  begin 2dup ends? execute 0= while  more? if p comma part+ to p then
-    true to more?  one execute rot p swap part+ to p  repeat 2drop p ;
+  false {: ends? one more? :}  next-token
+  begin ends? pattern-ended? 0= while  one more? next-part+  true to more?  repeat 2drop ;
 : parts-with-commas ( p ends? "patterns end" -- p ) ['] one-pattern parts-by ;
 : tuple-from ( c-addr u "patterns >>" -- p )   \ Lean's opening signs
   stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
@@ -80,10 +84,12 @@ defer pattern ( c-addr u -- p )
   s" }" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
+: bracket-pattern ( c-addr u -- xt | 0 )   \ which reads the rest of it
+  2dup s" tuple[" lfa-token= if 2drop ['] tuple-names exit then
+  s" struct[" lfa-token= if ['] struct-pattern else 0 then ;
 : opened-pattern ( c-addr u -- p true | c-addr u false )   \ one of several parts
   2dup tuple-begins? if 2drop tuple-pattern true exit then
-  2dup s" tuple[" lfa-token= if 2drop tuple-names true exit then
-  2dup s" struct[" lfa-token= if 2drop struct-pattern true exit then  false ;
+  2dup bracket-pattern dup if nip nip execute true then ;
 : alternatives ( -- p )   \ ( p | q ) in another pattern
   here-token wrapped  next-token one-pattern s" )" lfa-token= 0=
   s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;

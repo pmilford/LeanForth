@@ -800,7 +800,7 @@ lf-bridge-private set-current
   dup 0< swap ks-slot = or  ks-warned? 0= and 0= if not-quot exit then
   ks-slot 1 ks ks-user-set set-grown ;
 : quot-step ( cinfos fuel k -- outcome )
-  {: k :} swap k array-uget-borrowed counted mk-empty-array swap array-push {: one :}
+  {: k :} swap k array-uget-borrowed counted array-of-one {: one :}
   k if ks-slot 1+ else -1 then {: next :}
   0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;
 lf-bridge set-current

@@ -41,7 +41,7 @@ lf-text-private set-current
 \ x and y:100 are operands; what stands in parentheses is none: (scoped f => f). Of the
 \ words of `macro` and `elab` x:term is one, and no ppSpace.
 : before-colon ( c-addr u n -- c-addr u' )   \ n: the length where there is no colon
-  {: a u n :}  a u s" :" search {: rest left there? :}  a there? if u left - else n then ;
+  >r 2dup [char] : before-char nip  tuck = if drop r> else rdrop then ;
 : name-local ( c-addr u -- ) 2dup one-name? if local+ else 2drop then ;
 : ?operand ( c-addr u -- ) dup before-colon name-local ;
 : ?argument-name ( c-addr u -- ) 0 before-colon name-local ;
@@ -50,8 +50,8 @@ lf-text-private set-current
 : depth-of ( c-addr u -- n )   \ how many more ( than ) a token has
   0 {: n :}  begin dup while 2dup depth-here n + to n  1 /string repeat 2drop n ;
 : outer-part ( n xt part -- n' )
-  piece-text {: n xt a u :}  a u string-token? if n exit then
-  n 0= if a u xt execute then  a u depth-of n + ;
+  piece-text {: xt a u :}  a u string-token? if exit then
+  dup 0= if a u xt execute then  a u depth-of + ;
 \ xt ( c-addr u -- ) on each token of a pattern outside of parentheses.
 : operands-bound ( p xt -- )
   {: p xt :}  0 p first-part begin dup while

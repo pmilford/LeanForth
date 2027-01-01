@@ -228,8 +228,8 @@ defer alike? ( e1 e2 -- flag )
   dup numbered-name? over 2 s" Lean.Name.mkStr" calls? or 0= if drop 0 exit then
   quoted-most swap plain-expr nip dup if dup quoted-name swap dec then ;
 : by-name-written ( e1 e2 -- flag true | e1 e2 false )
-  2dup ['] name-written 2each  2dup 0<> swap 0<> and {: both? :}
-  ['] name-renamed? of-both both? if nip nip true else drop false then ;
+  2dup ['] name-written 2each ['] name-renamed? both-asked
+  if nip nip true else false then ;
 : by-name ( e1 e2 -- flag true | e1 e2 false )
   2dup ['] const? 2each and if constants-one? true exit then
   over shape@ 0= if = true exit then  by-name-written ;
@@ -272,14 +272,15 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 \ last the expression.
 : tuple@ ( i t -- u ) held-stage stage-tuples tuple-item ;
 : long ( t -- n ) held-stage stage-tuples tuple-length ;
+: items-at ( t1 t2 i -- t1 t2 u1 u2 )
+  >r 2dup r@ swap tuple@ swap r> swap tuple@ swap ;
+\ As long as each other, and xt ( t1 t2 i -- t1 t2 flag ) true of each place.
+: tuples-alike? ( t1 t2 xt -- flag )
+  {: xt :}  2dup ['] long 2each <> if 2drop false exit then  dup long xt all? nip nip ;
 : item-alike? ( t1 t2 i -- t1 t2 flag )
-  >r 2dup r@ swap tuple@ swap r@ swap tuple@ swap
-  r> /rule-items mod rule-rhs-item = if alike? else = then ;
-: rules-alike? ( t1 t2 -- flag )
-  2dup ['] long 2each <> if 2drop false exit then
-  dup long ['] item-alike? all? nip nip ;
-: item= ( t1 t2 i -- t1 t2 flag )
-  >r 2dup r@ swap tuple@ swap r> swap tuple@ = ;
+  {: i :}  i items-at  i /rule-items mod rule-rhs-item = if alike? else = then ;
+: rules-alike? ( t1 t2 -- flag ) ['] item-alike? tuples-alike? ;
+: item= ( t1 t2 i -- t1 t2 flag ) items-at = ;
 : rules@ ( t -- t' ) more-rec-rules swap tuple@ ;
 : more-alike? ( d1 d2 -- flag )
   2dup ['] staged-more@ both@ = if 2drop true exit then
@@ -288,10 +289,12 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   ['] rules@ 2each rules-alike? ;
 : same-heads? ( d1 d2 -- flag )
   2dup [: flags@ hints-dropped and ;] 2each =  -rot ['] staged-params@ both@ = and ;
+: terms-alike? ( d1 d2 -- flag )   \ the types and the values
+  2dup ['] staged-type@ both@ field-alike?
+  if ['] staged-value@ both@ field-alike? else 2drop false then ;
 : near? ( d1 d2 -- flag )
-  2dup same-heads? 0= if 2drop false exit then
-  2dup ['] staged-type@ both@ field-alike? 0= if 2drop false exit then
-  2dup ['] staged-value@ both@ field-alike? 0= if 2drop false exit then  more-alike? ;
+  2dup same-heads? if 2dup terms-alike? else false then
+  if more-alike? else 2drop false then ;
 \ Two theorems with one "all" list and one list of universe parameters.
 : theorem-pair? ( d1 d2 -- flag )
   2dup [: staged-kind kind-thm = ;] 2each and >r
@@ -313,25 +316,19 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   2dup ['] staged-sign? 2each and leans-own? and
   if ['] names-in-both? with-also? else 2drop false then ;
 \ The other data of these kinds is one list of names (its "all") or, of an axiom, none.
-: name-at? ( t1 t2 i -- t1 t2 flag )
-  >r 2dup r@ swap tuple@ swap r> swap tuple@ swap names-one? ;
+: name-at? ( t1 t2 i -- t1 t2 flag ) items-at names-one? ;
 : lists-one? ( t1 t2 -- flag )
-  2dup none? swap none? or if = exit then
-  2dup ['] long 2each <> if 2drop false exit then
-  dup long ['] name-at? all? nip nip ;
+  2dup none? swap none? or if = else ['] name-at? tuples-alike? then ;
 : renamed-parts? ( d1 d2 -- flag )
   2dup ['] staged-params@ both@ <> if 2drop false exit then
-  2dup ['] staged-more@ both@ lists-one? 0= if 2drop false exit then
-  2dup ['] staged-type@ both@ alike? 0= if 2drop false exit then
-  ['] staged-value@ both@ field-alike? ;
+  2dup ['] staged-more@ both@ lists-one? if terms-alike? else 2drop false then ;
 : with-names? ( d1 d2 -- flag )
-  true sd sd-renames !  ['] renamed-parts? true sd sd-named cell-with
-  false sd sd-renames ! ;
-: simple? ( d -- flag ) staged-kind kind-opaque 1+ u< ;
+  [: ['] renamed-parts? true sd sd-named cell-with ;] true sd sd-renames cell-with ;
+: simple-two? ( d1 d2 -- flag )
+  2dup same-marks? if [: staged-kind renamable-kind? ;] 2each and else 2drop false then ;
 lf-bridge set-current
 : staged-renamed? ( d1 d2 -- flag )
-  2dup ['] simple? 2each and 0= if 2drop false exit then
-  2dup same-marks? 0= if 2drop false exit then
+  2dup simple-two? 0= if 2drop false exit then
   sd sd-pairs duo-free  with-names?  sd sd-pairs duo-free ;
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;

@@ -109,14 +109,17 @@ begin-structure /handed
   2 cells +field handed-text            \ its lines, as they came
 end-structure
 lf-bridge-private set-current
+begin-structure /un-arrays  \ each holds an Array that is the record's, or 0
+  field: un-list            \ reading: the names by number - 1
+  field: un-meant   field: un-unowned   field: un-beside   field: un-misshown
+  field: un-texts           \ handed-texts's
+  field: un-inits           \ reading: handed-inits's, or 0
+end-structure
 begin-structure /un
+  /un-arrays +field un-arrays   \ first, so that their names serve here
   field: un-out             \ the slab being written to
   /memo +field un-names     \ writing: a Name -> its number, boxed
   field: un-name#           \ the names written
-  field: un-list            \ reading: the names by number - 1, a Lean Array
-  field: un-meant  field: un-unowned  field: un-beside  field: un-misshown
-  field: un-texts          \ handed-texts's Array
-  field: un-inits          \ reading: handed-inits's, or 0
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
   /memo +field un-replaced  \ reading: an import's name -> its state, boxed
@@ -144,7 +147,7 @@ end-structure
 lf-bridge set-current
 : units-let-go ( -- )
   ['] handed-free un un-units slab-free-each  un un-line slab-free  un un-names nmap-free
-  un un-list 7 cells bounds held-all-go  un un-why held-go   \ (un-list .. un-inits)
+  un un-arrays /un-arrays bounds held-all-go  un un-why held-go
   un un-numbers slab-free  un un-replaced nmap-free  un /un erase ;
 ' units-let-go context-teardown
 : handed# ( -- n ) un un-units slab-count ;
@@ -281,7 +284,7 @@ lf-bridge-private set-current
   tl [: ( s -- ) string-text text+ ;] array-each line. ;
 : texts-lines ( -- ) tt @ ?dup if ['] texts-line array-each then ;
 : init-line ( builtin? entry -- builtin? )
-  init-names ['] name>number 2each {: builtin? n p :}
+  pair-parts ['] name>number 2each {: builtin? n p :}
   s" t" put  builtin? flag+  n number+  p number+  line.  builtin? ;
 : inits-lines ( -- )
   ti @ ?dup 0= if exit then  s" b" put line.
@@ -368,18 +371,21 @@ lf-bridge-private set-current
 : opened-read ( c-addr u -- )
   field-next 0= ?bad drop  number drop  field-next 0= ?bad drop  ended ;
 : told-texts-read ( c-addr u -- )
-  a-name counted {: n :}  mk-empty-array {: a :}
+  a-name {: n :}  mk-empty-array {: a :}
   begin dup while field mk-string {: s :} a s array-push to a repeat 2drop
-  n a 0 ctor-2 un un-texts held+ ;
+  n counted a 0 ctor-2 un un-texts held+ ;
 : inits-read ( c-addr u -- )   \ what follows is known; none yet
   ended  un un-inits @ ?bad
   mk-empty-array mk-empty-array array-push mk-empty-array array-push un un-inits ! ;
 : with-entry ( a i entry -- a' )   \ entry at the end of the i-th Array of a (all owned)
   {: a i entry :}  a i array-uget entry array-push  a swap i swap array-uset ;
+: init-entry+ ( name1 name2 i -- )
+  {: i :}  counted swap counted swap 0 ctor-2 {: entry :}
+  un un-inits cell-take i entry with-entry  un un-inits ! ;
+\ (Nothing is counted up before the line is known to be whole.)
 : init-read ( c-addr u -- )
   un un-inits @ 0= ?bad  flag 1 and {: i :}
-  a-name counted {: n :}  a-name counted {: p :}  ended
-  un un-inits cell-take i  n p 0 ctor-2 with-entry  un un-inits ! ;
+  a-name {: n :}  a-name {: p :}  ended  n p i init-entry+ ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;
 : letter ( char -- i ) [char] a - ;

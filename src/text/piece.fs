@@ -109,8 +109,9 @@ end-structure
 
 lf-text-private set-current
 \ A table of names alone, each with the cell 1 behind it.
-: these-names ( table "names" -- )   \ the rest of the line
-  {: table :}  begin parse-name dup while table name-entry 1 , repeat 2drop ;
+: names-worth ( n table "names" -- )   \ the rest of the line
+  {: n table :}  begin parse-name dup while table name-entry n , repeat 2drop ;
+: these-names ( table "names" -- ) 1 swap names-worth ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
   2 cells +field piece-word   \ a token's text; no text for a piece with parts
@@ -186,15 +187,16 @@ lf-text set-current
 : as-step ( p -- ) raw-step swap piece piece-raw ! ;
 \ A token whose text will not stay where it is: it is copied.
 : kept+ ( c-addr u -- ) pc pc-kept slab-append ?room ;
+: kept# ( -- n ) pc pc-kept slab-count ;
+: token-kept ( at from to -- p )   \ its text is what is kept from at on
+  {: at from to :}  at kept# at - from to token  dup piece piece-kept on ;
 : kept-token ( c-addr u from to -- p )
-  pc pc-kept slab-count {: a u from to at :}  a u kept+
-  at u from to token  dup piece piece-kept on ;
+  {: a u from to :}  kept# a u kept+ from to token-kept ;
 \ Lean text of the quotation `( ), whose signs are put around it: its columns stay.
 16 constant raw-picture
 : picture-token ( c-addr u from to -- p )
-  pc pc-kept slab-count {: a u from to at :}  s" `(" kept+ a u kept+ s" )" kept+
-  at u 3 + from 2 - to token
-  dup piece piece-kept on  raw-picture over piece piece-raw ! ;
+  {: a u from to :}  kept#  s" `(" kept+ a u kept+ s" )" kept+
+  from 2 - to token-kept  raw-picture over piece piece-raw ! ;
 : piece-text ( p -- c-addr u )   \ valid until the next kept-token
   piece dup piece-word 2@ {: a at u :}
   a piece-kept @ if at pc pc-kept slab-at else at then u ;

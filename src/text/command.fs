@@ -136,10 +136,8 @@ name-table: programs
 \ One value or none is on the stack, else the first is one too many: its place is told.
 : ?one-statement ( | T -- | T )
   s" one statement at most stands before this word" 1 ?at-most ;
-: bracketed+ ( p v -- p )   \ ( v )
-  swap s" (" stands-for part+ swap alone part+ s" )" stands-for part+ ;
 : statement+ ( p T -- )
-  rd rd-form @ of-pattern = if bracketed+ else typed then drop ;
+  rd rd-form @ of-pattern = if by-parens part+ else typed then drop ;
 : statement-taken ( | T -- )
   variables-taken ?one-statement  values if rd rd-command @ swap statement+ then ;
 : ?value-here ( -- )

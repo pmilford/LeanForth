@@ -34,7 +34,7 @@ lf-text-private set-current
 \ The type that is expected has a name behind <= .
 : expected-named ( p -- )
   first-part begin dup while
-    dup piece-text s" <=" lfa-token= over next-part 0<> and
+    dup piece-text s" <=" lfa-token=
     if dup next-part piece-text name-local then  next-part repeat drop ;
 : macro-begun ( "pattern :=" -- )
   ['] ?argument-name pattern-begun  rd rd-command @ first-part next-part expected-named ;

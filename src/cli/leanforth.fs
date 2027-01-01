@@ -1327,18 +1327,19 @@ is cli-text-run
   cli-hide-alone? if cli-hide-alone exit then
   cli-elab-alone? if cli-elab-alone exit then
   cli-elab-layered? if cli-elab-layers exit then 0 ;
-: cli-steps-misplaced? ( -- code true | false )
-  cli-steps? 0= if false exit then
-  s" --steps goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-: cli-elab-fuel-misplaced? ( -- code true | false )
-  cli-state opt-elab-fuel-given @ 0= if cli-steps-misplaced? exit then
-  s" --elab-fuel goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-: cli-old-text-misplaced? ( -- code true | false )
-  cli-state opt-old-text @ 0= if cli-elab-fuel-misplaced? exit then
-  s" --old-text goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-: cli-elab-misplaced? ( -- code true | false )
-  cli-state opt-elab @ 0= if cli-old-text-misplaced? exit then
-  s" --elab-data goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
+\ The options that only a LeanForth text takes, and what each says beside another file.
+texts-begin
+s" --elab-data goes only with a LeanForth text (FILE.lf)" text,
+s" --old-text goes only with a LeanForth text (FILE.lf)" text,
+s" --elab-fuel goes only with a LeanForth text (FILE.lf)" text,
+s" --steps goes only with a LeanForth text (FILE.lf)" text,
+texts-end constant cli-text-only
+: cli-text-only? ( x k -- x flag ) case   \ whether the k-th of them is given
+    0 of cli-state opt-elab @ endof  1 of cli-state opt-old-text @ endof
+    2 of cli-state opt-elab-fuel-given @ endof  cli-steps? swap endcase ;
+: cli-text-misplaced? ( -- code true | false )
+  0 4 ['] cli-text-only? find-index dup 0= if exit then
+  drop cli-text-only texts-at cli-misuse-snap true ;
 : cli-text-refused ( -- code | 0 )
   cli-text-misused? if cli-text-misuse exit then
   cli-elab-misuse ?dup if exit then cli-snap-misuse ;
@@ -1349,7 +1350,7 @@ is cli-text-run
   ['] cli-text-run cli-fed-run ;
 : cli-text? ( -- code true | false )
   cli-text-file? if cli-text-command true exit then
-  cli-elab-misplaced? if true exit then
+  cli-text-misplaced? if true exit then
   cli-state opt-env @ 0= if false exit then
   s" --env goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
 \ With an export (it must open), the export checked against the snapshot. How the checker

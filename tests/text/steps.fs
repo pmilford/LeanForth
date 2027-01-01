@@ -144,7 +144,7 @@ T{ s" a by-simp[ +b b ]" s" this value is left over: no word" refused-with -> 0 
 \ A pair that by-intro takes apart.
 T{ s" by-intro[ tuple[ x y ] z ] x by-exact" s" ~ intro ( x , y ) z~ exact x" steps
    s" by-intro[ tuple[ << x _ >> y z ] ]" s" ~ intro ( ⟨ x , _ ⟩ , y , z )" steps -> true true }T
-T{ s" by-intro[ tuple[ x" s" a name must stand here" refused-with nip -> true }T
+T{ s" by-intro[ tuple[ x" s" the text ends inside this pattern" refused-with nip -> true }T
 \ (Behind the block that brought it, h1 is the library's again.)
 T{ s" { by-intro: h1 h1 by-exact } a h1 by-exact"
    s" ~ ·~  intro h1~  exact h1~ exact h1 a" steps -> true }T

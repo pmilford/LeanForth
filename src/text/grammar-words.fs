@@ -23,18 +23,22 @@ lf-text-private set-current
 : tail-value ( tail -- stx )
   last-part-of dup s" macroRhs" kind-is? if 0 child-of then ;
 : word-of ( stx k -- stx c-addr u ) over swap child-of leaf-text ;
+: but-last-out ( stx i n -- )   \ its parts from the i-th on, but for the last n
+  swap >r over children# swap - r> parts-out ;
+: macro-parts-out ( stx k tail -- ) >r 1+ 1 but-last-out  r> 0 2 but-last-out ;
+: macro-names-known ( stx tail -- )
+  swap dup children# 2 - child-of ['] name-noted children-each  expected-known ;
 : macro-out ( stx -- )
   dup up-to-word-out over last-part-of {: k tail :}
-  dup dup children# 1- k 1+ parts-out  tail tail children# 2 - 0 parts-out
-  dup dup children# 2 - child-of ['] name-noted children-each  tail expected-known
-  k word-of 2>r drop  tail tail-value 2r> value+end-out ;
+  dup k tail macro-parts-out  dup tail macro-names-known
+  k word-of rot drop  tail tail-value -rot value+end-out ;
 command-forms ' macro-out has-words macro
 command-forms ' macro-out has-words elab
 
 \ ---- macro_rules and elab_rules: [ (kind := k) ] [ : category ] [ <= t ] alternatives.
 : syntax-rules-out ( stx -- )
   dup up-to-word-out {: k :}
-  dup dup children# 1- k 1+ parts-out  dup expected-known
+  dup k 1+ 1 but-last-out  dup expected-known
   dup last-part-of 2 arms-out  k word-of end-word-out drop ;
 command-forms ' syntax-rules-out has-words macro_rules
 command-forms ' syntax-rules-out has-words elab_rules
@@ -59,9 +63,10 @@ command-forms ' simproc-out has-words command__Dsimproc__[_]_(_):=_
   1 child-of 1 child-of 2 line-from  ['] start-assigned say ;
 : start-name ( stx -- c-addr u )   \ what `end` says
   dup 2 child-of dup leaves# if nip else drop 1 child-of then 0 child-of leaf-text ;
+: start-named-out ( stx -- )   \ the name and its type, or _
+  2 child-of dup leaves# if start-header-out else drop s" _" word-out then ;
 : start-out ( stx -- )
-  dup 0 child-of modifiers-out  dup 1 child-of 0 child-of leaf-out
-  dup 2 child-of dup leaves# if start-header-out else drop s" _" word-out then
+  dup 0 child-of modifiers-out  dup 1 child-of 0 child-of leaf-out  dup start-named-out
   0 wr wr-indent !  dup 3 child-of ['] acts-below scoped-out  start-name end-word-out ;
 command-forms ' start-out has-words initialize
 text-close

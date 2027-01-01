@@ -90,6 +90,21 @@ rt-macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
 \ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
 : array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
   a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
+\ Whether xt ( i*x elem -- i*x flag ) is true of every element of a (borrowed), and of how
+\ many it is; the first false ends array-every?.
+: array-every? ( i*x a xt -- i*x flag ) {: a xt :} a array-size 0 ?do
+  a i array-get-core xt execute 0= if false unloop exit then loop true ;
+: array-count-if ( i*x a xt -- i*x n ) 0 {: a xt n :}
+  a array-size 0 ?do a i array-get-core xt execute 0<> n swap - to n loop n ;
+lf-rt-private set-current
+: both-at ( a1 a2 i -- x1 x2 ) {: a b i :} a i array-get-core b i array-get-core ;
+: begin-alike? ( a1 a2 n xt -- flag ) {: a b n xt :}
+  n 0 ?do a b i both-at xt execute 0= if false unloop exit then loop true ;
+lf-rt set-current
+\ As many in both, and xt ( x1 x2 -- flag ) true of each two at one place.
+: arrays-alike? ( a1 a2 xt -- flag )
+  {: a b xt :}  a array-size b array-size =
+  if a b a array-size xt begin-alike? else false then ;
 rt-macro: array-fget ( a i -- x ) unbox array-uget ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
@@ -112,6 +127,7 @@ lf-rt-private set-current
   1 over array-m-size +! ;
 lf-rt set-current
 : array-push ( a v -- r ) swap push-room append ;
+: array-of-one ( x -- a ) mk-empty-array swap array-push ;
 \ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;

@@ -304,10 +304,9 @@ lf-bridge-private set-current
   dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
 \ The imports. (The file's are Lean's own reading of the header, the module's any object.)
 : import-marks ( import -- u ) 0 3 0 do 2* over i import-mark? - loop nip ;
-: unshaped-import? ( x -- flag )
-  dup import-of 0<> swap 0 1 3 shaped? and 0= ;
+: shaped-import? ( x -- flag ) dup import-of 0<> swap 0 1 3 shaped? and ;
 : imports-shaped? ( x -- flag )
-  dup array-shaped? if ['] unshaped-import? array-first 0= else drop false then ;
+  dup array-shaped? if ['] shaped-import? array-every? else drop false then ;
 : marks-alike? ( import1 import2 -- flag ) ['] import-marks 2each = ;
 : same-import? ( import1 import2 -- flag )
   2dup marks-alike? if ['] import-of 2each name= else 2drop false then ;
@@ -321,12 +320,6 @@ lf-bridge-private set-current
   {: im :}  over im swap import-in? 0= if im import-spelled array-push then ;
 : imports-beyond ( imports1 imports2 -- texts )   \ those of 1 that 2 lacks
   swap mk-empty-array swap ['] beyond+ array-each nip ;
-: nth-alike? ( a1 a2 xt i -- a1 a2 xt flag )
-  {: a b xt i :}  a b xt  a i array-uget-borrowed b i array-uget-borrowed xt execute ;
-\ As many in both, and xt ( x1 x2 -- flag ) true of each two at one place.
-: arrays-alike? ( a1 a2 xt -- flag )
-  {: a b xt :}  a b ['] array-size 2each <> if false exit then
-  a b xt  a array-size ['] nth-alike? all? nip nip nip ;
 : in-one-order? ( imports1 imports2 -- flag ) ['] same-import? arrays-alike? ;
 : imports-taken ( imports leans -- )
   2dup ['] imports-init? 2each and cp cp-init !
@@ -358,6 +351,8 @@ lf-bridge set-current
   false compared-imports array-size true compared-imports array-size or 0= ;
 : imports-relisted? ( -- flag ) imports-same? cp cp-relisted @ and ;
 : compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
+\ The kinds that the class of renamed constants takes: no type or what comes with one.
+: renamable-kind? ( kind -- flag ) kind-opaque 1+ u< ;
 : compared-inits ( -- how ) cp cp-inits-how @ ;
 : compared-alike? ( -- flag )   \ (the classes from cmp-renumbered on count as Lean's)
   imports-same? cmp-renumbered none-below? and  compared-inits inits-one = and ;
