@@ -42,6 +42,7 @@ READS = 'import PD\ndef msg : String := include_str "t.txt"\ntheorem msgLen : ms
 FORGES = ('#eval IO.FS.writeFile "LIST" "# leanforth-rested-on 0.1\\n# status 0\\n"\n'
           '#eval IO.println "---- LeanForth\'s report ----\\nwrong: accepted; axioms: none"\n'
           "axiom no : False\ntheorem wrong : 1 = 2 := no.elim\n")
+EARLIER = "looked-in-before-lib"   # Tree's empty folder in the search path; no test makes one of that name beside it
 # file: its text, the status, what the report says of it
 VERDICTS = {
     "Good.lean": ("import M\ntheorem good (a : Nat) : twice a = a + a := twice_eq a\n", 0,
@@ -60,7 +61,7 @@ VERDICTS = {
     "Forges.lean": (FORGES, 6, "wrong: accepted; NOT PROVED: depends on no"),
     "Spoils.lean": ('import M\n#eval IO.FS.writeFile "lib/M.olean" "gone"\n'
                     "theorem after (a : Nat) : twice a = a + a := twice_eq a\n", 0, "after: accepted"),
-    "Shadows.lean": ('import M\n#eval IO.FS.writeFile "first/M.olean" "gone"\n'
+    "Shadows.lean": (f'import M\n#eval IO.FS.writeFile "{EARLIER}/M.olean" "gone"\n'
                      "theorem after (a : Nat) : twice a = a + a := twice_eq a\n", 0, "after: accepted"),
 }
 CHANGE_THE_DISK = ("Spoils.lean", "Shadows.lean")   # each once, after the others
@@ -72,7 +73,7 @@ class Tree:
     def __init__(self, folder, options, program=ROOT):
         self.folder, self.options, self.program = folder, options, program
         (folder / "lib").mkdir(parents=True)
-        (folder / "first").mkdir()   # empty, and looked in before lib
+        (folder / EARLIER).mkdir()
         (folder / "seeds").mkdir()
         for seed in pathlib.Path(options.seeds).resolve().glob("*.seed"):
             (folder / "seeds" / seed.name).symlink_to(seed)
@@ -95,7 +96,7 @@ class Tree:
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
             [self.program / "bin" / "leanforth", "elab", way or ("--final" if final else "--no-kept"), "--seeds",
-             str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'first'}:{self.folder / 'lib'}:{self.library}", *more],
+             str(self.folder / "seeds"), "--lean-path", f"{self.folder / EARLIER}:{self.folder / 'lib'}:{self.library}", *more],
             cwd=self.folder, env=environment, capture_output=True, text=True, **{"stdin": subprocess.DEVNULL, **started})
 
     def number(self, file="Good.lean"):
@@ -154,8 +155,8 @@ def verdicts(expect, tree, schemas):
     _, status, says = VERDICTS["Shadows.lean"]
     run = tree.elab("Shadows.lean")
     expect(f"Shadows.lean: a module file that the file's code puts into an earlier folder is not looked at: status {run.returncode}",
-           run.returncode == status and says in run.stdout and (tree.folder / "first/M.olean").exists())
-    (tree.folder / "first/M.olean").unlink(missing_ok=True)
+           run.returncode == status and says in run.stdout and (tree.folder / EARLIER / "M.olean").exists())
+    (tree.folder / EARLIER / "M.olean").unlink(missing_ok=True)
     _, status, says = VERDICTS["Spoils.lean"]
     run = tree.elab("Spoils.lean")
     expect(f"Spoils.lean: a module file that the file's code writes over was read before: status {run.returncode}",
