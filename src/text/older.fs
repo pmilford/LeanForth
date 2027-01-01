@@ -23,8 +23,8 @@
 \       that `cases` on x = y joined it with another variable.
 \   earlier-id? ( a-addr -- flag )   from now on met-at? and there-before? ask for the id
 \       that the variable had before; false: it is no renewed one
-\   renewals# ( -- n )   no variable has had more ids than one more than these. Ask no more
-\       often: `cases` and code of the file's own can write a ring of ids.
+\   renewals# ( -- n )   no variable has had more ids than one more than these. Ask no
+\       more often: `cases` and code of the file's own can write a ring of ids.
 \
 \ Example:  older-new  .. info 5 context-met  .. terminfo fvar 23 variable-met
 \           0 [: 9 there-before? or ;] met-each    \ true: older than the word at 9

@@ -83,7 +83,8 @@ lf-text-private set-current
 begin-structure /binding
   field: binding-by             \ where the word begins that binds it, -1: nobody says so
   field: binding-from           \ where the name begins in the text
-  field: binding-home           \ where the variable was given: there too; x do-to:= elsewhere
+  field: binding-home           \ where the variable was given: there too, but for the x
+                                \ of x do-to:= where do-mut:= gave it
   field: binding-some           \ true: of p | q, and not in each of them
 end-structure
 begin-structure /reading
@@ -366,7 +367,8 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
 : nth-bound ( k -- a-addr ) rd rd-bound slab-at ;
 : bound# ( -- n ) rd rd-bound slab-count ;
 : from-there? ( from k -- from flag ) nth-bound binding-from @ over = ;
-\ (Some names are bound twice at one byte, as g of where-def g. recorded.fs takes the first.)
+\ (Some names are bound twice at one byte, as g of where-def g. recorded.fs takes the
+\ first.)
 : binding-at ( from -- a-addr | 0 )   \ the first of the name at that byte
   bound# ['] from-there? find-index if nth-bound else 0 then ;
 \ The names bound since there were n: the word at that byte gives them.

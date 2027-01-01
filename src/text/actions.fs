@@ -137,8 +137,8 @@ is step-token
   2>r ?typed-act-value 2r> let-begins untyped-target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;
 : typed-result ( T v c-addr u "x" -- ) typed-target swap arrow+value step+ ;
-\ x do-to:= changes the x that is there: the name is that variable's, and what stands behind
-\ it is asked about as the variable of do-mut:= (recorded.fs), which Lean says too.
+\ x do-to:= changes the x that is there: the name is that variable's, and what stands
+\ behind it is asked about as the variable of do-mut:= (recorded.fs), which Lean says too.
 : local-from ( k -- from ) local-at 2@ drop text-offset ;
 : home-set ( from k -- )   \ name k's variable was given at from
   local-from binding-at ?dup if binding-home ! else drop then ;
