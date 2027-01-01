@@ -86,27 +86,29 @@ end-structure
 : bd-strings-go ( -- )
   bd bd-folder held-go
   bd bd-axioms held-go  bd bd-changed held-go  bd bd-asked held-go ;
+: bd-maps-free ( -- )
+  bd bd-met nmap-free  bd bd-there nmap-free  bd bd-near nmap-free ;
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd-strings-go  bd bd-units slab-free
-  bd bd-order work-free  bd bd-looks copies-free
-  bd bd-met nmap-free  bd bd-there nmap-free
-  bd bd-near nmap-free  bd /bd erase ;
+  bd bd-order work-free  bd bd-looks copies-free  bd-maps-free  bd /bd erase ;
 ' bd-free context-teardown
 
 \ ---- The command line.
+\ (That option, with a path behind it, which is put there.)
+: place-option ( c-addr u name-addr name-u a-addr -- true | c-addr u false )
+  >r option-is dup if value-arg r@ 2! then rdrop ;
 : build-path ( c-addr u -- true | c-addr u false )
-  s" --source" option-is if value-arg bd bd-source 2! true exit then
-  s" --packages" option-is if value-arg bd bd-packages 2! true exit then
-  seeds-option if true exit then
-  s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
+  s" --source" bd bd-source place-option if true exit then
+  s" --packages" bd bd-packages place-option if true exit then
+  seeds-option if true exit then  s" -o" bd bd-dir place-option ;
 : run-kind ( c-addr u -- true | c-addr u false )
   s" --final" option-is if true bd bd-final ! true exit then
   s" --as-stage0" option-is if true runtime-stage0! true else false then ;
+: strict-option ( c-addr u -- true | c-addr u false )
+  s" --strict-axioms" option-is if true cli-strict-axioms! true else false then ;
 : build-flag ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
-  threaded-option if true exit then
-  run-kind if true exit then
-  s" --strict-axioms" option-is if true cli-strict-axioms! true else false then ;
+  threaded-option if true exit then  run-kind if true exit then  strict-option ;
 : build-number ( c-addr u -- true | c-addr u false )
   s" --limit" option-is if bd bd-limit true else all-number then
   if number-arg swap ! true else false then ;
@@ -186,11 +188,12 @@ end-structure
 : imports-answer ( c-addr u -- n | 0 )
   2dup bd bd-near path@ if 2drop answer-folder exit then
   import-file? if answer-file else 0 then ;
+: disk-answer ( c-addr u -- n ) in-shut? if answer-refused else answer-disk then ;
+: none-answer ( c-addr u -- n ) odd-spelling? if answer-refused else answer-none then ;
 : dir-answer ( c-addr u -- n ) recursive
   2dup slash-ended? if 1- dir-answer file-inside exit then
-  2dup below-dir? 0= if in-shut? if answer-refused else answer-disk then exit then
-  2dup imports-answer ?dup if nip nip exit then
-  odd-spelling? if answer-refused else answer-none then ;
+  2dup below-dir? 0= if disk-answer exit then
+  2dup imports-answer ?dup if nip nip else none-answer then ;
 : folder-above ( c-addr u -- c-addr' u' flag )   \ whether it is DIR or below
   folder-of 1-  dup folder nip < 0= ;
 \ (A folder on the way to a file, DIR too, that somebody made a link leads elsewhere.)
@@ -352,9 +355,10 @@ defer walk ( name -- )
 : this-package ( pack -- )
   dup pk-options @ dup if counted then el el-defines held!
   pk-name @ ?dup if string-text package! then ;
+: met-first? ( mod -- flag ) mod-mine dup @ 0= swap on ;
 : mark-mine ( import -- ) recursive
   import-of mod-number dup 0< if drop exit then  mod
-  dup mod-mine @ if drop exit then  true over mod-mine !
+  dup met-first? 0= if drop exit then
   dup main-file folders-near  made-imports @ ['] mark-mine array-each ;
 : imports-marked ( k -- )
   1 folder bd bd-near path!  mod made-imports @ ['] mark-mine array-each ;
@@ -720,11 +724,12 @@ defer walk ( name -- )
   dup it-spent @ 1000 / s" cpuMs" j-n  it-own @ 20 rshift s" ownMB" j-n ;
 : j-not-accepted ( k -- )
   dup mod-why$ s" reason" j-text  older-there? s" olderThere" j-flag ;
+: j-ran ( item -- )
+  dup it-status @ s" status" j-n  dup j-spent
+  it-printed @ string-of s" printed" j-text ;
 : j-module ( k -- )
   j-open  dup mod-name$ s" module" j-text  seeds-word s" seeds" j-text  j-stage0
-  dup item it-status @ s" status" j-n
-  dup item j-spent  dup item it-printed @ string-of s" printed" j-text
-  dup done? if j-built else j-not-accepted then  j-close ;
+  dup item j-ran  dup done? if j-built else j-not-accepted then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
 : taken# ( -- n ) 0 items# 0 ?do i done? i mod mod-taken @ and 0<> - loop ;
 : unrecorded ( -- c-addr u )   \ why no records are written, or an empty text
@@ -764,10 +769,11 @@ defer walk ( name -- )
 : of-pack? ( pack k -- pack flag ) mod mod-pack over = ;
 : pack-used? ( pack -- flag ) items# ['] of-pack? any? nip ;
 : if-used ( pack xt -- ) over pack-used? if execute else 2drop then ;
+: .pack-name ( pack -- )
+  pk-name @ ?dup if ." , package " string-text .text then ;
 : .package ( pack -- )
   ."  " dup pk-roots @ [: ."  " string-text .text ;] array-each
-  dup pk-name @ ?dup if ." , package " string-text .text then
-  ." : " dup pk-folder @ string-text .text  pk-options @ .with-options ;
+  dup .pack-name  ." : " dup pk-folder @ string-text .text  pk-options @ .with-options ;
 : .packages ( -- )
   packages-sum ?dup 0= if exit then
   ." packages: the list with the SHA-256 " string-text type
@@ -789,14 +795,16 @@ defer walk ( name -- )
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
   seeds-word s" seeds" j-text  j-stage0 ;
+: j-pack-name ( pack -- )
+  pk-name @ ?dup if string-text s" name" j-text then ;
 : j-package ( pack -- )
   jw jw-open-object  dup pk-roots @ s" roots" j-strings
-  dup pk-name @ ?dup if string-text s" name" j-text then
-  dup pk-folder @ string-text s" folder" j-text  pk-options @ s" options" j-strings
-  jw jw-close-object ;
+  dup j-pack-name  dup pk-folder @ string-text s" folder" j-text
+  pk-options @ s" options" j-strings  jw jw-close-object ;
+: j-list ( s -- )   \ s: the list's SHA-256
+  string-text s" packagesList" j-text  packages-space string-text s" workspace" j-text ;
 : j-packages ( -- )
-  packages-sum ?dup 0= if exit then
-  string-text s" packagesList" j-text  packages-space string-text s" workspace" j-text
+  packages-sum ?dup 0= if exit then  j-list
   s" packages" jw jw-key jw jw-open-array
   [: ['] j-package if-used ;] packages-each  jw jw-close-array ;
 : j-ending ( -- )

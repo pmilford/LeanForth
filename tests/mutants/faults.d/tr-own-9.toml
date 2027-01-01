@@ -35,10 +35,10 @@ reason = "the report of --as-stage0 does not begin with it"
 [[fault]]
 id = "build-stage0-json-unsaid"
 file = "src/cli/build.fs"
-old = '''  seeds-word s" seeds" j-text  j-stage0 ;
-: j-package'''
-new = '''  seeds-word s" seeds" j-text ;
-: j-package'''
+old = '''seeds-word s" seeds" j-text  j-stage0 ;
+: j-pack-name'''
+new = '''seeds-word s" seeds" j-text ;
+: j-pack-name'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "with --json nobody learns of --as-stage0"
 
@@ -273,9 +273,8 @@ reason = "with its workspace gone a file's code runs somewhere else"
 [[fault]]
 id = "build-package-name-unsaid"
 file = "src/cli/build.fs"
-old = '''dup pk-name @ ?dup if string-text s" name" j-text then
-  dup pk-folder @ string-text s" folder"'''
-new = '''dup pk-folder @ string-text s" folder"'''
+old = '''  dup j-pack-name  dup pk-folder @'''
+new = '''  dup pk-folder @'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the JSON does not say what Lean was told that a package is called"
 
@@ -299,9 +298,9 @@ reason = "the report names packages that had no part in it"
 id = "build-stage0-module-unsaid"
 file = "src/cli/build.fs"
 old = '''s" seeds" j-text  j-stage0
-  dup item it-status'''
+  dup item j-ran'''
 new = '''s" seeds" j-text
-  dup item it-status'''
+  dup item j-ran'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the lines of a build that was cut do not say --as-stage0"
 

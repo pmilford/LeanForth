@@ -308,8 +308,8 @@ reason = "the first regions given from memory end the run when none was read bef
 [[fault]]
 id = "build-way-answered"
 file = "src/cli/build.fs"
-old = '''in-shut? if answer-refused else answer-disk then exit then'''
-new = '''2drop 0 exit then'''
+old = '''0= if disk-answer exit then'''
+new = '''0= if 2drop 0 exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "through a link from outside a file's code reads the build's folder from the disk"
 
@@ -350,8 +350,8 @@ reason = "a constant that the kernel was never asked about passes"
 [[fault]]
 id = "build-folder-by-text"
 file = "src/cli/build.fs"
-old = '''if in-shut? if answer-refused else answer-disk then exit then'''
-new = '''if below-dir? if answer-refused else answer-disk then exit then'''
+old = '''in-shut? if answer-refused else answer-disk then ;'''
+new = '''below-dir? if answer-refused else answer-disk then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a name that leads into DIR by .. from above it is answered by the disk"
 
