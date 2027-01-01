@@ -173,11 +173,76 @@ reason = "no switch leads to the older reader"
 
 [[fault]]
 id = "old-text-strict"
-file = "src/cli/leanforth.fs"
-old = '''cli-strict? cli-text-file? or cli-strict-axioms!'''
-new = '''cli-strict? cli-strict-axioms!'''
+file = "src/cli/leanforth-text.fs"
+old = '''own-unproved# dup if exit-not-proved cli-code! then'''
+new = '''own-unproved#'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
 reason = "an older text with an axiom of its own ends with status 0"
+
+[[fault]]
+id = "old-text-library-counted"
+file = "src/cli/leanforth-text.fs"
+old = '''dup lfc-texts? if decl-not-proved? else drop false then ;'''
+new = '''decl-not-proved? ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a right text ends with status 6 because its library holds sorryAx"
+
+[[fault]]
+id = "old-text-own-proof-alone"
+file = "src/cli/leanforth-text.fs"
+old = '''dup lfc-texts? if decl-not-proved? else drop false then ;'''
+new = '''dup lfc-texts? if
+    dup lf-input-decl lf-idecl-kind @ lf-kind-axiom = swap decl-not-proved? and else drop false then ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "only an axiom of the text itself counts, not one behind a theorem of the library"
+
+[[fault]]
+id = "old-text-always-strict"
+file = "src/cli/leanforth.fs"
+old = '''cli-strict? cli-strict-axioms!'''
+new = '''cli-strict? cli-text-file? or cli-strict-axioms!'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a right text ends with status 6 because its library holds sorryAx"
+
+[[fault]]
+id = "old-text-switch-ignored"
+file = "src/cli/leanforth.fs"
+old = '''cli-strict? cli-strict-axioms!'''
+new = '''cli-strict? cli-text-file? 0= and cli-strict-axioms!'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "--strict-axioms does not count what the library of a text holds"
+
+[[fault]]
+id = "old-text-code-lowered"
+file = "src/cli/leanforth-text.fs"
+old = '''if exit-not-proved cli-code! then'''
+new = '''if exit-not-proved cli-worst ! then'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a rejected theorem beside an axiom ends with status 6, not 1"
+
+[[fault]]
+id = "old-text-fault-lowered"
+file = "src/cli/leanforth-text.fs"
+old = '''if exit-not-proved cli-code! then  cli'''
+new = '''if exit-not-proved cli-worst ! then  cli'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "an internal fault beside an axiom ends with status 6, not 5"
+
+[[fault]]
+id = "old-text-library-note"
+file = "src/cli/leanforth-text.fs"
+old = '''cli-not-proved @ = cli-strict-axioms? or if exit then'''
+new = '''drop'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text without a library is told of one"
+
+[[fault]]
+id = "old-text-leans-note"
+file = "src/cli/leanforth.fs"
+old = '''cli-text-file? 0= if cli-not-proved-noted then ;'''
+new = '''cli-not-proved-noted ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py TextRoutes"
+reason = "a text with status 6 is told that NOT PROVED keeps the status 0"
 
 [[fault]]
 id = "old-text-statement"

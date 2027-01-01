@@ -155,6 +155,8 @@ end-structure
 : cli-tally-proved ( outcome bits -- )
   cli-axioms-join
   not-proved? if 1 cli-not-proved +! cli-not-proved-code then ;
+\ The same of declaration d, as its published slot has it.
+: decl-not-proved? ( d -- flag ) dup decl-outcome swap decl-axioms not-proved? ;
 \ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
 : cli-not-proved-note ( -- )
   ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"
