@@ -136,6 +136,15 @@ T{ fresh 31 pi-chain ' statement-it painted 2constant pi-31 result @ out-len @
 T{ s" ∀ (P : Prop), P → P → P" starts? s" P → P → P" ends? -> true true }T
 T{ fresh 2000 pi-chain ' statement-it painted pi-31 near? result @ out-len @
   -> true outcome-ok 2000 pi-size }T
+\ The walk over the reserved words gives each of them, the list's and those added later.
+variable walked   variable unknown   variable then-seen
+: word-walked ( c-addr -- )
+  1 walked +!  count 2dup s" later-word" compare 0= if 1 then-seen +! then
+  lf-pf-reserved? 0= if 1 unknown +! then ;
+: words-walked ( -- n ) 0 walked !  ['] word-walked lf-pf-each-reserved  walked @ ;
+words-walked constant words-before   s" later-word" lf-pf-reserve-more
+T{ words-walked words-before - unknown @ then-seen @ -> 1 0 1 }T
+T{ walked @ 50 > -> true }T
 lf-term-default lf-term-capacity! drop   lf-name-default lf-name-capacity! drop
 lf-level-default lf-level-capacity! drop
 bye

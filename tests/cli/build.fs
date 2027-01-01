@@ -980,6 +980,22 @@ T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4
   0 0 msg-new bd bd-folder held!  list-got  0 all-there? ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' begun? in-context  s\" ok 1\nBase 0 3 0 \nabc" ' begun? in-context
    -> false true }T
+\ To a file's code it is no module of this build; the folder DIR is there.
+: marked-of ( c-addr u -- mine? answer )
+  begun? drop  0 imports-marked  0 mod mod-mine @  folder imports-answer ;
+T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' marked-of in-context -> 0 answer-folder }T
+\ The folders from DIR to a file are there, and no other.
+: near-to ( -- b a dir beside )
+  s" /o" msg-new bd bd-folder held!  s" /o/A/B/C.olean" folders-near
+  s" /o/A/D.olean" folders-near
+  s" /o/A/B" imports-answer  s" /o/A" imports-answer  s" /o" imports-answer
+  s" /o/B" imports-answer ;
+T{ ' near-to in-context -> answer-folder answer-folder answer-folder 0 }T
+\ A file that code opens twice is summed once.
+variable summed   : sum-said ( name-addr name-u -- c-addr u ) 2drop 1 summed +!  s" abc" ;
+: noted-twice ( -- n )
+  0 summed !  2 0 do src ['] sum-said s" " noted-here loop  summed @ ;
+T{ ' noted-twice in-context -> 1 }T
 \ Nor has it a part in the order.
 : first-turn ( c-addr u -- k ) begun? drop  order-made 0 turn ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' first-turn in-context -> 0 }T

@@ -709,3 +709,19 @@ old = '''ended-how  none-noted'''
 new = '''ended-how'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "what asks a build's file about names stays set, and runs for whatever the process does next"
+
+[[fault]]
+id = "near-folder-one"
+file = "src/cli/build.fs"
+old = '''2dup 1 -rot bd bd-near path! repeat 2drop ;'''
+new = '''2dup 1 -rot bd bd-near path! 2drop exit repeat 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "of the folders above a file's imports only the nearest is there for its code"
+
+[[fault]]
+id = "reserved-later-unwalked"
+file = "src/present/print-forth.fs"
+old = '''2dup 2>r cell+ lf-pf-each-in 2r> @ repeat 2drop ;'''
+new = '''2dup 2>r 2drop 2r> @ repeat 2drop ;'''
+test = "$GFORTH tests/present/print-deep.fs"
+reason = "the words that a tactic file reserves are left out of the walk"
