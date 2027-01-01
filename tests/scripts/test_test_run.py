@@ -240,13 +240,24 @@ run.bounded_run.available = short"""
         self.change({"tests/cli/probe.py": PROBE + "print('fork: Resource temporarily unavailable, as expected')\n"})
         out = self.run_all("--only", "test-cli@forth")
         self.assertNotIn("put back", out, "some tests print these words on purpose")
-        self.say("slow")
+        # Short at the end of every try, as the run asks then (a job can end before the queue's watch has looked).
         self.change({"src/main.fs": "\\ changed\n", "tests/cli/probe.py": PROBE + "print('Resource temporarily unavailable')\n"})
+        before = self.recorded("test-cli")
         out = self.run_all("--only", "test-cli@forth", patch="""
-def threads():
-    return 9999 if os.path.exists(os.environ["PROBE_DIR"] + "/started") and sys._getframe(1).f_code.co_name == "watch" else 1
-run.account_threads = threads""", code=1)
+run.account_threads = lambda: 9999 if sys._getframe(1).f_code.co_name == "start" else 1""", code=1)
         self.assertIn("put back: the limit of threads", out)
+        self.assertEqual(self.recorded("test-cli"), before, "no pass")
+        # Short once while it ran, seen by the watch, and no more at its end.
+        self.say("slow")
+        out = self.run_all("--only", "test-cli@forth", patch="""
+seen = []
+def threads():
+    if seen or sys._getframe(1).f_code.co_name != "watch" or not os.path.exists(os.environ["PROBE_DIR"] + "/started"):
+        return 1
+    seen.append(True)
+    return 9999
+run.account_threads = threads""")
+        self.assertEqual(out.count("put back: the limit of threads"), 1, out)
 
     def test_stopped_and_begun_again(self):
         self.say("stop", self.out / "STOP")
@@ -455,12 +466,12 @@ class Rests(Base):
         olean.parent.mkdir(parents=True)
         olean.write_text("built")
         self.assertAgain("changed outside the tree: Mathlib/Mathlib.olean")
-        for variable, name in (("HAND_SNAPSHOT", "init-eqns.lfsn"), ("HAND_ELAB", "init-eqns.elab.ndjson")):
+        for variable, name in (("HAND_SNAPSHOT", "init-eqns.lfsn"), ("HAND_ELAB", "init-eqns.elab.ndjson"), ("INIT_SNAPSHOT", "init-1.lfsn")):
             text = self.repo.path.joinpath("Makefile").read_text()
             self.change({"Makefile": f"{variable} ?= {self.repo.top}/{name}\n" + text})
             self.once()
             pathlib.Path(self.repo.top, name).write_text("made again")
-            self.assertAgain(f"changed outside the tree: data/{name}")
+            self.assertAgain(f"changed outside the tree: data/{variable}/{name}")
         gforth = self.repo.path / ".tools/gforth-1.0.2/bin/gforth"
         os.utime(gforth, ns=(5, 5))
         self.assertAgain("changed outside the tree: Gforth/gforth")
@@ -506,6 +517,8 @@ class Rests(Base):
         self.seed.write_text("new one")
         self.assertRegex(self.run_all(), r" [1-9]\d* jobs at")
         self.assertRegex(self.run_all(), r" 0 jobs at")
+        self.seed.unlink()
+        self.assertIn(", NO SEEDS", self.run_all("--list"))
         ending = "def end(self):\n    loop(self)\n    open({!r}, 'a').write('x')\nloop, run.Queue.loop = run.Queue.loop, end"
         self.assertIn("NOT CLEAN, changed outside the tree: seeds/lean.seed (during the run)",
                       self.run_all("--only", "test-lib@", patch=ending.format(str(self.seed)), code=1))

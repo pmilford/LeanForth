@@ -240,6 +240,8 @@ class Limited(bounded_run.Group):
         if not self.ended and ended_by_linux() > self.oom:
             self.ended = "Linux ended a process for want of memory while it ran"
         # The same when it could start no process; many tests print these words on purpose, so only when threads were short.
+        # Asked once more here: a job of less than WATCH seconds can end between two looks of the queue.
+        self.crowded = self.crowded or account_threads() > ROOM
         if not self.ended and self.crowded and stdout and says_cut(stdout.name):
             self.ended = "the limit of threads"
         return 137 if self.ended else run.returncode if run.returncode >= 0 else 128 - run.returncode
