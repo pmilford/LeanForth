@@ -100,7 +100,7 @@ class NewWords(unittest.TestCase):
 
     def test_excused_word_passes_and_is_counted(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write("docs/development/forth-reviews/2026-01-01-b.md", "a review\n")
+        self.repo.write(f"{cd.REVIEWS}/2026-01-01-b.md", "a review\n")
         self.excuse("a wrapper kept for the layer (2026-01-01-b.md)")
         code, text = self.repo.run()
         self.assertEqual(code, 0, text)
