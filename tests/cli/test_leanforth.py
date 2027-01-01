@@ -845,7 +845,7 @@ class ForthFaults(unittest.TestCase):
             path = Path(folder) / "overflow.lf"
             path.write_text("kernel-form\ntheorem t\n" + ("1 " * 400 + "\n") * 200,
                             encoding="utf-8")
-            status, out, _ = run("check", str(path))
+            status, out, _ = run("check", "--old-text", str(path))
         self.assertEqual(status, 3, out)
         self.assertIn("error: full: the LeanForth text was not checked: error 300", out)
         self.assertIn("with its THROW code -3", out)

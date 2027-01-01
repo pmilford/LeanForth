@@ -104,7 +104,7 @@ class Text(unittest.TestCase):
         [(code, out, err, _)] = run(CHECKER, [["check", LF]])
         self.assertEqual(code, 4, out + err)
         self.assertEqual(out, "error: bin/leanforth-checker checks exports and snapshots only; check a LeanForth text with bin/leanforth\n")
-        [(code, out, err, _)] = run(FULL, [["check", LF]])
+        [(code, out, err, _)] = run(FULL, [["check", "--old-text", LF]])
         self.assertEqual(code, 0, out + err)
         self.assertIn("identity: accepted", out)
 
