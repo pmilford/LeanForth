@@ -516,7 +516,7 @@ defer holed-sign? ( c-addr u -- flag )
 : past-category ( c-addr u -- c-addr' u' )
   2dup s" :" string-prefix? if 1 /string 2dup name? if past-name then then ;
 : of-row? ( c-addr u -- flag )
-  {: a u :}  a u s" ,*" lfa-token=  a u s" *" lfa-token= or ;
+  2dup s" ,*" lfa-token= if 2drop true else s" *" lfa-token= then ;
 : taken-in? ( c-addr u -- flag )
   2dup s" $" string-prefix? 0= if 2drop false exit then  1 /string
   2dup name? 0= if 2drop false exit then
@@ -660,8 +660,8 @@ lf-text set-current
 : refusal ( -- c-addr u from ) rd rd-why slab-data rd rd-why-from @ ;
 : command-place ( -- from ) rd rd-name 2@ drop offset ;
 : variables-each ( i*x xt -- j*x )   \ on each that the command itself has bound
-  {: xt :}  rd rd-locals slab-count rd rd-outer @ ?do
-    i rd rd-locals slab-at xt execute loop ;
+  dup 1+ swap ?do  rd rd-locals slab-count rd rd-outer @ ?do
+    i rd rd-locals slab-at j execute loop loop ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : picture-parts ( -- n ) rd rd-pictures @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;

@@ -54,17 +54,17 @@ lf-bridge set-current
 : loosely ( i*x xt -- j*x ) true renames rn-loose cell-with ;
 lf-bridge-private set-current
 : same-number? ( nat1 nat2 -- flag ) nat-eq 0<> ;
-: beside-pair ( nat1 nat2 a-addr -- flag1 flag2 )   \ whether each is its side's
-  dup goes-from @ swap goes-to @ rot same-number? -rot same-number? ;
+: beside-pair ( nat1 nat2 a-addr -- flag2 flag1 )   \ whether each is its side's
+  tuck goes-to @ same-number?  -rot goes-from @ same-number? ;
 : one-of-pair? ( nat1 nat2 a-addr -- flag ) beside-pair or ;
 : goes-here? ( nat1 nat2 slab k -- nat1 nat2 slab flag )   \ the k-th pair has one of them
-  over slab-at swap >r  >r 2dup r> one-of-pair?  r> swap ;
+  over slab-at  2over rot one-of-pair? ;
 : pair-of ( nat1 nat2 slab -- a-addr | 0 )
-  {: s :}  s  s slab-count ['] goes-here? find-index
-  if nip nip s slab-at else 2drop 0 then ;
+  dup >r  dup slab-count ['] goes-here? find-index
+  if nip nip r> slab-at else 2drop rdrop 0 then ;
 : this-pair? ( nat1 nat2 a-addr -- flag ) beside-pair and ;
 : together+ ( nat1 nat2 slab -- flag )   \ they go together there, from now on
-  {: s :}  2dup s pair-of ?dup if this-pair? else s slab-2push ?room true then ;
+  3dup pair-of ?dup if nip this-pair? else slab-2push ?room true then ;
 \ (A number that is an object of its own can lie in a name that is let go of: not kept.)
 : both-met? ( nat1 nat2 -- flag )
   2dup ['] scalar? 2each and if renames rn-met together+ else same-number? then ;

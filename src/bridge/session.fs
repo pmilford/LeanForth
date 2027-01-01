@@ -240,6 +240,7 @@ begin-structure /ks
   field: ks-first           \ the first slot made here
   field: ks-after           \ ( -- ) run after each library step, or 0
   field: ks-ahead           \ ( -- outcome ) in the place of a unit's step, or 0
+  field: ks-quot-slot       \ the slot that the quotient's step must have, or -1
   field: ks-stray           \ 1 + a slot that strays-noted found, or 0
   field: ks-asked-for       \ ks-asked-names' names, an Array, or 0
   field: ks-asked-more      \ and its flag
@@ -792,24 +793,26 @@ lf-bridge-private set-current
 \ with a warning is not Lean's, and none may end relaxed, though the kernel checks a
 \ quotient's constant in the safe mode alone. Each slot follows the one before it.
 : grown-set ( -- set outcome ) ks ks-user-set @ outcome-ok ;
-: quot-set ( k -- set-xt ) if ['] grown-set else ['] user-set then ;
+: quot-set ( -- set outcome ) ks ks-quot-slot @ 0< if user-set else grown-set then ;
 : not-quot ( -- outcome ) ks-unjudged outcome-invalid ;
 : quot-stood ( outcome -- outcome' ) ks-relaxed? if drop not-quot then ;
 : quot-taken ( outcome next -- outcome' )   \ next: the slot it must have, -1 any
   over ok? 0= if drop quot-stood exit then nip
   dup 0< swap ks-slot = or  ks-warned? 0= and 0= if not-quot exit then
   ks-slot 1 ks ks-user-set set-grown ;
-: quot-after ( k -- next ) if ks-slot 1+ else -1 then ;
-: quot-alone ( fuel k one -- outcome ) -rot quot-set false swap run-in ;
-: quot-judged ( fuel k one -- outcome ) over quot-after >r quot-alone r> quot-taken ;
-: quot-step ( cinfos fuel k -- outcome )
-  0 ks ks-lines !  rot over array-uget-borrowed counted array-of-one
-  ['] quot-judged ['] dec finally ;
+: quot-begun ( k -- )
+  if ks-slot 1+ else -1 then ks ks-quot-slot !  0 ks ks-lines ! ;
+: quot-run-in ( fuel one -- outcome )
+  swap false ['] quot-set run-in  ks ks-quot-slot @ quot-taken ;
+: quot-step ( fuel cinfos k -- outcome )
+  dup quot-begun  array-uget-borrowed counted array-of-one
+  ['] quot-run-in ['] dec finally ;
 lf-bridge set-current
+: quot-steps ( fuel cinfos -- outcome )   \ up to the first that is refused
+  4 0 do 2dup i quot-step dup ok? 0= if nip nip unloop exit then drop loop
+  2drop outcome-ok ;
 : ks-run-quot ( cinfos fuel -- outcome )
-  {: cinfos fuel :}  outcome-ok
-  4 0 do dup ok? if drop cinfos fuel i quot-step then loop
-  cinfos ks ks-cinfos !
+  over quot-steps swap ks ks-cinfos !
   dup ok? if ks-slot 3 - ks ks-last ! then ;
 lf-bridge-private set-current
 : clash-of ( cinfo -- name | 0 ) info-name dup ks-library-of 0= if drop 0 then ;

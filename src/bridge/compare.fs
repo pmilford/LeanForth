@@ -285,12 +285,14 @@ lf-bridge-private set-current
 : lone-what ( lone -- x ) 0 ctor-get ;
 : lone-name ( lone -- name ) 1 ctor-get ;
 : lone-loose? ( lone -- flag ) 2 ctor-get unbox 0<> ;
-: lone-tally ( lone how -- ) {: x how :}  x lone-name x lone-loose? how tally-name+ ;
+: lone-told ( lone -- name loose? ) dup lone-name swap lone-loose? ;
+: lone-tally ( lone how -- ) swap lone-told rot tally-name+ ;
 : lone+ ( lone leans? -- )   \ taken
   2dup cp cp-alone swap 1 and cells + held+
   if cmp-lean else cmp-here then lone-tally ;
-: cinfo-lone+ ( cinfo leans? -- )
-  {: c leans? :}  c counted c info-name counted c left-out? lone-new leans? lone+ ;
+: cinfo-lone ( cinfo -- lone )
+  counted dup info-name counted over left-out? lone-new ;
+: cinfo-lone+ ( cinfo leans? -- ) swap cinfo-lone swap lone+ ;
 : own-one ( cinfo -- )
   dup info-name cp cp-lean nmap@
   if over info-name number-kept pair+ else false cinfo-lone+ then ;

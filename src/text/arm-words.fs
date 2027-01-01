@@ -48,15 +48,17 @@ term-forms ' match-out has-words match
 
 \ ---- What stands in the place of a declaration's := and value, and behind it: how Lean
 \ sees that a function ends, by a measure, with names for the variables, and by steps.
-: measure-words ( null -- alone with )   \ [structural]
-  leaves# if ['] measured-by-structure ['] measured-with-structure
-  else ['] measured ['] measured-with then ;
-: measure-word-out ( null alone with -- )   \ [names =>]
-  {: names alone with :}  names leaves# 0= if alone say exit then
-  with say  ['] variable-out names 0 child-of leaves-each  ['] list-closed say ;
+: measure-alone ( null -- xt )   \ [structural]
+  leaves# if ['] measured-by-structure else ['] measured then ;
+: measure-with ( null -- xt )
+  leaves# if ['] measured-with-structure else ['] measured-with then ;
+: measure-names-out ( null -- )   \ names =>
+  ['] variable-out swap 0 child-of leaves-each  ['] list-closed say ;
+: measure-word-out ( terminationBy -- )
+  dup 1 child-of  over 2 child-of leaves# if
+    measure-with say  2 child-of measure-names-out else measure-alone say drop then ;
 : measured-out ( terminationBy n -- )
-  {: by n :}  by n line-for  by 2 child-of by 1 child-of measure-words measure-word-out
-  n 2 + wr wr-indent !  by 3 child-of term-out ;
+  2dup line-for  over measure-word-out  2 + wr wr-indent !  3 child-of term-out ;
 : measure-out ( null n -- )
   over leaves# 0= if 2drop exit then  swap 0 child-of swap
   over s" terminationBy" kind-is? 0= ?words  measured-out ;
@@ -77,10 +79,10 @@ term-forms ' match-out has-words match
   dup leaves# 0= if 2drop exit then  over 2 + suffix-out fresh-line ;
 : helper-ended ( letRecDecl -- )
   ['] any-ended say  2 child-of let-name 2dup word-out name-had ;
+: helper-out ( letRecDecl n -- )
+  over helper-begun  over 2 child-of fact-type-out  helper-given ;
 : where-def-out ( letRecDecl -- )
-  indent locals# {: d n names :}
-  d helper-begun  d 2 child-of fact-type-out  d n helper-given  names names-back
-  d helper-ended ;
+  dup indent ['] helper-out scoped-out  helper-ended ;
 :noname ( null -- )
   dup leaves# 0= if drop exit then  0 child-of
   dup 2 child-of leaves# ?words  1 child-of ['] where-def-out items-each ; is helpers-out

@@ -160,7 +160,7 @@ T{ quot-infos default-fuel run-four  ks-warned?  outcome-ok ks-slot 1+ quot-take
    ks ks-user-set @ 0<> -> outcome-ok false outcome-invalid true }T
 \ Each step asks for the slot after the last one: one that the session did not count comes
 \ between here, as nothing does today, and the step is none.
-: stepped ( k -- outcome ) quot-infos default-fuel rot quot-step ;
+: stepped ( k -- outcome ) default-fuel quot-infos rot quot-step ;
 : second-step ( n -- outcome )   \ after the first, and with n added to the last slot
   e ks-enter drop ks-need-eq  0 stepped drop  ks ks-last +!  1 stepped  ks-leave ;
 T{ 0 second-step  -1 second-step -> outcome-ok outcome-invalid }T

@@ -29,13 +29,15 @@ lf-bridge-private set-current
 : extension? ( x -- flag )   \ (name, Array)
   dup two-fields? 0= if drop false exit then
   pair-parts array-shaped? swap name-shaped? and ;
-: extension-named ( c-addr u x -- c-addr u entries | c-addr u 0 )
-  pair-parts {: a u name entries :}  a u  name a u name-is? entries and ;
-: extension-entries ( a c-addr u -- entries )   \ owned
-  rot ['] extension-named array-first nip nip ?dup if counted else mk-empty-array then ;
+: named-as? ( name x -- name x flag ) 2dup hd name-eq 0<> ;
+: extension-named ( name x -- name entries | name 0 )
+  named-as? if tl else drop 0 then ;
+: extension-entries ( a name -- entries )   \ owned, the name taken
+  tuck swap ['] extension-named array-first nip swap dec
+  ?dup if counted else mk-empty-array then ;
 : both-inits ( a -- entries )
-  dup s" Lean.regularInitAttr" extension-entries array-of-one
-  swap s" Lean.builtinInitAttr" extension-entries array-push ;
+  dup s" Lean.regularInitAttr" dotted extension-entries array-of-one
+  swap s" Lean.builtinInitAttr" dotted extension-entries array-push ;
 lf-bridge set-current
 : init-entries ( md -- entries | 0 )
   md-entries dup ['] extension? all-so? 0= if drop 0 exit then

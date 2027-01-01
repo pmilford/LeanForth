@@ -101,10 +101,10 @@ s" variable" naming-words name-entry
 : name-bound ( c-addr u variable? -- ) if local+ else ?pattern-local then ;
 : ?text-local ( end c-addr u -- end' )
   2dup gives-name? if + nip exit then
-  rot 2 pick named-behind? name-bound 0 ;
-: lean-names-bound ( c-addr u -- )
-  {: a u :}  false a u [: gives-name? or ;] names-in
-  if 0 a u ['] ?text-local names-in drop then ;
+  3dup drop named-behind? name-bound drop 0 ;
+: gives-names? ( c-addr u -- flag ) false -rot [: gives-name? or ;] names-in ;
+: lean-names-bound ( c-addr u -- )   \ of a Lean text
+  2dup gives-names? if 0 -rot ['] ?text-local names-in drop else 2drop then ;
 \ A command of Lean's where none is open, else a value.
 : lean-text ( "text" c-addr u -- | v )
   lean-begun  in-header? if true rd rd-lean-header ! then
@@ -115,8 +115,6 @@ s" variable" naming-words name-entry
 : behind-type ( part -- part' | 0 )   \ the next one but a colon and its type
   next-part dup 0= if exit then  dup piece-text s" :" lfa-token= 0= if exit then
   next-part dup if next-part then ;
-: patterns-in ( p xt -- )   \ xt ( part -- )
-  {: xt :} first-part begin dup while dup xt execute behind-type repeat drop ;
 : name-in-front ( c-addr u -- )
   2dup name? if 2dup name-size nip local+ else 2drop then ;
 : dollar-named ( c-addr u -- )   \ $x, $x:term, %$x, [$[$xs],*]; any name, zero too
@@ -126,11 +124,12 @@ s" variable" naming-words name-entry
   nip begin dup while dup dollar-names next-part repeat drop ;
 \ ~q( ), and a quotation of syntax: `( ), `(tactic| ) and `[[ ]].
 : pattern-quote? ( p -- flag )
-  dup first-part ?dup if nip then  piece-text {: a u :}
-  a u s" ~q(" lfa-token=  a u s" `(" string-prefix? or ;
+  dup first-part ?dup if nip then  piece-text
+  2dup s" ~q(" lfa-token= if 2drop true exit then  s" `(" string-prefix? ;
 : pattern-bound ( p -- ) recursive
   dup pattern-quote? if dollar-names exit then
-  dup first-part 0= if piece-text pattern-names+ else ['] pattern-bound patterns-in then ;
+  dup first-part 0= if piece-text pattern-names+ exit then
+  first-part begin dup while dup pattern-bound behind-type repeat drop ;
 \ struct[ field fast ] in a pattern would read as a variable fast, and for Lean it is the
 \ constructor of that name where one is open. So each field says its pattern.
 : ?assigned ( flag -- )   \ true: it does not

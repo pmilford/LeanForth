@@ -51,8 +51,8 @@ defer pattern ( c-addr u -- p )
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
 \ The parts of a pattern in brackets: ends? ( c-addr u -- flag ) tells the word that
 \ closes it; one ( -- p ) reads the part that the last token begins, and a token more.
-: parts-end? ( ends? one p -- ends? one p flag )
-  the-token dup 0= s" the text ends inside this pattern" ?refuse  4 pick execute ;
+: ?token-there ( -- ) the-token nip 0= s" the text ends inside this pattern" ?refuse ;
+: parts-end? ( ends? one p -- ends? one p flag ) ?token-there the-token 4 pick execute ;
 : next-part+ ( ends? one p -- ends? one p' ) over execute part+ ;
 : parts-by ( ends? one p "parts end" -- p )
   next-token 2drop  parts-end? 0= if
@@ -67,13 +67,16 @@ defer pattern ( c-addr u -- p )
 ' tuple-names is pair-names
 \ struct[ field a := a  field b := p  .. ], a structure's parts by their names:
 \ { a , b := p , .. }, for a := a is what Lean's macro makes of a alone.
-: same-named? ( name p -- flag )
-  ['] lone-part outermost piece-text rot piece-text lfa-token= ;
-: field-by-name ( name := p -- p' )
-  2 pick over same-named? if nip nip else -rot swap wrapped swap part+ swap part+ then ;
+: lone-text ( p | 0 -- c-addr u )   \ none of a piece with parts
+  dup if dup first-part if drop 0 then then  dup if piece-text else 0 then ;
+: token-is? ( p | 0 c-addr u -- flag ) rot lone-text lfa-token= ;
+: said-twice? ( node -- flag )   \ its value is its name alone
+  dup last-part ['] lone-part outermost  swap first-part piece-text token-is? ;
+: field-by-name ( node -- p )   \ a for a := a
+  dup said-twice? if last-part then ;
 : field-pattern ( "NAME := p" -- p )   \ behind field
-  name-token 2drop here-token  next-token s" :=" lfa-token= 0= ?assigned  here-token
-  next-token one-pattern field-by-name ;
+  name-token 2drop here-token wrapped  next-token s" :=" lfa-token= 0= ?assigned
+  here-token part+  next-token one-pattern part+  field-by-name ;
 : struct-part ( -- p )
   the-token s" .." lfa-token= if here-token next-token 2drop exit then
   the-token s" field" lfa-token= 0=

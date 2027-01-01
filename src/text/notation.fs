@@ -36,11 +36,12 @@ lf-text-private set-current
 :noname ( c-addr u -- flag )
   2dup token-now? if kind-of here? else 2drop false then ;
 is sign-name?
+: free-name? ( c-addr u -- flag )   \ neither bound here nor known to take values
+  2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
 :noname ( c-addr u -- flag )
   2dup name? 0= if 2drop false exit then
   2dup s" _" text-ends? 0= if 2drop false exit then
-  {: a u :}  a u variable?  a u takes-of takes-unknown <>  or if false exit then
-  a u kind-of here? ;
+  2dup free-name? if kind-of here? else 2drop false then ;
 is holed-sign?
 \ A name that is a sign now: a notation of the file made it one, and is still open.
 : own-sign? ( c-addr u -- flag )
@@ -91,7 +92,7 @@ lf-text-private set-current
 : tight-behind ( p c-addr u -- p c-addr u' )
   dup 0= if exit then  2dup + 1- c@ tight <> if exit then
   1-  2 pick first-part ?dup if leftmost glued drop then ;
-: sign-token ( c-addr u -- p ) here-place 2swap kept-token as-notation as-variable? ;
+: sign-token ( c-addr u -- p ) kept-copy here-place token-kept as-notation as-variable? ;
 : sign-in ( p c-addr u more? -- p' )
   {: more? :}  untight {: joined? :}  tight-behind
   2dup ends-name? 0= {: apart? :}

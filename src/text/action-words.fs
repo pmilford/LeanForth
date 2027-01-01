@@ -230,8 +230,8 @@ act-forms ' repeat-out has-words doRepeat
 
 \ ---- try, match.
 : catch-words ( doCatch short? -- )
-  {: c s? :}  c s" doCatch" kind-is? 0= ?words  c 2 child-of children# ?words
-  ['] any-catching say  c 1 child-of aim-out  c 4 child-of s? part-out ;
+  over s" doCatch" kind-is? 0= ?words  over 2 child-of children# ?words
+  ['] any-catching say  over 1 child-of aim-out  swap 4 child-of swap part-out ;
 : catch-out ( doCatch short? -- ) locals# >r catch-words r> names-back ;
 : at-last-out ( null short? -- )
   over children# 0= if 2drop exit then

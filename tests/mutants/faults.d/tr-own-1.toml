@@ -20,8 +20,8 @@ reason = "the Eq that the quotient rests on is assumed"
 [[fault]]
 id = "quot-outcome-unread"
 file = "src/bridge/session.fs"
-old = '''quot-alone r> quot-taken'''
-new = '''quot-alone drop outcome-ok r> quot-taken'''
+old = '''['] quot-set run-in  ks'''
+new = '''['] quot-set run-in drop outcome-ok  ks'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "a step's outcome is not read"
 
@@ -36,24 +36,24 @@ reason = "a type that is not Lean's, of which the kernel only warns, is taken"
 [[fault]]
 id = "quot-three-steps"
 file = "src/bridge/session.fs"
-old = '''  4 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
-new = '''  3 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
+old = '''  4 0 do 2dup i quot-step'''
+new = '''  3 0 do 2dup i quot-step'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "the fourth constant is inserted without its step"
 
 [[fault]]
 id = "quot-earlier-steps-unseen"
 file = "src/bridge/session.fs"
-old = '''if ['] grown-set else ['] user-set then ;'''
-new = '''if ['] user-set else ['] user-set then ;'''
+old = '''0< if user-set else grown-set then ;'''
+new = '''drop user-set ;'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "a later step is checked over a set without the earlier ones"
 
 [[fault]]
 id = "quot-goes-on-after-refusal"
 file = "src/bridge/session.fs"
-old = '''do dup ok? if drop cinfos fuel i quot-step then loop'''
-new = '''do drop cinfos fuel i quot-step loop'''
+old = '''dup ok? 0= if nip nip unloop exit then drop loop'''
+new = '''drop loop'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "only the last step's outcome counts"
 
@@ -706,7 +706,7 @@ equivalent = "unreachable: a step of a copy is taken only when step-accepted? fi
 [[fault]]
 id = "quot-step-slot-any"
 file = "src/bridge/session.fs"
-old = '''over quot-after >r'''
-new = '''-1 >r'''
+old = '''if ks-slot 1+ else -1 then ks ks-quot-slot !'''
+new = '''drop -1 ks ks-quot-slot !'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "no step of the quotient says which slot it must have"

@@ -46,8 +46,8 @@ bracket: start-signs ← end             \ the actions of initialize
   values 0 closed whole listed  dup pattern-bound head+ ;
 : case-opened ( -- )   \ steps behind the => of a match that is a step
   newest op-head @  locals# newest op-locals @ -  dup names-stay
-  newest-forgotten  match-acts-signs newest-is? {: acts? :}
-  case-signs block-opened  acts? newest op-acts ! ;
+  newest-forgotten  case-signs block-opened
+  opened# 2 - opened-at op-style @ match-acts-signs =  newest op-acts ! ;
 : of-block? ( -- flag )   \ the alternative that is open has steps, or actions
   match-steps-signs outside? match-acts-signs outside? or ;
 : arm-assigned ( v1 .. vn -- )   \ =>
@@ -234,17 +234,18 @@ bracket: start-signs ← end             \ the actions of initialize
   ?value-over parts-ended all-taken
   0 closed whole s" where" stands-for part+ 0 where-signs block-opened ;
 \ What documents a function stands before its where-def; behind it a command would begin.
+: where-def-begins? ( -- flag )   \ or attributes before it
+  rest lfa-token-of 2dup s" where-def" lfa-token= if 2drop true exit then
+  s" @[" lfa-token= ;
 : ?where-def-ahead ( from -- )   \ from: where what stands before it begins
-  rest lfa-token-of {: from a u :}
-  a u s" where-def" lfa-token=  a u s" @[" lfa-token= or if exit then
-  from rd rd-from ! ?closed ;
-: before-where-def ( | v p from -- ) ?where-def-ahead {: p :} where-opened p line+ ;
+  where-def-begins? if drop exit then  rd rd-from ! ?closed ;
+: before-where-def ( | v p from -- ) ?where-def-ahead  >r where-opened r> line+ ;
 : where-doc ( | v -- ) rd rd-from @ comment-piece swap before-where-def ;
 : where-attributes ( | v "attributes ]" -- )
   rd rd-from @  s" @[" stands-for wrapped attributes-to  swap before-where-def ;
 : where-def ( | v "name" -- )
-  where-opened  0 closed whole  name-token {: p a u :}
-  p here-token part+ fact-signs list-open  a u local+  a u newest op-word 2! ;
+  where-opened  name-token 2drop  0 closed whole here-token part+ fact-signs list-open
+  the-token local+  the-token newest op-word 2! ;
 : in-where? ( -- flag ) fact-signs newest-is? where-signs outside? and ;
 \ How Lean sees that a function ends: the value is over, and a measure or steps follow.
 : value-over ( | v -- )   \ the declaration's, or that of the function behind where-def

@@ -476,8 +476,8 @@ reason = "a text changed by hand still counts as the converter's, and is written
 [[fault]]
 id = "words-indent-lost"
 file = "src/cli/text-out.fs"
-old = '''  blanks-cut text-made nip {: stx n k :}'''
-new = '''  0 text-made nip {: stx n k :}'''
+old = '''blanks-cut text-made nip  rot'''
+new = '''0 text-made nip  rot'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "an indented command cuts the text back to a length that it no longer has: the file's run ends in a fault"
 
@@ -1343,7 +1343,7 @@ reason = "each `end` of a section with a local notation is told as a change of m
 [[fault]]
 id = "notation-sign-by-address"
 file = "src/text/notation.fs"
-old = '''here-place 2swap kept-token'''
+old = '''kept-copy here-place token-kept'''
 new = '''here-place token'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the signs of a notation become those of the next one in the command: ⊥ ≤ ⊤ is ⊥ ≤ ⊥"
@@ -2227,8 +2227,8 @@ reason = "(...)\" is one token, and the reader does not see the string"
 [[fault]]
 id = "measure-names-dropped"
 file = "src/text/arm-words.fs"
-old = '''names leaves# 0= if alone say exit then'''
-new = '''names leaves# 0< 0= if alone say exit then'''
+old = '''over 2 child-of leaves# if'''
+new = '''over 2 child-of leaves# 0< if'''
 test = "$GFORTH tests/text/sign-words.fs"
 reason = "termination_by x => x becomes termination_by x"
 

@@ -687,8 +687,10 @@ reason = "an import that only Lean's module has is not told"
 [[fault]]
 id = "imports-lengths-unasked"
 file = "src/rt/array.fs"
-old = '''>r over array-size over array-size = if'''
-new = '''>r true if'''
+old = '''2dup ['] array-size 2each =
+    if'''
+new = '''true
+    if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a list that goes on behind the end of the other counts as the same"
 

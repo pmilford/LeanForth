@@ -61,12 +61,12 @@ end-structure
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
 : count-leaf ( n leaf -- n' ) drop 1+ ;
-: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
+: leaves# ( stx -- n ) 0 swap ['] count-leaf swap leaves-each ;
 : ?both-empty ( stx i j -- stx )   \ those two parts of it
   {: t i j :}  t i child-of leaves# t j child-of leaves# or ?words  t ;
 \ (A part that stands nowhere in the file has no text.)
 : lean-between ( from to -- c-addr u )
-  2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
+  2dup > ?words  over - swap ww ww-text 2@ drop + swap ;
 : stx-text ( stx -- c-addr u ) span-of lean-between ;
 
 \ ---- Parentheses that the reader would not put in.
@@ -257,13 +257,16 @@ defer term-out ( stx -- )
 : ?signs-hold ( stx signs? -- )   \ the word is of signs, or the form is the file's own
   if drop else 1 ctor-get own-form? 0= ?words then ;
 \ The row k n of a word is of another kind than stx, and holds here; or of its own.
-: ?row-holds ( stx kind-addr kind-u signs? -- )
-  >r 2 pick kind-text 2over compare
-  if r> drop here? ?words drop else named-by-signs? r> or ?signs-hold then ;
+: row-fits? ( stx kind-addr kind-u -- stx kind-addr kind-u flag )
+  2 pick kind-text 2over compare 0= ;
+: ?kind-row ( stx kind-addr kind-u -- )
+  row-fits? if named-by-signs? ?signs-hold else here? ?words drop then ;
+: ?sign-row ( stx kind-addr kind-u -- ) row-fits? if 3drop else here? ?words drop then ;
 : own-row? ( c-addr u -- flag )   \ it has no row, or is its own
   2dup kind-by-row compare 0= ;
 : ?own-row ( stx c-addr u -- )
-  2dup own-row? if 2drop drop exit then  2dup sign-first? >r kind-by-row r> ?row-holds ;
+  2dup own-row? if 3drop exit then
+  2dup sign-first? if kind-by-row ?sign-row else kind-by-row ?kind-row then ;
 : ?own-word ( stx c-addr u -- c-addr u )   \ a word without a row names its kind
   2dup 2>r ?own-row 2r> ;
 : notation-out ( stx -- )

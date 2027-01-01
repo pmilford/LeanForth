@@ -304,8 +304,8 @@ reason = "a notation foo_ that Lean read counts as the function foo of the words
 [[fault]]
 id = "round-pattern-unsigned"
 file = "src/text/notation.fs"
-old = '''kept-token as-notation'''
-new = '''kept-token'''
+old = '''token-kept as-notation'''
+new = '''token-kept'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the signs of a notation are names"
 
@@ -345,8 +345,8 @@ reason = "a notation ( a ) of the file is the parentheses of the words"
 [[fault]]
 id = "word-of-a-row"
 file = "src/text/words.fs"
-old = '''if r> drop here? ?words drop else named-by-signs?'''
-new = '''drop true if r> drop true ?words drop else named-by-signs?'''
+old = '''if kind-by-row ?sign-row else kind-by-row ?kind-row then'''
+new = '''if kind-by-row 3drop else kind-by-row named-by-signs? ?signs-hold then'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a file's if ... then ... else is written if_then_else_, Lean's"
 
@@ -427,8 +427,8 @@ reason = "Lean text in parentheses is written in words, and the text refused"
 [[fault]]
 id = "word-of-a-row-sign"
 file = "src/text/words.fs"
-old = '''2dup sign-first? >r kind-by-row'''
-new = '''false >r kind-by-row'''
+old = '''2dup sign-first? if kind-by-row'''
+new = '''false if kind-by-row'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file that defines the composition of linear maps has no words for it"
 

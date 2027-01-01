@@ -114,10 +114,13 @@ begin-structure /un-arrays  \ each holds an Array that is the record's, or 0
   field: un-meant   field: un-unowned   field: un-beside   field: un-misshown
   field: un-texts           \ handed-texts's
   field: un-inits           \ reading: handed-inits's, or 0
+  field: un-built           \ reading: the texts of a line
 end-structure
 begin-structure /un
   /un-arrays +field un-arrays   \ first, so that their names serve here
   field: un-out             \ the slab being written to
+  2 cells +field un-pair    \ reading: the names of a line, borrowed
+  field: un-slot            \ and where its entry goes
   /memo +field un-names     \ writing: a Name -> its number, boxed
   field: un-name#           \ the names written
   /slab +field un-units     \ /handed each
@@ -322,7 +325,8 @@ lf-bridge-private set-current
   mk-empty-array {: a :}
   begin dup while a-name counted a swap array-push to a repeat 2drop  a array-to-list ;
 : string-name-read ( c-addr u -- )
-  a-name counted {: p :} field p -rot mk-string name-mk-str  un un-list held+ ended ;
+  a-name counted un un-pair !  field mk-string
+  un un-pair @ swap name-mk-str un un-list held+ ended ;
 : number-name-read ( c-addr u -- )
   a-name counted {: p :} number p swap cell-to-nat name-mk-num un un-list held+ ended ;
 : refusal-read ( c-addr u -- )
@@ -370,21 +374,21 @@ lf-bridge-private set-current
 \ (The names of files are no part of what is checked: units-files reads them.)
 : opened-read ( c-addr u -- )
   field-next 0= ?bad drop  number drop  field-next 0= ?bad drop  ended ;
-: next-text+ ( a c-addr u -- a' c-addr' u' ) field mk-string -rot 2>r array-push 2r> ;
 : told-texts-read ( c-addr u -- )
-  a-name mk-empty-array 2swap  begin dup while next-text+ repeat 2drop
-  swap counted swap 0 ctor-2 un un-texts held+ ;
+  a-name un un-pair !  mk-empty-array un un-built held!
+  begin dup while field mk-string un un-built held+ repeat 2drop
+  un un-pair @ counted un un-built cell-take 0 ctor-2 un un-texts held+ ;
 : inits-read ( c-addr u -- )   \ what follows is known; none yet
   ended  un un-inits @ ?bad
   mk-empty-array mk-empty-array array-push mk-empty-array array-push un un-inits ! ;
-: with-entry ( a i entry -- a' )   \ entry at the end of the i-th Array of a (all owned)
-  {: a i entry :}  a i array-uget entry array-push  a swap i swap array-uset ;
 : names-entry ( c-addr u -- entry )   \ a pair of the two names that end a line
-  a-name -rot  a-name -rot  ended  ['] counted 2each 0 ctor-2 ;
+  a-name un un-pair !  a-name un un-pair cell+ !  ended
+  un un-pair cell-pair@ ['] counted 2each 0 ctor-2 ;
 \ (Nothing is counted up before the line is known to be whole.)
+: init-slot ( i -- a-addr ) cells un un-inits @ array-cptr + ;   \ the i-th list
 : init-read ( c-addr u -- )
-  un un-inits @ 0= ?bad  flag 1 and -rot names-entry
-  un un-inits cell-take -rot with-entry  un un-inits ! ;
+  un un-inits @ 0= ?bad  flag 1 and init-slot un un-slot !
+  names-entry un un-slot @ held+ ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;
 : letter ( char -- i ) [char] a - ;

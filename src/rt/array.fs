@@ -105,7 +105,8 @@ lf-rt-private set-current
 lf-rt set-current
 \ As many in both, and xt ( x1 x2 -- flag ) true of each two at one place.
 : arrays-alike? ( a1 a2 xt -- flag )
-  >r over array-size over array-size = if r> each-alike? else rdrop 2drop false then ;
+  dup 1+ swap ?do  2dup ['] array-size 2each =
+    if i each-alike? else 2drop false then  loop ;
 rt-macro: array-fget ( a i -- x ) unbox array-uget ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;

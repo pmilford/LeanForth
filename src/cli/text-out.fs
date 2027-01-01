@@ -61,7 +61,7 @@ end-structure
 : offset-of ( option -- offset ) option-take unbox ;
 : command-from ( stx -- offset ) counted 0 command-begin offset-of ;
 : command-to ( stx -- offset ) counted 0 command-end offset-of ;
-: input-between ( from to -- c-addr u ) over - input-text drop rot + swap ;
+: input-between ( from to -- c-addr u ) over - swap input-text drop + swap ;
 \ What the text says from the place k on: Lean's tree of it, in its answer r, or 0.
 : read-back ( k -- r | 0 )
   text-made rot command-read text-command <> if 0 exit then
@@ -94,9 +94,9 @@ end-structure
   over holds-quote? 0= if 2drop false exit then
   dup text-back  pairs-forgotten  ['] words-from in-pictures ;
 : words-tried ( stx -- flag )
-  blanks-cut text-made nip {: stx n k :}
-  stx k words-or-pictures  dup if other-signs? if 1 wt wt-alike +! then exit then
-  n k blanks-again ;
+  blanks-cut text-made nip  rot over words-or-pictures
+  if 2drop  other-signs? if 1 wt wt-alike +! then  true exit then
+  blanks-again false ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
@@ -164,11 +164,12 @@ end-structure
 : exit-out ( stx -- )
   command-from gap-out  s\" \n\\ The Lean file ends here, by #exit:" out+
   s\"  what is behind it is left out.\n" out+  true wt wt-ended !  true wt wt-cut ! ;
+: tree-command-out ( stx -- )
+  dup command-from dup gap-out  over command-to command-out ;
 : tree-out ( stx -- )
   dup s" eoi" kind-is? if drop end-out exit then
   dup s" exit" kind-is? if exit-out exit then
-  {: stx :}  stx command-from dup gap-out  stx swap stx command-to command-out
-  stx scope-noted ;
+  dup tree-command-out  scope-noted ;
 : writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
 : ?shown-all ( -- )   \ before the first command
   wt wt-at @ if exit then  imports-noted
@@ -247,7 +248,7 @@ texts-end constant share-keys
 texts-begin
 s" translated" text, s" with a picture" text, s" mixed" text, s" still Lean" text,
 texts-end constant share-texts
-: shares-from ( k -- n ) 0 #shares rot ?do i share @ + loop ;
+: shares-from ( k -- n ) 0 swap #shares swap ?do i share @ + loop ;
 : commands# ( -- n ) 0 shares-from ;
 : in-full? ( -- flag ) 1 shares-from 0= ;
 \ xt ( addr -- n ) gives what such a field of wt has: here, or in all texts.
@@ -321,16 +322,15 @@ is lean-file-parse
   2dup last-line {: a u l m :}
   l m s\" {\"text\":" string-prefix? if a l a - 1- 0 max l m else a u s" " then ;
 \ That line read: wt says again what it said in that process.
-: said-n ( c-addr object view -- n )
-  dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
+: said-n ( object view c-addr -- object view n )
+  >r 2dup r> -rot json-find if over json-u if exit then then 0 ;
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
-: count-told ( object view text -- object view n ) >r 2dup r> -rot said-n ;
 : shares-read ( object view -- )   \ (a text of a table lies there counted)
-  #shares 0 do i share-keys texts-at drop 1- count-told i share ! loop 2drop ;
+  #shares 0 do i share-keys texts-at drop 1- said-n i share ! loop 2drop ;
 : counts-read ( object view -- )
-  2dup shares-read  c" comments" count-told wt wt-comments !
-  c" otherSigns" count-told wt wt-alike !  2drop ;
+  2dup shares-read  c" comments" said-n wt wt-comments !
+  c" otherSigns" said-n wt wt-alike !  2drop ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
   c" cutAtExit" o v said-true? wt wt-cut !

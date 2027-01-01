@@ -270,8 +270,8 @@ reason = "a file with a picture is reported as translated in full"
 [[fault]]
 id = "quote-names-all"
 file = "src/text/open.fs"
-old = '''a u s" `(" string-prefix? or ;'''
-new = '''a u s" `(" string-prefix? drop ;'''
+old = '''if 2drop true exit then  s" `(" string-prefix? ;'''
+new = '''if 2drop true exit then  2drop false ;'''
 test = "$GFORTH tests/text/quotations.fs"
 reason = "every name of a quotation that is a pattern is taken for a variable, not those behind $ alone"
 
@@ -327,8 +327,8 @@ reason = "a word of a macro without a category takes the place of a name of the 
 [[fault]]
 id = "grammar-act"
 file = "src/text/signs.fs"
-old = '''{: xt :}  act+ heading'''
-new = '''{: xt :}  heading'''
+old = '''act+ heading the-token own-name!  pattern-taken'''
+new = '''heading the-token own-name!  pattern-taken'''
 test = "$GFORTH tests/text/grammar.fs"
 reason = "the report does not say that a macro of the file can change the words behind it"
 
@@ -359,8 +359,8 @@ reason = "the pattern of a simproc is read as a type"
 [[fault]]
 id = "where-name"
 file = "src/text/arms.fs"
-old = '''fact-signs list-open  a u local+  a u newest op-word 2! ;'''
-new = '''fact-signs list-open  a u newest op-word 2! ;'''
+old = '''the-token local+  the-token newest op-word 2! ;'''
+new = '''the-token newest op-word 2! ;'''
 test = "$GFORTH tests/text/grammar.fs"
 reason = "a local function takes what stands before its name, as the library's of that name does"
 
@@ -375,16 +375,16 @@ reason = "the measure of a local function stands behind the declaration"
 [[fault]]
 id = "where-doc-any"
 file = "src/text/arms.fs"
-old = '''  from rd rd-from ! ?closed ;'''
-new = '''  from drop ;'''
+old = '''if drop exit then  rd rd-from ! ?closed ;'''
+new = '''if drop exit then  drop ;'''
 test = "$GFORTH tests/text/grammar.fs"
 reason = "an `end` that is missing before a comment is taken for the begin of local functions"
 
 [[fault]]
 id = "if-fit-names"
 file = "src/text/action-values.fs"
-old = '''locals# {: before :} pattern-bound  before'''
-new = '''pattern-bound locals#'''
+old = '''locals# swap pattern-bound  if-signs'''
+new = '''pattern-bound locals#  if-signs'''
 test = "$GFORTH tests/text/action-values.fs"
 reason = "the names of the pattern are known behind then-else"
 
@@ -423,8 +423,8 @@ reason = "the name behind <= is written as one of the library's"
 [[fault]]
 id = "paired-entries"
 file = "src/bridge/paired.fs"
-old = '''  {: n m :}  n m members-paired? if n m entries-paired? else false then ;'''
-new = '''  members-paired? ;'''
+old = '''2dup entries-paired? -rot members-paired? and ;'''
+new = '''members-paired? ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "two programs of `initialize` exchanged go each with Lean's program of the other"
 
@@ -479,7 +479,7 @@ reason = "the K of a variable's name is not asked, nor a constant's number in a 
 [[fault]]
 id = "renamed-one-way"
 file = "src/bridge/renamed.fs"
-old = '''  {: s :}  2dup s pair-of ?dup if this-pair? else s slab-2push ?room true then ;'''
+old = '''  3dup pair-of ?dup if nip this-pair? else slab-2push ?room true then ;'''
 new = '''  slab-2push ?room true ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "one number of the text goes with two of Lean's"
@@ -519,8 +519,8 @@ reason = "in lines the names of the `all` list are held against the renaming the
 [[fault]]
 id = "renamed-objects-const"
 file = "src/bridge/eq.fs"
-old = '''  names over eq-constants !  alike over eq-alike ! eq-run-with ;'''
-new = '''  alike over eq-alike ! eq-run-with ;'''
+old = '''eq-made  tuck eq-constants !  eq-run-with ;'''
+new = '''eq-made  nip  eq-run-with ;'''
 test = "$GFORTH tests/bridge/paired.fs"
 reason = "as objects a program that names its command's own other constant is not found"
 
@@ -632,16 +632,18 @@ reason = "a name behind an `end` is read with the letters of those that ended, s
 [[fault]]
 id = "pattern-end-untold"
 file = "src/text/patterns.fs"
-old = '''the-token dup 0= s" the text ends inside this pattern" ?refuse'''
-new = '''the-token'''
+old = '''?token-there the-token 4 pick'''
+new = '''the-token 4 pick'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a text that ends inside a pattern is told that 'field' must stand there"
 
 [[fault]]
 id = "init-read-leaks"
 file = "src/bridge/units.fs"
-old = '''a-name -rot  a-name -rot  ended  ['] counted 2each 0 ctor-2 ;'''
-new = '''a-name counted -rot  a-name counted -rot  ended  0 ctor-2 ;'''
+old = '''a-name un un-pair !  a-name un un-pair cell+ !  ended
+  un un-pair cell-pair@ ['] counted 2each 0 ctor-2 ;'''
+new = '''a-name counted un un-pair !  a-name counted un un-pair cell+ !  ended
+  un un-pair cell-pair@ 0 ctor-2 ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "a line that is refused leaves the names it has counted up"
 
@@ -680,8 +682,8 @@ reason = "struct[ field fast .. ] in an alternative takes the fast ones only, wh
 [[fault]]
 id = "pattern-field-written-twice"
 file = "src/text/patterns.fs"
-old = '''same-named? if'''
-new = '''same-named? drop false if'''
+old = '''dup said-twice? if'''
+new = '''dup said-twice? drop false if'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "{ x , y } of two fields is no more what Lean wrote"
 
@@ -816,16 +818,16 @@ reason = "{x, y} where names stand is taken for a set, and stays Lean text"
 [[fault]]
 id = "row-elsewhere-unwritten"
 file = "src/text/words.fs"
-old = '''if r> drop here? ?words drop else'''
-new = '''if r> drop here? 0= ?words drop else'''
+old = '''?signs-hold else here? ?words drop then ;'''
+new = '''?signs-hold else here? 0= ?words drop then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "Mathlib's K⟦n⟧ has no word, because the sign has a row for Hahn series, which are not there"
 
 [[fault]]
 id = "row-here-unasked"
 file = "src/text/words.fs"
-old = '''if r> drop here? ?words drop else'''
-new = '''if r> drop 2drop drop else'''
+old = '''?signs-hold else here? ?words drop then ;'''
+new = '''?signs-hold else 2drop drop then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that the reader takes for Lean's own form is written for another library's"
 

@@ -28,13 +28,14 @@ bracket: caught-signs catch: ]try
 
 : if-fitting ( e "pattern ]" -- )
   ?type  s" if" open-headed s" :=" fit-signs fitted
-  locals# {: before :} pattern-bound  before if-signs part-opened ;
+  locals# swap pattern-bound  if-signs part-opened ;
 ' if-fitting spelled if:[
 
 : trying-value ( -- ) ?open  s" try" open-headed 0 tried-signs acts-opened ;
 : tried-done ( -- p ) ?no-values ?some-acts steps-done ;
 : value-catching ( "e" -- )
-  tried-done caught {: names :} part+ names caught-signs acts-opened ;
+  tried-done locals# swap  catch-line part+
+  swap names-since caught-signs acts-opened ;
 : tried-here? ( -- flag ) tried-signs newest-is? caught-signs newest-is? or ;
 : any-catching ( "e" -- )   \ of try or of try[
   ?open tried-here? if value-catching else catching then ;

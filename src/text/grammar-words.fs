@@ -30,7 +30,7 @@ lf-text-private set-current
   swap dup children# 2 - child-of ['] name-noted children-each  expected-known ;
 : macro-pattern-out ( stx k -- ) over last-part-of macro-parts-out ;
 : macro-value-out ( stx k -- )
-  over last-part-of tail-value -rot  word-of rot drop  value+end-out ;
+  over last-part-of tail-value assigned-out  word-of ended-in-line drop ;
 : macro-out ( stx -- )
   dup up-to-word-out  2dup macro-pattern-out
   over dup last-part-of macro-names-known  macro-value-out ;
@@ -51,7 +51,7 @@ command-forms ' syntax-rules-out has-words elab_rules
   dup dup up-to-word-out simproc-name  child-of leaf-text ?one-name
   2dup own-name! 2dup word-out 2>r
   dup dup children# 4 - child-of 2 line-from
-  last-part-of 2r> value+end-out ;
+  last-part-of assigned-out  2r> ended-in-line ;
 command-forms ' simproc-out has-words command_Simproc_decl_(_):=_
 command-forms ' simproc-out has-words command_Dsimproc_decl_(_):=_
 command-forms ' simproc-out has-words command__Simproc__[_]_(_):=_

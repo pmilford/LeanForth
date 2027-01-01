@@ -288,8 +288,8 @@ reason = "the report of a file that cannot be read has no mark, so it counts as 
 [[fault]]
 id = "trlib2-compare-other-state"
 file = "src/bridge/units-compare.fs"
-old = '''  k handed@ handed-state @ state-same = and k swap'''
-new = '''  k swap'''
+old = '''  cp cp-unit @ handed@ handed-state @ state-same = and ;'''
+new = '''  ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "a constant that the finished file has otherwise counts as Lean's"
 

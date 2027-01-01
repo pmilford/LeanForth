@@ -54,8 +54,9 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   {: stx a u :}  stx scalar? stx node? or if false else stx a u atom-is? then ;
 : comma? ( stx -- flag ) s" ," sign? ;
 : separator? ( stx -- flag ) dup s" ;" sign? swap comma? or ;
+: separated-by? ( stx1 stx2 -- flag ) no-separator? swap separator? and ;
 : separates-alike? ( stx1 stx2 -- flag )   \ `;`, or `,` of fields, and a new line
-  2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
+  2dup separated-by? if 2drop true else swap separated-by? then
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
 \ (Steps with a line behind them at their column, as `⟩` can stand, or fields with a `,`

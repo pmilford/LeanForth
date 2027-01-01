@@ -57,8 +57,8 @@ end-structure
   over slab-at @ >r  over r> nat-eq 0<> ;
 : number-known? ( nat slab -- flag ) dup slab-count ['] number-at? any? nip nip ;
 : number-noted+ ( slab lone -- slab )
-  over swap lone-name command-number {: s n :}
-  n if n s number-known? 0= if n s slab-push ?room then then ;
+  lone-name command-number dup 0= if drop exit then
+  over 2dup number-known? if 2drop else slab-push ?room then ;
 : commands-noted ( leans? slab -- )
   cell over slab-open ?room  swap lone-ones ['] number-noted+ array-each drop ;
 : counted-if ( n x flag -- n' x ) if swap 1+ swap then ;
@@ -103,10 +103,10 @@ end-structure
   cp cp-inits @ entries# over pg pg-inits @ entries# <> if drop false exit then
   lacking-entry? nip 0= ;
 : commands-alike? ( own# lean# -- flag )
-  {: n m :}  n m members-paired? if n m entries-paired? else false then ;
+  2dup entries-paired? -rot members-paired? and ;
 : could-be-one? ( own# lean# -- flag )   \ with no other command asked
-  renaming# {: n m k :}
-  n m goes+ if n m commands-alike? else false then  k renaming-cut ;
+  renaming# -rot  2dup goes+ if commands-alike? else 2drop false then
+  swap renaming-cut ;
 
 \ ---- Which goes with which.
 : own-number ( i -- nat ) pg pg-own slab-at @ ;
@@ -142,15 +142,16 @@ end-structure
   only-maybe? pg pg-good @ and if state-one else state-rivals then ;
 : place-of-number ( nat slab -- k )   \ it is there
   dup slab-count ['] number-at? find-index if nip then ;
-: command-state ( lone slab xt -- state )
-  {: s xt :}  lone-name command-number dup if s place-of-number xt maybe-of then ;
+: command-state ( xt lone slab -- state )
+  swap lone-name command-number dup 0= if nip nip exit then
+  swap place-of-number swap maybe-of ;
 : own-how ( state -- how )
   case state-none of cmp-here endof  state-one of cmp-renamed endof
     cmp-different swap endcase ;
 : own-again ( own -- )
-  dup pg pg-own ['] own-maybe? command-state own-how lone-tally ;
+  dup ['] own-maybe? swap pg pg-own command-state own-how lone-tally ;
 : leans-again ( lean -- )
-  dup pg pg-lean ['] lean-maybe? command-state
+  dup ['] lean-maybe? swap pg pg-lean command-state
   state-one = if drop else cmp-lean lone-tally then ;
 : retallied ( -- )
   2 0 do cmp-here i tally-emptied  cmp-lean i tally-emptied loop

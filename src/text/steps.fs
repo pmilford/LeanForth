@@ -255,9 +255,6 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ Lean/Elab/Tactic/RCases.lean), and x is then whatever had that name before. So one
 \ name alone is refused there, unless what is taken is no variable for sure: f a, h.1,
 \ and with `equation: h`. (x, y) for two values gives them one name each.
-: lone-text ( p | 0 -- c-addr u )   \ none of a piece with parts
-  dup if dup first-part if drop 0 then then  dup if piece-text else 0 then ;
-: token-is? ( p | 0 c-addr u -- flag ) rot lone-text lfa-token= ;
 : one-word? ( p -- flag )
   dup first-part over piece piece-sign @ or if drop false else piece-text one-name? then ;
 : dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
@@ -425,7 +422,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 
 \ ---- have, let and such: T e by-have: h.
 : let-named ( c-addr u "name" -- p ) stands-for wrapped name-pair-or-none ;
-: is-value ( p v -- p ) s" :=" stands-for rot swap part+ swap alone part+ ;
+: is-value ( p v -- p )
+  alone swap  s" :=" stands-for part+  swap part+ ;
 : valued+ ( v p -- ) swap is-value step+ ;
 : typed-step ( T e c-addr u "name" -- )
   {: a u :}  ?steps s" a type and a value stand before this word" 2 ?at-most 2 ?values

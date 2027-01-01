@@ -1187,10 +1187,10 @@ texts-end constant cmp-texts
 : ?renamed ( flag -- flag )   \ flag: they were compared; of a text
   dup lf-file? and 0= if exit then
   el el-handed @ if handed-inits else told-inits then compare-renamed ;
-: compared-now ( -- flag )
-  imports-of-header {: imports :}  el el-handed @ 0= if own-list then
-  imports main-module el el-olean 2@ msg-new
-  el el-handed @ if units-compare-with else compare-with then  ?renamed  imports dec ;
+: compared-with ( imports -- flag )
+  el el-handed @ 0= if own-list swap then  main-module el el-olean 2@ msg-new
+  el el-handed @ if units-compare-with else compare-with then  ?renamed ;
+: compared-now ( -- flag ) imports-of-header ['] compared-with ['] dec finally ;
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then

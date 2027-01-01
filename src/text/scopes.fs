@@ -30,8 +30,7 @@ end-structure
 : names-before ( n -- offset )   \ where the text of the n-th begins
   dup if 1- sc sc-names slab-at @ then ;
 : scope-name ( n -- c-addr u )
-  dup 1+ names-before swap names-before {: to from :}
-  from sc sc-letters slab-at  to from - ;
+  dup names-before swap 1+ names-before  over - swap sc sc-letters slab-at swap ;
 : scope-ended ( -- )   \ the newest
   sc sc-open slab-pop dup names-before sc sc-letters slab-cut  sc sc-names slab-cut ;
 
@@ -46,6 +45,6 @@ lf-text set-current
 : scope-name+ ( c-addr u -- )
   sc sc-letters slab-append ?room  sc sc-letters slab-count sc sc-names slab-push ?room ;
 : scope-names-each ( i*x xt -- j*x )
-  {: xt :} sc sc-names slab-count 0 ?do i scope-name xt execute loop ;
+  dup 1+ swap ?do  sc sc-names slab-count 0 ?do i scope-name j execute loop loop ;
 text-close
 base !   \ the BASE this file was loaded with

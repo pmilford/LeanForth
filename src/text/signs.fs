@@ -54,8 +54,8 @@ lf-text-private set-current
   piece-text rot >r  2 pick 0= if 2dup r@ execute then  rdrop depth-of + ;
 \ xt ( c-addr u -- ) on each token of a pattern outside of parentheses.
 : operands-bound ( p xt -- )
-  {: p xt :}  0 p first-part begin dup while
-    dup next-part >r xt swap outer-part r> repeat 2drop ;
+  dup 1+ swap ?do  0 swap first-part begin dup while
+    tuck i swap outer-part  swap next-part repeat 2drop loop ;
 \ A quote begins a token of its own, wherever it stands: (" at " x)? is ( " at " x)? .
 : up-to-quote ( c-addr u -- c-addr u' ) [char] " before-char 2dup token! ;
 : pattern-token ( n c-addr u -- n' )
@@ -73,12 +73,13 @@ lf-text-private set-current
   2drop drop p ;
 : pattern-taken ( "pattern :=" -- p ) s" :=" pattern-to ;
 
-: pattern-begun ( "pattern :=" xt -- )   \ xt: as operands-bound's
-  {: xt :}  act+ heading the-token own-name!  pattern-taken
-  dup first-part 0= s" a pattern stands before ':='" ?refuse
-  dup xt operands-bound command+
-  s" =>" stands-for command+  in-body rd rd-phase ! ;
-: sign-begun ( "pattern :=" -- ) ['] ?operand pattern-begun ;
+: pattern-opened ( "pattern :=" -- p )
+  act+ heading the-token own-name!  pattern-taken
+  dup first-part 0= s" a pattern stands before ':='" ?refuse ;
+: value-awaited ( p -- )
+  command+  s" =>" stands-for command+  in-body rd rd-phase ! ;
+: sign-begun ( "pattern :=" -- )
+  pattern-opened dup ['] ?operand operands-bound  value-awaited ;
 : scoped-in ( "name ]" -- )   \ scoped[
   ?closed s" scoped" stands-for before+ s" [" stands-for before+
   name-token 2drop here-token before+

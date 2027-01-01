@@ -119,8 +119,8 @@ T{ s" y" 0 1 lean-token s\" \ny\n" made= -> true }T
 \ The text of a kept token is a copy, also when the copies move to a larger place.
 create passing 8 allot
 : passing! ( c-addr u -- c-addr' u ) tuck passing swap move passing swap ;
-: many-kept ( -- ) 3000 0 do 0 4 s" more" passing! kept-token drop loop ;
-T{ 0 3 s" one" passing! kept-token 4 7 s" two" passing! kept-token many-kept  0 closed whole rot part+ swap part+ s" one two" made= -> true }T
+: many-kept ( -- ) 3000 0 do s" more" passing! kept-copy 0 4 token-kept drop loop ;
+T{ s" one" passing! kept-copy 0 3 token-kept s" two" passing! kept-copy 4 7 token-kept many-kept  0 closed whole rot part+ swap part+ s" one two" made= -> true }T
 \ (No parentheses go around it: a tree in which it is not one part is refused.)
 T{ s" y" 0 1 lean-token level-max dup placed s\" \ny\n" made= -> true }T
 T{ s" y" 0 1 lean-token 0 nothing placed s\" \ny\n" made= -> true }T

@@ -20,7 +20,7 @@ text-open
 lf-text-private set-current
 \ (A binder's names are its second part: (x y : T), {x}, ⦃x⦄, [h : C] and [C], with none.)
 : ident-told ( xt leaf -- xt )
-  {: xt leaf :}  leaf ident? if leaf leaf-text xt execute then  xt ;
+  swap >r  dup ident? if leaf-text r@ execute else drop then  r> ;
 : binder-told ( xt binder -- xt ) 1 child-of ['] ident-told swap leaves-each ;
 : scopes-of ( stx -- n )   \ how many a section, a namespace or an end is
   ['] ident? first-leaf dup if 2 ctor-get name-len else drop 1 then ;

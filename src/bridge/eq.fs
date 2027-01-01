@@ -109,11 +109,11 @@ defer eq-node ( a b eq root -- flag )
   eq-notes @ if ['] noted-map= else ['] kvmap= then ['] mdata-data swap fields= ;
 : proj= ( a b eq -- flag )
   ['] proj-expr sub= 0= if 3drop false exit then
-  {: eq :}  2dup eq ['] proj-sname constant-fields=
-  if ['] proj-idx nat-fields= else 2drop false then ;
+  3dup ['] proj-sname constant-fields=
+  if drop ['] proj-idx nat-fields= else 3drop false then ;
 : const= ( a b eq -- flag )
-  {: eq :}  2dup eq ['] const-name constant-fields= if ['] const-levels
-  ['] levels= fields= else 2drop false then ;
+  3dup ['] const-name constant-fields=
+  if drop ['] const-levels ['] levels= fields= else 3drop false then ;
 \ With expr-equal, binder names, then infos.
 : names= ( a b eq xt -- flag )
   swap eq-binders @ dup 0= if 2drop 2drop true exit then
@@ -176,8 +176,9 @@ defer eq-node ( a b eq root -- flag )
 : eq-new ( -- eq )
   /eq allocate if out-of-memory then dup /eq erase  ['] name= over eq-constants ! ;
 : eq-run-with ( a b eq -- u8 ) ['] eq-root ['] eq-free finally 1 and ;
-: eq-run ( a b binders notes? alike -- u8 )
-  eq-new tuck eq-alike ! tuck eq-notes ! tuck eq-binders ! eq-run-with ;
+: eq-made ( binders notes? alike -- eq )
+  eq-new  tuck eq-alike !  tuck eq-notes !  tuck eq-binders ! ;
+: eq-run ( a b binders notes? alike -- u8 ) eq-made eq-run-with ;
 : eq-by ( a b binders notes? -- u8 )
   2>r 2dup decided if nip nip 2r> 2drop 1 and exit then 2r> 0 eq-run ;
 : eq ( a b binders -- u8 ) false eq-by ;
@@ -195,8 +196,7 @@ lf-bridge set-current
 \ a bound variable by variables, the same; alike as above, and not 0 (constants of other
 \ names have other hashes).
 : expr-by-names ( a b names variables alike -- u8 )
-  {: names variables alike :}  eq-new  variables over eq-binders !
-  names over eq-constants !  alike over eq-alike ! eq-run-with ;
+  false swap eq-made  tuck eq-constants !  eq-run-with ;
 \ As that, but also for the places of recursive calls that Lean noted.
 : expr-noted ( a b -- u8 ) ['] like-name? true eq-by ;
 bridge-close

@@ -160,8 +160,8 @@ reason = "for h : x in xs does not know h"
 [[fault]]
 id = "act-catch-again"
 file = "src/text/actions.fs"
-old = '''  ?open trying? ?closes  part-done {: first :}  caught'''
-new = '''  ?open part-done {: first :}  caught'''
+old = '''?open trying? ?closes  part-done  locals# catch-line'''
+new = '''?open part-done  locals# catch-line'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "catch: stands in any block"
 
@@ -326,7 +326,7 @@ reason = "the h of a condition hides a function behind then"
 [[fault]]
 id = "act-out-catch-type"
 file = "src/text/action-words.fs"
-old = '''0= ?words  c 2 child-of children# ?words'''
+old = '''0= ?words  over 2 child-of children# ?words'''
 new = '''0= ?words'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "catch e : T is written without T"
@@ -562,16 +562,16 @@ reason = "a name in if-let[ ] that a function has too takes values"
 [[fault]]
 id = "lean-act-names-lost"
 file = "src/text/actions.fs"
-old = '''p wrapped step+  p piece-text lean-names-bound ;'''
-new = '''p wrapped step+ ;'''
+old = '''dup wrapped step+  piece-text lean-names-bound ;'''
+new = '''wrapped step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
 
 [[fault]]
 id = "lean-act-names-any"
 file = "src/text/open.fs"
-old = '''  if 0 a u ['] ?text-local names-in drop then ;'''
-new = '''  drop 0 a u ['] ?text-local names-in drop ;'''
+old = '''2dup gives-names? if 0 -rot'''
+new = '''true if 0 -rot'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind any Lean text the names in it are no functions"
 
@@ -594,8 +594,8 @@ reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
 [[fault]]
 id = "lean-act-first-name"
 file = "src/text/open.fs"
-old = '''  if 0 a u ['] ?text-local names-in drop then ;'''
-new = '''  if a a u ['] ?text-local names-in drop then ;'''
+old = '''if 0 -rot ['] ?text-local'''
+new = '''if over -rot ['] ?text-local'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
 
@@ -610,8 +610,8 @@ reason = "lean[ do return x ]lean do-run leaves the whole function"
 [[fault]]
 id = "lean-act-sort"
 file = "src/text/actions.fs"
-old = '''?bare-act  p as-step  p wrapped'''
-new = '''?bare-act  p wrapped'''
+old = '''dup as-step  dup wrapped step+'''
+new = '''dup wrapped step+'''
 test = "$GFORTH tests/text/round.fs"
 reason = "what is read as a value has the shape of an action"
 
@@ -757,8 +757,8 @@ reason = "inside ~q( ) of a pattern a word of the library is written as a variab
 [[fault]]
 id = "lean-let-constructor"
 file = "src/text/open.fs"
-old = '''  rot 2 pick named-behind? name-bound 0 ;'''
-new = '''  ?pattern-local drop 0 ;'''
+old = '''3dup drop named-behind? name-bound drop 0 ;'''
+new = '''2dup ?pattern-local 2drop drop 0 ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
 
