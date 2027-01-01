@@ -80,7 +80,7 @@ New, approved on 2026-12-31:
 | **new 5** | `termination-by-structural n`, `termination-by-structural[ x ] x` | `termination_by structural n`, `.. structural x => x` | as `termination-by` |
 | **changed** | `initialize _  e do-run end initialize` | `initialize e` | approved without the `_`. The reader could then not tell a name from the first value; `instance _` says "without a name" in the same way |
 
-No new word: a structure in a pattern is written as the value is, `d do-let:= struct[ field tries field root ]` for `let { tries, root } := d`, also behind `var:` and `|`.
+No new word: a structure in a pattern is written as the value is, `d do-let:= struct[ field tries := tries field root := root ]` for `let { tries, root } := d` (the owner approved the shorter `field tries field root`; the second trust look showed a text in which Lean reads such a name as a constructor, so each field shows its name), also behind `var:` and `|`.
 
 ### Three real pieces for each
 

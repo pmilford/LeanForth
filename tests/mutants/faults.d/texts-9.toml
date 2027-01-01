@@ -640,8 +640,8 @@ reason = "a text that ends inside a pattern is told that 'field' must stand ther
 [[fault]]
 id = "init-read-leaks"
 file = "src/bridge/units.fs"
-old = '''ended  ['] counted 2each 0 ctor-2 ;'''
-new = '''ended  ['] counted 2each ['] counted 2each 0 ctor-2 ;'''
+old = '''a-name -rot  a-name -rot  ended  ['] counted 2each 0 ctor-2 ;'''
+new = '''a-name counted -rot  a-name counted -rot  ended  0 ctor-2 ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "a line that is refused leaves the names it has counted up"
 

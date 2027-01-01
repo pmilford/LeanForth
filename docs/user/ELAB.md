@@ -830,7 +830,7 @@ Run the file from its package's folder, as below for a module: Lean puts the mod
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
-constant is right. It covers constants and imports, not simp sets, instances or other attributes that a later file reads.
+constant is right. It covers constants and imports, not what else a file leaves for others: simp sets, instances and default instances, `export`, what is `reducible` or `irreducible`, `@[expose]` of a `module` file, and what a program runs instead of a constant's value (`implemented_by`, `extern`, `csimp`, `never_extract`, `noncomputable`).
 
 The imports of the file's header must be those of Lean's module file, since the same names can mean something else over others. A module's name
 counts, and so do `public`, `meta` and `all`, and `prelude`: without it Lean adds `Init` twice, the second time as `meta`. When they differ, the constants are never `all Lean's`, the status is 7, and a line names them as Lean writes an import, where one in a file without a `module` header is `public`:

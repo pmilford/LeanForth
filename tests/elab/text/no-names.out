@@ -1,0 +1,52 @@
+
+/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/words.fs:588:46: warning: redefined field-assigned
+/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/patterns.fs:72:3: warning: original locationno-names.lf:13:8: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:18:8: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:23:3: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:28:3: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:33:3: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:38:3: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:43:3: error: `+zeta` with patterns is not allowed
+no-names.lf:48:3: error: `+zeta` with patterns is not allowed
+no-names.lf:53:6: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:58:6: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:63:6: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:68:6: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:73:7: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:78:7: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:83:7: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:88:7: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:93:7: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:98:7: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:103:32: error: Missing cases:
+(Prod.mk slow _)
+no-names.lf:108:32: error: Missing cases:
+(Job.mk slow _)
+no-names.lf:111:53: error: Lean gives a variable no new name here: write by-have:= NAME, or take it apart
+no-names.lf:112:53: error: Lean gives a variable no new name here: write by-have:= NAME, or take it apart
+no-names.lf:113:58: error: Lean gives a variable no new name here: write by-have:= NAME, or take it apart
+no-names.lf:114:85: error: Lean gives a variable no new name here: write by-have:= NAME, or take it apart
+no-names.lf:116:65: error: in a pattern a field has a pattern of its own: field NAME := NAME, or another
+no-names.lf:117:62: error: in a pattern a field has a pattern of its own: field NAME := NAME, or another
+no-names.lf:118:60: error: in a pattern a field has a pattern of its own: field NAME := NAME, or another
+no-names.lf:119:73: error: in a pattern a field has a pattern of its own: field NAME := NAME, or another
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

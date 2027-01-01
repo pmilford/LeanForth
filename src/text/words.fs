@@ -583,7 +583,7 @@ defer untyped-part ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
 : pattern-angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
-\ { a , b := p , .. } is struct[ field a field b := p .. ].
+\ { a , b := p , .. } is struct[ field a := a field b := p .. ].
 : field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
   1 child-of dup children# 0= if drop 0 then ;
 : assigned-part-out ( structInstField null -- )   \ a := p

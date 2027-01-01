@@ -109,8 +109,8 @@ side by side, `: share ( k -- a-addr ) cells wt wt-translated + ;`, `share-keys`
 - L2 repaired in `init-read` (test, fault `init-read-leaks`), and the name in `told-texts-read`; its list of texts can still stay behind when a `%` in a later field is wrong. Such a line ends the check.
 - L3 repaired: `/un-arrays`, the first part of the record, so that its names serve. L4: a declaration without room gets the place 0, which is never renamed.
 - L5 repaired: `/lfc-marks`, erased; the steps of `paired.fs` answer flags and `pg-good` is stored once.
-- L6 repaired: `pair-numbers`; `array-count-if`, `inits-count-if`, `inits-any?`; `every-only?` has its xt as a local.
-- L7: repaired in `entry-renamed?`, `goes-here?`, `number-at?`, `outer-part`, `?own-word`. Left in `assigned-pattern`, `?text-local` and `extension-named`: two strings are in hand, and the form without locals has more on the return stack or deeper shuffles than the ratchet of those files allows (tried).
+- L6 repaired: `pair-numbers`; `counted-if` counts for `members#` and `entries#`, `array-first` asks for `entry-there?` and `entry-lacking?`; `every-only?` asks with the library's `all?`.
+- L7 repaired in all of them (`assigned-pattern` is `assigned` and `same-named?` now). After the owner's rule on locals of the same day every word that this round wrote or changed has lost its locals, 44 words. The return stack or a deep shuffle stands for some of them, so the quality ratchet grows in 11 files, by 1 to 7 uses each (`session`, `units`, `text-out`, `array`, `notation`, `open`, `patterns`, `piece`, `same`, `steps`, `words`): **the next reading has to accept this growth or name a better form.**
 - L8 repaired: `arrays-alike?`, `array-every?` in `rt/array.fs`, without the double negations; `init-names` is gone.
 - L9 repaired: one table of the options that only a text takes. L10 repaired: "the text ends inside this pattern" (fault `pattern-end-untold`).
 - L11 repaired: one type, with a test of two (fault `target-types-twice`); `of[ ]` is in LANGUAGE_REFERENCE.md. The guard in `expected-named` is gone.

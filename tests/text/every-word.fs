@@ -105,8 +105,9 @@ T{ words# 300 u> table# @ 1000 u< -> true true }T
 T{ every-word wrong @ -> 0 }T       \ without Lean every name is unknown and no sign binds
 \ ---- The words that bind the name behind them, and those that take a pattern there. A name
 \ that Lean takes for a constructor or leaves as it was would make the text read as
-\ another one, so each of these has its line in tests/elab/text/: bound-names.lf where Lean
-\ binds whatever the name is, no-names.lf where the text is refused. A new word here needs one.
+\ another one: tests/elab/text/bound-names.lf has the words that name a value, each with a
+\ proof that Lean binds the name, and no-names.lf what is refused. (The others name the
+\ variable of a statement, a fact, a name alone, or need Mathlib.) A new word needs a line.
 texts-begin
 texts+ do-if: where-def termination-by[ termination-by-structural[ open[ open-scoped[
 texts+ assert_not_imported[ assert_not_exists[ export[ universe[ include[ omit[

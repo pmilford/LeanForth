@@ -1,0 +1,494 @@
+
+/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/words.fs:588:46: warning: redefined field-assigned
+/home/peter/code/LeanForth/.claude/worktrees/tr-texts-9/src/text/patterns.fs:72:3: warning: original location
+---- LeanForth's report ----
+Mode: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Type
+Mode.fast: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode
+    uses of this file: Mode
+Mode.slow: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode
+    uses of this file: Mode
+Mode.rec: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → motive Mode.fast → motive Mode.slow → (t : Mode) → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.casesOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → motive Mode.fast → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.recOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → motive Mode.fast → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.fast, Mode.slow
+Mode.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Nat
+    uses of this file: Mode
+Mode.ctorElimType: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → Nat → Sort (max 1 u)
+    uses of this file: Mode
+Mode.ctorElim: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (ctorIdx : Nat) → (t : Mode) → ctorIdx = t.ctorIdx → Mode.ctorElimType ctorIdx → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.ctorElimType
+Mode.fast.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → t.ctorIdx = 0 → motive Mode.fast → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.fast
+Mode.slow.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Mode → Sort u} → (t : Mode) → t.ctorIdx = 1 → motive Mode.slow → motive t
+    uses of this file: Mode, Mode.ctorIdx, Mode.slow
+Mode.noConfusionType: accepted; axioms: none; uses 25 imported constants, all checked in this run
+  type: Sort v✝ → Mode → Mode → Sort v✝
+    uses of this file: Mode
+Mode.noConfusion: accepted; axioms: none; uses 46 imported constants, all checked in this run
+  type: {P : Sort v✝} → {x y : Mode} → x = y → Mode.noConfusionType P x y
+    uses of this file: Mode, Mode.noConfusionType
+Mode.fast.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Mode.fast = 1
+    uses of this file: Mode, Mode._sizeOf_inst, Mode.fast
+Mode.slow.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Mode.slow = 1
+    uses of this file: Mode, Mode._sizeOf_inst, Mode.slow
+Job: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+Job.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Nat → Job
+    uses of this file: Mode, Job
+Job.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → (t : Job) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → (t : Job) → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : Job → Sort u} → (t : Job) → ((fast : Mode) → (size : Nat) → motive (Job.mk fast size)) → motive t
+    uses of this file: Job, Mode, Job.mk
+Job.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Nat
+    uses of this file: Job
+Job.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → Job → Job → Sort u
+    uses of this file: Job
+Job.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : Job} → t = t' → Job.noConfusionType P t t'
+    uses of this file: Job, Job.noConfusionType
+Job.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {fast : Mode} → {size : Nat} → {fast' : Mode} → {size' : Nat} → Job.mk fast size = Job.mk fast' size' → (fast = fast' → size = size' → P) → P
+    uses of this file: Mode, Job, Job.mk
+Job.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (fast : Mode) (size : Nat), sizeOf (Job.mk fast size) = 1 + sizeOf fast + sizeOf size
+    uses of this file: Mode, Job, Job._sizeOf_inst, Job.mk, Mode._sizeOf_inst
+Job.mk.inj: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: ∀ {fast : Mode} {size : Nat} {fast_1 : Mode} {size_1 : Nat}, Job.mk fast size = Job.mk fast_1 size_1 → fast = fast_1 ∧ size = size_1
+    uses of this file: Mode, Job, Job.mk
+Job.mk.injEq: accepted; axioms: propext; uses 20 imported constants, all checked in this run
+  proved: ∀ (fast : Mode) (size : Nat) (fast_1 : Mode) (size_1 : Nat), (Job.mk fast size = Job.mk fast_1 size_1) = (fast = fast_1 ∧ size = size_1)
+    uses of this file: Mode, Job, Job.mk
+Job.fast: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Mode
+    uses of this file: Job, Mode
+Job.size: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Nat
+    uses of this file: Job
+f1: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t1: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f1 Mode.slow = Mode.slow
+    uses of this file: Mode, f1, Mode.slow
+f2: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t2: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f2 Mode.slow = Mode.slow
+    uses of this file: Mode, f2, Mode.slow
+f3: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t3: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f3 Mode.slow = Mode.slow
+    uses of this file: Mode, f3, Mode.slow
+f4: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t4: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f4 Mode.slow = Mode.slow
+    uses of this file: Mode, f4, Mode.slow
+f5: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t5: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f5 Mode.slow = Mode.slow
+    uses of this file: Mode, f5, Mode.slow
+f6: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t6: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f6 Mode.slow = Mode.slow
+    uses of this file: Mode, f6, Mode.slow
+f7: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t7: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f7 Mode.slow = Mode.slow
+    uses of this file: Mode, f7, Mode.slow
+f8: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t8: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f8 Mode.slow = Mode.slow
+    uses of this file: Mode, f8, Mode.slow
+f9: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t9: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f9 Mode.slow = Mode.slow
+    uses of this file: Mode, f9, Mode.slow
+f10: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t10: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f10 Mode.slow = Mode.slow
+    uses of this file: Mode, f10, Mode.slow
+f11: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t11: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f11 Mode.slow = Mode.slow
+    uses of this file: Mode, f11, Mode.slow
+f12: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t12: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f12 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f12, Mode.slow
+f13: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t13: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f13 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f13, Mode.slow
+f14: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t14: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f14 Mode.slow = some Mode.slow
+    uses of this file: Mode, f14, Mode.slow
+f15: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t15: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: f15 Mode.slow = some Mode.slow
+    uses of this file: Mode, f15, Mode.slow
+f16: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t16: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f16 Mode.slow = some Mode.slow
+    uses of this file: Mode, f16, Mode.slow
+f17: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t17: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f17 Mode.slow = some Mode.slow
+    uses of this file: Mode, f17, Mode.slow
+f18: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t18: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: f18 Mode.slow = some Mode.slow
+    uses of this file: Mode, f18, Mode.slow
+f19: accepted; axioms: propext; uses 143 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t19: accepted; axioms: propext; uses 143 imported constants, all checked in this run
+  proved: f19 Mode.slow = some Mode.slow
+    uses of this file: Mode, f19, Mode.slow
+f20: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t20: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f20 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f20, Mode.slow
+f21: accepted; axioms: none; uses 1 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t21: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  proved: f21 Mode.slow = Mode.slow
+    uses of this file: Mode, f21, Mode.slow
+f22: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t22: accepted; axioms: none; uses 18 imported constants, all checked in this run
+  proved: f22 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f22, Mode.slow
+f23: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t23: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f23 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f23, Mode.slow
+f24: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t24: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f24 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f24, Mode.slow
+f25: accepted; axioms: none; uses 1 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t25: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  proved: f25 Mode.slow = Mode.slow
+    uses of this file: Mode, f25, Mode.slow
+f26: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t26: accepted; axioms: none; uses 18 imported constants, all checked in this run
+  proved: f26 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f26, Mode.slow
+f27: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t27: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f27 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f27, Mode.slow
+f28: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t28: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f28 Mode.slow = Mode.slow
+    uses of this file: Mode, f28, Mode.slow
+f29: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Option Mode → Mode
+    uses of this file: Mode
+t29: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: f29 (some Mode.slow) = Mode.slow
+    uses of this file: Mode, f29, Mode.slow
+f30: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  type: Option Mode → Mode
+    uses of this file: Mode
+t30: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: f30 (some Mode.slow) = Mode.slow
+    uses of this file: Mode, f30, Mode.slow
+f31: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Option Mode → Mode
+    uses of this file: Mode
+t31: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: f31 (some Mode.slow) = Mode.slow
+    uses of this file: Mode, f31, Mode.slow
+f32: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: Option Mode → Mode
+    uses of this file: Mode
+t32: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: f32 (some Mode.slow) = Mode.slow
+    uses of this file: Mode, f32, Mode.slow
+f33: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t33: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f33 Mode.slow = Mode.slow
+    uses of this file: Mode, f33, Mode.slow
+f34: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode → Mode
+    uses of this file: Mode
+t34: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f34 Mode.fast Mode.slow = Mode.slow
+    uses of this file: Mode, f34, Mode.fast, Mode.slow
+f35: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {fast : Mode} → Mode
+    uses of this file: Mode
+t35: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f35 = Mode.slow
+    uses of this file: Mode, f35, Mode.slow
+f36: accepted; axioms: none; uses 1 imported constants, all checked in this run
+  type: optParam Mode Mode.slow → Mode
+    uses of this file: Mode, Mode.slow
+t36: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  proved: f36 = Mode.slow
+    uses of this file: Mode, f36, Mode.slow
+f37: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Mode → Mode
+    uses of this file: Mode
+t37: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: f37 3 Mode.slow = Mode.slow
+    uses of this file: Mode, f37, Mode.slow
+f38: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t38: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f38 Mode.slow = Mode.slow
+    uses of this file: Mode, f38, Mode.slow
+f39: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t39: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f39 Mode.slow = Mode.slow
+    uses of this file: Mode, f39, Mode.slow
+f40: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t40: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f40 Mode.slow = some Mode.slow
+    uses of this file: Mode, f40, Mode.slow
+f41: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t41: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f41 Mode.slow = some Mode.slow
+    uses of this file: Mode, f41, Mode.slow
+f42: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t42: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f42 Mode.slow = some Mode.slow
+    uses of this file: Mode, f42, Mode.slow
+f43: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t43: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: f43 Mode.slow = some Mode.slow
+    uses of this file: Mode, f43, Mode.slow
+f44: accepted; axioms: none; uses 53 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t44: accepted; axioms: none; uses 57 imported constants, all checked in this run
+  proved: f44 Mode.slow = some Mode.slow
+    uses of this file: Mode, f44, Mode.slow
+f45: accepted; axioms: none; uses 55 imported constants, all checked in this run
+  type: Mode → Option Mode
+    uses of this file: Mode
+t45: accepted; axioms: none; uses 59 imported constants, all checked in this run
+  proved: f45 Mode.slow = some Mode.slow
+    uses of this file: Mode, f45, Mode.slow
+f46: accepted; axioms: none; uses 78 imported constants, all checked in this run
+  type: Mode → Except Mode Mode
+    uses of this file: Mode
+t46: accepted; axioms: none; uses 82 imported constants, all checked in this run
+  proved: f46 Mode.slow = Except.ok Mode.slow
+    uses of this file: Mode, f46, Mode.slow
+f47: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t47: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f47 Mode.slow = Mode.slow
+    uses of this file: Mode, f47, Mode.slow
+f48: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t48: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f48 Mode.slow = Mode.slow
+    uses of this file: Mode, f48, Mode.slow
+f49: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t49: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f49 Mode.slow = Mode.slow
+    uses of this file: Mode, f49, Mode.slow
+f50: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t50: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f50 Mode.slow = Mode.slow
+    uses of this file: Mode, f50, Mode.slow
+f51: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t51: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f51 Mode.slow = Mode.slow
+    uses of this file: Mode, f51, Mode.slow
+f52: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Mode → Mode
+    uses of this file: Mode
+t52: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  proved: f52 Mode.slow = Mode.slow
+    uses of this file: Mode, f52, Mode.slow
+f53: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Mode → Mode
+    uses of this file: Mode
+t53: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: f53 3 Mode.slow = Mode.slow
+    uses of this file: Mode, f53, Mode.slow
+f54: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Mode → Mode
+    uses of this file: Mode
+t54: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: f54 3 Mode.slow = Mode.slow
+    uses of this file: Mode, f54, Mode.slow
+f55: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Mode → Mode
+    uses of this file: Mode
+t55: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: f55 3 Mode.slow = Mode.slow
+    uses of this file: Mode, f55, Mode.slow
+f56: accepted; axioms: none; uses 11 imported constants, all checked in this run
+  type: Mode × Nat → Mode
+    uses of this file: Mode
+t56: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: f56 (Mode.slow, 3) = Mode.slow
+    uses of this file: Mode, f56, Mode.slow
+slowCosts: accepted; axioms: propext; uses 383 imported constants, all checked in this run
+  type: Job → Nat
+    uses of this file: Job
+slowCosts_slow: accepted; axioms: propext; uses 383 imported constants, all checked in this run
+  proved: slowCosts (Job.mk Mode.slow 9) = 0
+    uses of this file: slowCosts, Job.mk, Mode.slow
+named: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Job → Mode
+    uses of this file: Job, Mode
+named_slow: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: named (Job.mk Mode.slow 9) = Mode.slow
+    uses of this file: Mode, named, Job.mk, Mode.slow
+P: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Type
+P.mk: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Nat → P
+    uses of this file: P
+P.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : P → Sort u} → ((zero other : Nat) → motive (P.mk zero other)) → (t : P) → motive t
+    uses of this file: P, P.mk
+P.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : P → Sort u} → (t : P) → ((zero other : Nat) → motive (P.mk zero other)) → motive t
+    uses of this file: P, P.mk
+P.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {motive : P → Sort u} → (t : P) → ((zero other : Nat) → motive (P.mk zero other)) → motive t
+    uses of this file: P, P.mk
+P.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: P → Nat
+    uses of this file: P
+P.noConfusionType: accepted; axioms: none; uses 7 imported constants, all checked in this run
+  type: Sort u → _root_.P → _root_.P → Sort u
+    uses of this file: P
+P.noConfusion: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  type: {P : Sort u} → {t t' : _root_.P} → t = t' → _root_.P.noConfusionType P t t'
+    uses of this file: P, P.noConfusionType
+P.mk.noConfusion: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: {P : Sort u} → {zero other zero' other' : Nat} → _root_.P.mk zero other = _root_.P.mk zero' other' → (zero = zero' → other = other' → P) → P
+    uses of this file: P, P.mk
+P.mk.sizeOf_spec: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (zero other : Nat), sizeOf (P.mk zero other) = 1 + sizeOf zero + sizeOf other
+    uses of this file: P, P._sizeOf_inst, P.mk
+P.mk.inj: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: ∀ {zero other zero_1 other_1 : Nat}, P.mk zero other = P.mk zero_1 other_1 → zero = zero_1 ∧ other = other_1
+    uses of this file: P, P.mk
+P.mk.injEq: accepted; axioms: propext; uses 20 imported constants, all checked in this run
+  proved: ∀ (zero other zero_1 other_1 : Nat), (P.mk zero other = P.mk zero_1 other_1) = (zero = zero_1 ∧ other = other_1)
+    uses of this file: P, P.mk
+P.zero: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: P → Nat
+    uses of this file: P
+P.other: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: P → Nat
+    uses of this file: P
+first: accepted; axioms: propext; uses 383 imported constants, all checked in this run
+  type: P → Nat
+    uses of this file: P
+first_two: accepted; axioms: propext; uses 383 imported constants, all checked in this run
+  proved: first (P.mk 5 7) = 2
+    uses of this file: first, P.mk
+given: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: P → Nat
+    uses of this file: P
+given_twelve: accepted; axioms: none; uses 37 imported constants, all checked in this run
+  proved: given (P.mk 5 7) = 12
+    uses of this file: given, P.mk
+Can change what the words after it mean: lean[ (5), open[ (2); the first at 5:0
+accepted: 163 declarations and 16 more the elaborator made for them; refused: 0
+imported constants: 558 reached and checked in this run; the other 207400 were not reached and not checked
+status 0
