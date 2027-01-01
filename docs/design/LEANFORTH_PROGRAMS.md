@@ -1,6 +1,6 @@
 # Programs in LeanForth text: `do` blocks, quotations, commands that define grammar (design, 2026-12-30)
 
-Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built and reviewed, in batch 7, approved by the owner on 2026-12-31 ([what it does](#11-what-branch-a-built-2026-12-30)), branch B built, reviewed twice, its findings answered, on `main` with batch 8, 2026-12-31 ([what it does](#12-what-branch-b-built-2026-12-30)). It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
+Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built and reviewed, in batch 7, approved by the owner on 2026-12-31 ([what it does](#11-what-branch-a-built-2026-12-30)), branch B built, reviewed twice, its findings answered, its words approved by the owner on 2026-12-31 ([OWNER_DECISIONS](../project/OWNER_DECISIONS.md#batch-eight-words-for-programs-seeds-of-our-own-memory-for-the-loading-threads-2026-12-31)), on `main` with batch 8, the same day ([what it does](#12-what-branch-b-built-2026-12-30)). It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
 values stand before the word that takes them, a word may read the next name, structure words are closed, and a sign of Lean's or Mathlib's is its own word with `_` for each value.
 Numbers are marked M (measured, [section 7](#7-how-it-was-measured)), R (read in Lean's source), T (a text search, so only a size) or E (estimated).
 
@@ -780,7 +780,7 @@ Section 5 expected about 80 %. These figures and the runs below are from before 
 
 - *`do-result←` takes a name or a pattern of names,* `do-result← tuple[ a b ]`. The form with a second way, <code>do-result←[ p &#124; s ]</code>, is not built: such an action is written as `do-lean[ ... ]lean`.
 - *`logInfo ".."` has no word.* It is a function of the library, and its text with values is a value: `x m!"x is {_}" logInfo do-run`.
-- *Not in the design:* `matches[ ]`, `do-letI':`, `do-have:` without a name, `unreachable!`, `do-dbg_trace_`. A field of a value that is no name, `"x".length` (review P9), is `"x" .length`.
+- *Not in the design* (approved by the owner on 2026-12-31 with the other words that his page had not shown): `matches[ ]`, `do-letI':`, `do-have:` without a name, `unreachable!`, `do-dbg_trace_`. A field of a value that is no name, `"x".length` (review P9), is `"x" .length`.
 - *Every command is held against Lean's reading of it* here too ([LEANFORTH_TEXT.md](LEANFORTH_TEXT.md)): Lean's tree goes into words again and both are compared, and each form that these words stand for has its whole name in `src/text/own-kinds.fs`. Where they differ the command stays Lean text, and a text is refused.
 
 *Left as Lean text*, by the count of the 1,514 parts between `lean[` and `]lean` that remain (one part can hold several):
