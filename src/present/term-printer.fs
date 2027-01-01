@@ -61,17 +61,23 @@ require ./print-strings.fs
 26 constant lf-prec-domain     \ left of →
 25 constant lf-prec-arrow      \ right of →, and A → B itself
 
-\ A position: the least precedence allowed there, whether text follows at
+\ A position: the least precedence allowed there, what follows at
 \ the same level (then an open-ended form such as fun or ∀ needs
 \ parentheses), and whether a Pi there is known to be a proposition. It
-\ is one cell: the precedence in units of lf-pos-unit, and two bits.
-1 constant lf-pos-followed
-2 constant lf-pos-prop
-4 constant lf-pos-unit
-: lf-pos ( prec followed -- pos ) lf-pos-followed and swap lf-pos-unit * or ;
+\ is one cell: the precedence in units of lf-pos-unit, the follower, a bit.
+\ A follower is 0 for nothing, else 1 + the least precedence that the text
+\ that follows asks of what stands on its left, here or further out:
+\ ¬p is open to = (51) and not to ∧ (36), so (¬p) = q but q = ¬p ∧ r.
+1 constant lf-pos-prop
+2 constant lf-pos-follower
+2048 constant lf-follower-unit   \ more than any follower
+lf-follower-unit lf-pos-follower * constant lf-pos-unit
+: lf-pos-with ( prec follower -- pos ) lf-pos-follower * swap lf-pos-unit * or ;
+: lf-pos ( prec followed -- pos ) over 1+ and lf-pos-with ;   \ followed at prec itself
 : lf-prop-pos ( prec -- pos ) false lf-pos lf-pos-prop or ;
 : lf-pos-prec ( pos -- prec ) lf-pos-unit / ;
-: lf-pos-followed? ( pos -- flag ) lf-pos-followed and 0<> ;
+: lf-pos-follow ( pos -- follower ) lf-pos-unit mod lf-pos-follower / ;
+: lf-pos-followed? ( pos -- flag ) lf-pos-follow 0<> ;
 : lf-pos-prop? ( pos -- flag ) lf-pos-prop and 0<> ;
 : lf-pp-parens? ( pos prec open -- flag )
   >r over lf-pos-prec < swap lf-pos-followed? r> and or ;
@@ -137,16 +143,17 @@ defer lf-pp-open-leaf ( term -- outcome )
 \ Applications: the head, then the shown arguments, each in argument
 \ position; an argument is followed unless it is the last shown one and
 \ nothing follows the application. info packs both: the index of the
-\ last shown argument times two, plus one when text follows.
-: lf-pp-info ( last followed -- info ) 1 and swap 2* or ;
-: lf-pp-info-last ( info -- i ) 2/ ;
-: lf-pp-info-followed? ( info -- flag ) 1 and 0<> ;
+\ last shown argument, in units, and the application's follower.
+: lf-pp-info ( last follower -- info ) swap lf-follower-unit * + ;
+: lf-pp-info-last ( info -- i ) lf-follower-unit / ;
+: lf-pp-info-follow ( info -- follower ) lf-follower-unit mod ;
 : lf-pp-fn ( app frames cont -- ... frames next )
   2>r lf-pp-head 2dup lf-pp-at? >r drop dup lf-pp-atom-head?
   if r> 2r> lf-pp-atom exit then r> drop lf-prec-max true lf-pos 2r> lf-pp-term-call ;
-: lf-pp-args-info ( app pos -- info ) lf-pos-followed? swap lf-pp-last swap lf-pp-info ;
+: lf-pp-args-info ( app pos -- info ) lf-pos-follow swap lf-pp-last swap lf-pp-info ;
 : lf-pp-arg-pos ( info i -- pos )
-  over lf-pp-info-last < swap lf-pp-info-followed? or lf-prec-arg swap lf-pos ;
+  over lf-pp-info-last < if drop lf-prec-arg true lf-pos exit then
+  lf-pp-info-follow lf-prec-arg swap lf-pos-with ;
 \ The shown arguments from index i on, each after a space: app, info and
 \ the next index wait while one prints.
 : lf-pp-arg-term ( app info i -- arg pos ) tuck lf-pp-arg-pos >r lf-pp-arg-at r> ;

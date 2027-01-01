@@ -112,6 +112,15 @@ theorem e3 : ∀ (x : Nat), let y := x + 1; y = x + 1 := by
   trace_state
   rfl
 
+-- What follows ¬p would go into its operand: (¬p) = q is another goal than ¬p = q.
+-- The same for ∈, which takes another ∈ into its right operand.
+theorem n1 (p q : Prop) (h : (¬p) = q) (h' : ¬(p = q)) (r : q = ¬p)
+    (l : List Prop) (m : (p ∈ l) ∈ l) : (¬q) = p := by
+  trace "=== n1"
+  trace_state
+  rw [r]
+  simp
+
 -- Gaps of the term printer (plan 8.6): a Π that is a proposition (Lean
 -- infers its type and prints ∀; the printer's quick test does not know
 -- Eq's type), in the goal and in a hypothesis.

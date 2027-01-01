@@ -1,0 +1,44 @@
+# Branch tr-signs, 2027-01-01: what follows a sign decides whether it stands in parentheses
+# ((¬p) = q is another statement than ¬p = q; a ∈ A ∈ B is no statement).
+
+[[fault]]
+id = "sign-takes-in"
+file = "src/present/print-notation.fs"
+old = '''  2dup lf-pn-goes-in? if 2drop true exit then
+'''
+new = ''''''
+test = "$GFORTH tests/present/notation.fs"
+reason = "(¬p) = q and ¬(p = q) have one text"
+
+[[fault]]
+id = "sign-takes-in-goal"
+file = "src/present/print-notation.fs"
+old = '''  2dup lf-pn-goes-in? if 2drop true exit then
+'''
+new = ''''''
+test = "python3 tests/front/check_goals.py"
+reason = "a goal h : (¬p) = q is shown as ¬p = q"
+
+[[fault]]
+id = "sign-level-itself"
+file = "src/present/print-notation.fs"
+old = '''lf-nt-rprec @ >= ;'''
+new = '''lf-nt-rprec @ > ;'''
+test = "$GFORTH tests/present/notation.fs"
+reason = "(a ∈ A) ∈ B loses its parentheses: the right operand of ∈ takes another ∈, which has its own level"
+
+[[fault]]
+id = "sign-never-outside"
+file = "src/present/print-notation.fs"
+old = '''( row pos -- flag ) lf-pos-follow 1- swap lf-nt-rprec @ >= ;'''
+new = '''( row pos -- flag ) nip lf-pos-followed? ;'''
+test = "$GFORTH tests/present/notation.fs"
+reason = "¬p ∧ q has parentheses that Lean does not write"
+
+[[fault]]
+id = "sign-follower-lost"
+file = "src/present/term-printer.fs"
+old = '''  lf-pp-info-follow lf-prec-arg swap lf-pos-with ;'''
+new = '''  drop lf-prec-arg false lf-pos ;'''
+test = "$GFORTH tests/present/notation.fs"
+reason = "f q (¬p) = r loses its parentheses: what follows the application follows its last argument"
