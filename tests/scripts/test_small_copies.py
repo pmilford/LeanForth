@@ -100,11 +100,35 @@ class NewWords(unittest.TestCase):
 
     def test_excused_word_passes_and_is_counted(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write("tests/ratchets/small-copies-allowed.ratchet", "# header\nsrc/b.fs:new-name?  a wrapper kept for the layer\n")
-        self.repo.commit()
+        self.repo.write("docs/development/forth-reviews/2026-01-01-b.md", "a review\n")
+        self.excuse("a wrapper kept for the layer (2026-01-01-b.md)")
         code, text = self.repo.run()
         self.assertEqual(code, 0, text)
         self.assertIn("1 excused", text)
+
+    def excuse(self, why):
+        self.repo.write("tests/ratchets/small-copies-allowed.ratchet", f"# header\nsrc/b.fs:new-name?  {why}\n")
+        self.repo.commit()
+
+    def test_a_new_excuse_names_a_saved_review(self):
+        self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
+        self.repo.write("docs/development/forth-reviews/LOG.md", "the log\n")
+        for why in ("a wrapper kept for the layer", "a wrapper (2026-01-01-none.md)", "a wrapper (LOG.md)"):
+            with self.subTest(why=why):
+                self.excuse(why)
+                code, text = self.repo.run()
+                self.assertEqual(code, 1, text)
+                self.assertIn("src/b.fs:new-name? is new and names no saved review", text)
+
+    def test_an_old_excuse_needs_no_review(self):
+        self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
+        self.excuse("a wrapper kept for the layer")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "work")
+        self.repo.git("checkout", "-q", "-b", "next")
+        self.repo.write("src/c.fs", ": unrelated ( n -- f ) dup 0= ;\n")
+        self.repo.commit("next")
+        self.assertEqual(self.repo.run()[0], 0)
 
     def test_excuse_without_reason_fails(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")

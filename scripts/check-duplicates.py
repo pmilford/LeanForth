@@ -27,8 +27,12 @@ defined in src/lib/ are shared vocabulary and stay literal everywhere. Each body
   helpers (beta-inst.fs calling instantiate.fs's words where instantiate.fs calls its own) or its own renamed
   copies of them therefore has the original's copy form, though the shapes differ.
 
+- The loose form (2026-12-31), for bodies of LOOSE_TOKENS = 10 tokens and more, is the shape form with the names of locals
+  numbered like the file's own words and each string literal reduced to the word that opens it: copies that renamed `{: a b :}`
+  or print another message.
+
 Definitions whose normal forms are identical form a group (shape groups, then copy groups not already inside a
-shape group); groups of two or more definitions are duplicates.
+shape group, then loose groups not inside either); groups of two or more definitions are duplicates.
 
 MIN_TOKENS = 6 (8 until 2026-11-13). A body of five tokens or fewer is a trivial word (`: x-ok? ok? ;`, `: x-size
 ( n ) 8 * ;`, a field fetch); two files agree on those by accident and merging them would not make anything simpler.
@@ -58,6 +62,8 @@ file's own data words (tables, variables) stay literal (`cells tab-a + @` and `c
 words), and the shape form is not used (alpha-renamed locals match any short body); a body of numbers, access
 words and stack shuffles only (`8 +`, `cell+ @`, `swap @`; GLUE) is skipped. Exit 1 on anything not excused by a
 line `file:word  reason` (the new word) in tests/ratchets/small-copies-allowed.ratchet; nothing ahead of BASE reports nothing.
+A line that the merge base's list does not hold counts only when its reason names the saved review that said yes, a file of
+docs/development/forth-reviews/ (2026-12-31: the list had grown about four times without one).
 Measured on 2026-11-20 against the tree of main e8d57b9c, each BASE being an older first-parent commit of main
 (so the report lists the words of that many commits): 10 commits back 2 reports (one pair, a true copy:
 `swap lf-meta-app` and `swap lf-sx-app`, two names of one body); 20 and 40 back 10 reports each, all true
@@ -127,6 +133,7 @@ import tempfile
 
 DEFAULT_ROOT = pathlib.Path(__file__).resolve().parent.parent
 MIN_TOKENS = 6
+LOOSE_TOKENS = 10
 STRING_OPENERS = {"s\"", ".\"", "c\"", "abort\"", "s\\\"", ".\\\"", ".("}
 CHAR_WORDS = {"[char]", "char"}
 DEFINERS = {"constant", "variable", "2constant", "2variable", "value", "2value", "create", "defer",
@@ -214,6 +221,27 @@ def normal_form(body, names, role=None):
     return out
 
 
+def local_names(body):
+    """The names that the lists `{: ... :}` of a body declare."""
+    names, listing = set(), None            # listing: None outside a list, True before its `--`, False after it
+    for t in body:
+        if t == "{:":
+            listing = True
+        elif t == ":}":
+            listing = None
+        elif t == "--" and listing:
+            listing = False
+        elif listing and t != "|":
+            names.add(t)
+    return names
+
+
+def loose_form(body, names):
+    """The shape form without the names of locals and the text of strings."""
+    return normal_form([t.split(None, 1)[0] if t.split(None, 1)[0] in STRING_OPENERS else t for t in body],
+                       names | local_names(body))
+
+
 def digest(form):
     return hashlib.sha1(" ".join(form).encode()).hexdigest()[:12]
 
@@ -264,31 +292,34 @@ class Tree:
         return normal_form(defs[k][2], set() if literal else names - self.shared, role)
 
     def forms(self):
-        """[(member, shape form, copy form)] for every colon definition; member = (file, line, name)."""
+        """[(member, shape form, copy form, loose form)] for every colon definition; member = (file, line, name)."""
         out = []
         for path, (defs, names) in self.parsed.items():
             rel = str(path.relative_to(self.root))
             for k, (name, line, body) in enumerate(defs):
                 out.append(((rel, line, name), normal_form(body, names - self.shared),
-                            self.copy_form(path, k)))
+                            self.copy_form(path, k), loose_form(body, names - self.shared)))
         return out
 
 
 def groups(root, min_tokens=MIN_TOKENS):
-    """{key: {"tokens": n, "kind": "shape"|"copy", "members": [(file, line, name)]}} for every group of 2 or
-    more identical bodies: the shape groups, then each copy group that no single shape group contains."""
-    shape, copy = collections.defaultdict(list), collections.defaultdict(list)
-    for member, sform, cform in Tree(root).forms():
+    """{key: {"tokens": n, "kind": "shape"|"copy"|"loose", "members": [(file, line, name)]}} for every group of 2 or
+    more identical bodies: the shape groups, then each copy group and each loose group that no single one before contains."""
+    shape, copy, loose = (collections.defaultdict(list) for _ in range(3))
+    for member, sform, cform, lform in Tree(root).forms():
         if len(sform) >= min_tokens:
             shape[digest(sform)].append((member, len(sform)))
             copy["c" + digest(cform)[1:]].append((member, len(cform)))
+        if len(lform) >= max(min_tokens, LOOSE_TOKENS):
+            loose["l" + digest(lform)[1:]].append((member, len(lform)))
     found = {k: {"tokens": v[0][1], "kind": "shape", "members": [m for m, _ in v]}
              for k, v in shape.items() if len(v) > 1}
-    covered = [set(g["members"]) for g in found.values()]
-    for k, v in copy.items():
-        members = [m for m, _ in v]
-        if len(v) > 1 and not any(set(members) <= c for c in covered):
-            found[k] = {"tokens": v[0][1], "kind": "copy", "members": members}
+    for kind, table in (("copy", copy), ("loose", loose)):
+        covered = [set(g["members"]) for g in found.values()]
+        for k, v in table.items():
+            members = [m for m, _ in v]
+            if len(v) > 1 and not any(set(members) <= c for c in covered):
+                found[k] = {"tokens": v[0][1], "kind": kind, "members": members}
     return found
 
 
@@ -387,7 +418,8 @@ def report(now, base):
 # src/README.md's layering ("Rules" and the folder table): what a file of each folder may require.
 # kernel, core and lib as the rules say; present, author and front as their rows say (front reads
 # import only for the stage's names); import uses the kernel's public words (its row); cli all but
-# program; program's row names no rule, so the folders it loads today (lib, author) are taken.
+# program; program's row names no rule, so the folders it loads today (lib, author) are taken. So for rt, il, bridge, text,
+# syntax and convert (2026-12-31); a folder that is missing here is a finding (unknown_layers).
 MAY_REQUIRE = {
     "lib": {"lib"},
     "core": {"lib", "core"},
@@ -397,9 +429,24 @@ MAY_REQUIRE = {
     "front": {"lib", "core", "present", "author", "import", "front"},
     "import": {"lib", "core", "kernel", "import"},
     "program": {"lib", "author", "program"},
+    "rt": {"lib", "rt"},
+    "il": {"lib", "rt", "il"},
+    "bridge": {"lib", "core", "kernel", "import", "rt", "bridge"},
+    "text": {"lib", "core", "author", "rt", "bridge", "text"},
+    "syntax": {"lib", "core", "import", "front", "syntax"},
+    "convert": {"lib", "core", "present", "syntax", "convert"},
     "cli": {"lib", "core", "kernel", "import", "present", "author", "front", "cli"},
 }
-LAYER_ORDER = ["lib", "core", "present", "kernel", "author", "import", "front", "program", "cli"]
+LAYER_ORDER = ["lib", "rt", "il", "core", "present", "kernel", "author", "import", "bridge", "front", "text", "syntax", "convert",
+               "program", "cli"]
+NO_LAYER = {"load"}            # the entries of the layers, which load and define nothing
+
+
+def unknown_layers(root):
+    """The folders of src/ that the tables above do not know."""
+    return sorted({p.name for p in (root / "src").iterdir() if p.is_dir()} - NO_LAYER - (MAY_REQUIRE.keys() & set(LAYER_ORDER)))
+
+
 REVIEWED = ("src/kernel/", "src/core/", "src/import/")
 LOADERS = {"require", "include", "needs"}
 # Words a phrase cut out of a longer body may not hold: they reach the caller's frame.
@@ -1434,6 +1481,8 @@ def rewrite_options(argv):
 
 SMALL = range(2, MIN_TOKENS)
 ALLOWED = "tests/ratchets/small-copies-allowed.ratchet"
+REVIEWS = "docs/development/forth-reviews"
+REVIEW_NAMED = re.compile(r"[\w.-]+\.md")
 # Bodies that are only access glue or stack shuffling agree by accident: never a copy worth a word.
 GLUE = {"@", "!", "c@", "c!", "+", "-", "*", "cells", "cell+", "cell", "chars", "char+", "dup", "drop", "swap",
         "over", "rot", "nip", "tuck", "2dup", "2drop", "0=", "0<>", "=", "<>", "not", "and", "or", "1+", "1-",
@@ -1470,15 +1519,22 @@ def stack_comment(text, line, name):
     return found.group(0) if found else "( ? )"
 
 
-def excused(root):
-    """{file:word: reason} of ALLOWED (lines `file:word  reason`; a line starting with # is a comment)."""
-    path = root / ALLOWED
+def excused(text):
+    """{file:word: reason} of ALLOWED's TEXT (lines `file:word  reason`; a line starting with # is a comment)."""
     out = {}
-    for text in path.read_text().splitlines() if path.exists() else []:
+    for text in text.splitlines():
         if text.strip() and not text.startswith("#"):
             key, _, why = text.strip().partition(" ")
             out[key] = why.strip()
     return out
+
+
+def unreviewed_excuses(root, base, head, allowed):
+    """The entries of ALLOWED that are new since the merge base and name no saved review."""
+    old = subprocess.run(["git", "-C", str(root), "show", f"{git(root, 'merge-base', base, head or 'HEAD').strip()}:{ALLOWED}"],
+                         capture_output=True, text=True).stdout
+    return [key for key in allowed.keys() - excused(old).keys()
+            if not any((root / REVIEWS / name).is_file() for name in REVIEW_NAMED.findall(allowed[key]) if name != "LOG.md")]
 
 
 def body_of(tree, file, line, name):
@@ -1519,9 +1575,12 @@ def small_copies(root, base, head=None):
 
 def new_words(root, base, head=None):
     found = small_copies(root, base, head)
-    allowed = excused(root)
+    path = root / ALLOWED
+    allowed = excused(path.read_text() if path.exists() else "")
     problems = [text for text, key in found if key not in allowed]
     problems += [f"{ALLOWED}: {key} has no reason" for key, why in allowed.items() if not why]
+    problems += [f"{ALLOWED}: {key} is new and names no saved review ({REVIEWS}/FILE.md, by its file name in the reason)"
+                 for key in sorted(unreviewed_excuses(root, base, head, allowed)) if allowed[key]]
     if problems:
         print(f"new small copies: words added or changed against {base} with the body of another word (use "
               f"that word, or excuse the new one as `file:word  reason` in {ALLOWED}):")
@@ -1575,7 +1634,8 @@ def main(argv):
         report(now, base)
     if "--counts" in argv:
         counts(now)
-    problems = ratchet(now, base)
+    problems = ratchet(now, base) + [f"src/{name} is missing in MAY_REQUIRE and LAYER_ORDER of scripts/check-duplicates.py"
+                                     for name in unknown_layers(root)]
     if problems:
         print("duplicates: identical Forth code beyond tests/ratchets/duplicates-baseline.ratchet (share one word or a "
               "library word, or give the group a reason; update the baseline only in a reviewed commit):")

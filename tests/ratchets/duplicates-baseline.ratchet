@@ -2051,5 +2051,270 @@
   ],
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 9
+ },
+ "l0c34b00d85b": {
+  "copies": 3,
+  "kind": "loose",
+  "members": [
+   "src/text/read.fs:dot-name?",
+   "src/text/read.fs:all-explicit?",
+   "src/text/read.fs:taken-in?"
+  ],
+  "reason": "planned: 9.4.12, one word that asks for a sign before one name, with the sign",
+  "tokens": 11
+ },
+ "l1d3c572c109": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/present/print-tokens.fs:lf-pp-open",
+   "src/present/print-tokens.fs:lf-pp-close"
+  ],
+  "reason": "planned: 9.4.12, a table of the brackets of each binder kind, read by one word",
+  "tokens": 17
+ },
+ "l242daef8e52": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/leanforth.fs:cli-lacks.",
+   "src/cli/leanforth.fs:cli-codes."
+  ],
+  "reason": "false positive: two paragraphs of the help, each a run of lines; nothing but the printing of lines is common",
+  "tokens": 14
+ },
+ "l25a65e08f25": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/kernel/defeq.fs:lf-dq-bool-true?",
+   "src/kernel/string-literals.fs:lf-sx-of-list?"
+  ],
+  "reason": "planned: 9.4.12, one word that asks for a name of two parts (kernel: an ordinary refactoring, full tier)",
+  "tokens": 12
+ },
+ "l281e1b2f827": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/front/tactic-syntax.fs:lft-turnstile?",
+   "src/text/steps.fs:case-over?"
+  ],
+  "reason": "planned: 9.4.12, a word that asks whether a token is one of two",
+  "tokens": 10
+ },
+ "l3237f328e01": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/text/words.fs:ascribed-part?",
+   "src/text/words.fs:with-value?"
+  ],
+  "reason": "planned: 9.4.12, one word that asks for a node of a kind whose fourth child is not empty",
+  "tokens": 12
+ },
+ "l35f4a780bdc": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/present/log-view.fs:lf-lv-defeq",
+   "src/present/log-view.fs:lf-lv-defined"
+  ],
+  "reason": "planned: 9.4.12, one word for two terms with a sign between them",
+  "tokens": 10
+ },
+ "l3651fc196af": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/import/ndjson.fs:object-of",
+   "src/import/ndjson.fs:array-of"
+  ],
+  "reason": "planned: 9.4.12, one word that takes an index when the test holds and else says what was expected",
+  "tokens": 11
+ },
+ "l4fac5ef5b80": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/core/local-context.fs:lf-lctx-make",
+   "src/front/syntax.fs:syn-make"
+  ],
+  "reason": "planned: 9.4.12, one word that makes a store on the heap with its limit, or stops with a message",
+  "tokens": 14
+ },
+ "l522b106d68e": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/rt/fixed.fs:unsigned-families",
+   "src/rt/fixed.fs:signed-families"
+  ],
+  "reason": "false positive: two lists of the fixed-width types, signed and unsigned, each a line of data",
+  "tokens": 21
+ },
+ "l71aa08d488b": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/leanforth.fs:cli-elab-fuel-misplaced?",
+   "src/cli/leanforth.fs:cli-elab-misplaced?"
+  ],
+  "reason": "planned: 9.4.12, a table of the options that go only with a text, with the message of each",
+  "tokens": 11
+ },
+ "l72faf2bc4c5": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/core/statement-match.fs:lf-stmt-term-token",
+   "src/core/statement-match.fs:lf-stmt-level-token"
+  ],
+  "reason": "planned: 9.4.12, one word for a token that is empty, has a prefix or is a letter, with the two words that go on",
+  "tokens": 15
+ },
+ "l826176aa19d": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/build-record.fs:imports-said",
+   "src/cli/build-record.fs:files-said"
+  ],
+  "reason": "planned: 9.4.12, one word that writes a list of a record's array under a key, with the item's word as its token",
+  "tokens": 18
+ },
+ "l83bc22aa537": {
+  "copies": 3,
+  "kind": "loose",
+  "members": [
+   "src/present/print-tokens.fs:lf-pp-forall",
+   "src/present/print-tokens.fs:lf-pp-arrow",
+   "src/present/print-tokens.fs:lf-pp-mapsto"
+  ],
+  "reason": "planned: 9.4.12, a table of the spellings of each sign by print mode, read by one word",
+  "tokens": 14
+ },
+ "l96a7dfdea40": {
+  "copies": 4,
+  "kind": "loose",
+  "members": [
+   "src/cli/leanforth.fs:cli-fuel-option",
+   "src/cli/leanforth.fs:cli-elab-fuel-option",
+   "src/cli/leanforth.fs:cli-jobs-option",
+   "src/cli/leanforth.fs:cli-per-check-option"
+  ],
+  "reason": "planned: 9.4.12, one word that reads a decimal value of an option, with the word that takes it and the message",
+  "tokens": 13
+ },
+ "la5e280d4a4f": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/build.fs:j-build",
+   "src/cli/seeds.fs:j-seeds-head"
+  ],
+  "reason": "planned: 9.4.12, one word for the head of a JSON answer, with the format's name",
+  "tokens": 10
+ },
+ "lb61d0603a0b": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/front/nat-offset.fs:no-inst-lit",
+   "src/front/nat-offset.fs:no-succ"
+  ],
+  "reason": "planned: 9.4.12, one word for an application of a constant without levels, with its name",
+  "tokens": 12
+ },
+ "lb7ab7af897f": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/rt/array.fs:array-each",
+   "src/text/tree.fs:children-each"
+  ],
+  "reason": "false positive: two walks over different things (the items of an array, the children of a node), each the -each word of its type",
+  "tokens": 14
+ },
+ "lbf8dfeb3f3e": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/present/print-tokens.fs:lf-pp-strict-open",
+   "src/present/print-tokens.fs:lf-pp-strict-close"
+  ],
+  "reason": "planned: 9.4.12, a table of the spellings of each sign by print mode, read by one word",
+  "tokens": 13
+ },
+ "lc6fa5d47815": {
+  "copies": 3,
+  "kind": "loose",
+  "members": [
+   "src/front/elab-data.fs:ed-match-alts!",
+   "src/front/elab-data.fs:ed-sun-levels!",
+   "src/front/elab-data.fs:ed-sun-nodes!"
+  ],
+  "reason": "planned: 9.4.12, one word that reads an array of a member into a span, with the record, the store and the item's word",
+  "tokens": 14
+ },
+ "lcd0859758b2": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/lib/message.fs:ml-head",
+   "src/lib/message.fs:ml-tail"
+  ],
+  "reason": "false positive: the first and the last line of a message, each one call of ml-line with its own inputs",
+  "tokens": 14
+ },
+ "ld6432176f25": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/present/latex-text.fs:lf-tex-named",
+   "src/present/latex-text.fs:lf-tex-math-named"
+  ],
+  "reason": "false positive: two tables from a character to its LaTeX name, in text and in mathematics",
+  "tokens": 28
+ },
+ "lf05c0345f0a": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/front/app-builder.fs:lf-mk-of-eq-true",
+   "src/front/app-builder.fs:lf-mk-eq-false"
+  ],
+  "reason": "planned: 9.4.12, one word that undoes one lemma or applies the other, with the two names",
+  "tokens": 10
+ },
+ "lfcb5e717125": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/text/arms.fs:match-arms",
+   "src/text/steps.fs:chain-begun"
+  ],
+  "reason": "false positive: the openings of two different blocks (match, calc) in the words that the other openings use too",
+  "tokens": 10
+ },
+ "lfd5a2f38d49": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/present/binder-table.fs:lf-pres-kind-spelling",
+   "src/present/print-forth.fs:lf-pf-keyword"
+  ],
+  "reason": "false positive: two tables from a constant to its spelling, of other constants and other texts",
+  "tokens": 16
+ },
+ "lfef49abfa42": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/text-out.fs:defines-sign?",
+   "src/text/words.fs:wrapper?"
+  ],
+  "reason": "planned: 9.4.12, a word that asks whether a node has one of several kinds (also in src/lib as a test of a name against a list)",
+  "tokens": 11
  }
 }

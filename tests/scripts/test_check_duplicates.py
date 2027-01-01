@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of scripts/check-duplicates.py on throw-away source trees: tokenizing, alpha-renaming of file-local
 words (every defining word), the copy form (calls of another file's helpers, roles, constants by value), the
-length threshold, cross-file and within-file groups, the ratchet with its reasons, and a check of today's tree."""
+length threshold, cross-file and within-file groups, the loose form (locals renamed, other texts), the table of layers, the ratchet with its reasons, and a check of today's tree."""
 import importlib.util
 import json
 import pathlib
@@ -166,7 +166,7 @@ class Copies(unittest.TestCase):
             for name, text in (("a", a), ("b", b), ("c", c)):
                 (pathlib.Path(tmp) / "src").mkdir(exist_ok=True)
                 (pathlib.Path(tmp) / "src" / (name + ".fs")).write_text(text)
-            copy = {m[2]: cform for m, _, cform in cd.Tree(pathlib.Path(tmp)).forms()}
+            copy = {m[2]: cform for m, _, cform, _ in cd.Tree(pathlib.Path(tmp)).forms()}
         self.assertEqual(copy["in-x"], copy["ic-x"])
         self.assertNotEqual(copy["in-x"], copy["ib-x"])
         self.assertEqual(copy["in-make"], ["=1", "+"])
@@ -184,6 +184,44 @@ class Copies(unittest.TestCase):
         c = ": x h over + swap execute drop ;\n: y h over + swap execute drop ;\n"
         found = groups({"src/a.fs": a, "src/b.fs": b, "src/c.fs": c})
         self.assertEqual(len(found), 1)
+
+
+class Loose(unittest.TestCase):
+    ONE = ': w {: a b :} s" one" type b a + dup emit drop ;\n'               # 14 tokens
+
+    def kinds(self, *files):
+        return [g["kind"] for g in groups({f"src/{k}.fs": text for k, text in enumerate(files)}).values()]
+
+    def test_renamed_locals_and_another_text(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} s" two" type y x + dup emit drop ;\n'), ["loose"])
+
+    def test_locals_in_another_order_are_no_copy(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} s" two" type x y + dup emit drop ;\n'), [])
+
+    def test_another_kind_of_string_is_no_copy(self):
+        self.assertEqual(self.kinds(self.ONE, ': v {: x y :} c" two" type y x + dup emit drop ;\n'), [])
+
+    def test_a_shape_group_is_not_told_twice(self):
+        self.assertEqual(self.kinds(self.ONE, self.ONE), ["shape"])
+
+    def test_ten_tokens(self):
+        body = ': %s s" %s" type dup emit %s drop ;\n'
+        self.assertEqual(self.kinds(body % ("w", "one", "1 2 + ."), body % ("v", "two", "1 2 + .")), [])      # 9
+        self.assertEqual(self.kinds(body % ("w", "one", "1 2 + . 3"), body % ("v", "two", "1 2 + . 3")), ["loose"])
+
+    def test_the_names_of_a_list(self):
+        self.assertEqual(cd.local_names("{: a b | c -- d :} x {: e :}".split()), {"a", "b", "c", "e"})
+
+
+class Layers(unittest.TestCase):
+    def test_every_folder_of_src_is_known(self):
+        self.assertEqual(cd.unknown_layers(ROOT), [])
+
+    def test_a_folder_that_is_missing_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("lib", "load", "newer"):
+                (pathlib.Path(tmp) / "src" / name).mkdir(parents=True)
+            self.assertEqual(cd.unknown_layers(pathlib.Path(tmp)), ["newer"])
 
 
 class Ratchet(unittest.TestCase):

@@ -1,0 +1,99 @@
+# The checks of 2026-12-31 on long words, locals, loose copies and excuses (scripts/forth-metrics.py, check-forth-quality.py,
+# check-duplicates.py, lib-index.py).
+[[fault]]
+id = "style-limit-26"
+file = "scripts/forth-metrics.py"
+old = '''TOKEN_LIMIT = 25'''
+new = '''TOKEN_LIMIT = 26'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a word of 26 tokens passes"
+
+[[fault]]
+id = "style-reason-any"
+file = "scripts/forth-metrics.py"
+old = '''locals:\s+[^\s)].*"'''
+new = '''locals:.*"'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "an empty reason counts as a reason"
+
+[[fault]]
+id = "style-quotation-one-word"
+file = "scripts/forth-metrics.py"
+old = '''            frames.append([0, 0, 0])'''
+new = '''            pass'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "the lists of two quotations count as two lists of one word"
+
+[[fault]]
+id = "style-while-runs-once"
+file = "scripts/forth-metrics.py"
+old = '''"begin", "ahead"'''
+new = '''"ahead"'''
+test = "python3 tests/scripts/test_forth_metrics.py Locals"
+reason = "a list inside a loop passes"
+
+[[fault]]
+id = "style-ruled-out-passes"
+file = "scripts/check-forth-quality.py"
+old = '''for kind, word in newly_ruled_out(now, base.get(name))]
+    return problems'''
+new = '''for kind, word in []]
+    return problems'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "a form that the style guide rules out is never told"
+
+[[fault]]
+id = "style-kernel-locals"
+file = "scripts/check-forth-quality.py"
+old = '''("src/kernel/", "src/core/"))'''
+new = '''("src/kernel/",))'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "locals come into src/core"
+
+[[fault]]
+id = "style-update-takes-all"
+file = "scripts/check-forth-quality.py"
+old = '''            entry["ruled out"][kind].remove(word)'''
+new = '''            pass'''
+test = "python3 tests/scripts/test_check_forth_quality.py Source"
+reason = "--update-baseline records a new word of a form that is ruled out"
+
+[[fault]]
+id = "dup-locals-literal"
+file = "scripts/check-duplicates.py"
+old = '''names | local_names(body))'''
+new = '''names)'''
+test = "python3 tests/scripts/test_check_duplicates.py Loose"
+reason = "a copy with renamed locals is not seen"
+
+[[fault]]
+id = "dup-texts-literal"
+file = "scripts/check-duplicates.py"
+old = '''in STRING_OPENERS else t for t in body]'''
+new = '''in () else t for t in body]'''
+test = "python3 tests/scripts/test_check_duplicates.py Loose"
+reason = "a copy that prints another message is not seen"
+
+[[fault]]
+id = "dup-layer-unknown"
+file = "scripts/check-duplicates.py"
+old = '''p.is_dir()} - NO_LAYER'''
+new = '''False} - NO_LAYER'''
+test = "python3 tests/scripts/test_check_duplicates.py Layers"
+reason = "a new folder of src/ is missing in the table of layers, and nobody is told"
+
+[[fault]]
+id = "dup-excuse-unreviewed"
+file = "scripts/check-duplicates.py"
+old = '''for name in REVIEW_NAMED.findall(allowed[key]) if name != "LOG.md")]'''
+new = '''for name in ["."] + REVIEW_NAMED.findall(allowed[key]))] and []'''
+test = "python3 tests/scripts/test_small_copies.py NewWords"
+reason = "a branch excuses its own copy without a review"
+
+[[fault]]
+id = "lib-index-no-native"
+file = "scripts/lib-index.py"
+old = '''"src/lib/native").glob("*.fs")'''
+new = '''"src/lib/native").glob("*.none")'''
+test = "python3 tests/scripts/test_lib_index.py Staleness"
+reason = "the library words of src/lib/native are missing in the index"

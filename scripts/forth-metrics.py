@@ -18,7 +18,11 @@ Default paths: src/. Prints, per file and in total:
     the defining and parsing words above, ' ['] POSTPONE CHAR [CHAR]
     [DEFINED] [UNDEFINED], and every colon definition that uses CREATE,
     PARSE-NAME, PARSE or WORD, directly or through another such word
-  - locals: Gforth `{: ... :}` / `{ ... }` and standard `LOCALS|`
+  - definitions of more than 25 tokens (TOKEN_LIMIT): the body without comments, a string or the name of a
+    local one token each
+  - definitions with locals (`{: ... :}`, Gforth's `{ ... }`, `LOCALS|`), those of them without a comment
+    `\\ locals: REASON` at the word (in it, or in the comment block right above it), and the forms that
+    docs/development/FORTH_STYLE.md, section 4, rules out (RULED_OUT)
   - deep stack shuffling (ROT -ROT PICK ROLL 2SWAP 2OVER 2ROT) and
     return-stack use (>R R> R@ 2>R 2R> 2R@)
   - source lines longer than 90 characters, which make the line-based
@@ -61,6 +65,17 @@ NEXT_TEXT = {"[char]"}
 NEXT_TEXT_OUTSIDE = {"char", "lfa-natural!"}
 LINE_TEXT_OUTSIDE = {"lfa-naturals", "form:"}
 PLAIN = "\x00"
+TOKEN_LIMIT = 25
+LOCALS = {"{:": ":}", "{": "}", "locals|": "|"}
+REASON = re.compile(r"(?:^|\s)(?:\\|\()\s(?:.*\s)?locals:\s+[^\s)].*", re.I)
+# Words that open and close a stretch that runs not always or not once; WHILE, ELSE and ENDOF keep the depth.
+OPENS = {"if", "begin", "ahead", "case", "of", "?of", "do", "?do", "+do", "-do", "u+do", "u-do", "?dup-if", "?dup-0=-if"}
+CLOSES = {"then", "endif", "until", "again", "repeat", "loop", "+loop", "-loop", "endcase", "endof"}
+RETURN_CELLS = {">r": 1, "2>r": 2, "r>": -1, "rdrop": -1, "2r>": -2, "2rdrop": -2}
+# The forms of locals that section 4 of the style guide rules out.
+SECOND, INSIDE, AFTER_R, AT_ONCE = ("a second list of locals", "a list inside IF or a loop", "a list after >R",
+                                    "locals pushed back in the same order at once")
+RULED_OUT = (SECOND, INSIDE, AFTER_R, AT_ONCE)
 # The words that open a definition, each with the word that ends it (macro: is src/lib/macro.fs's,
 # rt-macro: src/rt/words.fs's).
 ENDS = {":": ";", ":noname": ";", "macro:": ";macro", "rt-macro:": ";macro"}
@@ -149,10 +164,13 @@ def namers(paths):
 
 
 def analyse(path, defining=frozenset(), naming=frozenset()):
-    text = path.read_text(encoding="utf-8", errors="replace")
-    toks = list(tokens(text))
+    return analyse_text(path.read_text(encoding="utf-8", errors="replace"), defining, naming)
+
+
+def analyse_text(text, defining=frozenset(), naming=frozenset()):
+    toks, lines = list(tokens(text)), text.splitlines()
     defs, stats = [], Counter()
-    stats["long lines"] = sum(len(line) > 90 for line in text.splitlines())
+    stats["long lines"] = sum(len(line) > 90 for line in lines)
     k, named = 0, False
     while k < len(toks):
         line, tok = toks[k]
@@ -179,11 +197,12 @@ def analyse(path, defining=frozenset(), naming=frozenset()):
                 end += 1
             body = [t for _, t in toks[body_start:end]]
             last = toks[end][0] if end < len(toks) else toks[-1][0]
-            locals_used = any(t in ("{:", "{", "locals|") for t in body)
+            locals_used = any(t in LOCALS for t in plain_body(body))
             defs.append({
                 "name": name, "line": line, "lines": last - line + 1,
                 "words": sum(1 for t in body if t != "(comment)"),
-                "comment": has_comment, "locals": locals_used,
+                "comment": has_comment, "locals": locals_used, "body": body,
+                "reason": locals_used and reasoned(lines, line, last), "ruled out": ruled_out(body),
                 "shuffles": sum(t in SHUFFLES for t in body),
                 "rstack": sum(t in RSTACK for t in body),
             })
@@ -191,6 +210,51 @@ def analyse(path, defining=frozenset(), naming=frozenset()):
             continue
         k += 1
     return defs, stats
+
+
+def plain_body(body):
+    """The tokens of a body without its comments and without the words that POSTPONE only compiles."""
+    return [t for k, t in enumerate(body) if t != "(comment)" and (k == 0 or body[k - 1] != "postpone")]
+
+
+def initialised(names):
+    """The locals of a list that take their value from the stack: not those after |, no result after --, no type (W: D:)."""
+    for stop in ("|", "--"):
+        names = names[:names.index(stop)] if stop in names else names
+    return [n for n in names if not re.fullmatch(r"(?:w|d|c|f|xt|[wdcf]a)\^?:|[wdcf]\^", n)]
+
+
+def ruled_out(body):
+    """Which of RULED_OUT a definition's body (its tokens) does, in that order. A quotation counts as a word of its own."""
+    body, found = plain_body(body), set()
+    frames, k = [[0, 0, 0]], 0      # of each open quotation: lists, control structures open, cells on the return stack
+    while k < len(body):
+        tok, frame = body[k], frames[-1]
+        if tok == "[:":
+            frames.append([0, 0, 0])
+        elif tok == ";]" and len(frames) > 1:
+            frames.pop()
+        elif tok in LOCALS and LOCALS[tok] in body[k + 1:]:
+            end = body.index(LOCALS[tok], k + 1)
+            names = initialised(body[k + 1:end])
+            found |= {kind for kind, so in ((SECOND, frame[0]), (INSIDE, frame[1]), (AFTER_R, frame[2]),
+                                            (AT_ONCE, names and body[end + 1:end + 1 + len(names)] == names)) if so}
+            frame[0] += 1
+            k = end
+        elif tok in OPENS or tok in CLOSES:
+            frame[1] = max(0, frame[1] + (1 if tok in OPENS else -1))
+        elif tok in RETURN_CELLS:
+            frame[2] = max(0, frame[2] + RETURN_CELLS[tok])
+        k += 1
+    return [kind for kind in RULED_OUT if kind in found]
+
+
+def reasoned(lines, first, last):
+    """Whether the definition on the lines FIRST to LAST (from 1) says `locals: REASON`, in it or in the comment above it."""
+    above = first - 1
+    while above > 0 and lines[above - 1].lstrip().startswith("\\"):
+        above -= 1
+    return any(REASON.search(line) for line in lines[above:last])
 
 
 def bucket(lines):
@@ -206,7 +270,9 @@ def summarise(label, defs, stats):
             f"no stack comment {sum(not d['comment'] for d in defs)}; "
             f"globals {stats['globals']}, context members {stats['members']}, "
             f"constants {stats['constants']}; "
-            f"locals {sum(d['locals'] for d in defs)}; "
+            f"over {TOKEN_LIMIT} tokens {sum(d['words'] > TOKEN_LIMIT for d in defs)}; "
+            f"locals {sum(d['locals'] for d in defs)}, without a reason "
+            f"{sum(d['locals'] and not d['reason'] for d in defs)}, in a form ruled out {sum(bool(d['ruled out']) for d in defs)}; "
             f"deep shuffles {sum(d['shuffles'] for d in defs)}; "
             f"return-stack ops {sum(d['rstack'] for d in defs)}; "
             f"lines over 90 chars {stats['long lines']}")
