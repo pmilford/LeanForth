@@ -147,6 +147,8 @@ on the disk and reads it can meet its other run there, as it could meet two `lea
 - If the attempt named is gone or was not kept, this one begins at the start file, and its answer has no `after`. The chain that was there is given up then: name an attempt whose answer said `"kept":true`.
 - What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
   nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
+- Not kept (`"kept":false`): an attempt that was stopped, one of which the kernel refused something, one that asked for something that LeanForth does not support, and one that sets `internal.cmdlineSnapshots`. One with another header (`other-imports`) is not kept either.
+- Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
 
 ### LeanForth texts
 
@@ -157,8 +159,6 @@ finished text run [`bin/leanforth check FILE.lf`](COMMAND_LINE.md#checking-leanf
 
 A LeanForth text is always judged by itself, from the start file. `after` is not refused: all of the text is run, which takes the time of the whole text, and the answer has `notAfter`, a sentence that says so, in place of `after`. With `keep` it says `"kept":false`: nothing goes on from it, and the chain that was there is
 given up, unless the request says `"keep":false`. (Until 2027-01-01 `warm` went on here, and behind a start file `.lf`, or in such a chain, it accepted texts that `elab` refuses, and refused right ones.)
-- Not kept (`"kept":false`): an attempt that was stopped, one of which the kernel refused something, one that asked for something that LeanForth does not support, and one that sets `internal.cmdlineSnapshots`. One with another header (`other-imports`) is not kept either.
-- Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
 
 ## Answers
 
