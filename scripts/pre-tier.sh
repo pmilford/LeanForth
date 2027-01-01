@@ -49,6 +49,8 @@ run "derivation log isolation"  python3 tests/core/check_log_isolation.py
 # a full run must not be where one of them is first seen).
 run ".tools not tracked"        make -s check-tools-untracked
 run "documented facts"          python3 tests/docs/test_doc_facts.py
+# The host tests below are Forth files only; this one holds the help against the words that read the options (2027-01-01: first seen red in batch 9's full run).
+run "options and help"          env GFORTH="$G" python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed
 run "demos page"                python3 tests/demos/build_page.py --check
 run "emitter's compiled words"  python3 tests/il/emit-words.py
 run "front imports"             python3 tests/front/test_front_imports.py
