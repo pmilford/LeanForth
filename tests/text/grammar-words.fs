@@ -9,6 +9,9 @@ T{ s\" macro[ null[ ] null[ ] attrKind[ null[ ] ] 'macro null[ ] null[ ] null[ ]
    s\" elab \"a\" : term <= two := two end elab" becomes -> true true }T
 T{ s\" elab[ null[ ] null[ ] attrKind[ null[ ] ] 'elab null[ ] null[ ] null[ ] null[ macroArg[ null[ ] str[ '\"a\" ] ] ] elabTail[ ': term null[ ] '=> two ] ]"
    s\" elab \"a\" : term := ' two end elab" becomes -> true }T
+\ Only <= names the type that is expected: the second part of a value does not.
+T{ s\" elab[ null[ ] null[ ] attrKind[ null[ ] ] 'elab null[ ] null[ ] null[ ] null[ macroArg[ null[ ] str[ '\"a\" ] ] ] elabTail[ ': term null[ ] '=> app[ x null[ one ] ] ] ]"
+   s\" elab \"a\" : term := x ' one $ end elab" becomes -> true }T
 
 \ ---- macro_rules and elab_rules.
 T{ s" macro_rules[ null[ ] null[ ] attrKind[ null[ ] ] 'macro_rules null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ one ] ] '=> two ] ] ] ]"

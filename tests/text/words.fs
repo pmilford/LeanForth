@@ -71,6 +71,15 @@ T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" ter
    s" choice[ k_1[ x ] k_2[ x ] ]" s" lean[ x x ]lean" term
    s" choice[ OtherName[ '? x ] termIfThenElse[ 'if x 'then y 'else x ] ]" s" x y x if_then_else_" term
    s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true true }T
+\ x ⟦ y ⟧ of another kind than the row of _⟦_⟧ names: with the word where Lean here does not have
+\ that one, which the reader would take, and as Lean text where it has it.
+action-of levels-of constant levels-before   variable both-there
+:noname ( c-addr u -- level true | false ) {: a u :}
+  a u s" term__⟦_⟧" is= both-there @ and  a u s" term_⟦_⟧" is= or  a u s" _⟦_⟧" is= or
+  if levels-none 0 level+ s" ⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true else a u levels-before execute then ; is levels-of
+T{ both-there off  s" term_⟦_⟧[ x '⟦ y '⟧ ]" s" x y _⟦_⟧" term
+   both-there on  s" term_⟦_⟧[ x '⟦ y '⟧ ]" s" lean[ x ⟦ y ⟧ ]lean" term  s" term__⟦_⟧[ x '⟦ y '⟧ ]" s" x y _⟦_⟧" term -> true true true }T
+levels-before is levels-of
 \ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
 T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term

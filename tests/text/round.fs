@@ -170,6 +170,22 @@ T{ s" x y two" s" app[ two null[ x y ] ]" s" other[ two args[ x more[ null[ ] y 
 : grouped-as? ( tree1-addr tree1-u tree2-addr tree2-u -- flag )
   ['] noop is gap+  tree-of >r tree-of r> grouped-alike?  ['] blanks-as-made is gap+ ;
 T{ s" k[ xy z ]" s" k[ x yz ]" grouped-as?  s" k[ x j[ yz e[ ] ] ]" s" k[ i[ x ] yz ]" grouped-as? -> false true }T
+\ A pattern { a , b } that Lean read as a set's and as a structure's: the same groups, or not.
+: with-pattern ( stx new -- stx' )   \ as with-type, for the pattern of a fun that is the type
+  {: s new :}  s said-type dup 1 child-of dup 0 child-of {: f b n :}
+  s  f 1  b 0  n 0 new with-child with-child with-child with-type ;
+: said-pattern ( stx -- stx' ) said-type 1 child-of 0 child-of 0 child-of ;
+: fun-tree ( pattern-addr pattern-u -- stx )
+  s" fun[ 'fun basicFun[ null[ " 2swap s+ s"  ] null[ ] '=> x ] ]" s+ example-tree tree-of ;
+: record$ ( -- c-addr u ) s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ b null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]" ;
+: pattern-round ( tree-addr tree-u -- place | -1 )   \ of the other reading
+  s" var: struct[ field a field b ] x fun" example-text 0 command-read text-command <> throw
+  fun-tree >r record$ fun-tree
+  dup said-pattern r> said-pattern swap both-read with-pattern  dup tree-told comes-round ;
+T{ s" term{_}[ '{ null[ a ', b ] '} ]" pattern-round  words-again s\" example\n  var: struct[ field a field b ] x fun\n:= x\nend example" is=
+   s" k[ '{ j[ a ', ] b '} ]" pattern-round  words-again s" lean[ fun { a , b } => x ]lean" search nip nip -> -1 true 2 true }T
+\ A name alone in such a pattern is a variable by the words of a text, also one that the library has.
+T{ s" match[ x | struct[ field one ] => one ]" s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ one null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] ] '=> one ] ] ] ]" round -> -1 }T
 \ A node that has no words: its Lean text stands there.
 T{ s" x y two" s" other[ two x y ]" round  words-again s" lean[ two x y ]lean" search nip nip -> 2 true }T
 T{ s" f x $ y $" s" app[ f null[ comma[ x y ] ] ]" round -1 = -> false }T
