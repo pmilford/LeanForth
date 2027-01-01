@@ -467,8 +467,8 @@ reason = "what a file's code asked about is in no record: a refused module comes
 [[fault]]
 id = "asks-dir-noted"
 file = "src/cli/build.fs"
-old = '''{: a u f :}  a u below-dir? if exit then'''
-new = '''{: a u f :}'''
+old = '''{: a u how :}  a u below-dir? if exit then'''
+new = '''{: a u how :}'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the record hangs on what else lies in DIR"
 

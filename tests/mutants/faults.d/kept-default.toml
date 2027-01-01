@@ -170,9 +170,10 @@ reason = "Gforth reads a ~ as the home folder, which neither Lean nor the guard 
 [[fault]]
 id = "module-save-over-closed"
 file = "src/rt/region-write.fs"
-old = '''  own string-text io-closed? if 2drop own dec false exit then
+old = '''  io-closed? if 2drop own dec false exit then
 '''
-new = ''''''
+new = '''  2drop
+'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
 reason = "the file's code saves a module file over the kept proofs"
 
