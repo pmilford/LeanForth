@@ -228,8 +228,8 @@ reason = "LeanForth's source is hashed after the file's code ran, so another one
 [[fault]]
 id = "final-opened-not-told"
 file = "src/rt/io.fs"
-old = '''  2dup bytes-wanted  mode cells'''
-new = '''  mode cells'''
+old = '''2dup bytes-wanted  rot cells'''
+new = '''rot cells'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a file that the Lean file's own code reads is in no list"
 
@@ -246,8 +246,8 @@ reason = "nothing that was opened while the file's code ran is handed over"
 [[fault]]
 id = "final-opened-twice"
 file = "src/bridge/units.fs"
-old = '''a u fn-new? 0= if exit then'''
-new = '''a u fn-new? drop'''
+old = '''2dup fn-new? if'''
+new = '''2dup fn-new? drop true if'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "a file that is read a thousand times is listed as often"
 

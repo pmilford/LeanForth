@@ -34,9 +34,19 @@ T{ char s ' starts? stack-words texts-index char r ' starts? stack-words texts-i
 \ end's empty text (u = 0), never a read past the table.
 2variable sought   s" drop" sought 2!
 T{ sought ' text-at= stack-words texts-index  sought s" dro" text-at= -> 1 false }T
+\ text-entry: the entry that is that very text, not one that begins with it; 0 for none.
+T{ s" drop" stack-words text-entry count s" drop" compare -> 0 }T
+T{ s" dro" stack-words text-entry  s" drops" stack-words text-entry
+   s" " stack-words text-entry -> 0 0 0 }T
 T{ 0 stack-words texts-at s" dup" compare 2 stack-words texts-at s" swap" compare -> 0 0 }T
 T{ 1 stack-words texts-at s" drop" compare 3 stack-words texts-at nip -> 0 0 }T
 texts-begin texts-end constant empty-at
+T{ 5 s" dup" empty-at text-entry -> 5 0 }T
+\ text-index: which entry that is; -1 for none.
+T{ s" dup" stack-words text-index  s" drop" stack-words text-index
+   s" swap" stack-words text-index -> 0 1 2 }T
+T{ s" swa" stack-words text-index  s" swaps" stack-words text-index
+   5 s" dup" empty-at text-index -> -1 -1 5 -1 }T
 T{ 9 stack-words texts-at nip 0 empty-at texts-at nip 1 empty-at texts-at nip -> 0 0 0 }T
 
 \ ---- Order and x: the first hit wins; x reaches every call unchanged.

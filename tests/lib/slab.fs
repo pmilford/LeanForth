@@ -51,6 +51,14 @@ T{ s2 slab-claim-one swap 1 s2 slab-at = s2 slab-count -> outcome-ok true 2 }T
 T{ s2 slab-claim-one s2 slab-count -> -1 outcome-full 2 }T
 s2 slab-free
 T{ s2 slab-claim-one s2 slab-count -> -1 outcome-invalid 0 }T
+\ slab-claim-zeroed: the same, all 0 though the memory was used before; the units before it stay.
+2 cells 2 s2 slab-init drop
+T{ s2 ' slab-claim-zeroed rs-checked swap 7 9 rot 2! -> outcome-ok }T
+T{ s2 slab-claim-one drop 5 6 rot 2!  s2 slab-drop  s2 slab-claim-zeroed swap 2@  0 s2 slab-at 2@  s2 slab-count
+   -> outcome-ok 0 0 7 9 2 }T
+T{ s2 slab-claim-zeroed s2 slab-count -> -1 outcome-full 2 }T
+s2 slab-free
+T{ s2 slab-claim-zeroed s2 slab-count -> -1 outcome-invalid 0 }T
 
 \ Growth keeps the contents: 1,000 cells claimed one at a time.
 1 cells 1000 s2 slab-init drop

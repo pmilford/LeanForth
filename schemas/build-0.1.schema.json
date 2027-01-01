@@ -37,6 +37,10 @@
     "status": {
      "const": 0
     },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+    },
     "cpuMs": {
      "type": "integer",
      "minimum": 0,
@@ -136,6 +140,10 @@
      "minimum": 1,
      "maximum": 7
     },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+    },
     "cpuMs": {
      "type": "integer",
      "minimum": 0,
@@ -169,6 +177,7 @@
     "seeds",
     "library",
     "options",
+    "readBesides",
     "stoppedByLimit",
     "changed",
     "modules",
@@ -191,9 +200,13 @@
      ],
      "description": "which seeds, as in a file's report"
     },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+    },
     "library": {
      "type": "string",
-     "description": "the module named on the command line"
+     "description": "the modules named on the command line, with a blank between"
     },
     "options": {
      "type": "array",
@@ -202,9 +215,62 @@
      },
      "description": "the -D options, NAME=VALUE, in their order"
     },
+    "packagesList": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "only with --packages, as the two members after it: the SHA-256 of the list's bytes"
+    },
+    "workspace": {
+     "type": "string",
+     "description": "the real path of the folder in which each file's code ran"
+    },
+    "packages": {
+     "type": "array",
+     "description": "the packages that a module of this build is of, in the list's order",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "roots",
+       "folder",
+       "options"
+      ],
+      "properties": {
+       "roots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "name": {
+        "type": "string"
+       },
+       "folder": {
+        "type": "string"
+       },
+       "options": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "readBesides": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the files besides the sources that the code of the accepted modules opened (include_str, a package's ready-made JavaScript): used as they are, not made here"
+    },
     "stoppedByLimit": {
      "type": "boolean",
-     "description": "--limit ended the list before the module named was reached: it was not built"
+     "description": "--limit ended the list before the last of the modules named on the command line was reached: it was not built"
+    },
+    "stoppedBefore": {
+     "type": "string",
+     "description": "with stoppedByLimit: the first of these modules that was not reached"
     },
     "changed": {
      "type": "array",
@@ -298,6 +364,10 @@
       "other"
      ],
      "description": "which seeds, as in a file's report (elab-report-0.1.schema.json); other only beside stopped: no module file is made with seeds that nobody named"
+    },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
     },
     "stopped": {
      "type": "string",

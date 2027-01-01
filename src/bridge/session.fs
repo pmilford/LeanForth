@@ -340,7 +340,7 @@ lf-bridge-private set-current
   step-set step-in ok-then? if step-added else nip -1 0 rot then ;
 \ The statements whose proof the kernel asked for, noted when the step did not end ok.
 : asked-note ( name -- )
-  ks ks-asked-for dup @ 0= if mk-empty-array over ! then  2dup @ named-in?
+  ks ks-asked-for held-array  2dup @ named-in?
   if 2drop else swap counted swap held+ then ;
 : asked-one ( id -- )
   lean-name dup ks ks-known nmap-of dup if cl-stated? then  if dup asked-note then dec ;

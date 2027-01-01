@@ -163,6 +163,9 @@ T{ 7 1 a0 ' over? array-first -> 7 1 0 }T   a359 dec a0 dec
 variable held-cell  mk-empty-array held-cell !
 T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@
    held-cell held-go swap rc@ held-cell @ held-cell held-go -> 2 2 1 0 }T
+\ held-more: on a cell that holds nothing the Array is made first.
+T{ held-cell @  3 box held-cell held-more  4 box held-cell held-more  held-cell @ array-size
+   held-cell held-go  held-cell @ -> 0 2 0 }T
 \ held-each: each of them, in order; none of a cell that holds nothing.
 : digit+ ( n v -- n' ) unbox swap 10 * + ;
 T{ 1 held-cell ' + held-each  mk-empty-array held-cell !  3 box held-cell held+ 4 box held-cell held+

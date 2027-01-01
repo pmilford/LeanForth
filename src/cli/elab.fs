@@ -239,8 +239,7 @@ texts-end constant seeds-words
 : seeds-noted ( n -- ) el el-seeds-are @ max el el-seeds-are ! ;
 \ (What the report of another process says: elab --all --separate.)
 : seeds-told ( c-addr u -- )
-  {: | said[ 2 cells ] :}  said[ 2!
-  said[ ['] text-at= seeds-words texts-index 0 max seeds-noted ;
+  seeds-words text-index 0 max seeds-noted ;
 : seeds-strange? ( -- flag ) el el-seeds-are @ seeds-known > ;
 : seeds-unnamed? ( -- flag ) el el-seeds-are @ seeds-other = ;
 \ Whether `accepted` may stand alone: every import checked, and Lean's own code read the
@@ -311,9 +310,9 @@ texts-end constant seeds-words
   s"  FILE.lean" msg+ ;
 : build-usage ( -- s )
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
-  s"  [--limit N] [--jobs N]" msg+
-  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--final]" msg+
-  s"  [--strict-axioms] [--json] [--no-machine-code] --source DIR -o DIR MODULE" msg+ ;
+  s"  [--as-stage0] [--limit N] [--jobs N] [--max-seconds N] [--max-memory MB]" msg+
+  s"  [--free MB] [--final] [--strict-axioms] [--json] [--no-machine-code]" msg+
+  s"  (--source DIR | --packages FILE) -o DIR MODULE.." msg+ ;
 : own-usage ( -- s )
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then ;
 : usage ( -- )
@@ -321,7 +320,7 @@ texts-end constant seeds-words
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )
-  el el-defines @ 0= if mk-empty-array el el-defines ! then msg-new el el-defines held+ ;
+  msg-new el el-defines held-more ;
 : define-arg ( c-addr u -- ) 2 /string dup 0= if 2drop value-arg then define+ ;
 \ Whether an argument is an option that a value or nothing follows: then it is done with.
 : option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )

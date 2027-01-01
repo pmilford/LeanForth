@@ -391,7 +391,7 @@ T{ empty-file out against plain-olean against s" new.olean" against s" /" agains
 all-gone
 variable to-slab
 : one-listed ( -- )   \ the module x, whose file is beside the scratch files
-  scratch-folder msg-new bd bd-folder held!  s" src" bd bd-source 2!
+  scratch-folder msg-new bd bd-folder held!  s" src" bd bd-source 2!  sources-known
   s\" ok 1\nlf-elab-out 1 0 0 \n" list-got ;
 : copy-says ( xt -- mod )   \ xt declares what the file has
   fresh  bd-free al-free  one-listed  /slab allocate throw dup /slab erase to-slab !

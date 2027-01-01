@@ -422,6 +422,16 @@ T{ context-new throw to-free !  to-free @ context-use only-kept-asked
 \ looked at, the bytes not changed; kept only when all are, in one act.
 s" rt-region-given.olean" scratch-file 2constant given-a   \ (neither is ever made)
 s" rt-region-two.olean" scratch-file 2constant given-b
+\ What the program says is there under a name (io.fs) holds for reading a module too, a kept one also.
+variable said-there
+: says ( c-addr u -- n ) path 2@ compare 0= if said-there @ else 0 then ;
+: read-when ( answer -- ok? ) said-there !  path-read io-result-is-ok ;
+true regions-keep  ' says io-answers!
+T{ answer-disk read-when  answer-file read-when -> true true }T
+T{ answer-none read-when  answer-folder read-when  answer-refused read-when -> false false false }T
+regions-only-kept
+T{ answer-file read-when  answer-none read-when -> true false }T
+false kept kept-only !  0 io-answers!  false regions-keep
 2variable given
 img-reset s" given" str-obj, root!  img img# @ put   path 2@ slurp-file given 2!
 : given-as ( name-addr name-u -- r )

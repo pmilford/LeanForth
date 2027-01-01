@@ -49,6 +49,8 @@
 \ freeing it frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one
 \ of a path; regions-kept# ( -- n ) how many.
 \ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
+\ A name of which the program says that it is not there, a folder or refused (io-answers!,
+\ io.fs) gives no region, a kept one neither.
 \ region-from ( fname deps c-addr u -- r ): compacted-region-read of u bytes in memory
 \ (not changed: a copy is read) in the place of the file fname, which is not looked at.
 \ Such a region is not kept, whatever regions-keep said, until regions-kept-all
@@ -509,12 +511,18 @@ lf-rt-private set-current
   s" ': it was not there when this run began to read" push-chars
   mk-io-user-error io-result-mk-error ;
 : made-elsewhere ( fname deps -- r | 0 ) kept kept-asked @ asked-or-0 ;
+\ Reading a module by its path is opening a file: who says what is there under a name
+\ (io-answers!, io.fs) says it here too, also of a region that is kept.
+: code-has? ( fname -- flag )
+  string-text io-answer  dup answer-disk = swap answer-file = or ;
+: read-unkept ( fname deps -- r )
+  kept kept-only @ if drop not-kept exit then
+  2dup made-elsewhere ?dup if nip nip else read-new then ?keep ;
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r )
-  over region-kept ?dup if nip nip read-kept exit then
-  kept kept-only @ if drop not-kept exit then
-  2dup made-elsewhere ?dup if nip nip else read-new then ?keep ;
+  over code-has? 0= if drop not-kept exit then
+  over region-kept ?dup if nip nip read-kept else read-unkept then ;
 : region-from ( fname deps c-addr u -- r )
   {: a u :}  new-reading {: rd :}  a rd rd-from !  u rd rd-size !  rd read-made ;
 : regions-kept-all ( regions -- flag )

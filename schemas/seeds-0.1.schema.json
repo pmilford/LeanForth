@@ -46,6 +46,11 @@
    "minimum": 0,
    "description": "how many of those were built with own seeds"
   },
+  "asStage0": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "how many of those were built with --as-stage0"
+  },
   "firstNotBuiltHere": {
    "type": "string",
    "description": "the first of the others, by name"
@@ -117,6 +122,7 @@
     "modules",
     "builtHere",
     "withOwnSeeds",
+    "asStage0",
     "files",
     "written"
    ],

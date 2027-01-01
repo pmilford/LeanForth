@@ -27,27 +27,24 @@ reason = "a change further down than a module's own imports is not seen"
 [[fault]]
 id = "record-source-unasked"
 file = "src/cli/build-record.fs"
-old = '''  rc-source @ string-text s" source" j-text
-'''
-new = '''  drop
-'''
+old = '''  dup rc-source @ string-text s" source" j-text  pack-said ;'''
+new = '''  pack-said ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module is taken over though its source changed"
 
 [[fault]]
 id = "record-opened-unasked"
 file = "src/cli/build-record.fs"
-old = '''record-told? if opened-same? else'''
-new = '''record-told? if drop true else'''
+old = '''  dup opened-same? if'''
+new = '''  true if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that the source includes changed, and the module is taken over"
 
 [[fault]]
 id = "record-final-believed"
 file = "src/cli/build.fs"
-old = '''  bd bd-final @ if exit then
-'''
-new = ''''''
+old = '''bd bd-final @ if drop else older-record then ;'''
+new = '''older-record ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "--final takes modules over"
 
@@ -190,7 +187,7 @@ reason = "Ctrl-C while the folder is listed is told as a foreign folder"
 [[fault]]
 id = "opened-whole-name"
 file = "src/cli/build-record.fs"
-old = '''a u r rc-folder @ below-folder$ dup if exit then drop'''
+old = '''2dup r@ rc-folder @ below-folder$ if rdrop nip nip true exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a build from another folder of sources takes over what the files of the old one gave"
@@ -198,16 +195,16 @@ reason = "a build from another folder of sources takes over what the files of th
 [[fault]]
 id = "opened-by-folder"
 file = "src/cli/build-record.fs"
-old = '''n u r lasting-name dup 0= if'''
-new = '''n u msg-new true dup 0= if'''
+old = '''3dup rot lasting-name if nip nip true else'''
+new = '''msg-new true true if else'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that is named from where the build was started is asked for in another place"
 
 [[fault]]
 id = "opened-changed-unseen"
 file = "src/cli/build-record.fs"
-old = '''n u file-mark mark = and  v hex-digits = and'''
-new = '''v hex-digits = and'''
+old = '''still-marked? r@ hex-digits = and'''
+new = '''drop r@ hex-digits ='''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that was changed while the module's code ran is recorded as if it were the one that was read"
 

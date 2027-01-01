@@ -2784,3 +2784,16 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 The owner, about 11:37: "add to your instructions you can merge yourself more frequently. also add to the instructions to work on larger work packages. also add to the instructions to review the failed test methodologies and improve the testing - for example, repeatedly running out of memory and restarting, and there were other similar issues - retesting unchanged code for example." Written into `AGENTS.md` and `WORKING_RULES.md` ("Large work packages", "Review the test method after every batch", "Merge without asking"). How the first is read: the merge and the push of a clean batch need no question any more; what the review gates give to the owner is still asked, early, with the design. The owner was told so the same day.
 
 About 12:25 and 12:43, for the plan: other Forth systems as hosts, apart from the current work (row 9.4.1), and a review of what has changed in Lean, Mathlib, Physlib and the base libraries since our pinned versions (row 9.4.11).
+
+## ProofWidgets' ready-made JavaScript stays (2026-12-31)
+
+Written down by the agent that builds LeanForth's own compile; the coordinating agent passed on the question and the owner's words.
+
+**Background.** Mathlib uses a small package, ProofWidgets, that draws pictures and buttons in an editor. Twenty of its files take in JavaScript that its makers produced from another language with the tool `npm`.
+LeanForth's own build makes all module files from Lean source; to make this JavaScript too, a user would need `npm`.
+
+**What was asked** (2026-12-31, the fourth of four questions): "May I (4) keep ProofWidgets' ready-made JavaScript when building Mathlib?" The owner was told that it only serves displays in the editor and that no proof depends on it.
+
+**Answered** (2026-12-31, about 12:31): "yes to all 4."
+
+**What follows.** `leanforth build` reads these files as they are. Its report names each one as read besides the sources, used as it is and not made here. This closes question 4 of [OWN_BUILD.md](../design/OWN_BUILD.md#questions-for-the-owner).

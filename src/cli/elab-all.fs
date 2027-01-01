@@ -194,12 +194,12 @@ end-structure
 
 \ ---- The files.
 : item+ ( c-addr u -- )
-  al al-items slab-claim-one ?room {: it :}  it /item erase
-  msg-new it it-file ! ;
+  al al-items slab-claim-zeroed ?room >r  msg-new r> it-file ! ;
 : listed-line ( c-addr u -- )
   13 before-char  dup 0= if 2drop exit then
   2dup s" #" string-prefix? if 2drop else item+ then ;
-: cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
+: cannot ( name-addr name-u why-addr why-u n -- )
+  >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
 \ The same of a file that the command line names; a-addr holds its name.
 : cannot-use ( c-addr u a-addr -- ) 2@ 2swap exit-malformed cannot ;
 : cannot-name ( c-addr u a-addr -- ) @ string-text 2swap exit-malformed cannot ;
@@ -340,7 +340,7 @@ end-structure
   fid slurp-fid 2dup lossy -rot drop free throw  fid close-pipe drop 0= ;
 \ The path of a folder without links and dots; false for one that is not there.
 : real-folder ( c-addr u -- s flag )
-  bytes-new s" CDPATH= cd -- " byte+ word+
+  bytes-new s" CDPATH= cd -P -- " byte+ word+
   s\" 2>/dev/null && p=$(pwd -P; echo /) && printf %s \"${p%??}\"" byte+ shell-said ;
 : import+ ( c-addr u -- )
   real-folder if al al-imports held+ else dec then ;
