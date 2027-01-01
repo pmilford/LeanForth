@@ -131,6 +131,11 @@ s" variable" naming-words name-entry
 : pattern-bound ( p -- ) recursive
   dup pattern-quote? if dollar-names exit then
   dup first-part 0= if piece-text pattern-names+ else ['] pattern-bound patterns-in then ;
+\ struct[ field fast ] in a pattern would read as a variable fast, and for Lean it is the
+\ constructor of that name where one is open. So each field says its pattern.
+: ?assigned ( flag -- )   \ true: it does not
+  s" in a pattern a field has a pattern of its own: field NAME := NAME, or another"
+  ?refuse ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
 : anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;

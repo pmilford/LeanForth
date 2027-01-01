@@ -64,7 +64,23 @@ T{ s" by-rintro[ of[ a ] ]" s" this is not one name" refused-with -> 11 true }T
 T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> true }T
 T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
    s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
-T{ s" a h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a , e : h x with ⟨ b , c ⟩" steps -> true }T
+T{ s" a.1 h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a.1 , e : h x with ⟨ b , c ⟩" steps -> true }T
+\ One name for what may be a variable: Lean's rcases gives it none, and the name would be
+\ whatever was called so before.
+: no-new? ( c-addr u -- flag ) s" Lean gives a variable no new name here" refused-with nip ;
+T{ s" p by-obtain[ x ]" no-new?  s" Nat p by-obtain[ x ]" no-new?  s" p by-rcases[ x ]" no-new?
+   s" p by-obtain[ x of[ Nat ] ]" no-new?  s" p parens by-obtain[ x ]" no-new?  s" lean[ p ]lean by-obtain[ x ]" no-new?
+   s" lean[ (p) ]lean by-rcases[ x ]" no-new?  s" p by-obtain[ ( x ) ]" no-new?
+   s" p q by-rcases[ << x y >> ]" no-new?  s" p h q $ by-rcases[ << x _ >> ]" no-new?
+   s" by p by-exact by-end by-obtain[ x ]" no-new?  s" var: y y fun p $ by-obtain[ x ]" no-new?
+   -> true true true true true true true true true true true true }T
+T{ s" h p $ by-obtain[ x ]" s" ~ obtain x := h p" steps  s" h.1 by-rcases[ x ]" s" ~ rcases h.1 with x" steps
+   s" h.1 p $ q $ by-obtain[ x ]" s" ~ obtain x := h.1 p q" steps  s" p equation: e by-rcases[ x ]" s" ~ rcases e : p with x" steps
+   s" p by-obtain[ rfl ]" s" ~ obtain rfl := p" steps  s" p by-rcases[ _ ]" s" ~ rcases p with _" steps
+   s" p by-obtain[ - ]" s" ~ obtain - := p" steps  s" p by-obtain[ x | y ]" s" ~ obtain x | y := p" steps
+   s" p by-obtain[ << x y >> ]" s" ~ obtain ⟨ x , y ⟩ := p" steps
+   s" p q by-rcases[ << _ << x y >> >> ]" s" ~ rcases p , q with ⟨ _ , ⟨ x , y ⟩ ⟩" steps
+   -> true true true true true true true true true true }T
 T{ s" equation: e by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
 T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T

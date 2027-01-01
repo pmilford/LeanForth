@@ -26,6 +26,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./patterns.fs
 require ./command.fs
+require ./shape.fs
 
 text-open
 lf-text-private set-current
@@ -249,9 +250,43 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ e equation: h, what is taken apart: h says that e is the case.
 : equation ( v "name" -- v )
   ?open 1 ?values  0 closed whole named  s" :" stands-for part+  swap alone part+ ;
+\ p by-obtain[ x ], where p is a variable: Lean gives it no new name (rcasesCore in
+\ Lean/Elab/Tactic/RCases.lean), and x is then whatever had that name before. So one
+\ name alone is refused there, unless what is taken is no variable for sure: f a, h.1,
+\ and with `equation: h`. (x, y) for two values gives them one name each.
+: token-is? ( p | 0 c-addr u -- flag )
+  {: p a u :}  p if p first-part 0= p piece-text a u lfa-token= and else false then ;
+: one-word? ( p -- flag )
+  dup first-part over piece piece-sign @ or if drop false else piece-text one-name? then ;
+: dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
+: made-new? ( p -- flag )   \ h : e, and e.1, of more than one part
+  first-part next-part dup s" :" token-is?
+  swap dup if piece-text s" ." string-prefix? then or ;
+: function-named? ( p -- flag )   \ f of f a b, or e.1 of e.1 a b
+  begin dup application? while first-part repeat
+  dup first-part if made-new? else one-word? then ;
+: may-be-variable? ( v -- flag )
+  dup application? if function-named? 0= exit then
+  dup first-part if made-new? 0= exit then
+  dup one-word? if piece-text dotted? 0= else drop true then ;
+: unsure-value? ( part -- flag )
+  dup s" ," token-is? if drop false else may-be-variable? then ;
+: only-named? ( p -- flag ) recursive   \ the pattern x, or ( x : T )
+  ['] lone-part outermost  dup first-part dup s" (" token-is?
+  if nip next-part only-named? exit then
+  drop dup one-word? swap piece-text no-name? 0= and ;
+: unnamed? ( values p -- flag )   \ several values have one part of a pair each
+  over lone-part ?dup if may-be-variable? swap only-named? and nip exit then
+  ['] lone-part outermost ['] only-named? part-that 0<>
+  swap ['] unsure-value? part-that 0<> and ;
+: ?new-names ( values p -- )
+  unnamed?
+  s" Lean gives a variable no new name here: write by-have:= NAME, or take it apart"
+  ?refuse ;
 : taken-apart ( v1 .. vn "pattern ]" -- )   \ by-rcases[ : rcases a, b with p
-  ?steps 1 ?values with-more  values s" rcases" stands-for wrapped commas+
-  s" with" stands-for part+ just-pattern part+ step+ ;
+  ?steps 1 ?values with-more  values 0 closed whole listed
+  just-pattern 2dup ?new-names {: vs p :}
+  s" rcases" stands-for wrapped vs part+  s" with" stands-for part+ p part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
   ?value-taken step-name 1- head-of patterns-to swap 5 using+ step+ ;
 
@@ -398,7 +433,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ v by-obtain[ p ], T v by-obtain[ p ]: obtain p := v, obtain p : T := v.
 : obtained ( v | T v "pattern ]" -- )
   ?steps s" its type and what is taken apart stand before this word" 2 ?at-most
-  1 ?values  values 1 > {: typed? :}  s" obtain" stands-for wrapped just-pattern part+
+  1 ?values  values 1 > {: typed? :}  just-pattern
+  over alone wrapped over ?new-names  s" obtain" stands-for wrapped swap part+
   {: p :}  typed? if swap p swap typed else p then  valued+ ;
 : this-had ( e -- ) ?value-taken s" have" stands-for wrapped valued+ ;
 : by-cases-named ( p c-addr u "name" -- )   \ by-cases: and by-cases!:

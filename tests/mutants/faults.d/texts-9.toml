@@ -664,6 +664,108 @@ test = "$GFORTH tests/rt/array.fs"
 reason = "array-every? is true of an Array with one that is not so"
 
 [[fault]]
+id = "pattern-field-alone"
+file = "src/text/patterns.fs"
+old = '''lfa-token= 0= ?assigned'''
+new = '''lfa-token= drop'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "struct[ field fast .. ] behind do-let:= reads as a variable fast, where Lean has a constructor"
+
+[[fault]]
+id = "pattern-field-alone-arm"
+file = "src/text/arms.fs"
+old = '''rd rd-patterned @ ?assigned'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "struct[ field fast .. ] in an alternative takes the fast ones only, where the words say all"
+
+[[fault]]
+id = "pattern-field-written-twice"
+file = "src/text/patterns.fs"
+old = '''lfa-token=
+  if p else'''
+new = '''lfa-token= drop false
+  if p else'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "{ x , y } of two fields is no more what Lean wrote"
+
+[[fault]]
+id = "pattern-field-bound"
+file = "src/text/patterns.fs"
+old = '''name-token 2drop here-token'''
+new = '''name-token local+ here-token'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "field some := a binds the field's name too"
+
+[[fault]]
+id = "same-field-any-name"
+file = "src/text/same.fs"
+old = '''if ['] first-child 2each alike? else'''
+new = '''if 2drop true else'''
+test = "$GFORTH tests/text/words.fs"
+reason = "{ b } counts as { a := b }"
+
+[[fault]]
+id = "same-field-any-value"
+file = "src/text/same.fs"
+old = '''names-itself? swap alone? and'''
+new = '''drop alone?'''
+test = "$GFORTH tests/text/words.fs"
+reason = "{ a } counts as { a := b }"
+
+[[fault]]
+id = "field-alone-in-arm-written"
+file = "src/text/arm-words.fs"
+old = '''if field-own-name names-itself-out else drop then'''
+new = '''drop drop'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "convert writes a field alone in an alternative, which the reader refuses"
+
+[[fault]]
+id = "field-alone-written"
+file = "src/text/words.fs"
+old = '''word-out  names-itself-out ;'''
+new = '''word-out drop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "convert writes a field alone in a pattern, which the reader refuses"
+
+[[fault]]
+id = "obtain-names-variable"
+file = "src/text/steps.fs"
+old = '''values p -- )
+  unnamed?'''
+new = '''values p -- )
+  unnamed? drop false'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "p by-obtain[ x ] says that x is p; for Lean x is whatever had that name"
+
+[[fault]]
+id = "obtain-variable-in-parentheses"
+file = "src/text/steps.fs"
+old = '''dotted? 0= else drop true then ;'''
+new = '''dotted? 0= else drop false then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "(p) by-obtain[ x ] and a Lean text go through"
+
+[[fault]]
+id = "rcases-variables-of-a-pair"
+file = "src/text/steps.fs"
+old = '''part-that 0<>
+  swap ['] unsure-value? part-that 0<> and ;'''
+new = '''part-that 0<>
+  swap 2drop false ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "p q by-rcases[ << x y >> ] goes through"
+
+[[fault]]
+id = "obtain-typed-name"
+file = "src/text/steps.fs"
+old = '''if nip next-part only-named? exit then'''
+new = '''if 2drop false exit then'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "p by-obtain[ x of[ T ] ] goes through"
+
+[[fault]]
 id = "inits-shape"
 file = "src/bridge/inits.fs"
 old = '''  dup two-fields? if pair-parts ['] name-shaped? 2each and else drop false then ;'''
@@ -686,22 +788,6 @@ old = '''  2dup kind-by-row 2dup here? if 2nip else 2drop then ;'''
 new = '''  kind-by-row ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "K n _⟦_⟧ is asked for as the sign of Hahn series alone, and Mathlib's shift stays Lean text"
-
-[[fault]]
-id = "struct-pattern-unbound"
-file = "src/text/patterns.fs"
-old = ''': field-bound ( p c-addr u -- p ) local+ '''
-new = ''': field-bound ( p c-addr u -- p ) 2drop '''
-test = "$GFORTH tests/text/actions.fs"
-reason = "the name of a field in a pattern does not hide the library's: the value behind it is another one"
-
-[[fault]]
-id = "struct-pattern-field-bound"
-file = "src/text/patterns.fs"
-old = '''if p assigned-pattern exit then'''
-new = '''if a u local+ p assigned-pattern exit then'''
-test = "$GFORTH tests/text/actions.fs"
-reason = "field some := a binds the field's name too"
 
 [[fault]]
 id = "struct-pattern-sources"

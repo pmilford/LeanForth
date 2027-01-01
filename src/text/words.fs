@@ -583,13 +583,13 @@ defer untyped-part ( stx -- )
 \ { a , b := p , .. } is struct[ field a field b := p .. ].
 : field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
   1 child-of dup children# 0= if drop 0 then ;
-: field-own-name ( structInstField -- leaf ) 0 child-of 0 child-of ;
 : assigned-part-out ( structInstField null -- )   \ a := p
   swap field-own-name leaf-text ?one-name word-out  s" :=" word-out
   2 child-of 2 child-of untyped-part ;
+: names-itself-out ( leaf -- ) s" :=" word-out variable-out ;   \ a := a
 : field-part-out ( structInstField -- )
   s" field" word-out  dup field-assigned ?dup if assigned-part-out exit then
-  field-own-name variable-out ;
+  field-own-name dup leaf-text ?one-name word-out  names-itself-out ;
 : record-names-out ( stx -- )
   s" struct[" word-out  dup 2 child-of 0 child-of ['] field-part-out items-each
   3 child-of dup leaves# if stx-text word-out else drop then  ['] list-closed say ;

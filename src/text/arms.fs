@@ -111,6 +111,7 @@ bracket: start-signs ← end             \ the actions of initialize
   newest dup op-head @ swap op-word 2@ {: p a u :}
   newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
+  rd rd-patterned @ ?assigned
   values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;
 : field-done ( | v -- )
   newest op-noted @ 0= if field-named exit then

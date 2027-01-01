@@ -65,15 +65,14 @@ defer pattern ( c-addr u -- p )
 : tuple-names ( "patterns ]" -- p )
   s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
 ' tuple-names is pair-names
-\ struct[ field a  field b := p  .. ], a structure's parts by their names:
-\ { a , b := p , .. }. field a alone binds a.
-: field-bound ( p c-addr u -- p ) local+  true over piece piece-local ! ;
-: assigned-pattern ( p -- p' c-addr u )   \ the token := has been read
-  wrapped here-token part+  next-token one-pattern {: a u :}  part+ a u ;
-: field-pattern ( "NAME" -- p c-addr u )   \ behind field
-  name-token here-token {: a u p :}
-  next-token s" :=" lfa-token= if p assigned-pattern exit then
-  p a u field-bound the-token ;
+\ struct[ field a := a  field b := p  .. ], a structure's parts by their names:
+\ { a , b := p , .. }, for a := a is what Lean's macro makes of a alone.
+: assigned ( name := p -- p' )
+  {: name sign p :}  p ['] lone-part outermost piece-text name piece-text lfa-token=
+  if p else name wrapped sign part+ p part+ then ;
+: field-pattern ( "NAME := p" -- p c-addr u )   \ behind field
+  name-token 2drop here-token  next-token s" :=" lfa-token= 0= ?assigned  here-token
+  next-token one-pattern {: a u :}  assigned a u ;
 : struct-part ( c-addr u -- p c-addr' u' )
   2dup s" .." lfa-token= if 2drop here-token next-token exit then
   s" field" lfa-token= 0=
@@ -102,7 +101,7 @@ defer pattern ( c-addr u -- p )
     one-pattern 2>r level-max level-max placed part+ 2r> repeat 2drop ;
 
 \ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
-\ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a field b ].
+\ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a := a ].
 : name-or-pattern ( c-addr u -- p )
   opened-pattern 0= if 2dup ?name local+ here-token then ;
 : names-or-pattern ( p c-addr u -- p ) name-or-pattern part+ ;

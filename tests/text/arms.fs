@@ -237,6 +237,12 @@ T{ s" def f := struct[ field a := 1 .. ] end f" s" def f := {~ a := 1 ,~ .. }" r
 T{ s" def f := struct[ field a := .. ] end f" s" a value is missing" refused-with nip -> true }T
 T{ s" def f := struct[ field a := 1 .. field b ] end f" s" this value is left over" refused-with nip -> true }T
 T{ s" def f := [ a .. ] end f" s" def f := [ a , .. ]" reads -> true }T
+\ In an alternative each field says its pattern too; behind => it is a value again.
+T{ s" def f := match[ x | struct[ field a := a field b := 1 ] => struct[ field a ] ] end f" s" def f := match x with~ | {~  a := a ,~  b := 1 } => {~  a }" reads
+   s" def f := match[ x | struct[ field a ] => 1 ] end f" s" in a pattern a field has a pattern of its own" refused-with nip
+   s" def f := match[ x | << struct[ field a .. ] b >> => 1 ] end f" s" in a pattern a field has a pattern of its own" refused-with nip
+   s" def f := fun[ | struct[ field a .. ] some => 1 ] end f" s" in a pattern a field has a pattern of its own" refused-with nip
+   s" def f := match[ struct[ field a ] | 0 => 1 ] end f" s" def f := match {~ a } with~ | 0 => 1" reads -> true true true true true }T
 
 \ ---- A field in brackets, with the words of a header.
 T{ s" structure C where a explicit: x a implicit:[ y z ] x double instance: h a 1 default: d end C"

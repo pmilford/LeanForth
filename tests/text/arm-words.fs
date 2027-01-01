@@ -84,6 +84,9 @@ T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ struct
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" struct[ .. ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
 \ ---- struct[ ... .. ]
+\ { a , .. } in a pattern says its pattern; elsewhere field a takes the value of a.
+T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" struct[ field a .. ]" term
+   s" termIfLet[ 'if 'let structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] ': x 'then a 'else y ]" s" x if:[ struct[ field a := a .. ] ] a y then-else" term -> true true }T
 T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ': null[ ] x ] ] ] ', ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]"
    s" struct[ field a := x .. ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ': x ] '} ]" s" lean[ { .. : x } ]lean" term -> true true }T
