@@ -180,10 +180,11 @@ end-structure
   begin ah ah-copies copies-now ?dup while copy-back repeat ready-published ;
 : one-waited ( -- ) ah ah-copies copies-next ?dup if copy-back then ready-published ;
 : room-waited ( -- ) begin ah ah-copies copies-room? 0= while one-waited repeat ;
-: chunk-new ( -- k )   \ of the steps in none
-  ah ah-chunks slab-claim-zeroed ?room {: c :}
-  1 c ac-text slab-open ?room  ah ah-chunks slab-count 1- dup chunk-seed c ac-seed !
-  ah ah-cut @ c ac-from !  written# dup c ac-to ! ah ah-cut ! ;
+: chunk-spanned ( chunk -- )   \ of the steps in none
+  ah ah-cut @ over ac-from !  written# tuck swap ac-to !  ah ah-cut ! ;
+: chunk-new ( -- k )
+  ah ah-chunks slab-claim-zeroed ?room  1 over ac-text slab-open ?room  dup chunk-spanned
+  ah ah-chunks slab-count 1-  tuck chunk-seed swap ac-seed ! ;
 \ (No copy: the steps are checked here when it is their turn.)
 : chunk-begun ( -- )
   ah ah-cut @ written# = if exit then  room-waited  ahead-refused? if exit then

@@ -133,13 +133,14 @@ end-structure
 : sources-known ( -- )
   bd bd-packages 2@ dup if packages-read
   else 2drop bd bd-source 2@ el el-defines @ package-alone then ;
+: either-in? ( s s2 -- flag )   \ one of two folders lies in the other
+  2dup string-text rot in-that? >r  swap string-text rot in-that? r> or ;
 : dir-parent ( -- s )
   bd bd-dir 2@ folder-of real-folder 0= if
     drop s" -o: its folder does not exist, of '" folder-fail then ;
 \ (S is not among them: that is the caller's question.)
 : or-among ( s flag pack -- s flag' )   \ one of the two lies in the other
-  pk-real @ {: d flag s :}  d
-  s string-text d in-that?  d string-text s in-that? or  flag or ;
+  pk-real @ >r over r> either-in? or ;
 : ?no-sources ( s -- )
   false ['] or-among packages-each nip
   if s" -o: it would be among the sources, or hold them, '" folder-fail then ;
@@ -150,7 +151,7 @@ end-structure
   own-folder holds-folder?  swap el el-seeds 2@ holds-folder? nip or
   if s" -o: it holds LeanForth itself or its seeds, '" folder-fail then ;
 : or-inside ( s flag pack -- s flag' )
-  pk-real @ {: d flag s :}  d  d string-text s in-that? flag or ;
+  pk-real @ >r over string-text r> in-that? or ;
 : ?not-source ( -- )
   dir-parent false ['] or-inside packages-each swap dec
   if s" -o: it would be among the sources, '" folder-fail then ;
@@ -230,7 +231,7 @@ end-structure
 texts-begin texts+ Init Std Lean
 texts-end constant seed-roots
 : stage0-built? ( c-addr u -- flag )
-  {: | t[ 16 ] :}  [char] . before-char t[ 2!  t[ ['] text-at= seed-roots texts-find 0<> ;
+  [char] . before-char seed-roots text-entry 0<> ;
 : ?as-stage0 ( name -- )
   runtime-stage0? 0= if drop exit then
   dup spelled stage0-built? if drop exit then
@@ -352,9 +353,9 @@ defer walk ( name -- )
   dup pk-options @ dup if counted then el el-defines held!
   pk-name @ ?dup if string-text package! then ;
 : mark-mine ( import -- ) recursive
-  import-of mod-number dup 0< if drop exit then  mod {: m :}
-  m mod-mine @ if exit then  true m mod-mine !
-  m main-file folders-near  m made-imports @ ['] mark-mine array-each ;
+  import-of mod-number dup 0< if drop exit then  mod
+  dup mod-mine @ if drop exit then  true over mod-mine !
+  dup main-file folders-near  made-imports @ ['] mark-mine array-each ;
 : imports-marked ( k -- )
   1 folder bd bd-near path!  mod made-imports @ ['] mark-mine array-each ;
 : this-module ( k -- )   \ what the elaborator is to know of it
@@ -366,8 +367,8 @@ defer walk ( name -- )
   packages-space ?dup if string-text set-dir if
     s" cannot go to the workspace of the list of packages" exit-fault fail then then
   file-run ;
-: noted-name ( mark-addr mark-u name-addr name-u -- s )
-  2swap msg-new -rot
+: noted-name ( name-addr name-u mark-addr mark-u -- s )
+  msg-new -rot
   2dup s" /" string-prefix? packages-space 0= or 0= if rot s" @/" msg+ -rot then msg+ ;
 \ Below /proc a name means another thing to each process, /proc/self/cwd to begin with,
 \ and links lead there: /dev/stdin. What is said of it says nothing to a later run.
@@ -376,10 +377,11 @@ defer walk ( name -- )
 : says-nothing? ( c-addr u -- flag )
   dup 0= if 2drop true else ['] in-proc? way-any? then ;
 : gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
+: believed ( name-addr name-u xt -- name-addr name-u xt' )
+  >r 2dup says-nothing? if rdrop ['] gone-answer else r> then ;
+: noted-under ( xt name-addr name-u s -- ) dup >r string-text file-noted-as  r> dec ;
 : noted-here ( name-addr name-u xt mark-addr mark-u -- )
-  {: a u xt b v :}  b v a u noted-name {: as :}
-  a u  2dup says-nothing? if ['] gone-answer else xt then
-  as string-text file-noted-as  as dec ;
+  2>r believed  -rot 2dup 2r> noted-name noted-under ;
 : opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;
 \ (The Strings stay until the process ends, one for each name.)
 : answer$ ( name-addr name-u -- c-addr u ) true name-answer string-text ;
@@ -389,11 +391,11 @@ defer walk ( name -- )
 : ask-mark ( how -- c-addr u )
   dup asks-act = if drop s" ?*" else if s" ?=" else s" ?!" then then ;
 : how-answered ( name-addr name-u how -- xt )
-  {: how :}  io-answer 0<>  how asks-act = or if ['] gone-answer exit then
-  how if ['] answer$ else ['] itself$ then ;
+  >r  io-answer 0<>  r@ asks-act = or if rdrop ['] gone-answer exit then
+  r> if ['] answer$ else ['] itself$ then ;
 : asked-here ( name-addr name-u how -- )
-  {: a u how :}  a u below-dir? if exit then
-  a u  2dup how how-answered  how ask-mark noted-here ;
+  >r  2dup below-dir? if rdrop 2drop exit then
+  2dup r@ how-answered  r> ask-mark noted-here ;
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : files-noted ( -- ) ['] opened-here bytes-wanted!  ['] asked-here io-asks! ;
@@ -456,11 +458,11 @@ defer walk ( name -- )
 : older-record ( mod -- )   \ the text of the record that is there, if it fits so far
   {: m :}  m record-file {: s :}  s string-text file-slurped if
     2dup m mod-record record-found  drop free drop then  s dec ;
+: sources-placed ( pack r -- ) >r dup pk-folder @ swap pk-real @ r> record-sources ;
+: package-placed ( pack r -- ) >r dup pk-options @ swap pk-name @ r> record-package ;
 : record-placed ( mod -- )
-  dup mod-record swap mod-pack {: r pack :}
-  pack pk-folder @ pack pk-real @ r record-sources
-  pack pk-options @ pack pk-name @ r record-package
-  packages-space r record-space ;
+  dup mod-pack swap mod-record  2dup sources-placed  tuck package-placed
+  packages-space swap record-space ;
 : record-got ( k -- )
   dup mod {: m :}  m mod-name @ swap item it-text @ m made-imports @
   m mod-record record-begun  m record-placed
@@ -582,9 +584,9 @@ defer walk ( name -- )
   {: m :}  ?place-held  m record-gone ?dup if exit then
   m parts-put ?dup if exit then  ?place-held  m record-due ;
 : given-out ( k -- )
-  dup mod {: k m :}
-  m made-parts @ 0 ?do k m made-files @ i array-uget-borrowed file-there loop
-  true m mod-done ! ;
+  dup mod  dup made-parts @ 0 ?do
+    2dup made-files @ i array-uget-borrowed file-there loop
+  true swap mod-done !  drop ;
 : ?given ( -- )
   built-given 0= if
     s" a module file was read before it was accepted" exit-fault fail then ;
@@ -743,7 +745,7 @@ defer walk ( name -- )
 : asked$ ( -- s )   \ (a module's name has no blank)
   s" " msg-new  bd bd-asked @ ['] worded array-each ;
 : asked-for ( xt -- )   \ xt ( c-addr u -- ) on these names, with a blank between
-  asked$ {: xt s :}  s string-text 1 /string xt execute  s dec ;
+  asked$ dup >r  string-text 1 /string rot execute  r> dec ;
 : .option ( s -- ) ."  -D " string-text .text ;
 \ What the files' code read besides the sources (ProofWidgets' ready-made JavaScript):
 \ used as it is; nobody made or checked it here. Each once, of the modules accepted.

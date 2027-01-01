@@ -356,7 +356,7 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
-  "shuffles": 2,
+  "shuffles": 4,
   "words": 82
  },
  "src/bridge/words.fs": {

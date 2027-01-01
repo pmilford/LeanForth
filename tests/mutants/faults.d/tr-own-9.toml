@@ -93,9 +93,9 @@ reason = "a root in two packages: whichever comes first, unsaid"
 [[fault]]
 id = "packages-member-unknown"
 file = "src/cli/packages.fs"
-old = '''texts-find ?dup 0= ?bad
+old = '''text-entry ?dup 0= ?bad
 '''
-new = '''texts-find ?dup 0= if exit then
+new = '''text-entry ?dup 0= if rdrop drop exit then
 '''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "a misspelt member of the list is passed over"
@@ -103,8 +103,8 @@ reason = "a misspelt member of the list is passed over"
 [[fault]]
 id = "packages-member-twice"
 file = "src/cli/packages.fs"
-old = '''json-find-last 0= ?bad  key 1+ <> ?bad ;'''
-new = '''json-find-last 0= ?bad  drop ;'''
+old = '''json-find-last 0= ?bad  r> 1+ <> ?bad ;'''
+new = '''json-find-last 0= ?bad  rdrop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "of two folders of one package one is taken, unsaid"
 
@@ -119,8 +119,9 @@ reason = "a relative folder is meant from where the build was started"
 [[fault]]
 id = "packages-folder-gone"
 file = "src/cli/packages.fs"
-old = '''  0= if s string-text a u exit-malformed cannot then ;'''
-new = '''  drop ;'''
+old = '''r> if 2r> 3drop exit then
+  string-text 2r> exit-malformed cannot ;'''
+new = '''rdrop 2r> 3drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "a package's folder that is not there is found only at its first module"
 
@@ -192,16 +193,16 @@ reason = "-D beside a list is taken and does nothing"
 [[fault]]
 id = "build-in-second-package"
 file = "src/cli/build.fs"
-old = '''s string-text d in-that?  d string-text s in-that? or  flag or ;'''
-new = '''flag drop s string-text d in-that?  d string-text s in-that? or ;'''
+old = '''either-in? or ;'''
+new = '''either-in? nip ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "only the last package's folder is kept free of the build"
 
 [[fault]]
 id = "build-made-in-package"
 file = "src/cli/build.fs"
-old = '''d  d string-text s in-that? flag or ;'''
-new = '''d  d string-text s in-that? flag drop ;'''
+old = '''pk-real @ >r over string-text r> in-that? or ;'''
+new = '''pk-real @ >r over string-text r> in-that? nip ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the new folder is made among a package's sources before it is refused"
 
@@ -248,16 +249,16 @@ reason = "a file named relatively has no sum: Mathlib's modules are made again e
 [[fault]]
 id = "record-space-name-lost"
 file = "src/cli/build-record.fs"
-old = '''a u s" @/" string-prefix? if'''
-new = '''a u s" @/" string-prefix? drop false if'''
+old = '''2dup s" @/" string-prefix? if rdrop msg-new'''
+new = '''2dup s" @/" string-prefix? drop false if rdrop msg-new'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a name of the workspace has no sum"
 
 [[fault]]
 id = "record-mark-elsewhere"
 file = "src/cli/build-record.fs"
-old = '''n u r found-mark mark = and'''
-new = '''n u file-mark mark = and'''
+old = '''3dup rot found-mark r> ='''
+new = '''2dup file-mark r> ='''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file of the workspace is taken for a changed one"
 
@@ -323,8 +324,8 @@ reason = "a record begins with what an old one left there"
 [[fault]]
 id = "noted-as-other-file"
 file = "src/bridge/units.fs"
-old = '''a u file-mark u>decimal fn-put'''
-new = '''b v file-mark u>decimal fn-put'''
+old = '''if fn-named fn-told else'''
+new = '''if 2dup 2>r fn-named 2drop 2r> fn-told else'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "the mark is asked of the name and not of the file"
 
@@ -467,8 +468,10 @@ reason = "what a file's code asked about is in no record: a refused module comes
 [[fault]]
 id = "asks-dir-noted"
 file = "src/cli/build.fs"
-old = '''{: a u how :}  a u below-dir? if exit then'''
-new = '''{: a u how :}'''
+old = '''2dup below-dir? if rdrop 2drop exit then
+'''
+new = '''
+'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the record hangs on what else lies in DIR"
 
@@ -491,8 +494,8 @@ reason = "of two questions on one name one is lost"
 [[fault]]
 id = "asks-refused-answered"
 file = "src/cli/build.fs"
-old = '''io-answer 0<>  how asks-act = or if'''
-new = '''2drop  how asks-act = if'''
+old = '''io-answer 0<>  r@ asks-act = or if'''
+new = '''2drop  r@ asks-act = if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a refused name is recorded as if the disk had answered"
 
@@ -507,8 +510,8 @@ reason = "a file's code sees modules that it does not import, so its answers han
 [[fault]]
 id = "dir-direct-imports-alone"
 file = "src/cli/build.fs"
-old = '''  m main-file folders-near  m made-imports @ ['] mark-mine array-each ;'''
-new = '''  m main-file folders-near ;'''
+old = '''  dup main-file folders-near  made-imports @ ['] mark-mine array-each ;'''
+new = '''  main-file folders-near ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "Lean's search does not find what the imports import"
 
@@ -539,8 +542,8 @@ reason = "a record made before the questions were noted is believed"
 [[fault]]
 id = "asked-link-followed"
 file = "src/cli/build-record.fs"
-old = '''b v s" itself-" string-prefix? 0= name-answer'''
-new = '''true name-answer'''
+old = '''s" itself-" string-prefix? 0= >r'''
+new = '''2drop true >r'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a question on a link is asked again of what it leads to"
 
@@ -564,32 +567,32 @@ reason = "the questions on names are told to nobody"
 [[fault]]
 id = "io-remove-untold"
 file = "src/rt/io.fs"
-old = '''  2dup io-acted  2dup io-closed?'''
-new = '''  2dup io-closed?'''
+old = '''2dup io-acted  2dup io-closed? if 2drop ior-closed'''
+new = '''2dup io-closed? if 2drop ior-closed'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "by removing a name code learns whether it was there, and no record knows"
 
 [[fault]]
 id = "io-rename-one-told"
 file = "src/rt/io.fs"
-old = '''a u io-acted  b v io-acted'''
-new = '''a u io-acted'''
+old = '''2over io-acted  2dup io-acted'''
+new = '''2over io-acted'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "the second name of a rename is in no record"
 
 [[fault]]
 id = "packages-list-kept"
 file = "src/cli/packages.fs"
-old = ''': list-let-go ( a-addr -- ) cell+ @ free drop ;'''
-new = ''': list-let-go ( a-addr -- ) drop ;'''
+old = ''': list-let-go ( c-addr -- ) free drop ;'''
+new = ''': list-let-go ( c-addr -- ) drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
 reason = "the bytes of the list are never freed (the review's tenth fault)"
 
 [[fault]]
 id = "io-rights-untold"
 file = "src/rt/io.fs"
-old = '''  {: a u mode :}  a u io-acted'''
-new = '''  {: a u mode :}'''
+old = '''2dup io-acted  2dup io-closed? if 3drop'''
+new = '''2dup io-closed? if 3drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "by changing a file's rights code learns whether it is there, and no record knows"
 
@@ -621,8 +624,8 @@ reason = "a module file is opened to read by its place, a link or /proc"
 [[fault]]
 id = "asked-relative-answered"
 file = "src/cli/build-record.fs"
-old = '''r n u r rc-asked name-held  if b v'''
-new = '''r n u r rc-asked name-held drop true  if b v'''
+old = '''2>r name-lasting  2r>'''
+new = '''2>r name-lasting drop true  2r>'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a relative question without a list is believed in another folder"
 
@@ -645,7 +648,7 @@ reason = "a module without imports finds no DIR"
 [[fault]]
 id = "asks-act-believed"
 file = "src/cli/build.fs"
-old = '''io-answer 0<>  how asks-act = or if'''
+old = '''io-answer 0<>  r@ asks-act = or if'''
 new = '''io-answer 0<> if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "what a file's code did to the disk is taken for a question: one whose write failed is taken over when the folder has come (U1)"
@@ -661,9 +664,17 @@ reason = "a file opened to be written is recorded as one that was read"
 [[fault]]
 id = "region-save-untold"
 file = "src/rt/region-write.fs"
-old = '''  io-own-name {: own :}  own string-text 2dup io-acted
+old = '''io-own-name >r  r@ string-text 2dup io-acted
 '''
-new = '''  io-own-name {: own :}  own string-text
+new = '''io-own-name >r  r@ string-text
 '''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
 reason = "a module file saved by its path is in no record (U1)"
+
+[[fault]]
+id = "text-entry-next"
+file = "src/lib/texts.fs"
+old = '''text-hit? if nip nip exit'''
+new = '''text-hit? if nip nip text-next exit'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "the entry after the one sought: a member of a list is then looked for under another key"

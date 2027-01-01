@@ -146,8 +146,8 @@ reason = "a file kept from Lean's code is opened to append or to read and write"
 [[fault]]
 id = "io-closed-rename-to"
 file = "src/rt/io.fs"
-old = '''a u io-closed?  b v io-closed? or'''
-new = '''a u io-closed?'''
+old = '''2dup io-closed? if true else 2over io-closed? then'''
+new = '''2over io-closed?'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "another file is renamed over one that is kept from Lean's code"
 
@@ -170,7 +170,7 @@ reason = "Gforth reads a ~ as the home folder, which neither Lean nor the guard 
 [[fault]]
 id = "module-save-over-closed"
 file = "src/rt/region-write.fs"
-old = '''  io-closed? if 2drop own dec false exit then
+old = '''  io-closed? if 2drop r> dec false exit then
 '''
 new = '''  2drop
 '''

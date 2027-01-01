@@ -149,8 +149,8 @@ end-structure
   dup seen-json json-object json-kind-at? 0= ?bad  seen-json json-find 0= ?bad ;
 : at-least-text ( key object -- c-addr u ) member-at seen-json json-string-of 0= ?bad ;
 : at-least-u ( key object -- u ) member-at seen-json json-u 0= ?bad ;
-: array-at ( key -- index )
-  0 member-at  dup seen-json json-array json-kind-at? 0= ?bad ;
+: ?array ( value -- value ) dup seen-json json-array json-kind-at? 0= ?bad ;
+: array-at ( key -- index ) 0 member-at ?array ;
 : held-text ( c-addr u a-addr -- ) >r msg-new r> held+ ;
 : sum-held ( object a-addr -- )
   >r c" sha256" swap at-least-text  dup hex-digits <> ?bad  r> held-text ;
@@ -160,7 +160,7 @@ end-structure
   2dup c" name" swap at-least-text rot rc-opened held-text  over rc-opened sum-held ;
 : asked-said ( r object -- r )
   2dup c" name" swap at-least-text rot rc-asked held-text
-  c" answer" swap at-least-text 2 pick rc-asked held-text ;
+  c" answer" swap at-least-text msg-new over rc-asked held+ ;
 : member-is? ( c-addr u key -- flag ) 0 at-least-text compare 0= ;
 : format-read ( -- )   \ (always so when it begins as this run's would)
   s" leanforth-module" c" format" member-is? s" 0.1" c" version" member-is? and 0= ?bad ;
@@ -200,13 +200,14 @@ end-structure
   2dup s" @/" string-prefix? if r> rc-space @ found-below exit then  rdrop msg-new ;
 : pair-placed ( r k array -- s ) swap array-uget-borrowed string-text rot file-found ;
 : opened-place ( r k -- s ) over rc-opened @ pair-placed ;
+: pair-value ( array k -- s ) 1+ array-uget-borrowed ;
 : opened-one-same? ( r k -- flag )
-  {: r k :}  r k opened-place {: at :}
-  r rc-opened @ k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
+  2dup opened-place >r  swap rc-opened @ swap pair-value
+  r@ string-text same-sum?  r> dec ;
 \ xt ( s -- ) on the place of each file that the record names, taken by xt.
 : opened-each ( i*x xt r -- j*x )
-  {: xt r :}  r rc-opened @ dup if array-size then
-  0 ?do r i opened-place xt execute 2 +loop ;
+  dup rc-opened @ dup if array-size then
+  0 ?do dup i opened-place  -rot 2dup 2>r drop execute 2r> 2 +loop 2drop ;
 : opened-same? ( r -- flag )
   true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
 \ ---- What code learned of a name that it did not open: none, folder, other, link, file-N
@@ -219,14 +220,16 @@ end-structure
   else stat-link? if s" link" else s" other" then then msg+ ;
 : errno-kind+ ( s errno -- s' )
   dup errno-none = if drop s" none" msg+ else swap s" error-" msg+ swap msg-u+ then ;
+: answer-begun ( follow? -- s ) if s" " else s" itself-" then msg-new ;
+\ locals: no value, but room that the system call fills, this call's own on every path.
 : name-answer ( c-addr u follow? -- s )
-  {: a u f | st[ /stat ] :}  f if s" " else s" itself-" then msg-new
-  a u st[ f name-stat ?dup if errno-kind+ else st[ kind+ then ;
+  {: | st[ /stat ] :}  dup answer-begun >r  st[ swap name-stat
+  r> swap ?dup if errno-kind+ else st[ kind+ then ;
+: answered-now ( place-s c-addr u -- s' )   \ asked as that answer was; place-s is taken
+  s" itself-" string-prefix? 0= >r  dup string-text r> name-answer  swap dec ;
 : question-held-same? ( r k -- flag )
-  {: r k :}  r k r rc-asked @ pair-placed {: at :}
-  r rc-asked @ k 1+ array-uget-borrowed string-text {: b v :}
-  at string-text  b v s" itself-" string-prefix? 0= name-answer  at dec
-  dup string-text b v compare 0=  swap dec ;
+  over rc-asked @ swap  3dup swap pair-placed >r  pair-value nip
+  r> over string-text answered-now  tuck string-eq  swap dec ;
 : asked-same? ( r -- flag )
   dup rc-asked @ 0= if drop false exit then
   true over rc-asked @ array-size 0 ?do over i question-held-same? and 2 +loop nip ;
@@ -249,32 +252,37 @@ end-structure
   dup lists-new  tuck rc-lengths held!  rc-sums held! ;
 : record-ended ( status examples others r -- )
   {: r :}  r rc-on-others !  r rc-examples !  r rc-status ! ;
-: below-folder$ ( c-addr u s|0 mark-addr mark-u -- s' true | false )   \ its place there
-  {: a u s m n :}  s if a u s in-that? else false then 0= if false exit then
-  m n msg-new  a u s string-text nip /string msg+  true ;
+: below-folder? ( c-addr u s|0 -- flag ) dup if in-that? else nip nip then ;
+: below-folder$ ( c-addr u s|0 -- s' true | false )   \ its place there
+  >r  2dup r@ below-folder? 0= if rdrop 2drop false exit then
+  r> string-text nip /string  s" ." msg-new -rot msg+  true ;
+: below-sources$ ( c-addr u r -- s true | false )
+  >r  2dup r@ rc-folder @ below-folder$ if rdrop nip nip true exit then
+  r> rc-real @ below-folder$ ;
 : lasting-name ( c-addr u r -- s true | false )   \ how any later run finds that file
-  {: a u r :}  a u s" @/" string-prefix? if a u msg-new true exit then
-  a u r rc-folder @ s" ." below-folder$ dup if exit then drop
-  a u r rc-real @ s" ." below-folder$ dup if exit then drop
-  a u s" /" string-prefix? dup if a u msg-new swap then ;
+  >r  2dup s" @/" string-prefix? if rdrop msg-new true exit then
+  2dup r> below-sources$ if nip nip true exit then
+  2dup s" /" string-prefix? if msg-new true else 2drop false then ;
 : found-mark ( c-addr u r -- mark ) file-found dup string-text file-mark swap dec ;
-: name-held ( r c-addr u array -- flag )   \ false: it says nothing for a later run
-  {: r n u l :}  n u r lasting-name dup 0= if n u msg-new swap then  swap l held+ ;
-: opened-one ( r c-addr u mark sum-addr sum-u -- )   \ (gone: no text has that sum)
-  {: r n u mark b v :}
-  r n u r rc-opened name-held  n u r found-mark mark = and  v hex-digits = and
-  if b v else s" gone" then r rc-opened held-text ;
-\ (gone: no name has that answer.)
-: question-held ( r c-addr u answer-addr answer-u -- )
-  {: r n u b v :}
-  r n u r rc-asked name-held  if b v else s" gone" then r rc-asked held-text ;
+: name-lasting ( r c-addr u -- r s flag )   \ false: it says nothing for a later run
+  3dup rot lasting-name if nip nip true else msg-new false then ;
+\ (No text has the sum `gone`, and no name that answer.)
+: gone-unless ( flag c-addr u -- c-addr' u' ) rot 0= if 2drop s" gone" then ;
+: still-marked? ( r c-addr u mark -- r c-addr u flag ) >r  3dup rot found-mark r> = ;
+: both-held ( s2 s a-addr -- ) tuck held+ held+ ;   \ s comes first there
+: opened-one ( r c-addr u mark sum-addr sum-u -- r )
+  2>r  still-marked? r@ hex-digits = and >r  name-lasting r> and
+  2r> gone-unless msg-new  swap 2 pick rc-opened both-held ;
+: question-held ( r c-addr u answer-addr answer-u -- r )
+  2>r name-lasting  2r> gone-unless msg-new  swap 2 pick rc-asked both-held ;
 \ A name that was asked about stands behind a ? and a character for the kind of question:
 \ so one name can have a line for each, and one for being opened.
 : past-mark ( c-addr u -- c-addr' u' ) 2 /string ;
+: question-line? ( c-addr u -- flag )
+  2dup s" ?" string-prefix? if nip 1 > else 2drop false then ;
 : line-held ( r c-addr u mark text-addr text-u -- r )
-  {: r n u mark b v :}
-  n u s" ?" string-prefix?  u 1 > and if r n u past-mark b v question-held
-  else r n u mark b v opened-one then  r ;
+  2>r >r  2dup question-line? if rdrop past-mark 2r> question-held
+  else r> 2r> opened-one then ;
 : record-opened ( c-addr u r -- ) -rot ['] line-held units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
 : opened-summed ( name-addr name-u -- ) ['] hashed-file file-noted ;
@@ -291,15 +299,15 @@ end-structure
 : files-said ( r -- )
   s" files" jw jw-key jw jw-open-array
   dup rc-sums @ array-size 0 ?do dup i file-said loop drop  jw jw-close-array ;
-: pair-said ( a k key-addr key-u -- )
-  {: a k b v :}  jw jw-open-object  a k array-uget-borrowed string-text s" name" j-text
-  a k 1+ array-uget-borrowed string-text b v j-text  jw jw-close-object ;
-: pairs-said ( a key-addr key-u name-addr name-u -- )
-  jw jw-key jw jw-open-array  {: a b v :}
-  a array-size 0 ?do a i b v pair-said 2 +loop  jw jw-close-array ;
+: pair-said ( a key k -- )   \ key: a counted string, here and below
+  swap >r  jw jw-open-object  2dup array-uget-borrowed string-text s" name" j-text
+  pair-value string-text r> count j-text  jw jw-close-object ;
+: pairs-said ( a key name-addr name-u -- )
+  jw jw-key jw jw-open-array  over array-size
+  0 ?do 2dup i pair-said 2 +loop  2drop  jw jw-close-array ;
 : names-said ( r -- )
-  dup rc-opened @ s" sha256" s" opened" pairs-said
-  rc-asked @ s" answer" s" asked" pairs-said ;
+  dup rc-opened @ c" sha256" s" opened" pairs-said
+  rc-asked @ c" answer" s" asked" pairs-said ;
 : verdict-said ( r -- )
   dup rc-status @ s" status" j-n  dup rc-examples @ s" examples" j-n
   rc-on-others @ s" examplesOnOtherAxioms" j-n ;

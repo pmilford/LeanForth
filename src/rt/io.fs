@@ -342,9 +342,9 @@ lf-rt-private set-current
 : removed ( c-addr u -- ior )
   2dup io-acted  2dup io-closed? if 2drop ior-closed else delete-file then ;
 : renamed ( c-addr u c-addr2 u2 -- ior )
-  {: a u b v :}  a u io-acted  b v io-acted
-  a u io-closed?  b v io-closed? or
-  if ior-closed else a u b v rename-file then ;
+  2over io-acted  2dup io-acted
+  2dup io-closed? if true else 2over io-closed? then
+  if 2drop 2drop ior-closed else rename-file then ;
 \ The name in an error of a rename, both (io.cpp's lean_io_rename): owned.
 : rename-names ( from to -- s )
   {: from to :}  from string-text mk-string s"  and/or " push-chars
@@ -363,14 +363,13 @@ lf-rt-private set-current
 : nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
 : nul-error ( fname -- r )
   22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
-: rights-put ( c-addr u mode -- errno | 0 )
-  {: a u mode :}  a u io-acted
-  a u io-closed? if errno-denied else a u mode name-mode! then ;
+: rights-put ( mode c-addr u -- errno | 0 )
+  2dup io-acted  2dup io-closed? if 3drop errno-denied else rot name-mode! then ;
 lf-rt set-current
 \ lean_chmod (borrows fname): the rights of a file, as chmod's, a UInt32.
 : chmod ( fname mode -- r )
   over string-text nul-inside? if drop nul-error exit then
-  over io-own-name {: mode own :}  own string-text mode rights-put  own dec
+  over io-own-name  tuck string-text rights-put  swap dec
   dup if errno>ior then name-result ;
 lf-rt-private set-current
 \ IO.FS.SystemTime, FileType and Metadata (io.cpp metadata_core): when last read and

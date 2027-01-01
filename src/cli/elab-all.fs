@@ -194,8 +194,7 @@ end-structure
 
 \ ---- The files.
 : item+ ( c-addr u -- )
-  al al-items slab-claim-zeroed ?room {: it :}
-  msg-new it it-file ! ;
+  al al-items slab-claim-zeroed ?room >r  msg-new r> it-file ! ;
 : listed-line ( c-addr u -- )
   13 before-char  dup 0= if 2drop exit then
   2dup s" #" string-prefix? if 2drop else item+ then ;

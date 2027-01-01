@@ -42,11 +42,13 @@ lf-text-private set-current
 : scope-kept ( a-addr -- )
   {: o :}  rd rd-hidden @ o op-hidden !  rd rd-patterned @ o op-patterned ! ;
 \ (names: how many of the last that can be named are its own.)
+: opened-laid ( piece names takes style a-addr -- a-addr )
+  tuck op-style !  swap rd rd-optional @ 0= and over op-takes !
+  swap locals# swap - over op-locals !  tuck op-piece ! ;
+: opened-where ( a-addr -- )
+  rd rd-running @ over op-at !  dup scope-kept  rd rd-floor @ swap op-floor ! ;
 : opened+ ( piece names takes style -- )
-  rd rd-opened slab-claim-zeroed ?room {: piece names takes style o :}
-  style o op-style !  takes rd rd-optional @ 0= and o op-takes !  piece o op-piece !
-  locals# names - o op-locals !  rd rd-running @ o op-at !
-  o scope-kept  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
+  rd rd-opened slab-claim-zeroed ?room  opened-laid opened-where  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
   newest op-floor @ rd rd-floor !  newest op-hidden @ rd rd-hidden !
   newest op-patterned @ rd rd-patterned !
