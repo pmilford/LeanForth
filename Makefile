@@ -1465,8 +1465,8 @@ test-elab-assumed:
 # the same report with it and without, and with each index that cannot be used (ADR 0036).
 test-elab-index: RUN := timeout -k 20 3600
 test-elab-index:
-	@$(needs-seed) $(RUN) python3 tests/elab/seed_index_rows.py $(SEED)
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	@$(needs-seed) $(RUN) python3 tests/elab/seed_index_rows.py $(SEED) && \
+	$(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The module files read by workers: the same report, status and kept proofs with 0, 1, 2 and 6 of them, damaged files too (ADR 0041).
 test-elab-loaders: RUN := timeout -k 20 7200
 test-elab-loaders:
