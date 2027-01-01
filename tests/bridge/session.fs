@@ -507,4 +507,12 @@ T{ 1 stopped-at -> -4138 1 true all-slots 0 }T
 T{ 2 stopped-at -> -4138 2 true all-slots 0 }T
 T{ 3 stopped-at -> 0 2 true all-slots 0 }T
 ks-close
+\ Nor do the constants that a declaration needs count, which are asked for by its expressions.
+: one-need ( -- slots? beats )
+  two-units ks-enter drop  lf-input-count heartbeats@
+  s" t" nm 0 box expr-mk-const ks-need
+  heartbeats@ swap -  lf-input-count rot > swap  ks-leave ks-close ;
+: naming ( -- beats )   \ of the expression alone
+  heartbeats@  s" t" nm 0 box expr-mk-const drop  heartbeats@ swap - ;
+T{ one-need naming - -> true 0 }T
 ." session: done" cr bye

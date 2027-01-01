@@ -296,6 +296,15 @@ T{ 1 9 beside copies-init  pool-start throw copy-tried  pool-stop  1000 pools-ov
   source-id file-position throw 2>r  0 swap 0 ?do 20 i + told-to-end 0= if 1+ then loop
   2r> source-id reposition-file throw ;
 T{ 30 never-ended -> 0 }T
+\ Ctrl-C while a copy is made: heard when its number is noted, so that it can be ended.
+variable strikes?
+: struck-fork ( copies -- pid )
+  drop process-fork  dup 0>  strikes? @ and if getpid 2 nr-kill call-2 drop then ;
+' struck-fork ' fork-scored replace-word
+: lasts ( item -- ) drop 60000 sleep-ms ;
+: struck-start ( -- ior ) 7 ['] lasts cs ['] copy-start catch dup if nip nip nip then ;
+T{ 1 9 cs copies-init  strikes? on struck-start strikes? off  cs copies-running
+   cs copies-stop cs copies-running  cs copies-free -> outcome-ok -28 1 0 }T
 [then]
 \ Counted for longer than the first look: asked again.
 variable looks

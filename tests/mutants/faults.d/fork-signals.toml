@@ -1,7 +1,23 @@
 [[fault]]
 id = "fork-hears-signals"
 file = "src/lib/process.fs"
-old = '''  endings mask-more signals-mask {: old :}  fork()'''
-new = '''  0 mask-more signals-mask {: old :}  fork()'''
+old = '''  endings mask-more signals-mask  fork()'''
+new = '''  0 mask-more signals-mask  fork()'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "SIGTERM in the middle of a fork leaves the process waiting for ever, and timeout with it"
+
+[[fault]]
+id = "copy-number-lost"
+file = "src/lib/copies.fs"
+old = '''  flushed  interrupts-held >r  dup copy-of @ fork-scored'''
+new = '''  flushed  interrupts-held dup interrupts-back >r  dup copy-of @ fork-scored'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "after Ctrl-C in the middle of a fork a copy runs on that nobody knows of"
+
+[[fault]]
+id = "test-blocks-miscounted"
+file = "tests/support/heap-watch.fs"
+old = '''live-blocks atomic+!@ drop ;'''
+new = '''live-blocks +! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
+reason = "the tests' count of blocks loses one now and then when a worker allocates too"

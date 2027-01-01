@@ -171,9 +171,11 @@ end-structure
   line-off numbers-taken
   bytes-off 0= if false exit then  ap ap-printed-at 2!  ap ap-units-at 2!  true ;
 : ap-before ( -- c-addr u ) ap ap-before-at 2@ ;
+: no-units? ( c-addr u -- flag )   \ that text came in place of them
+  ap-units compare 0=  ap ap-status @ 0= and ;
 : no-error-met? ( -- flag )
   ap ap-status @ 0=  ap-units units-failed? 0= and
-  ap-units other-header compare 0<> and  ap-units no-base compare 0<> and ;
+  other-header no-units? 0= and  no-base no-units? 0= and ;
 
 \ ---- In a waiting process.
 \ A question: a line of its numbers, its file's name, the text.
@@ -200,8 +202,7 @@ end-structure
   {: n s o k p :}
   n text-n+ s text-n+ o text-n+ k 1 and text-n+ p text-n+ s" " text-line+ ;
 : became ( copy -- c-addr u n )
-  {: c :}  c copy-message if learned-cut 0 exit then
-  c loss 1+ {: s n :}  s string-text n ;
+  dup copy-message if rot drop learned-cut 0 else loss 1+ >r string-text r> then ;
 : copy-told ( spent goable? copy -- )   \ spent: by others for the same attempt
   {: s k c :}  c became {: a u n :}
   n  s c copy-spent +  c copy-own  k  c copy-printed nip  numbers+
@@ -288,11 +289,12 @@ end-structure
 \ answer is told: in the first of the waiting processes alone, whose session has nothing
 \ of a text.
 : ?learn ( -- ) wa wa-learns @ if learn then ;
-: question-answered ( c-addr u -- )
-  question-read  learned-none
-  wa wa-alone @ alone-asked = if alone-told ?learn exit then
+: question-run ( -- )
   alone-stopped  wa wa-steps @ if handed-down exit then
   wa wa-keep @ if base-made else attempt-made ?learn then ;
+: question-answered ( c-addr u -- )
+  question-read  learned-none
+  wa wa-alone @ alone-asked = if alone-told ?learn else question-run then ;
 
 \ Does not come back. The first question has no bytes; xt ( -- ) answers it.
 : waits-told ( -- ) s" waiting" asker-told ;
@@ -337,11 +339,13 @@ order-
 \ of one file has: not tried yet.)
 : module-start ( -- c-addr u ) s" the start file has a `module` header" ;
 : module-text? ( s -- flag ) header-syntax module-syntax? ;
+: first-process ( -- ) helper-now  true wa wa-keeps !  true wa wa-learns ! ;
+: header-alone ( item -- )
+  dup it-text @ header-of  dup counted wa wa-start !  swap it-text ! ;
 : start-first ( k slab -- )   \ of the start file its header alone
-  {: k slab :}  helper-now  true wa wa-keeps !  true wa wa-learns !
-  k item {: it :}  it it-file @ string-text el el-file 2!
-  it it-text @ module-text? if module-start slab slab-append ?room exit then
-  it it-text @ header-of dup counted wa wa-start !  it it-text !  k slab first-copy ;
+  first-process  over item  dup it-file @ string-text el el-file 2!
+  dup it-text @ module-text? if drop nip module-start rot slab-append ?room exit then
+  header-alone first-copy ;
 : attempts-begun ( k -- outcome )
   0 wa wa-snap !  ?at-rest  ['] start-first chain-next helper-start ?dup if exit then
   start-ask-ms s" " chain-next helper-ask ;

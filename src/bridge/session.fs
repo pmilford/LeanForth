@@ -715,15 +715,13 @@ lf-bridge set-current
 \ (The checks of what the file imports are no work of Lean's: they leave its heartbeats as
 \ they were, whether a constant was checked for this declaration or before.)
 lf-bridge-private set-current
-: deps-met ( e beats -- ) drop ['] cl-deps during-imported ;
-: names-met ( names beats -- ) drop ['] cl-names during-imported ;
+: unmetered ( i*x xt -- j*x )
+  heartbeats@ [: drop during-imported ;] ['] heartbeats! finally ;
 lf-bridge set-current
-: ks-need-for ( e marked? -- )
-  cl-asking! heartbeats@ ['] deps-met ['] heartbeats! finally ;
+: ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps unmetered ;
 : ks-need ( e -- ) false ks-need-for ;
 : ks-need-eq ( -- ) cl cl-eq @ counted 0 box expr-mk-const dup ks-need dec ;
-: ks-need-names ( names -- )
-  true cl-asking! heartbeats@ ['] names-met ['] heartbeats! finally ;
+: ks-need-names ( names -- ) true cl-asking! ['] cl-names unmetered ;
 : ks-dump-for ( name marked? -- ) cl-asking! ['] cl-dump during-imported ;
 : ks-dump ( name -- ) false ks-dump-for ;
 

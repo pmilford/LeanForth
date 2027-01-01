@@ -49,7 +49,7 @@
 \ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-held
 \ reader-pass reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
-\ plain-byte c1-control? type-plain
+\ behind plain-byte c1-control? type-plain
 \ minus? before-last-char after-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
@@ -215,6 +215,9 @@ lf-lib-private set-current
 : dotted-end? ( addr u -- flag ) \ a "." first or last
   over c@ [char] . = if 2drop true exit then + 1- c@ [char] . = ;
 lf-lib set-current
+\ What follows a prefix, when the text begins with it.
+: behind ( addr u prefix-addr prefix-u -- addr' u' true | false )
+  2over 2over string-prefix? if nip /string true else 2drop 2drop false then ;
 \ The text after its last byte char (all of it when there is none).
 : after-last-char ( addr u char -- addr' u' )
   {: c :} 2dup c before-last-char nip dup if 1+ /string exit then drop c without-lead ;
@@ -401,10 +404,10 @@ create utf8-rows
   $80 , $bf , 3 ,     $80 , $9f , 3 ,   $90 , $bf , 4 ,   $80 , $bf , 4 ,
   $80 , $8f , 4 ,
 create utf8-classes 256 allot  utf8-classes 256 erase
-: utf8-class! ( lo hi row -- ) -rot 1+ swap ?do dup utf8-classes i + c! loop drop ;
-$00 $7f 1 utf8-class!  $c2 $df 2 utf8-class!  $e0 $e0 3 utf8-class!
-$e1 $ec 4 utf8-class!  $ee $ef 4 utf8-class!  $ed $ed 5 utf8-class!
-$f0 $f0 6 utf8-class!  $f1 $f3 7 utf8-class!  $f4 $f4 8 utf8-class!
+: utf8-class! ( row lo hi -- ) 1+ swap ?do dup utf8-classes i + c! loop drop ;
+1 $00 $7f utf8-class!  2 $c2 $df utf8-class!  3 $e0 $e0 utf8-class!
+4 $e1 $ec utf8-class!  4 $ee $ef utf8-class!  5 $ed $ed utf8-class!
+6 $f0 $f0 utf8-class!  7 $f1 $f3 utf8-class!  8 $f4 $f4 utf8-class!
 
 macro: utf8-row ( byte -- row ) utf8-classes + c@ /utf8-row * utf8-rows + ;macro
 : continuation? ( byte -- flag ) $80 $bf between? ;
@@ -432,7 +435,7 @@ lf-lib set-current
   repeat 2drop true ;
 \ The characters (code points) of valid UTF-8 addr u: its bytes that do
 \ not continue a sequence (10xxxxxx), as Lean counts a column.
-: utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $c0 and $80 <> - loop ;
+: utf8-count ( addr u -- n ) tuck bounds ?do i c@ $c0 and $80 = + loop ;
 \ At most the first n bytes of valid UTF-8 addr u, and no part of a character.
 : utf8-cut ( addr u n -- addr n' )
   2dup > 0= if drop exit then

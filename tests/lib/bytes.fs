@@ -132,6 +132,9 @@ T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T
 T{ s" a/b.c/d" char / before-last-char s" a/b.c" compare -> 0 }T
 T{ s" none" char / before-last-char nip s" /x" char / before-last-char nip s" " char / before-last-char nip -> 0 0 0 }T
 T{ s" " dotted-parent nip s" ab." dotted-parent nip -> 0 2 }T
+\ behind: what follows a prefix; all of it is a prefix too, a longer text is none.
+T{ s" abc" s" ab" behind -rot s" c" compare  s" ab" s" ab" behind rot drop
+   s" ab" s" abc" behind  s" xb" s" a" behind  s" ab" s" " behind nip nip -> true 0 0 true false false true }T
 \ after-last-char: the same with any byte.
 T{ s" a b c" bl after-last-char s" c" compare s" ab" bl after-last-char s" ab" compare -> 0 0 }T
 T{ s"  x" bl after-last-char s" x" compare s" a " bl after-last-char nip s" " bl after-last-char nip -> 0 0 0 }T

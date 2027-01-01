@@ -36,6 +36,7 @@
 \ test allocates in a run.
 
 variable live-blocks               \ blocks allocated and not yet freed
+\ (As task+! of src/lib/task.fs: this file has to come before all that allocates.)
 [defined] atomic+!@ [if]
 : live-blocks+! ( n -- ) live-blocks atomic+!@ drop ;
 [else]

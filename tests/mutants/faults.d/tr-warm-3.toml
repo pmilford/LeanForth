@@ -43,8 +43,9 @@ reason = "a run beside that could not begin is answered as if it were one"
 [[fault]]
 id = "alone-time-twice"
 file = "src/cli/warm.fs"
-old = '''0 wm wm-first-spent !  0 wm wm-earlier ! ;'''
-new = '''0 wm wm-first-spent ! ;'''
+old = '''  item-anew drop  wm wm-after held-go  wm wm-attempt  wm /wm +  over - erase ;'''
+new = '''  item-anew drop  wm wm-after held-go  wm wm-earlier @
+  wm wm-attempt  wm /wm +  over - erase  wm wm-earlier ! ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the time of an attempt before is added to that of the next"
 

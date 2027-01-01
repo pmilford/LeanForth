@@ -110,7 +110,7 @@ reason = "an attempt whose process to go on from is gone is answered as malforme
 [[fault]]
 id = "after-not-told"
 file = "src/cli/warm.fs"
-old = '''  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+old = '''  wm wm-after @ ?dup if string-text s" after" jl-text then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"

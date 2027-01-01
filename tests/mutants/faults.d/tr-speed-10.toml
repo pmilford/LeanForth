@@ -51,8 +51,8 @@ reason = "an attempt names a size longer than its message, and what lies before 
 [[fault]]
 id = "learned-without-end"
 file = "src/cli/warm-learn.fs"
-old = '''  late? if 2drop exit then  {: kind'''
-new = '''  {: kind'''
+old = '''late? if 2drop exit then  rot dup'''
+new = '''rot dup'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "one attempt keeps the waiting process of warm at work for as long as it likes"
 
@@ -123,8 +123,8 @@ reason = "one constant with a large closure keeps the waiting process for longer
 [[fault]]
 id = "misled-not-anew"
 file = "src/cli/warm.fs"
-old = '''if in-its-way? never-taught? 0= and if drop heard-anew? then then ;'''
-new = '''if in-its-way? drop then ;'''
+old = '''    misled-text no-units? never-taught? 0= and if drop heard-anew? then then ;'''
+new = '''  then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "an attempt that what others needed stood in the way of is answered as it is"
 
@@ -147,8 +147,8 @@ reason = "what was met before counts against each later attempt, which is then r
 [[fault]]
 id = "misled-each-time"
 file = "src/cli/warm.fs"
-old = '''never-taught  0 wm wm-steps !'''
-new = '''0 wm wm-steps !'''
+old = '''never-taught  no-bases'''
+new = '''no-bases'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "one text sent again and again has the imports loaded each time"
 
@@ -165,7 +165,71 @@ reason = "loading the imports again is taken from the attempt's time, which then
 [[fault]]
 id = "imports-count-as-lean"
 file = "src/bridge/session.fs"
-old = '''true cl-asking! heartbeats@ ['] names-met ['] heartbeats! finally ;'''
-new = '''true cl-asking! 0 names-met ;'''
+old = '''  heartbeats@ [: drop during-imported ;] ['] heartbeats! finally ;'''
+new = '''  during-imported ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/session.fs"
 reason = "checking what the file imports uses up the file's heartbeats"
+
+[[fault]]
+id = "answer-names-what-is-gone"
+file = "src/cli/warm.fs"
+old = ''': no-bases ( -- ) 0 wm wm-steps !  false wm wm-goable !  0 bases-cut ;'''
+new = ''': no-bases ( -- ) 0 wm wm-steps !  0 bases-cut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer says that an attempt can be gone on from whose process is gone"
+
+[[fault]]
+id = "answer-from-freed-id"
+file = "src/cli/warm.fs"
+old = '''slab-at @ counted wm wm-after held! then ;'''
+new = '''slab-at @ counted dec then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer does not say from which attempt its own went on"
+
+[[fault]]
+id = "attempt-keeps-the-last-ones"
+file = "src/cli/warm.fs"
+old = '''  item-anew drop  wm wm-after held-go  wm wm-attempt  wm /wm +  over - erase ;'''
+new = '''  item-anew drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an answer has what was said of the attempt before"
+
+[[fault]]
+id = "learned-constants-unbounded"
+file = "src/cli/warm-learn.fs"
+old = '''ks-slots# wl wl-from @ learn-most + min wl'''
+new = '''ks-slots# wl'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt tells of all constants that it made, and the process that waits has them all checked"
+
+[[fault]]
+id = "final-two-proofs-not-asked"
+file = "src/cli/elab-all.fs"
+old = '''mp-two-proofs? if apart-two al al-apart ! then ;'''
+new = '''final-one? 0= if mp-two-proofs? if apart-two al al-apart ! then then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "which of two proofs over different axioms Lean has is guessed, and an axiom can be missing from a final report"
+
+[[fault]]
+id = "needs-count-as-lean"
+file = "src/bridge/session.fs"
+old = '''cl-asking! ['] cl-deps unmetered ;'''
+new = '''cl-asking! ['] cl-deps during-imported ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/session.fs"
+reason = "checking the imported constants that a declaration needs uses up the file's heartbeats"
+
+[[fault]]
+id = "sync-task-sets-beats-back"
+file = "src/rt/tasks.fs"
+old = '''drop dup current-task !  imp imp-closure'''
+new = '''drop dup current-task !  0 heartbeats!  imp imp-closure'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
+reason = "the count that maxHeartbeats is compared with starts again in the middle of a declaration"
+
+[[fault]]
+id = "worker-goes-on-with-beats"
+file = "src/rt/tasks.fs"
+old = '''drop  0 heartbeats!  run-task ;'''
+new = '''drop  run-task ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/tasks.fs"
+reason = "a task that is waited for begins with the count of the one that waits"

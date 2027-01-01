@@ -501,6 +501,11 @@ T{ warm{ slow-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\",\"seconds\":1}
 T{ warm{ counted-module
    s\" {\"text\":\"KEPT\"}\n{\"id\":\"g\",\"text\":\"APART\",\"keep\":true}\n{\"text\":\"KEPT\",\"after\":\"g\",\"keep\":false}\n" asked$
    s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  loads# -> 0 3 1 2 }T
+\ The run alone of one that goes on from another is the one that is misled: its answer names
+\ no process that is gone.
+T{ warm{ counted-module
+   s\" {\"id\":\"g\",\"text\":\"NOTHING\",\"keep\":true}\n{\"text\":\"KEPT\"}\n{\"id\":\"h\",\"text\":\"APART\",\"after\":\"g\",\"keep\":true}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  s\" \"kept\":false" told#  loads# -> 0 2 1 1 2 }T
 \ And when the imports cannot be loaded again: `warm` ends and says so.
 : loaded-once ( -- )
   imports-loaded file-status nip 0= if 3 process-end then  load-noted over-real ;
@@ -561,16 +566,32 @@ T{ 0 box constant$ nip -> 0 }T
 variable lines-met
 : line-met-too ( c-addr u -- ) nip lines-met +! ;
 : later ( -- us ) steady-us 60000000 + ;
-: lines-of ( kind kind# until -- n )   \ the bytes of the names of that kind, met until then
-  wl wl-until !  0 lines-met !  ['] line-met-too kind-each  lines-met @ ;
+: lines-of ( xt until -- n )   \ the bytes of the names of that kind, met until then
+  wl wl-until !  0 lines-met !  learned-each  lines-met @ ;
+: f-met ( c-addr u -- ) s" f " behind if line-met-too then ;
+: c-met ( c-addr u -- ) s" c " behind if line-met-too then ;
+: x-met ( c-addr u -- ) s" x " behind if line-met-too then ;
 T{ s\" \nf A.b\nc C\nf D\nlearned 15" learned-cut 2drop
-   s" f " later lines-of  s" c " later lines-of  s" x " later lines-of  s" f " steady-us 1- lines-of -> 4 1 0 0 }T
+   ' f-met later lines-of  ' c-met later lines-of  ' x-met later lines-of  ' f-met steady-us 1- lines-of -> 4 1 0 0 }T
 told-slab slab-free
 \ No more than there may be.
 get-order lf-il order+
 : noted# ( n -- n' ) learning-begun  0 ?do slow-info body-met loop  wl wl-bodies slab-count  false wl wl-noting ! ;
 set-order
 T{ learn-most 2 + noted#  3 noted# -> learn-most 3 }T
+\ Nor more constants, looked for from where the session was before the attempt.
+variable slots-seen
+: slot-seen ( slab d -- slab ) drop  1 slots-seen +! ;
+: slots-seen# ( from -- n )   \ in a process of its own, as it changes a word
+  ['] slot-seen ['] slot+ replace-word  [: learn-most 10 + ;] ['] ks-slots# replace-word
+  wl wl-from !  0 slots-seen !  told-slab slots+ drop  slots-seen @ ;
+: slots-told ( from -- n )
+  process-fork dup 0= if drop slots-seen# learn-most = 1 and process-end then
+  nip process-ended status-code drop ;
+: slots-few ( -- n )
+  process-fork dup 0= if drop learn-most 7 + slots-seen# process-end then
+  process-ended status-code drop ;
+T{ 0 slots-told  slots-few -> 1 3 }T
 \ Two proofs of one theorem over different axioms: elab asks another process, warm says so.
 : two-seen ( -- ) settled two-proofs-seen ;
 ' two-seen is before-run

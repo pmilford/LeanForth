@@ -78,9 +78,10 @@ order-
 lf-il order+
 : learned-body+ ( slab info -- slab ) info-name@ body-kind told-line+ ;
 order-
-: constant+ ( slab name -- slab )
-  s" " msg-new over msg-name+ {: name s :}
-  name s string-text name-is? if s string-text constant-kind told-line+ then  s dec ;
+: name-text ( name -- s ) s" " msg-new swap msg-name+ ;
+: constant+ ( slab name -- slab )   \ only one that its text gives back
+  dup name-text tuck string-text name-is?
+  if dup >r string-text constant-kind told-line+ r> then  dec ;
 \ (The slots of an inductive block have no owner: what uses it brings it.)
 : slot+ ( slab d -- slab )
   dup ks-library? if ks-owner ?dup if info-name constant+ then else drop then ;
@@ -90,8 +91,8 @@ order-
 : bodies+ ( slab -- slab )
   wl wl-bodies slab-data cells bounds ?do i @ learned-body+ 1 cells +loop ;
 : names-told ( slab -- )
-  dup slab-count {: from :}  s\" \n" learned+  bodies+ slots+
-  dup slab-count from - u>decimal 2>r learned-word learned+ 2r> learned+ drop ;
+  dup slab-count >r  s\" \n" learned+  bodies+ slots+
+  dup slab-count r> - u>decimal 2>r learned-word learned+ 2r> learned+ drop ;
 : misled? ( -- flag ) wl wl-taught @ ks-others-met# wl wl-others @ <> and ;
 : misled-text ( -- c-addr u ) s" what earlier attempts needed stands in its way" ;
 : learned-told ( slab -- )
@@ -100,17 +101,17 @@ order-
 
 \ ---- In the waiting process.
 : bytes-said ( c-addr u -- n | -1 )   \ in the last line
-  2dup learned-word string-prefix? 0= if 2drop -1 exit then
-  learned-word nip /string field-number 0= if -1 then ;
+  learned-word behind if field-number if exit then then  -1 ;
 : never-taught ( -- ) true wl wl-never ! ;
 : never-taught? ( -- flag ) wl wl-never @ ;
 : learned-none ( -- ) 1 wl wl-text units-anew  ks-others-met# wl wl-others ! ;
 \ The last line says how long those before it are: what is left without them, and that.
 : lines-said ( c-addr u -- rest# n )   \ one of them negative: it says no such thing
   2dup 10 after-last-char tuck bytes-said >r  - nip r@ -  r> ;
+: lines-kept ( c-addr n -- ) wl wl-text slab-append drop ;
 : learned-cut ( c-addr u -- c-addr u' )
   learned-none  2dup lines-said 2dup min 0< if 2drop exit then
-  {: a u rest# n :}  a rest# + n wl wl-text slab-append drop  a rest# ;
+  >r nip  2dup + r> lines-kept ;
 : late? ( -- flag ) steady-us wl wl-until @ - 0> ;
 lf-il order+
 : learn-body ( c-addr u -- ) info-find ?dup if made drop then ;
@@ -126,12 +127,11 @@ order-
 : more-slots? ( -- flag ) ks-slots# slots-most < ;
 : learn-constant ( c-addr u -- )
   dotted dup kenv-finds 0<> more-slots? and if brought else dec then ;
-\ xt ( c-addr u -- ) on the name of each line that begins with kind.
-: learned-line ( kind kind# xt c-addr u -- kind kind# xt )
-  late? if 2drop exit then  {: kind kind# xt a u :}  kind kind# xt
-  a u kind kind# string-prefix? if a u kind# /string xt execute then ;
-: kind-each ( kind kind# xt -- ) wl wl-text slab-data ['] learned-line lines-each 3drop ;
-: names-asked ( -- ) constant-kind ['] learn-constant kind-each ;
+: body-line ( c-addr u -- ) body-kind behind if learn-body then ;
+: constant-line ( c-addr u -- ) constant-kind behind if learn-constant then ;
+: ?line ( xt c-addr u -- xt ) late? if 2drop exit then  rot dup >r execute r> ;
+: learned-each ( xt -- ) wl wl-text slab-data ['] ?line lines-each drop ;
+: names-asked ( -- ) ['] constant-line learned-each ;
 : session-taught ( kenv -- )   \ it is entered
   ['] ?enough ks-after!  ['] names-asked ks-apart  0 ks-after!  ks-leave ;
 : constants-learned ( -- )
@@ -140,7 +140,7 @@ order-
 : ?session-whole ( -- ) ks-broken? if exit-fault process-end then ;
 : lines-learned ( -- )
   steady-us learn-us + wl wl-until !
-  body-kind ['] learn-body kind-each  constants-learned  wl wl-text slab-clear
+  ['] body-line learned-each  constants-learned  wl wl-text slab-clear
   ?session-whole ;
 : learn ( -- ) wl wl-text slab-count if lines-learned then ;
 bridge-close

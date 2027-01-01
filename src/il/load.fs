@@ -266,10 +266,13 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 lf-il set-current
 defer body-met ( info -- )   ' drop is body-met
 lf-il-private set-current
-: body-compile ( info -- ) dup body-met  dup info-source @ {: info src :}
-  info src body-read 0= if info body-lost exit then
-  src src-em @ swap info emit-code ok? 0= if
-    info src src-em @ emit-why why-text .not-compiled then ;
+: info-em ( info -- em ) info-source @ src-em @ ;
+: body-refused ( info -- ) dup info-em emit-why why-text .not-compiled ;
+: body-emitted ( decl info -- )
+  dup >r info-em swap r@ emit-code ok?  r> swap if drop else body-refused then ;
+: body-compile ( info -- )
+  dup body-met  dup dup info-source @ body-read
+  if swap body-emitted else body-lost then ;
 \ Where info's body is: in src, its record at offset ud, its lines of hash h.
 : body-at ( ud h src info -- ) {: info :}
   info info-source !  info info-hash !  info info-at 2!

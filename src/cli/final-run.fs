@@ -111,11 +111,12 @@ lf-bridge-private set-current
 \ at the end, when there was no check.
 : no-more ( item -- ) rested-end  it-units slab-data rested-opened ;
 : ?no-more ( item -- ) rested-whole? if drop else no-more then ;
-: rested-reported ( item -- )
-  dup it-short @ string-text stopped-short? if
-    drop json? 0= if t-no-list then exit then
+: rested-told ( item -- )
   dup ?no-more  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
+: rested-reported ( item -- )
+  dup it-short @ string-text stopped-short?
+  if drop json? 0= if t-no-list then else rested-told then ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin
   json? 0= final-run? and if .final-run then ;

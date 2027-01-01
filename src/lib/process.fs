@@ -31,7 +31,8 @@
 \   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
 \       negative when the system refused. Only the calling thread goes on in the copy. The
 \       copy has its own event pipe of Gforth's (or ends at once with exit code 99)
-\       A signal that ends the process, or Ctrl-C, waits until the copy is made
+\       A signal that ends the process, or Ctrl-C, waits until the copy is made, and comes
+\       before the number is given: to have that, hold Ctrl-C (interrupts-held) around it
 \   process-ended ( pid -- status )  waits until that copy has ended and lets it go;
 \       process-ended-now ( pid -- status true | false ) does not wait. A negative status:
 \       there is no such copy
@@ -296,10 +297,12 @@ lf-lib-private set-current
 : signal-bit ( signal -- set ) 1 swap 1- lshift ;
 2 constant signal-user
 signal-user signal-bit constant interrupts
-\ and with it SIGHUP, SIGQUIT and SIGTERM
-interrupts 1 signal-bit or 3 signal-bit or 15 signal-bit or constant endings
+1 constant signal-hangup  3 constant signal-quit  15 constant signal-end
+interrupts signal-hangup signal-bit or signal-quit signal-bit or signal-end signal-bit or
+constant endings
 0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
 \ The two sets are cells of the call's own: jobs of the pool come here at the same time.
+\ locals: the system reads and writes that buffer
 process-copies? [if]
 : signals-mask ( set how -- old )
   {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
@@ -345,7 +348,7 @@ lf-lib set-current
 \ handlers of the signals that end it call exit, one of Ctrl-C THROWs: from the middle of
 \ fork they would wait for ever for a lock that is theirs, or leave it locked.)
 : process-fork ( -- pid )
-  endings mask-more signals-mask {: old :}  fork()  old mask-this signals-mask drop
+  endings mask-more signals-mask  fork()  swap mask-this signals-mask drop
   dup 0= if events-anew ?set then ;
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for

@@ -159,12 +159,12 @@ texts-end constant start-scripts
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
 : read-after+ ( c-addr u mark sum-addr sum-u -- )
-  2drop drop  2dup plain-file? 0= if no-file+ exit then
-  2dup ['] slurp-file catch if 2drop no-file+ exit then
-  {: a u :}  a u rested+  a free throw ;
+  2drop drop  2dup file-slurped 0= if no-file+ exit then
+  over >r rested+  r> free throw ;
 : rested-opened ( c-addr u -- )
-  rested# {: n :}  s\" # opened while the file's code ran, as its process says:\n" hash+
-  ['] read-after+ units-files  rested# n - rs rs-opened !  n rs rs-files !
+  rested# >r
+  s\" # opened while the file's code ran, as its process says:\n" hash+
+  ['] read-after+ units-files  rested# r@ - rs rs-opened !  r> rs rs-files !
   true rs rs-whole ! ;
 
 \ ---- The list.
