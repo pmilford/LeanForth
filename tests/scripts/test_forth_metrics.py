@@ -55,7 +55,10 @@ class Locals(unittest.TestCase):
                 self.assertEqual(self.forms(body), forms)
 
     def test_the_reason(self):
-        for text, has in ((": w \\ locals: a call to C\n  {: a :}  1 a + ;", True), ("\\ locals: a call to C\n\\ more\n: w {: a :}  1 a + ;", True),
+        for text, has in (("\\ locals: yes\n: w {: a :}  1 a + ;", False), ("\\ The locals: a b c\n: w {: a :}  1 a + ;", False),
+                          (": w ( locals: a call to C ) {: a :}  1 a + ;", True), (": w ( locals: C ) {: a :}  1 a + ;", False),
+                          ("\\ locals: the\n\\ formula uses both\n: w {: a :}  1 a + ;", True),
+                          (": w \\ locals: a call to C\n  {: a :}  1 a + ;", True), ("\\ locals: a call to C\n\\ more\n: w {: a :}  1 a + ;", True),
                           ("\\ locals: another word's\n: v ;\n: w {: a :}  1 a + ;", False), ("\\ locals:\n: w {: a :}  1 a + ;", False),
                           ("\\ locals: too far\n\n: w {: a :}  1 a + ;", False), (": w {: a :}  1 a + ;", False)):
             with self.subTest(text=text):

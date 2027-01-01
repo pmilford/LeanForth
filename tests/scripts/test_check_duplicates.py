@@ -209,6 +209,19 @@ class Loose(unittest.TestCase):
         self.assertEqual(self.kinds(body % ("w", "one", "1 2 + ."), body % ("v", "two", "1 2 + .")), [])      # 9
         self.assertEqual(self.kinds(body % ("w", "one", "1 2 + . 3"), body % ("v", "two", "1 2 + . 3")), ["loose"])
 
+    def test_the_result_of_a_list_and_its_uninitialised_locals(self):
+        for other in ("{: x y -- z :}", "{: x y | z :}"):
+            self.assertEqual(self.kinds(self.ONE, f': v {other} s" two" type y x + dup emit drop ;\n'), ["loose"])
+
+    def test_a_renamed_helper_beside_renamed_locals(self):
+        """w calls its own helper, v that of w's file by its name: the copy form sees it, the shape form does not."""
+        one = ': in-h dup 1+ swap 2 * max 3 + 4 xor ;\n: w {: a b :} s" one" type b a + dup in-h emit drop ;\n'
+        self.assertEqual(self.kinds(one, ': v {: x y :} s" two" type y x + dup in-h emit drop ;\n'), ["loose"])
+
+    def test_a_group_inside_a_larger_one_is_not_told(self):
+        other = ': %s {: x y :} s" two" type y x + dup emit drop ;\n'
+        self.assertEqual(self.kinds(self.ONE, other % "v", other % "u"), ["shape", "loose"])
+
     def test_the_names_of_a_list(self):
         self.assertEqual(cd.local_names("{: a b | c -- d :} x {: e :}".split()), {"a", "b", "c", "e"})
 
@@ -284,7 +297,7 @@ class Ratchet(unittest.TestCase):
                 problems = cd.ratchet(self.group(2), self.based(2, reason))
                 self.assertEqual(len(problems), 1)
                 self.assertIn("without a plan row id", problems[0])
-        self.assertEqual(cd.PLAN_ID.pattern, cd.plan_id().pattern)
+        self.assertEqual(cd.PLAN_ID.pattern, cd.quality().PLAN_ID.pattern)
 
     def test_update_keeps_reasons_by_key_and_by_members(self):
         old = self.based(2, "accepted: kept")

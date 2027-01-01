@@ -18,7 +18,7 @@ cfq = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cfq)
 
 FILE = {"words": 100, "long words": 2, "shuffles": 10, "rstack": 40, "globals": 1, "long lines": 0,
-        "over 25 tokens": 3, "locals": 4, "locals without a reason": 2}
+        "over 25 tokens": 3, "tokens beyond 25": 20, "locals": 4, "locals without a reason": 2}
 
 
 class Ratchet(unittest.TestCase):
@@ -40,7 +40,8 @@ class Ratchet(unittest.TestCase):
         self.assertEqual(self.run_with({"src/a.fs": dict(FILE)}, {"src/a.fs": dict(FILE)}), [])
 
     def test_each_signal_growing_fails(self):
-        for key in ("long words", "shuffles", "rstack", "globals", "long lines", "over 25 tokens", "locals", "locals without a reason"):
+        for key in ("long words", "shuffles", "rstack", "globals", "long lines", "over 25 tokens", "tokens beyond 25", "locals",
+                    "locals without a reason"):
             grown = dict(FILE, **{key: FILE[key] + 1})
             problems = self.run_with({"src/a.fs": grown}, {"src/a.fs": dict(FILE)})
             self.assertEqual(len(problems), 1, key)
@@ -52,16 +53,16 @@ class Ratchet(unittest.TestCase):
 
     def test_new_file_strict_allowance(self):
         clean = {"words": 20, "long words": 0, "shuffles": 3, "rstack": 10, "globals": 0, "long lines": 0,
-                 "over 25 tokens": 0, "locals": 2, "locals without a reason": 0}
+                 "over 25 tokens": 0, "tokens beyond 25": 0, "locals": 2, "locals without a reason": 0}
         self.assertEqual(self.run_with({"src/new.fs": clean}, {}), [])
         for key, value in (("long words", 1), ("shuffles", 4), ("rstack", 11), ("globals", 1), ("long lines", 1),
-                           ("over 25 tokens", 1), ("locals without a reason", 1)):
+                           ("over 25 tokens", 1), ("tokens beyond 25", 1), ("locals without a reason", 1)):
             problems = self.run_with({"src/new.fs": dict(clean, **{key: value})}, {})
             self.assertEqual(len(problems), 1, key)
 
 
     def test_a_count_that_no_record_names_is_a_new_files(self):
-        recorded = {"over 25 tokens": 3, "locals": 4, "locals without a reason": 2}
+        recorded = {"over 25 tokens": 3, "tokens beyond 25": 20, "locals": 4, "locals without a reason": 2}
         self.assertEqual(self.run_with({"src/a.fs": dict(FILE, **{"long words": 0, "globals": 0})}, {"src/a.fs": recorded}), [])
         self.assertEqual(self.run_with({"src/a.fs": dict(FILE, globals=0)}, {"src/a.fs": recorded}), ["src/a.fs: long words 2 > 0"])
 
@@ -114,7 +115,7 @@ class Source(unittest.TestCase):
         self.assertEqual(self.found("src/b.fs", f"{reason}: w {{: a b c :}}  b a * c b * + a c * + ;\n"), [])
 
     def test_kernel_and_core_have_no_locals(self):
-        text = "\\ locals: a reason\n: w {: a b :}  b a * b + ;\n"
+        text = "\\ locals: both inputs, twice each\n: w {: a b :}  b a * b + ;\n"
         for name in ("src/kernel/k.fs", "src/core/c.fs"):
             with self.subTest(name=name):
                 self.assertEqual(self.found(name, text), [("locals in src/kernel or src/core", "w")])
@@ -122,7 +123,7 @@ class Source(unittest.TestCase):
 
     def test_a_word_of_26_tokens_and_one_without_a_reason(self):
         self.assertEqual(self.found("src/b.fs", ": w " + "1 + " * 12 + "1 ;\n"), [])
-        self.assertEqual(self.found("src/b.fs", ": w " + "1 + " * 13 + ";\n"), [("over 25 tokens", None)])
+        self.assertEqual(self.found("src/b.fs", ": w " + "1 + " * 13 + ";\n"), [("over 25 tokens", None), ("tokens beyond 25", None)])
         self.assertEqual(self.found("src/b.fs", ": w {: a b :}  b a * b + ;\n"), [("locals without a reason", None)])
 
     def test_the_message_names_the_new_words_and_the_advice(self):
@@ -144,15 +145,76 @@ class Source(unittest.TestCase):
 
     def test_the_command_fails_and_says_why(self):
         self.write("src/a.fs", self.OLD + ": new-one {: c d -- :}  c d ;\n")
+        self.assertEqual(self.check(), 1, self.said)
+        self.assertIn("new-one: locals pushed back in the same order at once", self.said)
+
+
+    def check(self):
+        """main's status, and in self.said what it says; the rows of LOG.md are no part of it here."""
+        saved, cfq.unreviewed, cfq.LOG = (cfq.unreviewed, cfq.LOG), lambda: [], self.root / "LOG.md"
+        cfq.LOG.write_text("")
         out = io.StringIO()
-        saved, cfq.unreviewed = cfq.unreviewed, lambda: []
         try:
             with contextlib.redirect_stdout(out):
                 code = cfq.main(["--warn", "--base", "main"])
         finally:
-            cfq.unreviewed = saved
-        self.assertEqual(code, 1, out.getvalue())
-        self.assertIn("new-one: locals pushed back in the same order at once", out.getvalue())
+            cfq.unreviewed, cfq.LOG = saved
+        self.said = out.getvalue()
+        return code
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, check=True, capture_output=True)
+
+    def raised(self, text):
+        """The status of the check on a branch whose src/a.fs is TEXT and whose baseline was brought up to it."""
+        self.git("checkout", "-qb", "work")
+        self.write("src/a.fs", text)
+        cfq.BASELINE.write_text(json.dumps(cfq.updated(cfq.counts(), json.loads(cfq.BASELINE.read_text()))[0]))
+        return self.check()
+
+    LONG = ": long-one " + "1 + " * 15 + ";\n"
+
+    def test_a_raised_number_needs_a_new_review_line_with_the_file_and_the_word(self):
+        old, new = (f"docs/development/forth-reviews/2026-01-0{k}.md" for k in (1, 2))
+        self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "a review of then")
+        self.assertEqual(self.raised(self.OLD + self.LONG), 1, "the line of a page that main has is no yes to this branch")
+        self.assertIn("no new review page accepts `src/a.fs`, `long-one`", self.said)
+        for line, code in (("The word `long-one` in `src/a.fs` is too long.", 1), ("Ratchet, accepted: `src/a.fs`: why", 1),
+                           ("Ratchet, accepted: `src/b.fs`: `long-one`: why", 1), ("Ratchet, accepted: `src/a.fs`: `long-one`: why", 0),
+                           ("- Ratchet, accepted: `src/a.fs`: `w`, `long-one`: why", 0)):
+            with self.subTest(line=line):
+                self.write(new, f"# A review\n{line}\n")
+                self.assertEqual(self.check(), code, self.said)
+        (self.root / new).unlink()
+        self.write(old, "Ratchet, accepted: `src/a.fs`: `long-one`: of then\nRatchet, accepted: `src/a.fs`: `long-one`: why\n")
+        self.assertEqual(self.check(), 0, self.said)
+        self.git("add", ".")
+        self.git("commit", "-qm", "all of it")
+        self.assertEqual(self.check(), 0, self.said)
+
+    def test_a_count_that_the_merge_base_does_not_know_is_left_out(self):
+        base = json.loads(cfq.BASELINE.read_text())
+        cfq.BASELINE.write_text(json.dumps({"src/a.fs": {k: v for k, v in base["src/a.fs"].items() if "tokens" not in k}}))
+        self.git("commit", "-qam", "an older check")
+        self.assertEqual(self.raised(self.OLD + self.LONG), 0)
+
+    def test_a_form_ruled_out_written_in_by_hand_is_refused(self):
+        self.write("docs/development/forth-reviews/2026-01-02.md", "Ratchet, accepted: `src/a.fs`: `new-one`: why\n")
+        self.raised(self.OLD + ": new-one {: c d -- :}  c d ;\n")
+        table = cfq.counts()
+        self.assertEqual(table["src/a.fs"]["ruled out"]["locals pushed back in the same order at once"], ["new-one", "old-one"])
+        cfq.BASELINE.write_text(json.dumps(table))
+        self.assertEqual(self.check(), 1)
+        self.assertIn("new-one: locals pushed back in the same order at once (in the baseline, but not in the merge base's", self.said)
+
+    def test_a_long_word_may_not_grow(self):
+        self.write("src/a.fs", self.OLD + self.LONG)
+        cfq.BASELINE.write_text(json.dumps(cfq.counts()))
+        self.assertEqual(self.found("src/a.fs", self.OLD + self.LONG.replace(" ;", " 1 + ;")), [("tokens beyond 25", None)])
+        self.assertIn("long-one: 32 tokens", "\n".join(cfq.explained(cfq.grown(), "main")))
+        self.assertEqual(self.found("src/a.fs", self.OLD + self.LONG.replace("1 + 1 + ;", "1 + ;")), [])
 
 
 class LogRanges(unittest.TestCase):

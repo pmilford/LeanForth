@@ -27,9 +27,9 @@ defined in src/lib/ are shared vocabulary and stay literal everywhere. Each body
   helpers (beta-inst.fs calling instantiate.fs's words where instantiate.fs calls its own) or its own renamed
   copies of them therefore has the original's copy form, though the shapes differ.
 
-- The loose form (2026-12-31), for bodies of LOOSE_TOKENS = 10 tokens and more, is the shape form with the names of locals
-  numbered like the file's own words and each string literal reduced to the word that opens it: copies that renamed `{: a b :}`
-  or print another message.
+- The loose forms (2026-12-31), for bodies of LOOSE_TOKENS = 10 tokens and more, are the shape form and the copy form with
+  the names of locals numbered like the file's own words, without what stands after `|` and `--` in their list, and with each
+  string literal reduced to the word that opens it: copies that renamed `{: a b :}` or print another message.
 
 Definitions whose normal forms are identical form a group (shape groups, then copy groups not already inside a
 shape group, then loose groups not inside either); groups of two or more definitions are duplicates.
@@ -62,8 +62,9 @@ file's own data words (tables, variables) stay literal (`cells tab-a + @` and `c
 words), and the shape form is not used (alpha-renamed locals match any short body); a body of numbers, access
 words and stack shuffles only (`8 +`, `cell+ @`, `swap @`; GLUE) is skipped. Exit 1 on anything not excused by a
 line `file:word  reason` (the new word) in tests/ratchets/small-copies-allowed.ratchet; nothing ahead of BASE reports nothing.
-A line that the merge base's list does not hold counts only when its reason names the saved review that said yes, a file of
-docs/development/forth-reviews/ (2026-12-31: the list had grown about four times without one).
+A line that the merge base's list does not hold counts only when its reason names the review that said yes, a page of
+docs/development/forth-reviews/ to which the branch adds the line "Ratchet, accepted: `src/x/file.fs`: `word`: why" for it
+(check-forth-quality.py; 2026-12-31: the list had grown about four times without a review).
 Measured on 2026-11-20 against the tree of main e8d57b9c, each BASE being an older first-parent commit of main
 (so the report lists the words of that many commits): 10 commits back 2 reports (one pair, a true copy:
 `swap lf-meta-app` and `swap lf-sx-app`, two names of one body); 20 and 40 back 10 reports each, all true
@@ -146,15 +147,16 @@ REASONS = ("false positive:", "family, table-driven later:", "accepted:", "plann
 PLANNED = ("family, table-driven later:", "planned:")
 
 
-def plan_id():
-    """check-forth-quality.py's PLAN_ID, the one reading of a plan row id."""
+def quality():
+    """check-forth-quality.py: PLAN_ID, the one reading of a plan row id, and accepted(), of a review's accepting lines."""
     spec = importlib.util.spec_from_file_location("cfq", pathlib.Path(__file__).with_name("check-forth-quality.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.PLAN_ID
+    return module
 
 
-PLAN_ID = plan_id()
+cfq = quality()
+PLAN_ID = cfq.PLAN_ID
 
 
 def tokens(text):
@@ -236,10 +238,25 @@ def local_names(body):
     return names
 
 
-def loose_form(body, names):
-    """The shape form without the names of locals and the text of strings."""
-    return normal_form([t.split(None, 1)[0] if t.split(None, 1)[0] in STRING_OPENERS else t for t in body],
-                       names | local_names(body))
+def loose_body(body):
+    """A body without the text of its strings and without what a list of locals says after `|` and `--`."""
+    out, listing = [], None                # listing: None outside a list, True up to its `|` or `--`, False after it
+    for t in body:
+        if t == "{:":
+            listing = True
+        elif t == ":}":
+            listing = None
+        elif listing is not None and t in ("|", "--"):
+            listing = False
+        if listing is not False:
+            out.append(t.split(None, 1)[0] if t.split(None, 1)[0] in STRING_OPENERS else t)
+    return out
+
+
+def loose_forms(body, names, role):
+    """The shape form and the copy form of a loose body, its locals numbered like the file's own words."""
+    body, names = loose_body(body), names | local_names(body)
+    return [normal_form(body, names), normal_form(body, names, lambda t: None if t in local_names(body) else role(t))]
 
 
 def digest(form):
@@ -283,22 +300,25 @@ class Tree:
         """The copy form of definition k of path; literal keeps the file's data words as they are (a table
         of this file and a table of another are different words)."""
         defs, names = self.parsed[path]
+        return normal_form(defs[k][2], set() if literal else names - self.shared, self.role_in(path))
 
+    def role_in(self, path):
+        """The word -> role of the file PATH, for normal_form."""
         def role(word):
             if word in self.values[path]:
                 return "=" + self.values[path][word]
             ref = self.callee(word, path)
             return None if ref is None or ref in self.busy else self.role(ref)
-        return normal_form(defs[k][2], set() if literal else names - self.shared, role)
+        return role
 
     def forms(self):
-        """[(member, shape form, copy form, loose form)] for every colon definition; member = (file, line, name)."""
+        """[(member, shape form, copy form, loose forms)] for every colon definition; member = (file, line, name)."""
         out = []
         for path, (defs, names) in self.parsed.items():
             rel = str(path.relative_to(self.root))
             for k, (name, line, body) in enumerate(defs):
                 out.append(((rel, line, name), normal_form(body, names - self.shared),
-                            self.copy_form(path, k), loose_form(body, names - self.shared)))
+                            self.copy_form(path, k), loose_forms(body, names - self.shared, self.role_in(path))))
         return out
 
 
@@ -306,20 +326,24 @@ def groups(root, min_tokens=MIN_TOKENS):
     """{key: {"tokens": n, "kind": "shape"|"copy"|"loose", "members": [(file, line, name)]}} for every group of 2 or
     more identical bodies: the shape groups, then each copy group and each loose group that no single one before contains."""
     shape, copy, loose = (collections.defaultdict(list) for _ in range(3))
-    for member, sform, cform, lform in Tree(root).forms():
+    for member, sform, cform, lforms in Tree(root).forms():
         if len(sform) >= min_tokens:
             shape[digest(sform)].append((member, len(sform)))
             copy["c" + digest(cform)[1:]].append((member, len(cform)))
-        if len(lform) >= max(min_tokens, LOOSE_TOKENS):
-            loose["l" + digest(lform)[1:]].append((member, len(lform)))
+        for which, lform in enumerate(lforms):
+            if len(lform) >= max(min_tokens, LOOSE_TOKENS):
+                loose[which, "l" + digest(lform)[1:]].append((member, len(lform)))
     found = {k: {"tokens": v[0][1], "kind": "shape", "members": [m for m, _ in v]}
              for k, v in shape.items() if len(v) > 1}
-    for kind, table in (("copy", copy), ("loose", loose)):
+    # Of two loose groups with the same words the one by shape is told, and none that lies in a larger one.
+    largest = sorted(loose.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    for kind, table in (("copy", copy.items()), ("loose", [(k, v) for (_, k), v in largest])):
         covered = [set(g["members"]) for g in found.values()]
-        for k, v in table.items():
+        for k, v in table:
             members = [m for m, _ in v]
             if len(v) > 1 and not any(set(members) <= c for c in covered):
                 found[k] = {"tokens": v[0][1], "kind": kind, "members": members}
+                covered += [set(members)] if kind == "loose" else []
     return found
 
 
@@ -1481,7 +1505,6 @@ def rewrite_options(argv):
 
 SMALL = range(2, MIN_TOKENS)
 ALLOWED = "tests/ratchets/small-copies-allowed.ratchet"
-REVIEWS = "docs/development/forth-reviews"
 REVIEW_NAMED = re.compile(r"[\w.-]+\.md")
 # Bodies that are only access glue or stack shuffling agree by accident: never a copy worth a word.
 GLUE = {"@", "!", "c@", "c!", "+", "-", "*", "cells", "cell+", "cell", "chars", "char+", "dup", "drop", "swap",
@@ -1530,11 +1553,11 @@ def excused(text):
 
 
 def unreviewed_excuses(root, base, head, allowed):
-    """The entries of ALLOWED that are new since the merge base and name no saved review."""
-    old = subprocess.run(["git", "-C", str(root), "show", f"{git(root, 'merge-base', base, head or 'HEAD').strip()}:{ALLOWED}"],
-                         capture_output=True, text=True).stdout
-    return [key for key in allowed.keys() - excused(old).keys()
-            if not any((root / REVIEWS / name).is_file() for name in REVIEW_NAMED.findall(allowed[key]) if name != "LOG.md")]
+    """The entries of ALLOWED that are new since the merge base and name no review that accepts them in a new line."""
+    fork = cfq.fork_of(root, base, head or "HEAD")
+    pages = cfq.accepted(root, fork)
+    return [key for key in allowed.keys() - excused(cfq.asked(root, "show", f"{fork}:{ALLOWED}")).keys()
+            if not any(set(key.split(":", 1)) <= names for page in REVIEW_NAMED.findall(allowed[key]) for names in pages.get(page, []))]
 
 
 def body_of(tree, file, line, name):
@@ -1579,7 +1602,7 @@ def new_words(root, base, head=None):
     allowed = excused(path.read_text() if path.exists() else "")
     problems = [text for text, key in found if key not in allowed]
     problems += [f"{ALLOWED}: {key} has no reason" for key, why in allowed.items() if not why]
-    problems += [f"{ALLOWED}: {key} is new and names no saved review ({REVIEWS}/FILE.md, by its file name in the reason)"
+    problems += [f"{ALLOWED}: {key} is new and its reason names no page of {cfq.REVIEWS}/ with a new line `Ratchet, accepted:` for it"
                  for key in sorted(unreviewed_excuses(root, base, head, allowed)) if allowed[key]]
     if problems:
         print(f"new small copies: words added or changed against {base} with the body of another word (use "

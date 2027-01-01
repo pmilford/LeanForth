@@ -19,8 +19,10 @@ as automatic verdicts.
   more than ten needs an explicit justification in a comment.
 - **At most 25 tokens in the body** (comments do not count, a string counts as
   one, a list of locals with all its names). The ratchet records the longer
-  words of each file as of 2026-12-31; their number may not grow, and a new
-  file has none.
+  words of each file as of 2026-12-31; neither their number nor their tokens
+  beyond 25 may grow, and a new file has none. Where a longer word is right,
+  such as a `CASE` of seven plain values, the reviewer accepts it in his page
+  (`docs/development/FORTH_REVIEWER.md`).
 - A word does one thing that its name says. If you need "and" to describe it,
   factor it.
 - Factor repeated phrases into named words, even two-word phrases, when the
@@ -102,10 +104,15 @@ possible, in few places, and only for a good reason.
 `scripts/check-forth-quality.py` holds this. In each file neither the words
 with locals nor those without a reason may grow in number, and a new file has
 none without a reason. The reason stands in the word or in the comment block
-right above it. A second list, a list inside `IF` or a loop or after `>R`,
+right above it, begins with `locals:` and has at least three words; whether it
+is a good one the reviewer judges. A second list, a list inside `IF` or a loop or after `>R`,
 locals pushed back in the same order at once, and any in `src/kernel` and
 `src/core` are errors, except in the words that the ratchet named on
-2026-12-31; `--update-baseline` takes words off that list and adds none.
+2026-12-31; `--update-baseline` takes words off that list and adds none, and a
+name written into it by hand is refused. So such a word cannot move to another
+file as it is: it loses the form on the way. More than five locals, a local
+assigned again, locals that are each read once, and one or two where the stack
+does are not checked by the script: the reviewer looks for them.
 
 Measured 2026-12-31 (words with locals / all words of `src`): 34 / 25,064 on
 12-18, 569 / 30,225 on 12-26, 1,554 / 35,682 now. Of the words written or

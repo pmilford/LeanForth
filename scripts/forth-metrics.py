@@ -21,7 +21,8 @@ Default paths: src/. Prints, per file and in total:
   - definitions of more than 25 tokens (TOKEN_LIMIT): the body without comments, a string or the name of a
     local one token each
   - definitions with locals (`{: ... :}`, Gforth's `{ ... }`, `LOCALS|`), those of them without a comment
-    `\\ locals: REASON` at the word (in it, or in the comment block right above it), and the forms that
+    `\\ locals: REASON` at the word (in it, or in the comment block right above it; locals: begins the comment, and
+    the reason has at least three words), and the forms that
     docs/development/FORTH_STYLE.md, section 4, rules out (RULED_OUT)
   - deep stack shuffling (ROT -ROT PICK ROLL 2SWAP 2OVER 2ROT) and
     return-stack use (>R R> R@ 2>R 2R> 2R@)
@@ -33,6 +34,7 @@ These are review signals for docs/development/FORTH_REVIEWER.md, not proofs
 of quality: a long word can be the clearest choice, and a short one can hide
 a bad stack contract.
 """
+import itertools
 import pathlib
 import re
 import sys
@@ -67,7 +69,8 @@ LINE_TEXT_OUTSIDE = {"lfa-naturals", "form:"}
 PLAIN = "\x00"
 TOKEN_LIMIT = 25
 LOCALS = {"{:": ":}", "{": "}", "locals|": "|"}
-REASON = re.compile(r"(?:^|\s)(?:\\|\()\s(?:.*\s)?locals:\s+[^\s)].*", re.I)
+REASON = re.compile(r"(?:^|\s)(\\|\()\s+locals:\s+(.*)", re.I)
+REASON_WORDS = 3
 # Words that open and close a stretch that runs not always or not once; WHILE, ELSE and ENDOF keep the depth.
 OPENS = {"if", "begin", "ahead", "case", "of", "?of", "do", "?do", "+do", "-do", "u+do", "u-do", "?dup-if", "?dup-0=-if"}
 CLOSES = {"then", "endif", "until", "again", "repeat", "loop", "+loop", "-loop", "endcase", "endof"}
@@ -254,7 +257,16 @@ def reasoned(lines, first, last):
     above = first - 1
     while above > 0 and lines[above - 1].lstrip().startswith("\\"):
         above -= 1
-    return any(REASON.search(line) for line in lines[above:last])
+    for k in range(above, last):
+        said = REASON.search(lines[k])
+        if said and said[1] == "(":
+            reason = said[2].split(")")[0]
+        elif said:
+            more = itertools.takewhile(lambda line: line.lstrip().startswith("\\"), lines[k + 1:last])
+            reason = " ".join([said[2], *(line.lstrip()[1:] for line in more)])
+        if said and len(re.findall(r"\w+", reason)) >= REASON_WORDS:
+            return True
+    return False
 
 
 def bucket(lines):

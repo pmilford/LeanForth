@@ -8,6 +8,7 @@
   "over 25 tokens": 3,
   "rstack": 52,
   "shuffles": 16,
+  "tokens beyond 25": 19,
   "words": 57
  },
  "src/author/constants.fs": {
@@ -19,6 +20,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 8
  },
  "src/author/declarations.fs": {
@@ -30,6 +32,7 @@
   "over 25 tokens": 1,
   "rstack": 33,
   "shuffles": 10,
+  "tokens beyond 25": 2,
   "words": 67
  },
  "src/author/errors.fs": {
@@ -41,6 +44,7 @@
   "over 25 tokens": 0,
   "rstack": 8,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 52
  },
  "src/author/export.fs": {
@@ -52,6 +56,7 @@
   "over 25 tokens": 3,
   "rstack": 6,
   "shuffles": 3,
+  "tokens beyond 25": 9,
   "words": 104
  },
  "src/author/form.fs": {
@@ -63,6 +68,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 18
  },
  "src/author/groups.fs": {
@@ -74,6 +80,7 @@
   "over 25 tokens": 2,
   "rstack": 27,
   "shuffles": 5,
+  "tokens beyond 25": 5,
   "words": 47
  },
  "src/author/library.fs": {
@@ -85,6 +92,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 10
  },
  "src/author/namespaces.fs": {
@@ -96,6 +104,7 @@
   "over 25 tokens": 0,
   "rstack": 14,
   "shuffles": 9,
+  "tokens beyond 25": 0,
   "words": 47
  },
  "src/author/runner.fs": {
@@ -107,6 +116,7 @@
   "over 25 tokens": 1,
   "rstack": 5,
   "shuffles": 3,
+  "tokens beyond 25": 3,
   "words": 59
  },
  "src/author/scopes.fs": {
@@ -118,6 +128,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 21
  },
  "src/author/source.fs": {
@@ -129,6 +140,7 @@
   "over 25 tokens": 0,
   "rstack": 15,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 35
  },
  "src/author/values.fs": {
@@ -140,6 +152,7 @@
   "over 25 tokens": 1,
   "rstack": 4,
   "shuffles": 4,
+  "tokens beyond 25": 7,
   "words": 31
  },
  "src/author/words.fs": {
@@ -151,6 +164,7 @@
   "over 25 tokens": 1,
   "rstack": 12,
   "shuffles": 2,
+  "tokens beyond 25": 9,
   "words": 52
  },
  "src/bridge/add-decl.fs": {
@@ -168,6 +182,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 217,
   "words": 116
  },
  "src/bridge/ahead.fs": {
@@ -180,7 +195,8 @@
     "step-noted-ahead",
     "text-whole?"
    ]
-  }
+  },
+  "tokens beyond 25": 82
  },
  "src/bridge/ask.fs": {
   "globals": 1,
@@ -191,6 +207,7 @@
   "over 25 tokens": 11,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 43,
   "words": 64
  },
  "src/bridge/believed.fs": {
@@ -207,12 +224,14 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 14,
   "words": 20
  },
  "src/bridge/built.fs": {
   "locals": 6,
   "locals without a reason": 6,
-  "over 25 tokens": 4
+  "over 25 tokens": 4,
+  "tokens beyond 25": 35
  },
  "src/bridge/bvars.fs": {
   "locals": 11,
@@ -226,7 +245,8 @@
     "inst-bvar",
     "substituted"
    ]
-  }
+  },
+  "tokens beyond 25": 51
  },
  "src/bridge/cases-on.fs": {
   "locals": 9,
@@ -240,7 +260,8 @@
     "cases-on",
     "unit-domain"
    ]
-  }
+  },
+  "tokens beyond 25": 26
  },
  "src/bridge/closure.fs": {
   "globals": 1,
@@ -256,6 +277,7 @@
    ]
   },
   "shuffles": 9,
+  "tokens beyond 25": 82,
   "words": 85
  },
  "src/bridge/compare.fs": {
@@ -272,6 +294,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 45,
   "words": 34
  },
  "src/bridge/data.fs": {
@@ -283,6 +306,7 @@
   "over 25 tokens": 0,
   "rstack": 16,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 12
  },
  "src/bridge/decl.fs": {
@@ -299,6 +323,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 29,
   "words": 58
  },
  "src/bridge/eq.fs": {
@@ -315,6 +340,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 65,
   "words": 40
  },
  "src/bridge/export.fs": {
@@ -345,6 +371,7 @@
    ]
   },
   "shuffles": 8,
+  "tokens beyond 25": 60,
   "words": 133
  },
  "src/bridge/expr.fs": {
@@ -364,6 +391,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 115,
   "words": 98
  },
  "src/bridge/fault.fs": {
@@ -389,6 +417,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 114,
   "words": 41
  },
  "src/bridge/guess.fs": {
@@ -405,6 +434,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 9,
   "words": 10
  },
  "src/bridge/inductive.fs": {
@@ -442,12 +472,14 @@
    ]
   },
   "shuffles": 8,
+  "tokens beyond 25": 233,
   "words": 135
  },
  "src/bridge/kept-doubles.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 12
  },
  "src/bridge/kept-store.fs": {
   "locals": 18,
@@ -466,7 +498,8 @@
     "module-out",
     "section-room"
    ]
-  }
+  },
+  "tokens beyond 25": 62
  },
  "src/bridge/kept.fs": {
   "locals": 11,
@@ -476,12 +509,14 @@
    "locals pushed back in the same order at once": [
     "member-asked"
    ]
-  }
+  },
+  "tokens beyond 25": 89
  },
  "src/bridge/kexc.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/bridge/lctx.fs": {
   "globals": 1,
@@ -500,6 +535,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 14,
   "words": 20
  },
  "src/bridge/level.fs": {
@@ -519,17 +555,20 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 111,
   "words": 41
  },
  "src/bridge/library-plan.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/bridge/library-session.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/bridge/load-ahead.fs": {
   "locals": 11,
@@ -544,7 +583,8 @@
     "load+",
     "need-of"
    ]
-  }
+  },
+  "tokens beyond 25": 95
  },
  "src/bridge/lt.fs": {
   "globals": 2,
@@ -555,6 +595,7 @@
   "over 25 tokens": 3,
   "rstack": 13,
   "shuffles": 4,
+  "tokens beyond 25": 29,
   "words": 29
  },
  "src/bridge/mdata.fs": {
@@ -566,6 +607,7 @@
   "over 25 tokens": 2,
   "rstack": 4,
   "shuffles": 2,
+  "tokens beyond 25": 8,
   "words": 26
  },
  "src/bridge/module-export.fs": {
@@ -577,6 +619,7 @@
   "over 25 tokens": 1,
   "rstack": 20,
   "shuffles": 13,
+  "tokens beyond 25": 3,
   "words": 149
  },
  "src/bridge/module-parts.fs": {
@@ -587,7 +630,8 @@
    "a second list of locals": [
     "private-part"
    ]
-  }
+  },
+  "tokens beyond 25": 105
  },
  "src/bridge/module-view.fs": {
   "locals": 7,
@@ -597,7 +641,8 @@
    "locals pushed back in the same order at once": [
     "module-viewed"
    ]
-  }
+  },
+  "tokens beyond 25": 44
  },
  "src/bridge/mvars.fs": {
   "globals": 5,
@@ -633,12 +678,14 @@
    ]
   },
   "shuffles": 8,
+  "tokens beyond 25": 239,
   "words": 120
  },
  "src/bridge/names.fs": {
   "locals": 4,
   "locals without a reason": 4,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 6
  },
  "src/bridge/nests.fs": {
   "locals": 2,
@@ -651,7 +698,8 @@
    "locals pushed back in the same order at once": [
     "row-visit"
    ]
-  }
+  },
+  "tokens beyond 25": 7
  },
  "src/bridge/options.fs": {
   "globals": 1,
@@ -662,12 +710,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/bridge/placed.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 21
  },
  "src/bridge/print.fs": {
   "globals": 4,
@@ -684,6 +734,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 4,
   "words": 51
  },
  "src/bridge/profile.fs": {
@@ -695,6 +746,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 3
  },
  "src/bridge/quot-decl.fs": {
@@ -705,12 +757,14 @@
    "locals pushed back in the same order at once": [
     "quot-info"
    ]
-  }
+  },
+  "tokens beyond 25": 11
  },
  "src/bridge/quoted.fs": {
   "locals": 3,
   "locals without a reason": 3,
-  "over 25 tokens": 4
+  "over 25 tokens": 4,
+  "tokens beyond 25": 19
  },
  "src/bridge/read-back.fs": {
   "globals": 2,
@@ -721,6 +775,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 34
  },
  "src/bridge/recheck.fs": {
@@ -744,6 +799,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 65,
   "words": 126
  },
  "src/bridge/reduce.fs": {
@@ -761,6 +817,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 8,
   "words": 12
  },
  "src/bridge/replace.fs": {
@@ -772,6 +829,7 @@
   "over 25 tokens": 2,
   "rstack": 29,
   "shuffles": 4,
+  "tokens beyond 25": 17,
   "words": 60
  },
  "src/bridge/replaced.fs": {
@@ -785,7 +843,8 @@
    "locals pushed back in the same order at once": [
     "import-state"
    ]
-  }
+  },
+  "tokens beyond 25": 9
  },
  "src/bridge/scope.fs": {
   "locals": 10,
@@ -801,7 +860,8 @@
     "scope-insert",
     "settled?"
    ]
-  }
+  },
+  "tokens beyond 25": 64
  },
  "src/bridge/second-proofs.fs": {
   "locals": 6,
@@ -816,7 +876,8 @@
     "sd-step",
     "second-met"
    ]
-  }
+  },
+  "tokens beyond 25": 41
  },
  "src/bridge/session.fs": {
   "globals": 2,
@@ -835,6 +896,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 106,
   "words": 57
  },
  "src/bridge/settled.fs": {
@@ -846,7 +908,8 @@
     "foreign?",
     "shadowed?"
    ]
-  }
+  },
+  "tokens beyond 25": 7
  },
  "src/bridge/staged.fs": {
   "locals": 3,
@@ -862,7 +925,8 @@
    "locals pushed back in the same order at once": [
     "staged-uses"
    ]
-  }
+  },
+  "tokens beyond 25": 64
  },
  "src/bridge/taken.fs": {
   "locals": 2,
@@ -872,7 +936,8 @@
    "locals pushed back in the same order at once": [
     "steps-under"
    ]
-  }
+  },
+  "tokens beyond 25": 0
  },
  "src/bridge/term-sum.fs": {
   "globals": 1,
@@ -883,6 +948,7 @@
   "over 25 tokens": 1,
   "rstack": 4,
   "shuffles": 3,
+  "tokens beyond 25": 1,
   "words": 43
  },
  "src/bridge/text-imports.fs": {
@@ -899,12 +965,14 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 6,
   "words": 7
  },
  "src/bridge/times.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/bridge/units-check.fs": {
   "globals": 1,
@@ -931,12 +999,14 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 111,
   "words": 66
  },
  "src/bridge/units-compare.fs": {
   "locals": 6,
   "locals without a reason": 6,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 16
  },
  "src/bridge/units.fs": {
   "globals": 1,
@@ -971,6 +1041,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 109,
   "words": 82
  },
  "src/bridge/words.fs": {
@@ -987,6 +1058,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 4,
   "words": 18
  },
  "src/cli/build-lock.fs": {
@@ -997,7 +1069,8 @@
    "locals pushed back in the same order at once": [
     "lock-text="
    ]
-  }
+  },
+  "tokens beyond 25": 0
  },
  "src/cli/build-record.fs": {
   "locals": 11,
@@ -1013,7 +1086,8 @@
     "record-begun",
     "record-ended"
    ]
-  }
+  },
+  "tokens beyond 25": 43
  },
  "src/cli/build.fs": {
   "locals": 45,
@@ -1052,7 +1126,8 @@
     "verdict-asked",
     "verdict-got"
    ]
-  }
+  },
+  "tokens beyond 25": 233
  },
  "src/cli/check-json.fs": {
   "globals": 2,
@@ -1063,6 +1138,7 @@
   "over 25 tokens": 2,
   "rstack": 8,
   "shuffles": 5,
+  "tokens beyond 25": 19,
   "words": 81
  },
  "src/cli/check-lf.fs": {
@@ -1074,6 +1150,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 61
  },
  "src/cli/check-run.fs": {
@@ -1085,12 +1162,14 @@
   "over 25 tokens": 11,
   "rstack": 61,
   "shuffles": 13,
+  "tokens beyond 25": 39,
   "words": 384
  },
  "src/cli/checker-way.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/cli/code-mode.fs": {
   "globals": 1,
@@ -1101,12 +1180,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/cli/convert-stored.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 7
+  "over 25 tokens": 7,
+  "tokens beyond 25": 35
  },
  "src/cli/elab-all.fs": {
   "globals": 0,
@@ -1145,12 +1226,14 @@
    ]
   },
   "shuffles": 19,
+  "tokens beyond 25": 307,
   "words": 216
  },
  "src/cli/elab-kept.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 12
  },
  "src/cli/elab-output.fs": {
   "locals": 13,
@@ -1167,7 +1250,8 @@
     "part-adopted",
     "part-new"
    ]
-  }
+  },
+  "tokens beyond 25": 30
  },
  "src/cli/elab.fs": {
   "globals": 14,
@@ -1189,12 +1273,14 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 165,
   "words": 327
  },
  "src/cli/final-run.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 15
  },
  "src/cli/folder-closed.fs": {
   "locals": 4,
@@ -1205,7 +1291,8 @@
     "folder-held",
     "moved?"
    ]
-  }
+  },
+  "tokens beyond 25": 7
  },
  "src/cli/hidden.fs": {
   "globals": 5,
@@ -1221,12 +1308,14 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 3,
   "words": 14
  },
  "src/cli/judged.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/cli/kept-closed.fs": {
   "locals": 7,
@@ -1237,12 +1326,14 @@
     "folder-so?",
     "unfinished-of?"
    ]
-  }
+  },
+  "tokens beyond 25": 11
  },
  "src/cli/kept-run.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/cli/lean-tables.fs": {
   "globals": 4,
@@ -1256,7 +1347,8 @@
    "locals pushed back in the same order at once": [
     "category-kinds"
    ]
-  }
+  },
+  "tokens beyond 25": 5
  },
  "src/cli/leanforth-convert.fs": {
   "globals": 0,
@@ -1267,6 +1359,7 @@
   "over 25 tokens": 5,
   "rstack": 8,
   "shuffles": 2,
+  "tokens beyond 25": 22,
   "words": 32
  },
  "src/cli/leanforth-parse.fs": {
@@ -1278,12 +1371,14 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/cli/leanforth-text.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/cli/leanforth.fs": {
   "globals": 7,
@@ -1294,12 +1389,14 @@
   "over 25 tokens": 10,
   "rstack": 21,
   "shuffles": 9,
+  "tokens beyond 25": 175,
   "words": 527
  },
  "src/cli/library.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 11
  },
  "src/cli/machine-code.fs": {
   "globals": 1,
@@ -1316,12 +1413,14 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 7,
   "words": 7
  },
  "src/cli/olean.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/cli/print-lf.fs": {
   "globals": 1,
@@ -1332,6 +1431,7 @@
   "over 25 tokens": 2,
   "rstack": 3,
   "shuffles": 2,
+  "tokens beyond 25": 14,
   "words": 38
  },
  "src/cli/print.fs": {
@@ -1343,6 +1443,7 @@
   "over 25 tokens": 3,
   "rstack": 24,
   "shuffles": 9,
+  "tokens beyond 25": 23,
   "words": 26
  },
  "src/cli/rested-on.fs": {
@@ -1357,7 +1458,8 @@
     "read-after+",
     "short-name"
    ]
-  }
+  },
+  "tokens beyond 25": 27
  },
  "src/cli/seeds.fs": {
   "locals": 5,
@@ -1373,7 +1475,8 @@
     "part-ours?",
     "seed-closed"
    ]
-  }
+  },
+  "tokens beyond 25": 68
  },
  "src/cli/statement.fs": {
   "globals": 4,
@@ -1400,6 +1503,7 @@
    ]
   },
   "shuffles": 5,
+  "tokens beyond 25": 41,
   "words": 52
  },
  "src/cli/tally.fs": {
@@ -1411,6 +1515,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 26
  },
  "src/cli/text-out.fs": {
@@ -1435,6 +1540,7 @@
    ]
   },
   "shuffles": 8,
+  "tokens beyond 25": 75,
   "words": 65
  },
  "src/cli/text.fs": {
@@ -1454,6 +1560,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 41,
   "words": 48
  },
  "src/cli/warm-attempt.fs": {
@@ -1480,12 +1587,14 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 76,
   "words": 37
  },
  "src/cli/warm-marks.fs": {
   "locals": 5,
   "locals without a reason": 5,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 10
  },
  "src/cli/warm-request.fs": {
   "locals": 4,
@@ -1495,7 +1604,8 @@
    "a second list of locals": [
     "key-once?"
    ]
-  }
+  },
+  "tokens beyond 25": 77
  },
  "src/cli/warm.fs": {
   "locals": 13,
@@ -1508,7 +1618,8 @@
     "printed-all",
     "printed-lines"
    ]
-  }
+  },
+  "tokens beyond 25": 194
  },
  "src/convert/command.fs": {
   "globals": 0,
@@ -1519,6 +1630,7 @@
   "over 25 tokens": 2,
   "rstack": 6,
   "shuffles": 1,
+  "tokens beyond 25": 18,
   "words": 37
  },
  "src/convert/convert.fs": {
@@ -1530,12 +1642,14 @@
   "over 25 tokens": 3,
   "rstack": 43,
   "shuffles": 9,
+  "tokens beyond 25": 19,
   "words": 138
  },
  "src/convert/dot.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/convert/forms.fs": {
   "globals": 0,
@@ -1546,22 +1660,26 @@
   "over 25 tokens": 4,
   "rstack": 10,
   "shuffles": 3,
+  "tokens beyond 25": 12,
   "words": 64
  },
  "src/convert/implicit.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 8
  },
  "src/convert/named.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 6
  },
  "src/core/annotations.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/core/axiom-allowlist.fs": {
   "globals": 11,
@@ -1572,6 +1690,7 @@
   "over 25 tokens": 4,
   "rstack": 4,
   "shuffles": 1,
+  "tokens beyond 25": 24,
   "words": 20
  },
  "src/core/compact-exprs.fs": {
@@ -1583,6 +1702,7 @@
   "over 25 tokens": 6,
   "rstack": 98,
   "shuffles": 16,
+  "tokens beyond 25": 45,
   "words": 89
  },
  "src/core/compact-levels.fs": {
@@ -1594,6 +1714,7 @@
   "over 25 tokens": 1,
   "rstack": 33,
   "shuffles": 3,
+  "tokens beyond 25": 4,
   "words": 34
  },
  "src/core/compact-names.fs": {
@@ -1605,6 +1726,7 @@
   "over 25 tokens": 6,
   "rstack": 69,
   "shuffles": 15,
+  "tokens beyond 25": 56,
   "words": 46
  },
  "src/core/compact-tier.fs": {
@@ -1616,6 +1738,7 @@
   "over 25 tokens": 1,
   "rstack": 17,
   "shuffles": 8,
+  "tokens beyond 25": 1,
   "words": 35
  },
  "src/core/compact.fs": {
@@ -1627,6 +1750,7 @@
   "over 25 tokens": 1,
   "rstack": 4,
   "shuffles": 0,
+  "tokens beyond 25": 6,
   "words": 4
  },
  "src/core/constant-references.fs": {
@@ -1638,6 +1762,7 @@
   "over 25 tokens": 6,
   "rstack": 41,
   "shuffles": 21,
+  "tokens beyond 25": 78,
   "words": 93
  },
  "src/core/constant-term-boundary.fs": {
@@ -1649,6 +1774,7 @@
   "over 25 tokens": 4,
   "rstack": 28,
   "shuffles": 13,
+  "tokens beyond 25": 45,
   "words": 128
  },
  "src/core/constant-term-scope.fs": {
@@ -1660,6 +1786,7 @@
   "over 25 tokens": 1,
   "rstack": 4,
   "shuffles": 1,
+  "tokens beyond 25": 8,
   "words": 17
  },
  "src/core/derivation-log.fs": {
@@ -1671,6 +1798,7 @@
   "over 25 tokens": 8,
   "rstack": 87,
   "shuffles": 32,
+  "tokens beyond 25": 69,
   "words": 211
  },
  "src/core/diagnostics.fs": {
@@ -1682,12 +1810,14 @@
   "over 25 tokens": 1,
   "rstack": 28,
   "shuffles": 4,
+  "tokens beyond 25": 1,
   "words": 33
  },
  "src/core/expr-data.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/core/generation-handles.fs": {
   "globals": 1,
@@ -1698,12 +1828,14 @@
   "over 25 tokens": 0,
   "rstack": 16,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 44
  },
  "src/core/input-session.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/core/input.fs": {
   "globals": 2,
@@ -1714,6 +1846,7 @@
   "over 25 tokens": 6,
   "rstack": 13,
   "shuffles": 12,
+  "tokens beyond 25": 58,
   "words": 117
  },
  "src/core/lean-chars.fs": {
@@ -1725,6 +1858,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 3
  },
  "src/core/let-terms.fs": {
@@ -1736,6 +1870,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 11
  },
  "src/core/level-scope.fs": {
@@ -1747,6 +1882,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 53
  },
  "src/core/levels.fs": {
@@ -1758,6 +1894,7 @@
   "over 25 tokens": 2,
   "rstack": 11,
   "shuffles": 5,
+  "tokens beyond 25": 10,
   "words": 55
  },
  "src/core/literals.fs": {
@@ -1769,6 +1906,7 @@
   "over 25 tokens": 1,
   "rstack": 24,
   "shuffles": 3,
+  "tokens beyond 25": 8,
   "words": 24
  },
  "src/core/local-context.fs": {
@@ -1780,6 +1918,7 @@
   "over 25 tokens": 0,
   "rstack": 8,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 33
  },
  "src/core/mvar-leaves.fs": {
@@ -1791,6 +1930,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/core/name-equal.fs": {
@@ -1802,6 +1942,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 8
  },
  "src/core/names.fs": {
@@ -1813,12 +1954,14 @@
   "over 25 tokens": 0,
   "rstack": 17,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 134
  },
  "src/core/nat-ops.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 13
  },
  "src/core/projections.fs": {
   "globals": 0,
@@ -1829,6 +1972,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 11
  },
  "src/core/reach.fs": {
@@ -1840,12 +1984,14 @@
   "over 25 tokens": 0,
   "rstack": 6,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 35
  },
  "src/core/resolve-name.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 16
  },
  "src/core/scratch-marks.fs": {
   "globals": 2,
@@ -1856,6 +2002,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 32
  },
  "src/core/scratch-meter.fs": {
@@ -1867,6 +2014,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 18
  },
  "src/core/statement-match.fs": {
@@ -1878,6 +2026,7 @@
   "over 25 tokens": 6,
   "rstack": 30,
   "shuffles": 28,
+  "tokens beyond 25": 30,
   "words": 94
  },
  "src/core/string-literals.fs": {
@@ -1889,6 +2038,7 @@
   "over 25 tokens": 1,
   "rstack": 7,
   "shuffles": 3,
+  "tokens beyond 25": 8,
   "words": 11
  },
  "src/core/symbolic-session.fs": {
@@ -1900,6 +2050,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 15
  },
  "src/core/tagged-sort-boundary.fs": {
@@ -1911,6 +2062,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 17
  },
  "src/core/terms.fs": {
@@ -1922,6 +2074,7 @@
   "over 25 tokens": 10,
   "rstack": 53,
   "shuffles": 26,
+  "tokens beyond 25": 88,
   "words": 204
  },
  "src/core/unsupported-forms.fs": {
@@ -1933,12 +2086,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/ac-lt.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 10
  },
  "src/front/app-builder.fs": {
   "globals": 0,
@@ -1949,6 +2104,7 @@
   "over 25 tokens": 0,
   "rstack": 38,
   "shuffles": 14,
+  "tokens beyond 25": 0,
   "words": 99
  },
  "src/front/assign-check.fs": {
@@ -1960,12 +2116,14 @@
   "over 25 tokens": 6,
   "rstack": 9,
   "shuffles": 4,
+  "tokens beyond 25": 38,
   "words": 60
  },
  "src/front/aux-lemma.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/front/beta-inst.fs": {
   "globals": 0,
@@ -1976,17 +2134,20 @@
   "over 25 tokens": 1,
   "rstack": 16,
   "shuffles": 5,
+  "tokens beyond 25": 11,
   "words": 59
  },
  "src/front/binder-hint.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/canonicalizer.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 9
  },
  "src/front/cases-several.fs": {
   "globals": 0,
@@ -1997,22 +2158,26 @@
   "over 25 tokens": 2,
   "rstack": 37,
   "shuffles": 11,
+  "tokens beyond 25": 6,
   "words": 76
  },
  "src/front/closure.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/front/coerce.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 3
  },
  "src/front/congr-thms.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/constructions.fs": {
   "globals": 0,
@@ -2023,12 +2188,14 @@
   "over 25 tokens": 2,
   "rstack": 52,
   "shuffles": 18,
+  "tokens beyond 25": 17,
   "words": 172
  },
  "src/front/ctor-app.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/ctor-idx.fs": {
   "globals": 0,
@@ -2039,6 +2206,7 @@
   "over 25 tokens": 2,
   "rstack": 30,
   "shuffles": 10,
+  "tokens beyond 25": 9,
   "words": 71
  },
  "src/front/dag-walk.fs": {
@@ -2050,6 +2218,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 32
  },
  "src/front/data-file.fs": {
@@ -2061,12 +2230,14 @@
   "over 25 tokens": 1,
   "rstack": 66,
   "shuffles": 3,
+  "tokens beyond 25": 14,
   "words": 46
  },
  "src/front/data-index.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/defeq-delta.fs": {
   "globals": 0,
@@ -2077,6 +2248,7 @@
   "over 25 tokens": 5,
   "rstack": 3,
   "shuffles": 1,
+  "tokens beyond 25": 26,
   "words": 55
  },
  "src/front/defeq.fs": {
@@ -2088,6 +2260,7 @@
   "over 25 tokens": 20,
   "rstack": 9,
   "shuffles": 5,
+  "tokens beyond 25": 124,
   "words": 301
  },
  "src/front/discr-keys.fs": {
@@ -2099,6 +2272,7 @@
   "over 25 tokens": 5,
   "rstack": 19,
   "shuffles": 14,
+  "tokens beyond 25": 24,
   "words": 102
  },
  "src/front/discr-tree.fs": {
@@ -2110,6 +2284,7 @@
   "over 25 tokens": 4,
   "rstack": 34,
   "shuffles": 9,
+  "tokens beyond 25": 26,
   "words": 91
  },
  "src/front/elab-app.fs": {
@@ -2121,17 +2296,20 @@
   "over 25 tokens": 19,
   "rstack": 39,
   "shuffles": 7,
+  "tokens beyond 25": 114,
   "words": 112
  },
  "src/front/elab-binders.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/elab-calc.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/elab-data.fs": {
   "globals": 79,
@@ -2142,6 +2320,7 @@
   "over 25 tokens": 9,
   "rstack": 20,
   "shuffles": 24,
+  "tokens beyond 25": 54,
   "words": 490
  },
  "src/front/elab-decl.fs": {
@@ -2153,6 +2332,7 @@
   "over 25 tokens": 0,
   "rstack": 3,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 35
  },
  "src/front/elab-keys.fs": {
@@ -2164,12 +2344,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 31
  },
  "src/front/elab-level.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 12
  },
  "src/front/elab-pending.fs": {
   "globals": 0,
@@ -2180,6 +2362,7 @@
   "over 25 tokens": 7,
   "rstack": 56,
   "shuffles": 15,
+  "tokens beyond 25": 40,
   "words": 162
  },
  "src/front/elab-term.fs": {
@@ -2191,17 +2374,20 @@
   "over 25 tokens": 16,
   "rstack": 8,
   "shuffles": 19,
+  "tokens beyond 25": 88,
   "words": 151
  },
  "src/front/eqn-data.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/front/eqns.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/front/expr-remap.fs": {
   "globals": 0,
@@ -2212,6 +2398,7 @@
   "over 25 tokens": 1,
   "rstack": 22,
   "shuffles": 2,
+  "tokens beyond 25": 6,
   "words": 56
  },
  "src/front/fun-info.fs": {
@@ -2223,12 +2410,14 @@
   "over 25 tokens": 2,
   "rstack": 10,
   "shuffles": 1,
+  "tokens beyond 25": 17,
   "words": 42
  },
  "src/front/fvar-subst.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/goal-print.fs": {
   "globals": 0,
@@ -2239,6 +2428,7 @@
   "over 25 tokens": 1,
   "rstack": 4,
   "shuffles": 3,
+  "tokens beyond 25": 3,
   "words": 72
  },
  "src/front/goals.fs": {
@@ -2250,6 +2440,7 @@
   "over 25 tokens": 0,
   "rstack": 8,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 40
  },
  "src/front/handover.fs": {
@@ -2261,6 +2452,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 29
  },
  "src/front/infer.fs": {
@@ -2272,6 +2464,7 @@
   "over 25 tokens": 3,
   "rstack": 10,
   "shuffles": 3,
+  "tokens beyond 25": 19,
   "words": 70
  },
  "src/front/instances.fs": {
@@ -2283,6 +2476,7 @@
   "over 25 tokens": 3,
   "rstack": 26,
   "shuffles": 15,
+  "tokens beyond 25": 10,
   "words": 162
  },
  "src/front/instantiate.fs": {
@@ -2294,6 +2488,7 @@
   "over 25 tokens": 1,
   "rstack": 25,
   "shuffles": 4,
+  "tokens beyond 25": 1,
   "words": 72
  },
  "src/front/kabstract.fs": {
@@ -2305,6 +2500,7 @@
   "over 25 tokens": 3,
   "rstack": 10,
   "shuffles": 4,
+  "tokens beyond 25": 10,
   "words": 37
  },
  "src/front/lctx-views.fs": {
@@ -2316,6 +2512,7 @@
   "over 25 tokens": 0,
   "rstack": 19,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 50
  },
  "src/front/level-defeq.fs": {
@@ -2327,6 +2524,7 @@
   "over 25 tokens": 1,
   "rstack": 8,
   "shuffles": 0,
+  "tokens beyond 25": 7,
   "words": 41
  },
  "src/front/level-map.fs": {
@@ -2338,6 +2536,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 13
  },
  "src/front/level-normalize.fs": {
@@ -2349,6 +2548,7 @@
   "over 25 tokens": 2,
   "rstack": 28,
   "shuffles": 6,
+  "tokens beyond 25": 6,
   "words": 63
  },
  "src/front/level-params.fs": {
@@ -2360,6 +2560,7 @@
   "over 25 tokens": 0,
   "rstack": 20,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 44
  },
  "src/front/level-simp.fs": {
@@ -2371,12 +2572,14 @@
   "over 25 tokens": 2,
   "rstack": 14,
   "shuffles": 0,
+  "tokens beyond 25": 4,
   "words": 48
  },
  "src/front/level-syntax.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/lib-decode.fs": {
   "globals": 2,
@@ -2387,17 +2590,20 @@
   "over 25 tokens": 8,
   "rstack": 34,
   "shuffles": 11,
+  "tokens beyond 25": 57,
   "words": 170
  },
  "src/front/local-instances.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/merged-binders.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-check.fs": {
   "globals": 0,
@@ -2408,6 +2614,7 @@
   "over 25 tokens": 2,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 7,
   "words": 31
  },
  "src/front/meta-config.fs": {
@@ -2419,6 +2626,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 17
  },
  "src/front/meta-env.fs": {
@@ -2430,12 +2638,14 @@
   "over 25 tokens": 2,
   "rstack": 9,
   "shuffles": 9,
+  "tokens beyond 25": 9,
   "words": 138
  },
  "src/front/meta-must.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-spine.fs": {
   "globals": 0,
@@ -2446,6 +2656,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 30
  },
  "src/front/meta-tactic/apply.fs": {
@@ -2457,12 +2668,14 @@
   "over 25 tokens": 1,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 2,
   "words": 56
  },
  "src/front/meta-tactic/assert.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/assumption.fs": {
   "globals": 0,
@@ -2473,17 +2686,20 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/front/meta-tactic/by-cases.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/cases.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/constructor.fs": {
   "globals": 0,
@@ -2494,42 +2710,50 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 17
  },
  "src/front/meta-tactic/contradiction.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/delta.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/elim.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 4
  },
  "src/front/meta-tactic/ext.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/false-or-by-contra.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/generalize-vars.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/generalize.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/goal.fs": {
   "globals": 0,
@@ -2540,52 +2764,62 @@
   "over 25 tokens": 1,
   "rstack": 8,
   "shuffles": 3,
+  "tokens beyond 25": 13,
   "words": 17
  },
  "src/front/meta-tactic/injection.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/meta-induction.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/note.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/rename.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/repeat.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/revert.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/rewrite.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 3
  },
  "src/front/meta-tactic/split.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/subst.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/symm.fs": {
   "globals": 1,
@@ -2596,17 +2830,20 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 20
  },
  "src/front/meta-tactic/unfold.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/meta-tactic/unify-eq.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/mvars.fs": {
   "globals": 0,
@@ -2617,12 +2854,14 @@
   "over 25 tokens": 4,
   "rstack": 26,
   "shuffles": 2,
+  "tokens beyond 25": 24,
   "words": 238
  },
  "src/front/name-data.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/nat-offset.fs": {
   "globals": 0,
@@ -2633,47 +2872,56 @@
   "over 25 tokens": 3,
   "rstack": 9,
   "shuffles": 2,
+  "tokens beyond 25": 13,
   "words": 64
  },
  "src/front/new-goals.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/num/lit-values.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 4
  },
  "src/front/offset-walk.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 3
  },
  "src/front/omega/facts.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 12
  },
  "src/front/omega/linear.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 5
+  "over 25 tokens": 5,
+  "tokens beyond 25": 67
  },
  "src/front/omega/omega.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/omega/problem.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 6
+  "over 25 tokens": 6,
+  "tokens beyond 25": 34
  },
  "src/front/pattern-syntax.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/prop-quick.fs": {
   "globals": 0,
@@ -2684,12 +2932,14 @@
   "over 25 tokens": 4,
   "rstack": 8,
   "shuffles": 1,
+  "tokens beyond 25": 26,
   "words": 35
  },
  "src/front/rcases.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 16
  },
  "src/front/reader.fs": {
   "globals": 1,
@@ -2700,17 +2950,20 @@
   "over 25 tokens": 0,
   "rstack": 18,
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 64
  },
  "src/front/reduce-nat.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/refl-data.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp-data.fs": {
   "globals": 2,
@@ -2721,67 +2974,80 @@
   "over 25 tokens": 0,
   "rstack": 6,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 53
  },
  "src/front/simp-set-data.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/args.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/congr.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/simp/default-set.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/discharge.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/dsimp.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/goal.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 2
  },
  "src/front/simp/hidden.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/main.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 1
  },
  "src/front/simp/preprocess.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/rewrite.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 6
  },
  "src/front/simp/simp-all.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/simprocs.fs": {
   "globals": 1,
@@ -2792,12 +3058,14 @@
   "over 25 tokens": 0,
   "rstack": 24,
   "shuffles": 7,
+  "tokens beyond 25": 0,
   "words": 49
  },
  "src/front/simp/simprocs/core.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/simprocs/fixed.fs": {
   "globals": 2,
@@ -2808,12 +3076,14 @@
   "over 25 tokens": 0,
   "rstack": 52,
   "shuffles": 22,
+  "tokens beyond 25": 0,
   "words": 71
  },
  "src/front/simp/simprocs/guards.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/simprocs/int.fs": {
   "globals": 0,
@@ -2824,32 +3094,38 @@
   "over 25 tokens": 0,
   "rstack": 7,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/front/simp/simprocs/nat.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/simp/theorems.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 17
  },
  "src/front/simp/types.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/std-hashmap.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/step-log.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/syntax.fs": {
   "globals": 0,
@@ -2860,6 +3136,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 19
  },
  "src/front/synth.fs": {
@@ -2871,12 +3148,14 @@
   "over 25 tokens": 24,
   "rstack": 35,
   "shuffles": 9,
+  "tokens beyond 25": 107,
   "words": 190
  },
  "src/front/tactic-alts.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactic-api.fs": {
   "globals": 0,
@@ -2887,6 +3166,7 @@
   "over 25 tokens": 0,
   "rstack": 8,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 16
  },
  "src/front/tactic-basic.fs": {
@@ -2906,6 +3186,7 @@
   "over 25 tokens": 0,
   "rstack": 11,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/front/tactic-induction.fs": {
@@ -2919,7 +3200,8 @@
  "src/front/tactic-msg.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactic-rewrite.fs": {
   "globals": 0,
@@ -2938,6 +3220,7 @@
   "over 25 tokens": 4,
   "rstack": 21,
   "shuffles": 3,
+  "tokens beyond 25": 10,
   "words": 161
  },
  "src/front/tactic-syntax.fs": {
@@ -2949,6 +3232,7 @@
   "over 25 tokens": 0,
   "rstack": 18,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 109
  },
  "src/front/tactics/absurd.fs": {
@@ -2960,6 +3244,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 11
  },
  "src/front/tactics/all.fs": {
@@ -2971,6 +3256,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/front/tactics/and-intros.fs": {
@@ -2982,6 +3268,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 14
  },
  "src/front/tactics/apply.fs": {
@@ -2993,6 +3280,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/front/tactics/assumption.fs": {
@@ -3004,6 +3292,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/blocks.fs": {
@@ -3015,12 +3304,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/front/tactics/by-cases.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/by-contra.fs": {
   "globals": 4,
@@ -3031,6 +3322,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 14
  },
  "src/front/tactics/calc.fs": {
@@ -3042,12 +3334,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 17
  },
  "src/front/tactics/case.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/cases.fs": {
   "globals": 1,
@@ -3058,6 +3352,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 11
  },
  "src/front/tactics/change.fs": {
@@ -3069,6 +3364,7 @@
   "over 25 tokens": 0,
   "rstack": 7,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 32
  },
  "src/front/tactics/clear.fs": {
@@ -3080,6 +3376,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/constructor.fs": {
@@ -3091,6 +3388,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 3
  },
  "src/front/tactics/contradiction.fs": {
@@ -3102,6 +3400,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/decide.fs": {
@@ -3113,6 +3412,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 16
  },
  "src/front/tactics/delta.fs": {
@@ -3124,6 +3424,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/front/tactics/done.fs": {
@@ -3135,6 +3436,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/dsimp.fs": {
@@ -3146,12 +3448,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/front/tactics/exact.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/exacts.fs": {
   "globals": 1,
@@ -3162,6 +3466,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/exfalso.fs": {
@@ -3173,6 +3478,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/exists.fs": {
@@ -3184,6 +3490,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 9
  },
  "src/front/tactics/ext.fs": {
@@ -3195,6 +3502,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 16
  },
  "src/front/tactics/funext.fs": {
@@ -3206,6 +3514,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/front/tactics/generalize.fs": {
@@ -3217,6 +3526,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 10
  },
  "src/front/tactics/have.fs": {
@@ -3228,12 +3538,14 @@
   "over 25 tokens": 0,
   "rstack": 11,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 28
  },
  "src/front/tactics/induction.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/infer-instance.fs": {
   "globals": 1,
@@ -3244,6 +3556,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/intro.fs": {
@@ -3255,6 +3568,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/front/tactics/intros.fs": {
@@ -3266,12 +3580,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/iterate.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/left.fs": {
   "globals": 2,
@@ -3282,6 +3598,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/obtain.fs": {
@@ -3293,6 +3610,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/omega.fs": {
@@ -3304,6 +3622,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/front/tactics/refine.fs": {
@@ -3315,6 +3634,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 4
  },
  "src/front/tactics/rename-i.fs": {
@@ -3326,12 +3646,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/rename.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/replace.fs": {
   "globals": 1,
@@ -3342,6 +3664,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/front/tactics/revert.fs": {
@@ -3353,17 +3676,20 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/rewrite.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/rfl.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/tactics/right.fs": {
   "globals": 2,
@@ -3374,6 +3700,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/front/tactics/rintro.fs": {
@@ -3385,6 +3712,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/rwa.fs": {
@@ -3396,6 +3724,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 3
  },
  "src/front/tactics/simp-all.fs": {
@@ -3407,6 +3736,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/front/tactics/simp-only.fs": {
@@ -3418,6 +3748,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 16
  },
  "src/front/tactics/simp-rw.fs": {
@@ -3429,6 +3760,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 10
  },
  "src/front/tactics/simp.fs": {
@@ -3440,6 +3772,7 @@
   "over 25 tokens": 0,
   "rstack": 3,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/front/tactics/simpa.fs": {
@@ -3451,6 +3784,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 34
  },
  "src/front/tactics/skip.fs": {
@@ -3462,6 +3796,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/specialize.fs": {
@@ -3473,6 +3808,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/front/tactics/split.fs": {
@@ -3484,6 +3820,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 15
  },
  "src/front/tactics/subst.fs": {
@@ -3495,6 +3832,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 9
  },
  "src/front/tactics/swap.fs": {
@@ -3506,6 +3844,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 3
  },
  "src/front/tactics/symm.fs": {
@@ -3517,6 +3856,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/front/tactics/trivial.fs": {
@@ -3528,6 +3868,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 16
  },
  "src/front/tactics/unfold.fs": {
@@ -3539,12 +3880,14 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 20
  },
  "src/front/tactics/with-reducible.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/telescope.fs": {
   "globals": 0,
@@ -3555,6 +3898,7 @@
   "over 25 tokens": 1,
   "rstack": 35,
   "shuffles": 6,
+  "tokens beyond 25": 4,
   "words": 63
  },
  "src/front/term-eqv.fs": {
@@ -3566,17 +3910,20 @@
   "over 25 tokens": 3,
   "rstack": 6,
   "shuffles": 3,
+  "tokens beyond 25": 6,
   "words": 35
  },
  "src/front/term-find.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/transform.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/front/unfold.fs": {
   "globals": 0,
@@ -3587,6 +3934,7 @@
   "over 25 tokens": 3,
   "rstack": 8,
   "shuffles": 4,
+  "tokens beyond 25": 15,
   "words": 24
  },
  "src/front/whnf.fs": {
@@ -3598,6 +3946,7 @@
   "over 25 tokens": 18,
   "rstack": 10,
   "shuffles": 2,
+  "tokens beyond 25": 87,
   "words": 159
  },
  "src/il/decls.fs": {
@@ -3609,6 +3958,7 @@
   "over 25 tokens": 1,
   "rstack": 9,
   "shuffles": 3,
+  "tokens beyond 25": 4,
   "words": 23
  },
  "src/il/emit.fs": {
@@ -3642,6 +3992,7 @@
    ]
   },
   "shuffles": 7,
+  "tokens beyond 25": 175,
   "words": 164
  },
  "src/il/frame.fs": {
@@ -3653,6 +4004,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 8
  },
  "src/il/il.fs": {
@@ -3664,6 +4016,7 @@
   "over 25 tokens": 1,
   "rstack": 3,
   "shuffles": 1,
+  "tokens beyond 25": 5,
   "words": 11
  },
  "src/il/image.fs": {
@@ -3675,6 +4028,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 10
  },
  "src/il/index-make.fs": {
@@ -3691,7 +4045,8 @@
     "m-function",
     "m-start"
    ]
-  }
+  },
+  "tokens beyond 25": 50
  },
  "src/il/ir-object.fs": {
   "globals": 28,
@@ -3712,6 +4067,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 83,
   "words": 40
  },
  "src/il/load-indexed.fs": {
@@ -3726,7 +4082,8 @@
    "locals pushed back in the same order at once": [
     "row-info"
    ]
-  }
+  },
+  "tokens beyond 25": 57
  },
  "src/il/load.fs": {
   "globals": 2,
@@ -3750,6 +4107,7 @@
    ]
   },
   "shuffles": 5,
+  "tokens beyond 25": 64,
   "words": 35
  },
  "src/il/native/calls.fs": {
@@ -3766,6 +4124,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 8,
   "words": 22
  },
  "src/il/native/compile.fs": {
@@ -3777,6 +4136,7 @@
   "over 25 tokens": 3,
   "rstack": 7,
   "shuffles": 1,
+  "tokens beyond 25": 25,
   "words": 36
  },
  "src/il/native/places.fs": {
@@ -3788,6 +4148,7 @@
   "over 25 tokens": 0,
   "rstack": 10,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 34
  },
  "src/il/native/routines.fs": {
@@ -3799,6 +4160,7 @@
   "over 25 tokens": 5,
   "rstack": 3,
   "shuffles": 0,
+  "tokens beyond 25": 26,
   "words": 27
  },
  "src/il/native/statements.fs": {
@@ -3818,6 +4180,7 @@
    ]
   },
   "shuffles": 5,
+  "tokens beyond 25": 53,
   "words": 41
  },
  "src/il/native/values.fs": {
@@ -3837,6 +4200,7 @@
    ]
   },
   "shuffles": 5,
+  "tokens beyond 25": 101,
   "words": 36
  },
  "src/il/native/words.fs": {
@@ -3853,6 +4217,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 21,
   "words": 37
  },
  "src/il/program.fs": {
@@ -3870,6 +4235,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 58,
   "words": 58
  },
  "src/il/run.fs": {
@@ -3893,6 +4259,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 157,
   "words": 88
  },
  "src/il/seed-index.fs": {
@@ -3907,12 +4274,14 @@
    "locals pushed back in the same order at once": [
     "part-read"
    ]
-  }
+  },
+  "tokens beyond 25": 32
  },
  "src/il/seed-pins.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/il/seed-read.fs": {
   "globals": 10,
@@ -3934,12 +4303,14 @@
    ]
   },
   "shuffles": 9,
+  "tokens beyond 25": 49,
   "words": 93
  },
  "src/il/stubs.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/import/checker-input.fs": {
   "globals": 5,
@@ -3950,12 +4321,14 @@
   "over 25 tokens": 2,
   "rstack": 43,
   "shuffles": 5,
+  "tokens beyond 25": 17,
   "words": 104
  },
  "src/import/feed-session.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 16
  },
  "src/import/feed.fs": {
   "globals": 6,
@@ -3966,12 +4339,14 @@
   "over 25 tokens": 15,
   "rstack": 154,
   "shuffles": 42,
+  "tokens beyond 25": 105,
   "words": 182
  },
  "src/import/lean-records.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/import/load.fs": {
   "globals": 0,
@@ -3982,6 +4357,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 20
  },
  "src/import/manifest.fs": {
@@ -3993,6 +4369,7 @@
   "over 25 tokens": 6,
   "rstack": 94,
   "shuffles": 20,
+  "tokens beyond 25": 32,
   "words": 91
  },
  "src/import/ndjson-count.fs": {
@@ -4004,6 +4381,7 @@
   "over 25 tokens": 1,
   "rstack": 16,
   "shuffles": 3,
+  "tokens beyond 25": 10,
   "words": 58
  },
  "src/import/ndjson-emit.fs": {
@@ -4015,6 +4393,7 @@
   "over 25 tokens": 0,
   "rstack": 12,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 153
  },
  "src/import/ndjson.fs": {
@@ -4026,6 +4405,7 @@
   "over 25 tokens": 10,
   "rstack": 244,
   "shuffles": 40,
+  "tokens beyond 25": 36,
   "words": 243
  },
  "src/import/pieces.fs": {
@@ -4042,6 +4422,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 73,
   "words": 28
  },
  "src/import/run-record.fs": {
@@ -4053,6 +4434,7 @@
   "over 25 tokens": 1,
   "rstack": 37,
   "shuffles": 11,
+  "tokens beyond 25": 4,
   "words": 150
  },
  "src/import/run-replay.fs": {
@@ -4064,6 +4446,7 @@
   "over 25 tokens": 2,
   "rstack": 48,
   "shuffles": 19,
+  "tokens beyond 25": 21,
   "words": 91
  },
  "src/import/snapshot-layer.fs": {
@@ -4075,6 +4458,7 @@
   "over 25 tokens": 16,
   "rstack": 64,
   "shuffles": 42,
+  "tokens beyond 25": 153,
   "words": 117
  },
  "src/import/snapshot-tier.fs": {
@@ -4086,6 +4470,7 @@
   "over 25 tokens": 8,
   "rstack": 126,
   "shuffles": 38,
+  "tokens beyond 25": 50,
   "words": 195
  },
  "src/import/stage-records.fs": {
@@ -4097,12 +4482,14 @@
   "over 25 tokens": 15,
   "rstack": 136,
   "shuffles": 38,
+  "tokens beyond 25": 161,
   "words": 142
  },
  "src/import/stage-session.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 10
  },
  "src/import/stage.fs": {
   "globals": 2,
@@ -4113,6 +4500,7 @@
   "over 25 tokens": 10,
   "rstack": 28,
   "shuffles": 14,
+  "tokens beyond 25": 56,
   "words": 85
  },
  "src/kernel/caches.fs": {
@@ -4124,6 +4512,7 @@
   "over 25 tokens": 6,
   "rstack": 50,
   "shuffles": 19,
+  "tokens beyond 25": 37,
   "words": 98
  },
  "src/kernel/check-block.fs": {
@@ -4135,6 +4524,7 @@
   "over 25 tokens": 16,
   "rstack": 40,
   "shuffles": 5,
+  "tokens beyond 25": 117,
   "words": 194
  },
  "src/kernel/check-declaration.fs": {
@@ -4146,12 +4536,14 @@
   "over 25 tokens": 2,
   "rstack": 12,
   "shuffles": 0,
+  "tokens beyond 25": 3,
   "words": 90
  },
  "src/kernel/check-mutual.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 9
  },
  "src/kernel/defeq.fs": {
   "globals": 0,
@@ -4162,6 +4554,7 @@
   "over 25 tokens": 32,
   "rstack": 458,
   "shuffles": 30,
+  "tokens beyond 25": 293,
   "words": 235
  },
  "src/kernel/env-import.fs": {
@@ -4173,6 +4566,7 @@
   "over 25 tokens": 14,
   "rstack": 74,
   "shuffles": 52,
+  "tokens beyond 25": 181,
   "words": 162
  },
  "src/kernel/env-layers.fs": {
@@ -4184,6 +4578,7 @@
   "over 25 tokens": 16,
   "rstack": 79,
   "shuffles": 57,
+  "tokens beyond 25": 114,
   "words": 97
  },
  "src/kernel/env-publish.fs": {
@@ -4195,6 +4590,7 @@
   "over 25 tokens": 1,
   "rstack": 48,
   "shuffles": 9,
+  "tokens beyond 25": 2,
   "words": 146
  },
  "src/kernel/env-schedule.fs": {
@@ -4206,6 +4602,7 @@
   "over 25 tokens": 5,
   "rstack": 18,
   "shuffles": 12,
+  "tokens beyond 25": 17,
   "words": 183
  },
  "src/kernel/env-session.fs": {
@@ -4217,7 +4614,8 @@
     "kss-above?",
     "kss-lengthened"
    ]
-  }
+  },
+  "tokens beyond 25": 26
  },
  "src/kernel/env-signature.fs": {
   "globals": 0,
@@ -4228,6 +4626,7 @@
   "over 25 tokens": 4,
   "rstack": 6,
   "shuffles": 3,
+  "tokens beyond 25": 38,
   "words": 35
  },
  "src/kernel/env-snapshot.fs": {
@@ -4239,6 +4638,7 @@
   "over 25 tokens": 30,
   "rstack": 184,
   "shuffles": 102,
+  "tokens beyond 25": 272,
   "words": 250
  },
  "src/kernel/env-told.fs": {
@@ -4254,7 +4654,8 @@
    "locals pushed back in the same order at once": [
     "kss-told"
    ]
-  }
+  },
+  "tokens beyond 25": 16
  },
  "src/kernel/environment.fs": {
   "globals": 5,
@@ -4265,6 +4666,7 @@
   "over 25 tokens": 19,
   "rstack": 87,
   "shuffles": 26,
+  "tokens beyond 25": 87,
   "words": 331
  },
  "src/kernel/generated-recursor.fs": {
@@ -4276,6 +4678,7 @@
   "over 25 tokens": 7,
   "rstack": 11,
   "shuffles": 5,
+  "tokens beyond 25": 63,
   "words": 34
  },
  "src/kernel/inductive-block.fs": {
@@ -4287,6 +4690,7 @@
   "over 25 tokens": 8,
   "rstack": 18,
   "shuffles": 9,
+  "tokens beyond 25": 55,
   "words": 177
  },
  "src/kernel/inductive-nested.fs": {
@@ -4298,6 +4702,7 @@
   "over 25 tokens": 14,
   "rstack": 56,
   "shuffles": 19,
+  "tokens beyond 25": 97,
   "words": 138
  },
  "src/kernel/inductive-recursor.fs": {
@@ -4309,6 +4714,7 @@
   "over 25 tokens": 7,
   "rstack": 30,
   "shuffles": 21,
+  "tokens beyond 25": 55,
   "words": 112
  },
  "src/kernel/infer-proj.fs": {
@@ -4320,6 +4726,7 @@
   "over 25 tokens": 8,
   "rstack": 36,
   "shuffles": 18,
+  "tokens beyond 25": 105,
   "words": 31
  },
  "src/kernel/iota.fs": {
@@ -4331,6 +4738,7 @@
   "over 25 tokens": 23,
   "rstack": 129,
   "shuffles": 43,
+  "tokens beyond 25": 366,
   "words": 75
  },
  "src/kernel/level-compare.fs": {
@@ -4342,6 +4750,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 28
  },
  "src/kernel/level-geq.fs": {
@@ -4353,6 +4762,7 @@
   "over 25 tokens": 2,
   "rstack": 45,
   "shuffles": 5,
+  "tokens beyond 25": 15,
   "words": 22
  },
  "src/kernel/level-make.fs": {
@@ -4364,6 +4774,7 @@
   "over 25 tokens": 3,
   "rstack": 22,
   "shuffles": 11,
+  "tokens beyond 25": 20,
   "words": 82
  },
  "src/kernel/level-normalize.fs": {
@@ -4375,6 +4786,7 @@
   "over 25 tokens": 4,
   "rstack": 56,
   "shuffles": 20,
+  "tokens beyond 25": 10,
   "words": 92
  },
  "src/kernel/level-substitute.fs": {
@@ -4386,6 +4798,7 @@
   "over 25 tokens": 1,
   "rstack": 18,
   "shuffles": 7,
+  "tokens beyond 25": 9,
   "words": 70
  },
  "src/kernel/level-value.fs": {
@@ -4397,6 +4810,7 @@
   "over 25 tokens": 1,
   "rstack": 27,
   "shuffles": 5,
+  "tokens beyond 25": 13,
   "words": 65
  },
  "src/kernel/mixed-beta.fs": {
@@ -4408,6 +4822,7 @@
   "over 25 tokens": 0,
   "rstack": 16,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 26
  },
  "src/kernel/mixed-compare.fs": {
@@ -4419,6 +4834,7 @@
   "over 25 tokens": 4,
   "rstack": 70,
   "shuffles": 8,
+  "tokens beyond 25": 20,
   "words": 71
  },
  "src/kernel/mixed-convert.fs": {
@@ -4430,6 +4846,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 21
  },
  "src/kernel/mixed-definition-probe.fs": {
@@ -4441,6 +4858,7 @@
   "over 25 tokens": 0,
   "rstack": 12,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 30
  },
  "src/kernel/mixed-head.fs": {
@@ -4452,6 +4870,7 @@
   "over 25 tokens": 1,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 8,
   "words": 7
  },
  "src/kernel/mixed-infer.fs": {
@@ -4463,6 +4882,7 @@
   "over 25 tokens": 13,
   "rstack": 185,
   "shuffles": 47,
+  "tokens beyond 25": 65,
   "words": 201
  },
  "src/kernel/mixed-instantiate.fs": {
@@ -4474,6 +4894,7 @@
   "over 25 tokens": 1,
   "rstack": 8,
   "shuffles": 6,
+  "tokens beyond 25": 8,
   "words": 41
  },
  "src/kernel/mixed-level-substitute.fs": {
@@ -4485,6 +4906,7 @@
   "over 25 tokens": 3,
   "rstack": 16,
   "shuffles": 11,
+  "tokens beyond 25": 48,
   "words": 94
  },
  "src/kernel/mixed-open.fs": {
@@ -4496,6 +4918,7 @@
   "over 25 tokens": 3,
   "rstack": 25,
   "shuffles": 10,
+  "tokens beyond 25": 15,
   "words": 73
  },
  "src/kernel/mixed-rebuild.fs": {
@@ -4507,6 +4930,7 @@
   "over 25 tokens": 2,
   "rstack": 25,
   "shuffles": 6,
+  "tokens beyond 25": 6,
   "words": 32
  },
  "src/kernel/mixed-shift.fs": {
@@ -4518,6 +4942,7 @@
   "over 25 tokens": 0,
   "rstack": 11,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 34
  },
  "src/kernel/mixed-signature-audit.fs": {
@@ -4529,6 +4954,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 20
  },
  "src/kernel/mixed-signature-probe.fs": {
@@ -4540,12 +4966,14 @@
   "over 25 tokens": 0,
   "rstack": 20,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 67
  },
  "src/kernel/open-walk.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/kernel/quot.fs": {
   "globals": 5,
@@ -4556,6 +4984,7 @@
   "over 25 tokens": 4,
   "rstack": 12,
   "shuffles": 6,
+  "tokens beyond 25": 16,
   "words": 37
  },
  "src/kernel/reduce-nat.fs": {
@@ -4567,6 +4996,7 @@
   "over 25 tokens": 0,
   "rstack": 27,
   "shuffles": 5,
+  "tokens beyond 25": 0,
   "words": 50
  },
  "src/kernel/replace-memo.fs": {
@@ -4578,6 +5008,7 @@
   "over 25 tokens": 2,
   "rstack": 20,
   "shuffles": 4,
+  "tokens beyond 25": 5,
   "words": 21
  },
  "src/kernel/string-literals.fs": {
@@ -4589,6 +5020,7 @@
   "over 25 tokens": 4,
   "rstack": 24,
   "shuffles": 7,
+  "tokens beyond 25": 33,
   "words": 29
  },
  "src/kernel/verdict-version.fs": {
@@ -4600,6 +5032,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 14
  },
  "src/kernel/whnf.fs": {
@@ -4611,6 +5044,7 @@
   "over 25 tokens": 12,
   "rstack": 120,
   "shuffles": 28,
+  "tokens beyond 25": 105,
   "words": 128
  },
  "src/lib/area.fs": {
@@ -4626,7 +5060,8 @@
     "digits-own",
     "guarded?"
    ]
-  }
+  },
+  "tokens beyond 25": 21
  },
  "src/lib/bigint.fs": {
   "globals": 0,
@@ -4637,6 +5072,7 @@
   "over 25 tokens": 0,
   "rstack": 59,
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 126
  },
  "src/lib/bignum.fs": {
@@ -4648,6 +5084,7 @@
   "over 25 tokens": 22,
   "rstack": 399,
   "shuffles": 73,
+  "tokens beyond 25": 103,
   "words": 247
  },
  "src/lib/bits.fs": {
@@ -4659,6 +5096,7 @@
   "over 25 tokens": 1,
   "rstack": 15,
   "shuffles": 4,
+  "tokens beyond 25": 1,
   "words": 10
  },
  "src/lib/blocks.fs": {
@@ -4670,6 +5108,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/lib/bounds.fs": {
@@ -4681,12 +5120,14 @@
   "over 25 tokens": 0,
   "rstack": 24,
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 14
  },
  "src/lib/bytes-used.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/bytes.fs": {
   "globals": 2,
@@ -4704,12 +5145,14 @@
    ]
   },
   "shuffles": 17,
+  "tokens beyond 25": 7,
   "words": 74
  },
  "src/lib/c-heap.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/cons.fs": {
   "globals": 0,
@@ -4720,6 +5163,7 @@
   "over 25 tokens": 4,
   "rstack": 33,
   "shuffles": 10,
+  "tokens beyond 25": 10,
   "words": 58
  },
  "src/lib/context.fs": {
@@ -4736,6 +5180,7 @@
    ]
   },
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 76
  },
  "src/lib/copies.fs": {
@@ -4759,7 +5204,8 @@
     "free-copy",
     "piece-read"
    ]
-  }
+  },
+  "tokens beyond 25": 137
  },
  "src/lib/dates.fs": {
   "locals": 2,
@@ -4769,7 +5215,8 @@
    "a second list of locals": [
     "day>date"
    ]
-  }
+  },
+  "tokens beyond 25": 12
  },
  "src/lib/decimal.fs": {
   "globals": 0,
@@ -4780,6 +5227,7 @@
   "over 25 tokens": 0,
   "rstack": 6,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 23
  },
  "src/lib/duo.fs": {
@@ -4797,7 +5245,8 @@
     "duo-grow",
     "duo-seek"
    ]
-  }
+  },
+  "tokens beyond 25": 55
  },
  "src/lib/exit-code.fs": {
   "globals": 1,
@@ -4808,6 +5257,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/lib/fd-lines.fs": {
@@ -4824,7 +5274,8 @@
     "fl-more",
     "fl-moved"
    ]
-  }
+  },
+  "tokens beyond 25": 31
  },
  "src/lib/fields.fs": {
   "globals": 0,
@@ -4835,12 +5286,14 @@
   "over 25 tokens": 5,
   "rstack": 3,
   "shuffles": 0,
+  "tokens beyond 25": 42,
   "words": 7
  },
  "src/lib/fifo.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/file-sums.fs": {
   "locals": 16,
@@ -4867,12 +5320,14 @@
     "sums-about",
     "sums-begin"
    ]
-  }
+  },
+  "tokens beyond 25": 68
  },
  "src/lib/find.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 8
  },
  "src/lib/folders.fs": {
   "locals": 7,
@@ -4888,7 +5343,8 @@
     "itself?",
     "same-place?"
    ]
-  }
+  },
+  "tokens beyond 25": 17
  },
  "src/lib/frame.fs": {
   "globals": 0,
@@ -4899,6 +5355,7 @@
   "over 25 tokens": 1,
   "rstack": 17,
   "shuffles": 5,
+  "tokens beyond 25": 14,
   "words": 38
  },
  "src/lib/hash32.fs": {
@@ -4910,6 +5367,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/lib/hash64.fs": {
@@ -4921,6 +5379,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 13
  },
  "src/lib/helper.fs": {
@@ -4938,7 +5397,8 @@
     "hp-read",
     "hp-room?"
    ]
-  }
+  },
+  "tokens beyond 25": 75
  },
  "src/lib/htab.fs": {
   "globals": 0,
@@ -4949,12 +5409,14 @@
   "over 25 tokens": 4,
   "rstack": 48,
   "shuffles": 7,
+  "tokens beyond 25": 48,
   "words": 41
  },
  "src/lib/intlist.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/json-write.fs": {
   "globals": 4,
@@ -4965,6 +5427,7 @@
   "over 25 tokens": 1,
   "rstack": 117,
   "shuffles": 20,
+  "tokens beyond 25": 2,
   "words": 120
  },
  "src/lib/json.fs": {
@@ -4981,6 +5444,7 @@
    ]
   },
   "shuffles": 18,
+  "tokens beyond 25": 59,
   "words": 130
  },
  "src/lib/lib.fs": {
@@ -4992,12 +5456,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/lib/macro.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/marks.fs": {
   "locals": 1,
@@ -5007,7 +5473,8 @@
    "locals pushed back in the same order at once": [
     "marks-made"
    ]
-  }
+  },
+  "tokens beyond 25": 0
  },
  "src/lib/memo.fs": {
   "globals": 1,
@@ -5018,6 +5485,7 @@
   "over 25 tokens": 3,
   "rstack": 19,
   "shuffles": 3,
+  "tokens beyond 25": 44,
   "words": 44
  },
  "src/lib/message.fs": {
@@ -5033,7 +5501,8 @@
     "line-size",
     "message-size"
    ]
-  }
+  },
+  "tokens beyond 25": 68
  },
  "src/lib/module.fs": {
   "globals": 0,
@@ -5044,12 +5513,14 @@
   "over 25 tokens": 0,
   "rstack": 8,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 4
  },
  "src/lib/name-table.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/native/asm.fs": {
   "globals": 4,
@@ -5070,6 +5541,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 70,
   "words": 100
  },
  "src/lib/native/body.fs": {
@@ -5096,6 +5568,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 34,
   "words": 39
  },
  "src/lib/native/engine.fs": {
@@ -5107,6 +5580,7 @@
   "over 25 tokens": 1,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 6,
   "words": 16
  },
  "src/lib/native/known-engine.fs": {
@@ -5118,6 +5592,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 5
  },
  "src/lib/native/labels.fs": {
@@ -5134,6 +5609,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 24,
   "words": 32
  },
  "src/lib/native/noted.fs": {
@@ -5145,6 +5621,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 7
  },
  "src/lib/native/prims.fs": {
@@ -5164,6 +5641,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 30,
   "words": 49
  },
  "src/lib/native/regs.fs": {
@@ -5180,6 +5658,7 @@
    ]
   },
   "shuffles": 2,
+  "tokens beyond 25": 25,
   "words": 57
  },
  "src/lib/native/small-words.fs": {
@@ -5191,6 +5670,7 @@
   "over 25 tokens": 0,
   "rstack": 10,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 27
  },
  "src/lib/native/translate.fs": {
@@ -5202,6 +5682,7 @@
   "over 25 tokens": 4,
   "rstack": 5,
   "shuffles": 1,
+  "tokens beyond 25": 18,
   "words": 58
  },
  "src/lib/node.fs": {
@@ -5213,6 +5694,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 4
  },
  "src/lib/outcome.fs": {
@@ -5224,6 +5706,7 @@
   "over 25 tokens": 2,
   "rstack": 6,
   "shuffles": 3,
+  "tokens beyond 25": 9,
   "words": 39
  },
  "src/lib/partial.fs": {
@@ -5242,7 +5725,8 @@
     "rename-new",
     "stream-written"
    ]
-  }
+  },
+  "tokens beyond 25": 31
  },
  "src/lib/pools.fs": {
   "globals": 2,
@@ -5253,6 +5737,7 @@
   "over 25 tokens": 3,
   "rstack": 40,
   "shuffles": 5,
+  "tokens beyond 25": 29,
   "words": 23
  },
  "src/lib/portability.fs": {
@@ -5269,6 +5754,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 14
  },
  "src/lib/pqueue.fs": {
@@ -5280,6 +5766,7 @@
   "over 25 tokens": 2,
   "rstack": 6,
   "shuffles": 1,
+  "tokens beyond 25": 4,
   "words": 24
  },
  "src/lib/prefix-table.fs": {
@@ -5291,12 +5778,14 @@
   "over 25 tokens": 4,
   "rstack": 40,
   "shuffles": 10,
+  "tokens beyond 25": 40,
   "words": 20
  },
  "src/lib/proc-status.fs": {
   "locals": 6,
   "locals without a reason": 6,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 9
  },
  "src/lib/process.fs": {
   "globals": 1,
@@ -5325,6 +5814,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 27,
   "words": 37
  },
  "src/lib/runs.fs": {
@@ -5336,6 +5826,7 @@
   "over 25 tokens": 2,
   "rstack": 12,
   "shuffles": 5,
+  "tokens beyond 25": 5,
   "words": 38
  },
  "src/lib/sections.fs": {
@@ -5352,6 +5843,7 @@
    ]
   },
   "shuffles": 18,
+  "tokens beyond 25": 26,
   "words": 100
  },
  "src/lib/sha256.fs": {
@@ -5363,12 +5855,14 @@
   "over 25 tokens": 5,
   "rstack": 59,
   "shuffles": 5,
+  "tokens beyond 25": 138,
   "words": 49
  },
  "src/lib/shell-word.fs": {
   "locals": 2,
   "locals without a reason": 2,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 8
  },
  "src/lib/slab.fs": {
   "globals": 0,
@@ -5379,6 +5873,7 @@
   "over 25 tokens": 2,
   "rstack": 38,
   "shuffles": 7,
+  "tokens beyond 25": 4,
   "words": 83
  },
  "src/lib/sort.fs": {
@@ -5390,6 +5885,7 @@
   "over 25 tokens": 0,
   "rstack": 25,
   "shuffles": 7,
+  "tokens beyond 25": 0,
   "words": 60
  },
  "src/lib/span-sha256.fs": {
@@ -5401,12 +5897,14 @@
     "address-made",
     "span-sha256"
    ]
-  }
+  },
+  "tokens beyond 25": 0
  },
  "src/lib/sparse.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/stopwatch.fs": {
   "locals": 1,
@@ -5419,7 +5917,8 @@
    "locals pushed back in the same order at once": [
     "sw-lap"
    ]
-  }
+  },
+  "tokens beyond 25": 9
  },
  "src/lib/store-columns.fs": {
   "globals": 0,
@@ -5430,6 +5929,7 @@
   "over 25 tokens": 1,
   "rstack": 16,
   "shuffles": 5,
+  "tokens beyond 25": 6,
   "words": 24
  },
  "src/lib/store.fs": {
@@ -5441,6 +5941,7 @@
   "over 25 tokens": 4,
   "rstack": 69,
   "shuffles": 17,
+  "tokens beyond 25": 34,
   "words": 86
  },
  "src/lib/task.fs": {
@@ -5452,6 +5953,7 @@
   "over 25 tokens": 0,
   "rstack": 33,
   "shuffles": 10,
+  "tokens beyond 25": 0,
   "words": 130
  },
  "src/lib/text-rule.fs": {
@@ -5463,6 +5965,7 @@
   "over 25 tokens": 0,
   "rstack": 7,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/lib/text-run.fs": {
@@ -5474,12 +5977,14 @@
   "over 25 tokens": 2,
   "rstack": 30,
   "shuffles": 10,
+  "tokens beyond 25": 30,
   "words": 37
  },
  "src/lib/texts.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/u32.fs": {
   "globals": 1,
@@ -5490,12 +5995,14 @@
   "over 25 tokens": 0,
   "rstack": 3,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 18
  },
  "src/lib/ucell.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/lib/walk.fs": {
   "globals": 0,
@@ -5506,12 +6013,14 @@
   "over 25 tokens": 2,
   "rstack": 34,
   "shuffles": 15,
+  "tokens beyond 25": 24,
   "words": 54
  },
  "src/lib/ways.fs": {
   "locals": 9,
   "locals without a reason": 9,
-  "over 25 tokens": 3
+  "over 25 tokens": 3,
+  "tokens beyond 25": 33
  },
  "src/lib/work-order.fs": {
   "locals": 9,
@@ -5529,7 +6038,8 @@
     "one-finished",
     "work-ordered"
    ]
-  }
+  },
+  "tokens beyond 25": 37
  },
  "src/lib/xt-table.fs": {
   "globals": 0,
@@ -5540,27 +6050,32 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 8
  },
  "src/load/bridge.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/check-native.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/checker.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/cli-checker.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/cli.fs": {
   "globals": 0,
@@ -5571,12 +6086,14 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/load/convert.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/elab-native.fs": {
   "globals": 0,
@@ -5587,57 +6104,68 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/load/elab.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/front.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/import.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/kernel.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/olean-native.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/olean.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/present.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/program.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/rt.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/run.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/load/syntax.fs": {
   "globals": 0,
@@ -5648,6 +6176,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/main.fs": {
@@ -5659,6 +6188,7 @@
   "over 25 tokens": 0,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 0
  },
  "src/present/binder-table.fs": {
@@ -5670,6 +6200,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 44
  },
  "src/present/latex-text.fs": {
@@ -5681,6 +6212,7 @@
   "over 25 tokens": 4,
   "rstack": 53,
   "shuffles": 4,
+  "tokens beyond 25": 28,
   "words": 41
  },
  "src/present/log-check.fs": {
@@ -5692,6 +6224,7 @@
   "over 25 tokens": 2,
   "rstack": 10,
   "shuffles": 2,
+  "tokens beyond 25": 3,
   "words": 56
  },
  "src/present/log-view.fs": {
@@ -5703,6 +6236,7 @@
   "over 25 tokens": 7,
   "rstack": 27,
   "shuffles": 7,
+  "tokens beyond 25": 15,
   "words": 182
  },
  "src/present/name-text.fs": {
@@ -5714,6 +6248,7 @@
   "over 25 tokens": 2,
   "rstack": 8,
   "shuffles": 0,
+  "tokens beyond 25": 16,
   "words": 38
  },
  "src/present/notation-table.fs": {
@@ -5725,6 +6260,7 @@
   "over 25 tokens": 0,
   "rstack": 18,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 33
  },
  "src/present/note-table.fs": {
@@ -5736,6 +6272,7 @@
   "over 25 tokens": 1,
   "rstack": 2,
   "shuffles": 2,
+  "tokens beyond 25": 4,
   "words": 23
  },
  "src/present/print-analysis.fs": {
@@ -5747,6 +6284,7 @@
   "over 25 tokens": 9,
   "rstack": 83,
   "shuffles": 8,
+  "tokens beyond 25": 51,
   "words": 89
  },
  "src/present/print-forth.fs": {
@@ -5758,6 +6296,7 @@
   "over 25 tokens": 9,
   "rstack": 149,
   "shuffles": 16,
+  "tokens beyond 25": 67,
   "words": 157
  },
  "src/present/print-job.fs": {
@@ -5769,6 +6308,7 @@
   "over 25 tokens": 0,
   "rstack": 39,
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 63
  },
  "src/present/print-levels.fs": {
@@ -5780,6 +6320,7 @@
   "over 25 tokens": 4,
   "rstack": 45,
   "shuffles": 9,
+  "tokens beyond 25": 12,
   "words": 49
  },
  "src/present/print-names.fs": {
@@ -5791,6 +6332,7 @@
   "over 25 tokens": 0,
   "rstack": 17,
   "shuffles": 12,
+  "tokens beyond 25": 0,
   "words": 41
  },
  "src/present/print-notation.fs": {
@@ -5802,6 +6344,7 @@
   "over 25 tokens": 2,
   "rstack": 45,
   "shuffles": 0,
+  "tokens beyond 25": 22,
   "words": 70
  },
  "src/present/print-strings.fs": {
@@ -5813,6 +6356,7 @@
   "over 25 tokens": 0,
   "rstack": 13,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 13
  },
  "src/present/print-tokens.fs": {
@@ -5824,6 +6368,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 8,
+  "tokens beyond 25": 0,
   "words": 30
  },
  "src/present/proof-outline.fs": {
@@ -5835,6 +6380,7 @@
   "over 25 tokens": 19,
   "rstack": 35,
   "shuffles": 12,
+  "tokens beyond 25": 139,
   "words": 172
  },
  "src/present/statement-forms.fs": {
@@ -5846,6 +6392,7 @@
   "over 25 tokens": 3,
   "rstack": 4,
   "shuffles": 6,
+  "tokens beyond 25": 22,
   "words": 34
  },
  "src/present/term-printer.fs": {
@@ -5857,6 +6404,7 @@
   "over 25 tokens": 8,
   "rstack": 178,
   "shuffles": 10,
+  "tokens beyond 25": 58,
   "words": 132
  },
  "src/program/clamp.fs": {
@@ -5868,6 +6416,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 1
  },
  "src/program/examples.fs": {
@@ -5879,6 +6428,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 12
  },
  "src/program/ir-reader.fs": {
@@ -5890,6 +6440,7 @@
   "over 25 tokens": 0,
   "rstack": 32,
   "shuffles": 9,
+  "tokens beyond 25": 0,
   "words": 219
  },
  "src/program/ir-run.fs": {
@@ -5901,6 +6452,7 @@
   "over 25 tokens": 2,
   "rstack": 63,
   "shuffles": 9,
+  "tokens beyond 25": 7,
   "words": 254
  },
  "src/program/program-depth.fs": {
@@ -5912,6 +6464,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 12
  },
  "src/program/sha-words.fs": {
@@ -5923,6 +6476,7 @@
   "over 25 tokens": 0,
   "rstack": 2,
   "shuffles": 3,
+  "tokens beyond 25": 0,
   "words": 6
  },
  "src/program/verify-report.fs": {
@@ -5934,6 +6488,7 @@
   "over 25 tokens": 0,
   "rstack": 9,
   "shuffles": 2,
+  "tokens beyond 25": 0,
   "words": 82
  },
  "src/program/verify-runner.fs": {
@@ -5945,6 +6500,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 61
  },
  "src/program/verify-semantics.fs": {
@@ -5956,6 +6512,7 @@
   "over 25 tokens": 3,
   "rstack": 48,
   "shuffles": 11,
+  "tokens beyond 25": 17,
   "words": 156
  },
  "src/program/verify.fs": {
@@ -5967,6 +6524,7 @@
   "over 25 tokens": 0,
   "rstack": 5,
   "shuffles": 0,
+  "tokens beyond 25": 0,
   "words": 12
  },
  "src/rt/array.fs": {
@@ -5987,6 +6545,7 @@
    ]
   },
   "shuffles": 27,
+  "tokens beyond 25": 1,
   "words": 90
  },
  "src/rt/closure.fs": {
@@ -6003,6 +6562,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 44
  },
  "src/rt/ctor.fs": {
@@ -6019,6 +6579,7 @@
    ]
   },
   "shuffles": 7,
+  "tokens beyond 25": 0,
   "words": 42
  },
  "src/rt/externs.fs": {
@@ -6035,12 +6596,14 @@
    ]
   },
   "shuffles": 6,
+  "tokens beyond 25": 0,
   "words": 45
  },
  "src/rt/facts.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/rt/fixed.fs": {
   "globals": 2,
@@ -6051,6 +6614,7 @@
   "over 25 tokens": 0,
   "rstack": 16,
   "shuffles": 7,
+  "tokens beyond 25": 0,
   "words": 23
  },
  "src/rt/float.fs": {
@@ -6062,6 +6626,7 @@
   "over 25 tokens": 2,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 18,
   "words": 16
  },
  "src/rt/heap.fs": {
@@ -6073,6 +6638,7 @@
   "over 25 tokens": 0,
   "rstack": 1,
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 2
  },
  "src/rt/interp.fs": {
@@ -6084,6 +6650,7 @@
   "over 25 tokens": 0,
   "rstack": 7,
   "shuffles": 4,
+  "tokens beyond 25": 0,
   "words": 36
  },
  "src/rt/io.fs": {
@@ -6106,12 +6673,14 @@
    ]
   },
   "shuffles": 35,
+  "tokens beyond 25": 3,
   "words": 114
  },
  "src/rt/ir.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/rt/math.fs": {
   "globals": 0,
@@ -6122,6 +6691,7 @@
   "over 25 tokens": 4,
   "rstack": 25,
   "shuffles": 15,
+  "tokens beyond 25": 20,
   "words": 36
  },
  "src/rt/nat.fs": {
@@ -6133,6 +6703,7 @@
   "over 25 tokens": 1,
   "rstack": 16,
   "shuffles": 11,
+  "tokens beyond 25": 7,
   "words": 105
  },
  "src/rt/object.fs": {
@@ -6144,6 +6715,7 @@
   "over 25 tokens": 1,
   "rstack": 13,
   "shuffles": 2,
+  "tokens beyond 25": 1,
   "words": 68
  },
  "src/rt/region-ahead.fs": {
@@ -6166,7 +6738,8 @@
     "region-made",
     "told-of"
    ]
-  }
+  },
+  "tokens beyond 25": 51
  },
  "src/rt/region-write.fs": {
   "locals": 27,
@@ -6193,7 +6766,8 @@
     "part-text",
     "write-object"
    ]
-  }
+  },
+  "tokens beyond 25": 93
  },
  "src/rt/region.fs": {
   "globals": 4,
@@ -6214,6 +6788,7 @@
    ]
   },
   "shuffles": 11,
+  "tokens beyond 25": 10,
   "words": 123
  },
  "src/rt/share.fs": {
@@ -6225,7 +6800,8 @@
     "ctor-room",
     "twin"
    ]
-  }
+  },
+  "tokens beyond 25": 5
  },
  "src/rt/string.fs": {
   "globals": 1,
@@ -6236,17 +6812,20 @@
   "over 25 tokens": 4,
   "rstack": 49,
   "shuffles": 26,
+  "tokens beyond 25": 33,
   "words": 93
  },
  "src/rt/sync.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/rt/tasks.fs": {
   "locals": 6,
   "locals without a reason": 6,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 6
  },
  "src/rt/words.fs": {
   "globals": 4,
@@ -6257,6 +6836,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 7,
+  "tokens beyond 25": 0,
   "words": 27
  },
  "src/syntax/grammar.fs": {
@@ -6268,6 +6848,7 @@
   "over 25 tokens": 7,
   "rstack": 16,
   "shuffles": 10,
+  "tokens beyond 25": 30,
   "words": 94
  },
  "src/syntax/lexer.fs": {
@@ -6279,6 +6860,7 @@
   "over 25 tokens": 12,
   "rstack": 6,
   "shuffles": 5,
+  "tokens beyond 25": 96,
   "words": 65
  },
  "src/syntax/module.fs": {
@@ -6290,6 +6872,7 @@
   "over 25 tokens": 11,
   "rstack": 2,
   "shuffles": 7,
+  "tokens beyond 25": 55,
   "words": 66
  },
  "src/syntax/parse.fs": {
@@ -6301,6 +6884,7 @@
   "over 25 tokens": 14,
   "rstack": 103,
   "shuffles": 19,
+  "tokens beyond 25": 112,
   "words": 141
  },
  "src/syntax/state.fs": {
@@ -6312,6 +6896,7 @@
   "over 25 tokens": 1,
   "rstack": 6,
   "shuffles": 2,
+  "tokens beyond 25": 35,
   "words": 36
  },
  "src/syntax/stx.fs": {
@@ -6323,6 +6908,7 @@
   "over 25 tokens": 3,
   "rstack": 26,
   "shuffles": 8,
+  "tokens beyond 25": 21,
   "words": 32
  },
  "src/text/action-words.fs": {
@@ -6341,6 +6927,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 81,
   "words": 78
  },
  "src/text/actions.fs": {
@@ -6358,6 +6945,7 @@
    ]
   },
   "shuffles": 10,
+  "tokens beyond 25": 20,
   "words": 84
  },
  "src/text/arm-words.fs": {
@@ -6374,6 +6962,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 29,
   "words": 15
  },
  "src/text/arms.fs": {
@@ -6385,6 +6974,7 @@
   "over 25 tokens": 2,
   "rstack": 0,
   "shuffles": 0,
+  "tokens beyond 25": 6,
   "words": 34
  },
  "src/text/ask.fs": {
@@ -6416,12 +7006,14 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 154,
   "words": 93
  },
  "src/text/binding.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/text/block-words.fs": {
   "locals": 7,
@@ -6432,7 +7024,8 @@
     "generalize-out",
     "match-case"
    ]
-  }
+  },
+  "tokens beyond 25": 64
  },
  "src/text/blocks.fs": {
   "globals": 2,
@@ -6445,7 +7038,8 @@
     "lifted"
    ]
   },
-  "shuffles": 1
+  "shuffles": 1,
+  "tokens beyond 25": 5
  },
  "src/text/bound-words.fs": {
   "globals": 1,
@@ -6456,7 +7050,8 @@
    "locals pushed back in the same order at once": [
     "bound-words"
    ]
-  }
+  },
+  "tokens beyond 25": 2
  },
  "src/text/command-words.fs": {
   "globals": 1,
@@ -6467,6 +7062,7 @@
   "over 25 tokens": 0,
   "rstack": 4,
   "shuffles": 8,
+  "tokens beyond 25": 0,
   "words": 20
  },
  "src/text/command.fs": {
@@ -6485,6 +7081,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 22,
   "words": 36
  },
  "src/text/hole-words.fs": {
@@ -6496,7 +7093,8 @@
     "hole-values-out",
     "trace-out"
    ]
-  }
+  },
+  "tokens beyond 25": 3
  },
  "src/text/holes.fs": {
   "globals": 1,
@@ -6514,6 +7112,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 11,
   "words": 22
  },
  "src/text/met.fs": {
@@ -6524,7 +7123,8 @@
    "locals pushed back in the same order at once": [
     "hidden-sign?"
    ]
-  }
+  },
+  "tokens beyond 25": 7
  },
  "src/text/notation.fs": {
   "globals": 1,
@@ -6540,6 +7140,7 @@
    ]
   },
   "shuffles": 4,
+  "tokens beyond 25": 15,
   "words": 22
  },
  "src/text/open.fs": {
@@ -6557,6 +7158,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 82,
   "words": 112
  },
  "src/text/own-kinds.fs": {
@@ -6570,6 +7172,7 @@
     "undeclared-own?"
    ]
   },
+  "tokens beyond 25": 11,
   "words": 9
  },
  "src/text/patterns.fs": {
@@ -6581,6 +7184,7 @@
   "over 25 tokens": 3,
   "rstack": 9,
   "shuffles": 1,
+  "tokens beyond 25": 33,
   "words": 16
  },
  "src/text/piece.fs": {
@@ -6600,6 +7204,7 @@
    ]
   },
   "shuffles": 8,
+  "tokens beyond 25": 59,
   "words": 78
  },
  "src/text/quoted.fs": {
@@ -6614,6 +7219,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 0,
   "words": 17
  },
  "src/text/read.fs": {
@@ -6642,12 +7248,14 @@
    ]
   },
   "shuffles": 12,
+  "tokens beyond 25": 125,
   "words": 184
  },
  "src/text/round.fs": {
   "locals": 2,
   "locals without a reason": 2,
-  "over 25 tokens": 2
+  "over 25 tokens": 2,
+  "tokens beyond 25": 19
  },
  "src/text/rows.fs": {
   "globals": 9,
@@ -6658,6 +7266,7 @@
   "over 25 tokens": 1,
   "rstack": 0,
   "shuffles": 1,
+  "tokens beyond 25": 1,
   "words": 37
  },
  "src/text/same.fs": {
@@ -6674,6 +7283,7 @@
    ]
   },
   "shuffles": 1,
+  "tokens beyond 25": 25,
   "words": 35
  },
  "src/text/shape.fs": {
@@ -6685,12 +7295,14 @@
     "marks-alike?",
     "token-mark+"
    ]
-  }
+  },
+  "tokens beyond 25": 27
  },
  "src/text/sign-words.fs": {
   "locals": 4,
   "locals without a reason": 4,
-  "over 25 tokens": 1
+  "over 25 tokens": 1,
+  "tokens beyond 25": 13
  },
  "src/text/signs.fs": {
   "locals": 4,
@@ -6700,7 +7312,8 @@
    "a second list of locals": [
     "more-pattern?"
    ]
-  }
+  },
+  "tokens beyond 25": 0
  },
  "src/text/step-words.fs": {
   "globals": 6,
@@ -6720,6 +7333,7 @@
    ]
   },
   "shuffles": 6,
+  "tokens beyond 25": 116,
   "words": 115
  },
  "src/text/steps.fs": {
@@ -6744,23 +7358,27 @@
    ]
   },
   "shuffles": 9,
+  "tokens beyond 25": 38,
   "words": 91
  },
  "src/text/strange.fs": {
   "locals": 1,
   "locals without a reason": 1,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/text/structure-words.fs": {
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 7
+  "over 25 tokens": 7,
+  "tokens beyond 25": 27
  },
  "src/text/structure.fs": {
   "globals": 1,
   "locals": 0,
   "locals without a reason": 0,
-  "over 25 tokens": 0
+  "over 25 tokens": 0,
+  "tokens beyond 25": 0
  },
  "src/text/term-words.fs": {
   "globals": 0,
@@ -6776,6 +7394,7 @@
    ]
   },
   "shuffles": 0,
+  "tokens beyond 25": 9,
   "words": 8
  },
  "src/text/terms.fs": {
@@ -6793,6 +7412,7 @@
    ]
   },
   "shuffles": 3,
+  "tokens beyond 25": 1,
   "words": 15
  },
  "src/text/tree.fs": {
@@ -6815,6 +7435,7 @@
    ]
   },
   "shuffles": 6,
+  "tokens beyond 25": 41,
   "words": 64
  },
  "src/text/words.fs": {
@@ -6845,6 +7466,7 @@
    ]
   },
   "shuffles": 12,
+  "tokens beyond 25": 195,
   "words": 182
  },
  "src/text/write.fs": {
@@ -6856,6 +7478,7 @@
   "over 25 tokens": 2,
   "rstack": 8,
   "shuffles": 0,
+  "tokens beyond 25": 7,
   "words": 41
  }
 }

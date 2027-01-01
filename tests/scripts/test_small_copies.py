@@ -100,7 +100,7 @@ class NewWords(unittest.TestCase):
 
     def test_excused_word_passes_and_is_counted(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write(f"{cd.REVIEWS}/2026-01-01-b.md", "a review\n")
+        self.repo.write(f"{cd.cfq.REVIEWS}/2026-01-01-b.md", "Ratchet, accepted: `src/b.fs`: `new-name?`: the layer's own\n")
         self.excuse("a wrapper kept for the layer (2026-01-01-b.md)")
         code, text = self.repo.run()
         self.assertEqual(code, 0, text)
@@ -110,15 +110,19 @@ class NewWords(unittest.TestCase):
         self.repo.write("tests/ratchets/small-copies-allowed.ratchet", f"# header\nsrc/b.fs:new-name?  {why}\n")
         self.repo.commit()
 
-    def test_a_new_excuse_names_a_saved_review(self):
+    def test_a_new_excuse_names_the_review_that_accepts_it(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write("docs/development/forth-reviews/LOG.md", "the log\n")
-        for why in ("a wrapper kept for the layer", "a wrapper (2026-01-01-none.md)", "a wrapper (LOG.md)"):
+        for name, text in (("b", "a review of `src/b.fs`, `new-name?`\n"), ("c", "Ratchet, accepted: `src/b.fs`: `other?`: why\n"),
+                           ("d", "Ratchet, accepted: `src/b.fs`: `new-name?`: why\n")):
+            self.repo.write(f"{cd.cfq.REVIEWS}/2026-01-01-{name}.md", text)
+        for why in ("a wrapper kept for the layer", "a wrapper (2026-01-01-none.md)", "a wrapper (2026-01-01-b.md)", "a wrapper (2026-01-01-c.md)"):
             with self.subTest(why=why):
                 self.excuse(why)
                 code, text = self.repo.run()
                 self.assertEqual(code, 1, text)
-                self.assertIn("src/b.fs:new-name? is new and names no saved review", text)
+                self.assertIn("src/b.fs:new-name? is new and its reason names no page", text)
+        self.excuse("a wrapper (2026-01-01-d.md)")
+        self.assertEqual(self.repo.run()[0], 0)
 
     def test_an_old_excuse_needs_no_review(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")

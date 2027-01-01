@@ -2052,17 +2052,6 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 9
  },
- "l0c34b00d85b": {
-  "copies": 3,
-  "kind": "loose",
-  "members": [
-   "src/text/read.fs:dot-name?",
-   "src/text/read.fs:all-explicit?",
-   "src/text/read.fs:taken-in?"
-  ],
-  "reason": "planned: 9.4.12, one word that asks for a sign before one name, with the sign",
-  "tokens": 11
- },
  "l1d3c572c109": {
   "copies": 2,
   "kind": "loose",
@@ -2233,7 +2222,7 @@
    "src/rt/array.fs:array-each",
    "src/text/tree.fs:children-each"
   ],
-  "reason": "false positive: two walks over different things (the items of an array, the children of a node), each the -each word of its type",
+  "reason": "planned: 9.4.12, children-each is array-each on a node's children, behind the test node?",
   "tokens": 14
  },
  "lbf8dfeb3f3e": {
@@ -2264,7 +2253,7 @@
    "src/lib/message.fs:ml-head",
    "src/lib/message.fs:ml-tail"
   ],
-  "reason": "false positive: the first and the last line of a message, each one call of ml-line with its own inputs",
+  "reason": "planned: 9.4.12, ml-line takes the text of the line last, then neither word needs locals",
   "tokens": 14
  },
  "ld6432176f25": {
@@ -2274,7 +2263,7 @@
    "src/present/latex-text.fs:lf-tex-named",
    "src/present/latex-text.fs:lf-tex-math-named"
   ],
-  "reason": "false positive: two tables from a character to its LaTeX name, in text and in mathematics",
+  "reason": "planned: 9.4.12, one table of the three characters with their names in text and in mathematics",
   "tokens": 28
  },
  "lf05c0345f0a": {
@@ -2287,6 +2276,18 @@
   "reason": "planned: 9.4.12, one word that undoes one lemma or applies the other, with the two names",
   "tokens": 10
  },
+ "lf30a6fe1e09": {
+  "copies": 4,
+  "kind": "loose",
+  "members": [
+   "src/text/command.fs:less-one?",
+   "src/text/read.fs:dot-name?",
+   "src/text/read.fs:all-explicit?",
+   "src/text/read.fs:taken-in?"
+  ],
+  "reason": "planned: 9.4.12, one word that asks for a sign before one name, with the sign",
+  "tokens": 11
+ },
  "lfcb5e717125": {
   "copies": 2,
   "kind": "loose",
@@ -2294,7 +2295,7 @@
    "src/text/arms.fs:match-arms",
    "src/text/steps.fs:chain-begun"
   ],
-  "reason": "false positive: the openings of two different blocks (match, calc) in the words that the other openings use too",
+  "reason": "planned: 9.4.12, both call open-headed (terms.fs), moved to where steps.fs sees it",
   "tokens": 10
  },
  "lfd5a2f38d49": {
