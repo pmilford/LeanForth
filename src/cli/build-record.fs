@@ -243,10 +243,10 @@ end-structure
 : record-alone? ( c-addr u r -- flag ) {: r :}  msg-new r rc-found held!  r record-told? ;
 : same-beginning? ( r -- flag )
   dup rc-found @ 0= if drop false exit then  dup head-said  dup imports-said  begins-so? ;
-: still-as-told? ( r -- flag ) dup opened-same? if asked-same? else drop false then ;
 : record-fits? ( r -- flag )
   dup same-beginning? 0= if drop false exit then
-  dup record-told? if still-as-told? else drop false then ;
+  dup record-told? 0= if drop false exit then
+  dup opened-same? if asked-same? else drop false then ;
 : record-sum? ( c-addr u k r -- flag )
   rc-sums @ swap array-uget-borrowed string-text compare 0= ;
 : record-part? ( c-addr u k r -- flag )

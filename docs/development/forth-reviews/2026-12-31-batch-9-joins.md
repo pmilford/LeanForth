@@ -110,4 +110,4 @@ The suites and their recorded runs; the rest of `elab_build.py` (the fifty files
 | J5 | the rows name the files that test the words |
 | J6 | plan row 9.4.9zzzzc |
 | J7 | the patch's `printed+`, by the line above |
-| J8 | the patch's two splits; the three faults have their new text. `j-modules` and `record-free` stay as they are: the ratchet holds |
+| J8 | the patch's splits, but without `still-as-told?`, the tenth copy of a shape that check-duplicates.py knows: its line stands in `record-fits?` as before, which has 24 tokens; the three faults have their new text. `j-modules` and `record-free` stay as they are: the ratchet holds |
