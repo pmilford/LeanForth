@@ -1449,7 +1449,7 @@ test-elab-build: RUN := timeout -k 20 3600
 test-elab-build:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_build.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # bin/leanforth seeds: the three seeds and the index, byte for byte the known ones, with no program of Lean's in reach (bwrap).
-test-elab-make-seeds: RUN := timeout 3600
+test-elab-make-seeds: RUN := timeout -k 20 3600
 test-elab-make-seeds:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_make_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
