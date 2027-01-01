@@ -549,8 +549,8 @@ reason = "a question on a link is asked again of what it leads to"
 [[fault]]
 id = "asked-size-unsaid"
 file = "src/cli/build-record.fs"
-old = '''swap s" file-" msg+ swap stat-size msg-u+ exit'''
-new = '''drop s" file-" msg+ exit'''
+old = '''swap s" file-" msg+  swap stat-size msg-u+ ;'''
+new = '''drop s" file-" msg+ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file of another size is the same to the record"
 

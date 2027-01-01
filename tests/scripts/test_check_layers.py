@@ -235,6 +235,13 @@ class CheckLayers(unittest.TestCase):
         self.fails("src/load/kernel.fs: Gforth exited 4", args=("--gforth", self.stub("exit 4")))
         self.fails("Gforth exited 0", args=("--gforth", self.stub("echo redefined >&2")))
 
+    def test_gforth_complaining_of_a_load_file_that_is_no_entry_fails(self):
+        """What bin/leanforth elab loads is no entry: a word defined twice there was told at every start (batch 9)."""
+        self.write("src/load/more.fs", "require ../lib/l.fs\n")
+        err = self.fails("src/load/more.fs: Gforth exited 0", args=("--gforth", self.stub(
+            '[ "$1" != src/load/more.fs ] || echo redefined >&2')))
+        self.assertNotIn("src/load/kernel.fs: Gforth", err)
+
     def test_the_repository_passes(self):
         """The real tree, statically (make check-layers adds Gforth)."""
         run = subprocess.run([sys.executable, str(ROOT / "scripts" / "check-layers.py"), "--root", str(ROOT)],

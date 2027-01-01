@@ -98,7 +98,12 @@ T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @
 : two-ends ( -- ) s\" \n\n" say ;
 : long-part ( -- )   \ of more bytes than come
   0 say-n 1 say-n 2 say-n s\" \n99999 \nok" say s" abc" say ;
-s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
+2variable src-place   2variable out-place
+: src ( -- c-addr u ) src-place 2@ ;
+: out ( -- c-addr u ) out-place 2@ ;
+: places! ( src-addr src-u out-addr out-u -- ) out-place 2!  src-place 2! ;
+: first-places ( -- ) s" build-src" scratch-file s" build-out" scratch-file places! ;
+first-places
 : at-src ( c-addr u -- s ) src msg-new s" /" msg+ -rot msg+ ;
 \ What the code of a file (It) finds below DIR, by the runtime's words; which answers are not
 \ as they have to be is printed, and then the file ends as one with an error.
@@ -294,6 +299,12 @@ T{ s" loud 1 ends loud" one-file drop  s" It --json" built  s\" \"printed\":\"It
 \ ---- What the names below DIR are to a file's code: the modules accepted before it began,
 \ from memory, whatever the disk has; nothing else, and nothing can be written there.
 T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
+\ The same with DIR below a folder whose name begins with a dot, as ~/.cache has it.
+s" .dot" scratch-file 2constant dotted-place
+s" mkdir '" dotted-place s+ s" ' && cp -r '" s+ src s+ s" ' '" s+ dotted-place s+ s" /build-src'" s+ shell
+dotted-place s" /build-src" s+  dotted-place s" /build-out" s+  places!
+T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
+first-places
 s" ln -s '" out s+ s" ' '" s+ src s+ s" /Way'" s+ shell
 T{ s" looks-out" one-file s" It: accepted: 2 constants" said? -> 0 true }T
 \ A part taken from the disk meanwhile changes nothing for the files after it; the end of

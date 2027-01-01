@@ -198,9 +198,9 @@ def test_problems():
 
 
 def gforth_problems(gforth):
-    """Each entry loaded alone by GFORTH: silent, exit 0, and no file of src/ beyond its closure."""
+    """Each entry, and each other file of src/load but the native ones, loaded alone by GFORTH: silent, exit 0, and no file of src/ beyond its closure."""
     problems = []
-    for entry in ENTRIES:
+    for entry in sorted({*ENTRIES, *glob.glob("src/load/*.fs")} - {*NATIVE_ENTRIES}):
         if not os.path.isfile(entry):
             continue
         run = subprocess.run([gforth, entry, "-e", ".included bye"], stdin=subprocess.DEVNULL,

@@ -35,8 +35,8 @@ reason = "a module is taken over though its source changed"
 [[fault]]
 id = "record-opened-unasked"
 file = "src/cli/build-record.fs"
-old = '''  dup opened-same? if'''
-new = '''  true if'''
+old = '''dup opened-same? if asked-same?'''
+new = '''true if asked-same?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that the source includes changed, and the module is taken over"
 
@@ -96,8 +96,8 @@ reason = "bytes that end the process that reads them end the whole build"
 [[fault]]
 id = "record-import-unasked"
 file = "src/cli/build-record.fs"
-old = '''  dup head-said dup imports-said  dup begins-so?'''
-new = '''  dup head-said  dup begins-so?'''
+old = '''dup head-said  dup imports-said  begins-so?'''
+new = '''dup head-said  begins-so?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module is taken over though what it imports came out different"
 

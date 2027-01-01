@@ -215,10 +215,12 @@ end-structure
 \ with its N bytes, or error-N; behind itself- when it asked of a link and not of what
 \ that leads to. (The times are not in it, nor the number of links: Lean asks for them
 \ whenever it reads a file, and a folder that was copied has others.)
+: size-kind+ ( s st -- s' ) swap s" file-" msg+  swap stat-size msg-u+ ;
+: mode-kind ( mode -- c-addr u )
+  dup stat-folder? if drop s" folder" exit then
+  stat-link? if s" link" else s" other" then ;
 : kind+ ( s st -- s' )
-  dup stat-mode stat-plain? if swap s" file-" msg+ swap stat-size msg-u+ exit then
-  stat-mode dup stat-folder? if drop s" folder"
-  else stat-link? if s" link" else s" other" then then msg+ ;
+  dup stat-mode stat-plain? if size-kind+ else stat-mode mode-kind msg+ then ;
 : errno-kind+ ( s errno -- s' )
   dup errno-none = if drop s" none" msg+ else swap s" error-" msg+ swap msg-u+ then ;
 : answer-begun ( follow? -- s ) if s" " else s" itself-" then msg-new ;
@@ -239,11 +241,12 @@ end-structure
 : record-told? ( r -- flag )
   dup lists-new  ['] record-read catches? if drop false else true then ;
 : record-alone? ( c-addr u r -- flag ) {: r :}  msg-new r rc-found held!  r record-told? ;
+: same-beginning? ( r -- flag )
+  dup rc-found @ 0= if drop false exit then  dup head-said  dup imports-said  begins-so? ;
+: still-as-told? ( r -- flag ) dup opened-same? if asked-same? else drop false then ;
 : record-fits? ( r -- flag )
-  dup rc-found @ 0= if drop false exit then
-  dup head-said dup imports-said  dup begins-so? 0= if drop false exit then
-  dup record-told? 0= if drop false exit then
-  dup opened-same? if asked-same? else drop false then ;
+  dup same-beginning? 0= if drop false exit then
+  dup record-told? if still-as-told? else drop false then ;
 : record-sum? ( c-addr u k r -- flag )
   rc-sums @ swap array-uget-borrowed string-text compare 0= ;
 : record-part? ( c-addr u k r -- flag )
@@ -288,7 +291,7 @@ end-structure
 : record-opened ( c-addr u r -- ) -rot ['] line-held units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
 : opened-summed ( name-addr name-u -- ) 2dup file-noted? if hashed-file noted-ended then ;
-: line+ ( s -- ) string-text byte+ s\" \n" byte+ ;
+: line+ ( s -- ) string-text al al-bytes slab-line+ ?room ;
 : key-summed ( r -- s )
   bytes-new  dup rc-name @ line+  dup rc-sums @ ['] line+ array-each
   rc-keys @ ['] line+ array-each  bytes$ sum-of-text ;

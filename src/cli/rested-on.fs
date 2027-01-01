@@ -113,7 +113,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
 : hash+ ( c-addr u -- ) rs rs-hashes slab-append ?dup if rested-fault then ;
 : list-name+ ( c-addr u -- )   \ the line's end with it
   short-name  2dup odd-name? if outcome-invalid rested-fault then
-  hash+ s\" \n" hash+ ;
+  rs rs-hashes slab-line+ ?dup if rested-fault then ;
 : rested+ ( name-addr name-u c-addr u -- )
   digest$ hash+  rs rs-digest bytes-sum!  s"   " hash+  list-name+  1 rs rs-files +! ;
 : rested-begin ( -- )

@@ -189,7 +189,8 @@ end-structure
   2dup bd bd-near path@ if 2drop answer-folder exit then
   import-file? if answer-file else 0 then ;
 : disk-answer ( c-addr u -- n ) in-shut? if answer-refused else answer-disk then ;
-: none-answer ( c-addr u -- n ) odd-spelling? if answer-refused else answer-none then ;
+: none-answer ( c-addr u -- n )
+  folder nip /string odd-spelling? if answer-refused else answer-none then ;
 : dir-answer ( c-addr u -- n ) recursive
   2dup slash-ended? if 1- dir-answer file-inside exit then
   2dup below-dir? 0= if disk-answer exit then

@@ -118,11 +118,11 @@ lf-il order+
 order-
 \ (Run after each step of the kernel's session, where a THROW leaves it whole.)
 : ?enough ( -- ) late? if learned-enough throw then ;
-: asked-for ( names -- code ) ['] ks-need-names catch dup if nip then ;
+: slots-asked ( names -- code ) ['] ks-need-names catch dup if nip then ;
 : ?forgotten ( code -- )   \ no answer is left that the next question would find
   if true else cl-ok? 0= then if cl-forget then ;
 : brought ( name -- )   \ taken; the constant and what it needs, or a part of that
-  mk-empty-array swap array-push  dup asked-for  swap dec  dup ?forgotten
+  mk-empty-array swap array-push  dup slots-asked  swap dec  dup ?forgotten
   true wl wl-taught !  dup learned-enough <> and throw ;
 : more-slots? ( -- flag ) ks-slots# slots-most < ;
 : learn-constant ( c-addr u -- )

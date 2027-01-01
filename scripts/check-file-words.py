@@ -7,7 +7,7 @@ A file's code can act on the disk, or learn something of it, by the runtime's pu
 Lean's C name without lean_, - for _). `leanforth build` records what a file's code learned, and believes an earlier
 result only when that is still so; a word that nobody thought of there makes a wrong module "accepted" from a record.
 So the words are not listed from memory: this script follows the calls, from each public word that src/rt and
-src/bridge define, through src/lib, down to the host's words for files, processes, the clock and the environment
+src/bridge define, through src/lib and what IS puts into a DEFER, down to the host's words for files, processes, the clock and the environment
 (HOST; the texts of a panic are not followed), and adds the operations that the runtime refuses (io.fs, missing-ops).
 
 Each such word needs a row, with every cell filled; a row for a word that is no longer one fails too. The test files
@@ -38,7 +38,7 @@ def reader():
 
 
 def definitions(path, tokens):
-    """(name, words of the body, word list that it goes into) of the colon definitions and the tables of a file."""
+    """(name, words of the body, word list that it goes into) of the colon definitions, the tables and each IS of a file."""
     found, into = [], None
     toks = [token for token, _ in tokens(path.read_text(encoding="utf-8"))]
     for i, token in enumerate(toks):
@@ -50,7 +50,15 @@ def definitions(path, tokens):
             ends = (";",) if token == ":" else (":", "create", "constant", "variable", "value", "defer", "set-current")
             end = next((j for j in range(i + 2, len(toks)) if toks[j] in ends), len(toks))
             found.append((toks[i + 1], set(toks[i + 2:end]), into))
+        elif token == "is" and 1 < i < len(toks) - 1:
+            found.append((toks[i + 1], given_to_is(toks, i), None))
     return found
+
+
+def given_to_is(toks, i):
+    """What the DEFER behind the IS at I does then: the word before it, or the body of the :NONAME that ends there."""
+    begin = next((j for j in range(i, -1, -1) if toks[j] == ":noname"), i - 1) if toks[i - 1] == ";" else i - 1
+    return set(toks[begin:i])
 
 
 def file_words(root):

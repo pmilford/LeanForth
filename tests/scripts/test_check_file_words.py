@@ -47,6 +47,14 @@ class FileWords(unittest.TestCase):
         """Through a table, a library and the refused operations; not by a panic, a comment or a file's own word of that name."""
         self.assertEqual(sorted(cfw.file_words(self.tree(""))), ["io-by-lib", "io-one", "io-spawn", "io-two"])
 
+    def test_words_behind_a_defer(self):
+        """What IS puts there counts, in another file too: a named word, and the body of a :NONAME."""
+        root = self.tree("")
+        (root / "src/rt/later.fs").write_text("defer way\ndefer other\ndefer idle\nlf-rt set-current\n: io-later ( s -- n ) way ;\n"
+                                              ": io-other ( s -- ) other ;\n: io-idle ( -- ) idle ;\n' noop is idle\n")
+        (root / "src/bridge/none.fs").write_text("' size-asked is way\n: near ( -- ) ;\n:noname ( s -- ) delete-file drop ; is other\n")
+        self.assertEqual(sorted(cfw.file_words(root)), ["io-by-lib", "io-later", "io-one", "io-other", "io-spawn", "io-two"])
+
     def test_all_rows(self):
         self.assertEqual(cfw.problems(self.tree(ROW.format("io-by-lib` `io-one` `io-spawn` `io-two"))), [])
 
