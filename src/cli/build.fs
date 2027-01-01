@@ -383,10 +383,10 @@ defer walk ( name -- )
 : gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
 : believed ( name-addr name-u xt -- name-addr name-u xt' )
   >r 2dup says-nothing? if rdrop ['] gone-answer else r> then ;
-: noted-under ( name-addr name-u xt s -- )
-  dup >r string-text rot file-noted-as  r> dec ;
+: noted-under ( xt name-addr name-u s -- )
+  dup >r string-text file-noted? if rot execute noted-ended else drop then  r> dec ;
 : noted-here ( name-addr name-u xt mark-addr mark-u -- )
-  2>r believed  >r 2dup r> -rot  2r> noted-name noted-under ;
+  2>r believed  -rot 2dup 2r> noted-name noted-under ;
 : opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;
 \ (The Strings stay until the process ends, one for each name.)
 : answer$ ( name-addr name-u -- c-addr u ) true name-answer string-text ;

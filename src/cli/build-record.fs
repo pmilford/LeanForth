@@ -288,7 +288,7 @@ end-structure
   else r> 2r> opened-one then ;
 : record-opened ( c-addr u r -- ) -rot ['] line-held units-files drop ;
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
-: opened-summed ( name-addr name-u -- ) ['] hashed-file file-noted ;
+: opened-summed ( name-addr name-u -- ) 2dup file-noted? if hashed-file noted-ended then ;
 : line+ ( s -- ) string-text byte+ s\" \n" byte+ ;
 : key-summed ( r -- s )
   bytes-new  dup rc-name @ line+  dup rc-sums @ ['] line+ array-each

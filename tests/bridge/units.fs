@@ -144,14 +144,18 @@ marks? [if]
 T{ marked file-opened  mark-now  s" four" written-now  told  files @ =  files @ mark-now =  sum# @ -> true false 1 }T
 [else]  marked file-opened  [then]
 \ With its sum, or what else the caller says of it, asked once for a name.
+\ A name noted with what xt says of it.
+: file-noted-as ( xt name-addr name-u as-addr as-u -- )
+  file-noted? if rot execute noted-ended else drop then ;
+: file-noted ( name-addr name-u xt -- ) -rot 2dup file-noted-as ;
 variable asks   : said-of ( name-addr name-u -- c-addr u ) 2drop 1 asks +!  s" abc" ;
 s" marked.2" scratch-file 2constant marked2
 T{ marked2 ' said-of file-noted  marked2 ' said-of file-noted  told  files @ sum# @ asks @ -> 0 3 1 }T
 \ Under another name: that one is told, and the mark and the sum are of the file itself.
 marks? [if]
-T{ s" six" written-now  marked s" @/m" ' said-of file-noted-as  told  files @ mark-now =  sum# @ -> true 3 }T
+T{ s" six" written-now  ' said-of marked s" @/m" file-noted-as  told  files @ mark-now =  sum# @ -> true 3 }T
 [then]
-T{ files-opened$ s" @/m" search nip nip  marked2 s" @/m" ' said-of file-noted-as  asks @ -> true asks @ }T
+T{ files-opened$ s" @/m" search nip nip  ' said-of marked2 s" @/m" file-noted-as  asks @ -> true asks @ }T
 marked delete-file throw
 \ Those that this process opened are handed over once each, in their order, with the end or
 \ the reason of a stop, whatever was read or let go before.

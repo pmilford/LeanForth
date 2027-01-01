@@ -323,13 +323,8 @@ reason = "a record begins with what an old one left there"
 [[fault]]
 id = "noted-as-other-file"
 file = "src/bridge/units.fs"
-old = ''': fn-noted ( name-addr name-u as-addr as-u -- )
-  2dup fn-new? if fn-named fn-told else'''
-new = ''': fn-marked-as ( name-addr name-u mark -- )
-  s"  " fn-put  u>decimal fn-put
-  s"  " fn-put  fn fn-says @ execute fn-put  s\" \n" fn-put ;
-: fn-noted ( name-addr name-u as-addr as-u -- )
-  2dup fn-new? if 2dup file-mark >r fn-named r> fn-marked-as else'''
+old = '''if fn-named  2dup fn-marked true else'''
+new = '''if 2dup 2>r fn-named  2r> fn-marked true else'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "the mark is asked of the name and not of the file"
 
@@ -664,6 +659,14 @@ old = '''if 2drop true else io-acted false then'''
 new = '''if 2drop true else 2drop false then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "a file opened to be written is recorded as one that was read"
+
+[[fault]]
+id = "io-open-closed-told"
+file = "src/rt/io.fs"
+old = '''2dup io-closed? if 2drop true else io-acted false then'''
+new = '''2dup io-closed? if io-acted true else io-acted false then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file kept from Lean's code is told as one that it wrote, and the module is made again each time"
 
 [[fault]]
 id = "region-save-untold"

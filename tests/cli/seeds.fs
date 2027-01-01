@@ -73,6 +73,10 @@ records-put
   [char] A + pad c! pad 1 s+ s\"  0\nF Sd." s+ pad 1 s+
   s\" .k tobj 0\nV 1 tobj num 7\nR 1\nend 1 1 0\n" s+ ;
 : seed-put ( k -- ) dup seed$ rot seed-texts texts-at 1 /string in-new spit ;
+\ A name noted with what xt says of it.
+: file-noted-as ( xt name-addr name-u as-addr as-u -- )
+  file-noted? if rot execute noted-ended else drop then ;
+: file-noted ( name-addr name-u xt -- ) -rot 2dup file-noted-as ;
 : opens ( c-addr u -- ) in-lib [: sum-of-file string-text ;] file-noted ;
 : opens-all ( -- )
   s" Base.olean" opens  s" Base.olean.server" opens  s" Base.olean.private" opens

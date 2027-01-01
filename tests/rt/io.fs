@@ -171,6 +171,8 @@ T{ name-b io-remove-file drop told-b? -> 1 asks-act true }T
 : told-mode? ( mode -- n how flag ) name-b swap io-prim-handle-mk drop told-b? ;
 T{ 1 told-mode?  2 told-mode? -> 1 asks-act true 1 asks-act true }T
 T{ 3 told-mode?  4 told-mode? -> 1 asks-act true 1 asks-act true }T
+\ (A closed one is not opened, and no act.)
+T{ ' closed-b? io-closed!  1 told-mode? 2drop  0 io-closed!  io-refused-clear -> 0 }T
 0 io-asks!
 T{ name-b io-remove-file drop told-asks @ -> 0 }T
 made-b

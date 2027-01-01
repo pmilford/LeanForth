@@ -53,10 +53,10 @@
 \   code can add or leave out any:
 \   file-opened ( name-addr name-u -- )  one more, for bytes-wanted! (lib/bytes-used.fs);
 \       units-write and units-stopped hand over each name once
-\   file-noted ( name-addr name-u xt -- )  the same with its sum: xt ( name-addr name-u --
-\       c-addr u ), a text without a space, run when the name is new, before it is opened
-\   file-noted-as ( name-addr name-u as-addr as-u xt -- )  the same under another
-\       name, for whoever reads the list from another folder
+\   file-noted? ( name-addr name-u as-addr as-u -- name-addr name-u true | false )  one
+\       more with its sum, under the name as, for whoever reads the list from another
+\       folder; true: as is new, and the caller, before the file is opened, ends its line:
+\   noted-ended ( c-addr u -- )  with the sum, a text without a space
 \   files-opened$ ( -- c-addr u )  their lines so far, for units-files
 \   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u mark sum-addr sum-u
 \       -- j*x ) on each in such a text, once, as its bytes are changed; whether or not
@@ -128,7 +128,6 @@ end-structure
 begin-structure /fn         \ the files opened: this process's, whatever text is made
   /slab +field fn-lines
   /memo +field fn-once  \ by the hash of the name, so that each is there once
-  field: fn-says        \ the xt that says the rest of the line being written
 end-structure
 /fn context-record: fn
 1 cells context-record: tt    \ what texts-told gave, or 0
@@ -194,15 +193,13 @@ lf-bridge set-current
 : ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
 lf-bridge-private set-current
 : fn-named ( as-addr as-u -- ) ?fn-open  s" w " fn-put  fn fn-lines field-append ?room ;
-: fn-told ( name-addr name-u -- )   \ the rest of the line: the mark, then fn-says
-  s"  " fn-put  2dup file-mark u>decimal fn-put
-  s"  " fn-put  fn fn-says @ execute fn-put  s\" \n" fn-put ;
-: fn-noted ( name-addr name-u as-addr as-u -- )
-  2dup fn-new? if fn-named fn-told else 2drop 2drop then ;
+: fn-marked ( name-addr name-u -- )
+  s"  " fn-put  file-mark u>decimal fn-put  s"  " fn-put ;
 lf-bridge set-current
-: file-noted-as ( name-addr name-u as-addr as-u xt -- ) fn fn-says ! fn-noted ;
-: file-noted ( name-addr name-u xt -- ) fn fn-says !  2dup fn-noted ;
-: file-opened ( name-addr name-u -- ) [: 2drop s" -" ;] file-noted ;
+: file-noted? ( name-addr name-u as-addr as-u -- name-addr name-u true | false )
+  2dup fn-new? if fn-named  2dup fn-marked true else 2drop 2drop false then ;
+: noted-ended ( c-addr u -- ) fn-put  s\" \n" fn-put ;
+: file-opened ( name-addr name-u -- ) 2dup file-noted? if 2drop s" -" noted-ended then ;
 : files-opened$ ( -- c-addr u )
   fn fn-lines slab-live? if fn fn-lines slab-data else s" " then ;
 lf-bridge-private set-current
