@@ -1050,12 +1050,12 @@ test = "$GFORTH tests/text/recorded.fs"
 reason = "by-rintro: rfl is said to give a name, and Lean has none"
 
 [[fault]]
-id = "guard-split-ifs-asked"
+id = "guard-silent-steps-asked"
 file = "src/text/steps.fs"
 old = '''  if may-be-older else drop then ;'''
 new = '''  drop drop ;'''
 test = "$GFORTH tests/text/recorded.fs"
-reason = "a name of split_ifs, injection or wlog that hides an older one is refused at its use"
+reason = "a name of injection or wlog that hides an older one is refused at its use"
 
 [[fault]]
 id = "guard-older-none"
@@ -1080,3 +1080,11 @@ old = '''if r> may-be-older else rdrop then'''
 new = '''if rdrop else rdrop then'''
 test = "$GFORTH tests/text/recorded.fs"
 reason = "variable (R), of an R that is there, is refused"
+
+[[fault]]
+id = "guard-pattern-older"
+file = "src/text/recorded.fs"
+old = '''seen-how @ as-binder as-variable or and or 0= ;'''
+new = '''seen-how @ as-binder and or 0= ;'''
+test = "$GFORTH tests/text/recorded.fs"
+reason = "a variable of a pattern that the type of the value fixes is refused"

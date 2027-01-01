@@ -61,3 +61,6 @@ theorem injects  Nat explicit:[ a b ]  a Nat.succ b Nat.succ = explicit: h  b a 
 variable Nat explicit: k end variable
 variable _ implicit: k end variable in
 def doubled  Nat := k k + end doubled
+\ A variable of a pattern can be an older one by the type of the value.
+lean[ inductive Of : Nat → Type | one (i : Nat) : Of i ]lean
+def index  Nat explicit: i  i Of explicit: x  Nat := by x by-match-with | i Of.one => i by-exact by-end by-end end index

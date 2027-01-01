@@ -237,7 +237,36 @@ injects: accepted; axioms: none; uses 15 imported constants, all checked in this
 doubled: accepted; axioms: none; uses 28 imported constants, all checked in this run
   type: {k : Nat} → Nat
     k is not declared in this header: Lean or a `variable` of the file added it
-Can change what the words after it mean: lean[ (6), open[ (1), do-lean[ (1); the first at 3:0
-accepted: 84 declarations and 22 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
+Of: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Nat → Type
+Of.one: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: (i : Nat) → Of i
+    uses of this file: Of
+Of.rec: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {a : Nat} → {motive : Of a → Sort u} → motive (Of.one a) → (t : Of a) → motive t
+    uses of this file: Of, Of.one
+Of.casesOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {a : Nat} → {motive : Of a → Sort u} → (t : Of a) → motive (Of.one a) → motive t
+    uses of this file: Of, Of.one
+Of.recOn: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {a : Nat} → {motive : Of a → Sort u} → (t : Of a) → motive (Of.one a) → motive t
+    uses of this file: Of, Of.one
+Of.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {a : Nat} → Of a → Nat
+    uses of this file: Of
+Of.noConfusionType: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Sort u → {a : Nat} → Of a → {a' : Nat} → Of a' → Sort u
+    uses of this file: Of
+Of.noConfusion: accepted; axioms: none; uses 14 imported constants, all checked in this run
+  type: {P : Sort u} → {a : Nat} → {t : Of a} → {a' : Nat} → {t' : Of a'} → a = a' → t ≍ t' → Of.noConfusionType P t t'
+    uses of this file: Of, Of.noConfusionType
+Of.one.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: ∀ (i : Nat), sizeOf (Of.one i) = 1
+    uses of this file: Of, Of._sizeOf_inst, Of.one
+index: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: (i : Nat) → Of i → Nat
+    uses of this file: Of
+Can change what the words after it mean: lean[ (7), open[ (1), do-lean[ (1); the first at 3:0
+accepted: 94 declarations and 25 more the elaborator made for them; relaxed (they prove nothing): 1; refused: 0
 imported constants: 679 reached and checked in this run; the other 207279 were not reached and not checked
 status 0

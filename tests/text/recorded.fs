@@ -77,6 +77,7 @@ T{ fun-x  23 ident-at node-of s" x" const true info-term one kept-trees others -
 T{ two-x  41 ident-at fvar false info-term one kept-trees others -> 41 1 }T
 T{ two-x  41 ident-at fvar false info-term one kept-trees  0 [: lost-name seen-from @ ;] others-each -> 0 39 }T
 T{ two-x  39 ident-at fvar true info-term one  41 ident-at fvar false info-term array-push kept-trees others -> 0 }T
+T{ two-x  39 ident-at fvar false info-term one  41 ident-at fvar false info-term array-push kept-trees others -> 0 }T   \ of a pattern
 T{ two-x  47 ident-at fvar false info-term one kept-trees others  fun-x  25 ident-at fvar false info-term one kept-trees others -> 0 0 }T
 \ `this` is always there: Lean gives it to what has no name. A name without a type can be
 \ the older variable itself, _ explicit: x in a field; Lean does not say so.
@@ -120,10 +121,11 @@ T{ records-new wrong-x one 0 box rc rc-commands held+ kept-trees others -> 0 }T
 : bound-at ( from -- from' )   \ where the name there was bound; -2: it is no variable
   seen-of dup if seen-bound @ else drop -2 then ;
 T{ fun-x 23 bound-at 25 bound-at 27 bound-at 13 bound-at -> 23 23 23 -2 }T
-\ split_ifs, injection and wlog do not tell Lean of their names: no older one is looked for.
+\ injection and wlog do not tell Lean of their names, and always give them: no older one is
+\ looked for. split_ifs is silent too, but can lose one.
 : over? ( from -- flag ) seen-of seen-over @ 0<> ;
-T{ records-new s" theorem t 0 0 = := by by-intro: h by-split-ifs with[ h ] h by-cases: h h by-wlog: h by-end end t" text
-   32 over? 53 over? 69 over? 82 over? -> false false true false }T
+T{ records-new s" theorem t 0 0 = := by by-intro: h by-split-ifs with[ h ] h by-injection with[ h ] h by-cases: h h by-wlog: h by-end end t" text
+   32 over? 53 over? 78 over? 94 over? 107 over? -> false true false true false }T
 \ The rfl of by-rintro puts an equation in, and that of by-intro is a name.
 T{ records-new s" theorem t 0 0 = := by by-rintro: rfl by-rfl by-end end t" text  rd rd-bound slab-count
    records-new s" theorem t 0 0 = := by by-intro: rfl by-rfl by-end end t" text  rd rd-bound slab-count -> 0 1 }T

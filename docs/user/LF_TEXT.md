@@ -320,9 +320,9 @@ So for each command that Lean accepts, its own record of the names is read, the 
 | Lean | Message, at the name |
 | --- | --- |
 | has a constant where the text gives a name or uses a given one | `field gives the name 'fast' here, and Lean reads the constant Mode.fast` |
-| was never given the name that is used | `'fast' is a variable by the words of the text, and Lean reads the constant Mode.fast; for Lean by-obtain[ gives no such name at 23:58` |
+| has an older variable of that name, because the newer one was never given | `'h' is a variable by the words of the text, and Lean reads another one; for Lean by-obtain[ gives no such name at 23:58` |
 
-A name that Lean has nowhere in its record is not refused: an alternative behind `by-first` that was not tried, a step for which no goal was left and the inside of a quotation are never looked at by Lean, and prove nothing. One step gives names and does not tell Lean: `by-split-ifs with[ h ]`. Of an h from there only the first line of the table is asked. A name alone in an alternative, `| fast =>`, or behind a field's `:=`, is what Lean makes of it, as said above, and is no such promise.
+A name that Lean has nowhere in its record is not refused: an alternative behind `by-first` that was not tried, a step for which no goal was left and the inside of a quotation are never looked at by Lean, and prove nothing. Some steps give names and do not tell Lean. Where no older variable has the name, only the new one can be meant, and nothing is refused; for `by-injection with[ h ]`, `by-wlog: h` and `by-wlog!: h`, and for a name without a type (`_ explicit: x`, which can be the x that is there already), not even if one has it: of these only the first line of the table is asked. (`by-split-ifs with[ h ]` is silent too, and drops an h that it does not need: give its names as new ones.) Of the names in a Lean text, which no word of the text gives, nothing is asked. A name alone in an alternative, `| fast =>`, or behind a field's `:=`, is what Lean makes of it, as said above, and is no such promise.
 
 ```text
 def halvings

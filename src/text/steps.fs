@@ -320,8 +320,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : using-given ( | v -- )   \ by-using
   ?open ?one-taken 1 ?values {: v :}  to-last v 5 using+ drop ;
 \ Steps that bind names and do not say so to Lean, so that nobody can ask Lean whether
-\ it gave them (docs/user/LF_TEXT.md names these).
-name-table: untold-steps   untold-steps these-names split-ifs injection wlog wlog!
+\ it gave them; they give each of them or fail (docs/user/LF_TEXT.md names these). Not
+\ split_ifs, which is silent too: a name that it does not need is lost with a warning.
+name-table: untold-steps   untold-steps these-names injection wlog wlog!
 : ?told ( p n -- p )   \ n: the names bound before this step
   over leftmost piece-text untold-steps name-table-find
   if may-be-older else drop then ;

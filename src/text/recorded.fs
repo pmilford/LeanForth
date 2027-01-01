@@ -140,8 +140,10 @@ is tree-recorded
 : promised? ( a-addr -- flag ) seen-bound @ dup 0< if drop true else seen-of 0<> then ;
 : constant-there? ( a-addr -- flag )
   dup seen-how @ 7 and as-constant = if promised? else drop false then ;
-: unbound-there? ( a-addr -- flag )   \ bound by a word, and by Lean not
-  dup seen-word @ 0<  swap seen-how @ as-binder and or 0= ;
+\ (A variable of a pattern that Lean finds to be an older one, by the type of what is
+\ matched, is a variable there and is not said to be bound.)
+: unbound-there? ( a-addr -- flag )   \ given by a word, and by Lean not
+  dup seen-word @ 0<  swap seen-how @ as-binder as-variable or and or 0= ;
 lf-text set-current
 : lost-name ( a-addr -- a-addr' | 0 )   \ the one it stands for, where Lean bound none
   seen-bound @ seen-of dup if dup unbound-there? 0= if drop 0 then then ;
