@@ -20,3 +20,6 @@ def applied (n : Nat) : Nat := (panic! "none" : Nat → Nat) n
 def summed (a : Array Nat) (i : Nat) : Nat :=
   if h : i < a.size then summed a (i + 1) + a[i] else panic! "end"
 termination_by a.size - i
+
+-- A panic in what stays Lean text.
+def kept (x : Option Nat) : Nat := if let some y := x then y else panic! "kept"

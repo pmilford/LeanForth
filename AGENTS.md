@@ -58,6 +58,7 @@ paragraph you need. A rule change goes into both.
     (algorithm, cost, measured speed, callers).
   - **Reviews block on duplication.** Your report lists each general helper you wrote and why no existing word served.
 - **Forth style** (`docs/development/FORTH_STYLE.md`): words of one or two lines with stack comments, data on the stack,
+  locals only rarely and with the reason in a comment (owner, 2026-12-31; section 4),
   named fields, dispatch tables, one outcome vocabulary, no new module-level state. Run `scripts/forth-metrics.py` on
   every file you change; the style ratchet may not grow. Source goes in the folder `src/README.md` names.
 - **Every change to Forth source gets an independent Forth review** (`docs/development/FORTH_REVIEWER.md`), saved in
@@ -73,9 +74,9 @@ paragraph you need. A rule change goes into both.
   high effort, both stated at the start. Opus for Forth code, reviews, designs, kernel work and the language reference;
   Sonnet for done checks, scripts, test vectors and routine documentation.
 - **Commit as you go; push `main` only with `scripts/push.sh`**, at checkpoints every two to three hours, without asking.
+  Never force-push or rewrite pushed history. GitHub CI is off; the script runs its jobs locally.
 - **Merge without asking** (owner, 2026-12-31) when reviews, full run and done check are clean, then report. What the
   review gates below give to the owner is asked early, with the design, so that a finished batch does not wait.
-  Never force-push or rewrite pushed history. GitHub CI is off; the script runs its jobs locally.
 - **The owner must approve:** GitHub authentication, remotes, tags, external services, destructive actions, privileged
   installs, new runtime or network dependencies.
 - **Never delete what was not explicitly planned.** `.tools/` and other ignored folders are user data. List exact paths,

@@ -5,18 +5,19 @@
 \ State: the record of words.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./arm-words.fs
+require ./action-words.fs
 
 bridge-open
 text-open
 lf-text-private set-current
 
 \ ---- match and first.
-: match-case-out ( matchAlt n -- )
+: match-case ( matchAlt n -- )
   {: a n :}  a n line-for  a 1 child-of patterns-out  ['] arm-assigned say
   a 3 child-of dup s" tacticSeq" kind-is? 0= ?words  n case-steps-out ;
+: match-case-out ( matchAlt n -- ) ['] match-case scoped-out ;
 : matched-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or ?words  indent {: stx n :}
+  1 2 ?both-empty  indent {: stx n :}
   stx 3 child-of ['] named-value-out items-each  ['] match-begun say
   stx 5 child-of 0 child-of dup children# 0 ?do dup i child-of n match-case-out loop drop
   n fresh-line  ['] steps-ended say ;

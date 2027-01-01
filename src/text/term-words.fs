@@ -97,13 +97,26 @@ term-forms ' state-out has-words stateRefT
 term-forms ' natural-out has-words rawNatLit
 : quote-type-out ( null -- )   \ of `: T`
   dup children# if 0 child-of 1 child-of inner-out ['] ascribed-here say else drop then ;
+: quoted-out ( stx -- )
+  1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then ;
 : quote-parts ( stx -- )
-  dup 1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then
-  2 child-of quote-type-out  ['] round-closed closing-say ;
-: quote-out ( stx -- )   \ the variables outside are no names in it
-  dup 0 child-of leaf-out  ['] quote-parts locals# rd rd-hidden cell-with ;
+  dup quoted-out  2 child-of quote-type-out  ['] round-closed closing-say ;
+: as-quoted ( stx xt -- )   \ the variables outside are no names in it, nor a pattern's
+  [: locals# rd rd-hidden cell-with ;] false rd rd-patterned cell-with ;
+: quote-out ( stx -- )
+  dup 0 child-of leaf-out  ['] quote-parts as-quoted ;
 term-forms ' quote-out has-words termQ(__)
 term-forms ' quote-out has-words termQ(__)_1
+: pattern-quote-out ( stx -- )   \ ~q( t )
+  dup 0 child-of leaf-out
+  [: quoted-out  ['] round-closed closing-say ;] as-quoted ;
+term-forms ' pattern-quote-out has-words matcher
+: other-patterns-out ( patterns -- )   \ p | q
+  dup children# 0 ?do i if s" |" word-out then dup i child-of term-out 2 +loop drop ;
+: matching-out ( stx -- )   \ e matches[ p | q ]
+  dup 0 child-of operand-out  ['] matching say
+  2 child-of ['] other-patterns-out as-pattern  ['] list-closed say ;
+term-forms ' matching-out has-words term_Matches_|
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

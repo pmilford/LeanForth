@@ -1,0 +1,26 @@
+import Lean
+\ Lean text among actions: with words of its own, and with a form that a word must tell of.
+open[ Lean Meta ]
+def d
+  Expr explicit: e
+  Nat MetaM
+:= do[
+  do-lean[
+  let_expr Not p := e | throwError "no"
+  return 2
+  ]lean
+]do
+end d
+def e
+  Nat explicit: n
+  Nat MetaM
+:= do[
+  do-lean[ let k := n + 1 ]lean
+  k 2 == if do-lean[ return 3 ]lean then
+  do-lean[
+  for i in [0:3] do
+    logInfo m!"{i}"
+  ]lean
+  do-lean[ return k ]lean
+]do
+end e

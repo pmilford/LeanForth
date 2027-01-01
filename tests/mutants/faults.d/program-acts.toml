@@ -1,0 +1,788 @@
+# Planted faults in the words for actions of programs and for texts with values in them
+# (src/text/actions.fs, action-words.fs, holes.fs, hole-words.fs).
+
+[[fault]]
+id = "act-outside"
+file = "src/text/actions.fs"
+old = '''?open acts-open? if exit then'''
+new = '''?open exit'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an action outside a do block ends in a fault, or stands in a proof"
+
+[[fault]]
+id = "act-value-two"
+file = "src/text/actions.fs"
+old = '''?acts s" an action takes one value" 1 ?at-most ;'''
+new = '''?acts ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value too many before do-run is lost without a word"
+
+[[fault]]
+id = "act-block-empty"
+file = "src/text/actions.fs"
+old = '''?no-values ?some-acts steps-done ;'''
+new = '''?no-values steps-done ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do[ ]do is read, for which Lean has no tree"
+
+[[fault]]
+id = "act-block-value-left"
+file = "src/text/actions.fs"
+old = '''program-signs ?its-own ?no-values'''
+new = '''program-signs ?its-own'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value before ]do is dropped"
+
+[[fault]]
+id = "act-other-closer"
+file = "src/text/actions.fs"
+old = '''{: a u :}  a u lfa-token= if exit then'''
+new = '''{: a u :}  2drop exit'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "end try closes a loop"
+
+[[fault]]
+id = "act-block-parens"
+file = "src/text/actions.fs"
+old = '''if parenthesized else alone then ;
+: run'''
+new = '''drop alone ;
+: run'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "x ← do .. as an action alone in its line: Lean reads an action of its own there"
+
+[[fault]]
+id = "act-reached-level"
+file = "src/text/actions.fs"
+old = '''10 0 whole s" ←" +sign'''
+new = '''level-max closed whole s" ←" +sign'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "f ←_ is written without parentheses: Lean does not read f ← x"
+
+[[fault]]
+id = "act-mut-lost"
+file = "src/text/actions.fs"
+old = '''s" let" stands-for wrapped s" mut" +sign exit'''
+new = '''s" let" stands-for wrapped exit'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "let mut is read as let"
+
+[[fault]]
+id = "act-arrow-lost"
+file = "src/text/actions.fs"
+old = ''': arrow+value ( p v -- p ) >r s" ←" +sign'''
+new = ''': arrow+value ( p v -- p ) >r s" :=" +sign'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "what an action gives is read as the action"
+
+[[fault]]
+id = "act-type-lost"
+file = "src/text/actions.fs"
+old = '''2r> let-begins target rot typed ;'''
+new = '''2r> let-begins target rot drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the type of a let is dropped"
+
+[[fault]]
+id = "act-result-any"
+file = "src/text/actions.fs"
+old = '''?bare-act  last-compound dup 0=
+'''
+new = '''?bare-act  last-compound dup drop false
+'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-result← stands behind a plain action"
+
+[[fault]]
+id = "act-result-twice"
+file = "src/text/actions.fs"
+old = '''+part drop  0 0 newest op-compound 2! ;'''
+new = '''+part drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "one block gives its value to two names"
+
+[[fault]]
+id = "act-pattern-many"
+file = "src/text/patterns.fs"
+old = '''repeat 2drop  a u 1 ?at-most'''
+new = '''repeat 2drop'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value before the pattern of a let is lost"
+
+[[fault]]
+id = "act-no-else-names"
+file = "src/text/actions.fs"
+old = '''newest op-names @  dup newest op-locals +! ;'''
+new = '''newest op-names @ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the h of if h : c takes values in the else part"
+
+[[fault]]
+id = "act-further-late"
+file = "src/text/actions.fs"
+old = '''?act-value  otherwise-signs newest-is? last-step 0= and 0='''
+new = '''?act-value  otherwise-signs newest-is? 0='''
+test = "$GFORTH tests/text/actions.fs"
+reason = "else a c else-if loses a"
+
+[[fault]]
+id = "act-while-late"
+file = "src/text/actions.fs"
+old = '''?act-value  begin-signs newest-is? last-step 0= and 0='''
+new = '''?act-value  begin-signs newest-is? 0='''
+test = "$GFORTH tests/text/actions.fs"
+reason = "actions between begin and while are lost"
+
+[[fault]]
+id = "act-else-twice"
+file = "src/text/actions.fs"
+old = '''?open choice-signs ?its-own  names-kept'''
+new = '''?open names-kept'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a second else is read"
+
+[[fault]]
+id = "act-loop-names-kept"
+file = "src/text/actions.fs"
+old = '''>r s" do" +sign locals# r> - loop-signs'''
+new = '''drop s" do" +sign 0 loop-signs'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a loop's variable is a name behind the loop"
+
+[[fault]]
+id = "act-member-lost"
+file = "src/text/actions.fs"
+old = '''dup first-part dup piece-text local+'''
+new = '''dup first-part'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "for h : x in xs does not know h"
+
+[[fault]]
+id = "act-catch-again"
+file = "src/text/actions.fs"
+old = '''?open trying? ?closes  part-done {: first :}  locals#'''
+new = '''?open part-done {: first :}  locals#'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "catch: stands in any block"
+
+[[fault]]
+id = "act-lone-word-any"
+file = "src/text/actions.fs"
+old = '''2dup tactic-name? 0= s" no name of an action'''
+new = '''false s" no name of an action'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-1 is read as an action"
+
+[[fault]]
+id = "act-match-values"
+file = "src/text/actions.fs"
+old = '''?acts match-head 0 match-acts-signs compound-begun  newest op-only on ;'''
+new = '''?acts match-head 0 match-acts-signs compound-begun ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an action stands between match-with and its first alternative"
+
+[[fault]]
+id = "act-match-empty"
+file = "src/text/actions.fs"
+old = '''?no-values ?alternative-done named-end'''
+new = '''?no-values named-end'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an alternative without an action is read"
+
+[[fault]]
+id = "act-matches-level"
+file = "src/text/actions.fs"
+old = '''50 51 whole swap 51 50 placed'''
+new = '''50 51 whole swap 0 50 placed'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the value before matches loses its parentheses"
+
+[[fault]]
+id = "hole-short"
+file = "src/text/holes.fs"
+old = '''n ?values  a u level-max'''
+new = '''a u level-max'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a text with more holes than values takes what lies below"
+
+[[fault]]
+id = "hole-order"
+file = "src/text/holes.fs"
+old = '''n 0 ?do n 1- i - hole+ loop'''
+new = '''n 0 ?do i hole+ loop'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the values stand in the holes in reverse order"
+
+[[fault]]
+id = "hole-brace"
+file = "src/text/holes.fs"
+old = '''dup 0=
+  s" a value has the place'''
+new = '''dup drop false
+  s" a value has the place'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "s!\"{x}\" reads x inside the text, and values are not where they seem"
+
+[[fault]]
+id = "hole-escaped"
+file = "src/text/holes.fs"
+old = '''while past-escape repeat ;'''
+new = '''while 1 /string repeat ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "\\{ counts as a hole"
+
+[[fault]]
+id = "hole-text-missing"
+file = "src/text/holes.fs"
+old = '''next-token 2dup string-token? 0=
+'''
+new = '''next-token 2dup string-token? drop false
+'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "throwError without a text is read"
+
+[[fault]]
+id = "hole-trace-many"
+file = "src/text/holes.fs"
+old = '''next-token list-end? 0= s" one name stands in these brackets"'''
+new = '''next-token list-end? drop false s" one name stands in these brackets"'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the second name of do-trace[ a b ] is lost"
+
+[[fault]]
+id = "hole-at-one"
+file = "src/text/holes.fs"
+old = '''?open text-behind holed  2 ?values'''
+new = '''?open text-behind holed'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "throwErrorAt without its place takes what lies below"
+
+[[fault]]
+id = "act-out-mut"
+file = "src/text/action-words.fs"
+old = '''dup 1 child-of children# 0<> base-word 2>r'''
+new = '''false base-word 2>r'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let mut is written as let"
+
+[[fault]]
+id = "act-out-type"
+file = "src/text/action-words.fs"
+old = '''dup children# 0<> swap type-if-given-out ;'''
+new = '''children# 0<> ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the type of a let is not written"
+
+[[fault]]
+id = "act-out-else-lost"
+file = "src/text/action-words.fs"
+old = '''over children# 0= if 2drop exit then
+  ['] otherwise say'''
+new = '''over children# 0<> if 2drop exit then
+  ['] otherwise say'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the last else is not written"
+
+[[fault]]
+id = "act-out-other-way"
+file = "src/text/action-words.fs"
+old = '''dup children# 4 > if 4 child-of children# ?words else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the other way of let mut p := e | s is lost"
+
+[[fault]]
+id = "act-out-while-named"
+file = "src/text/action-words.fs"
+old = '''dup 0 child-of leaves# ?words 1 child-of then'''
+new = '''1 child-of then'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "while h : c is written without h"
+
+[[fault]]
+id = "act-out-names-kept"
+file = "src/text/action-words.fs"
+old = ''': acts-out ( doSeq -- ) ['] acts-here scoped-out ;'''
+new = ''': acts-out ( doSeq -- ) acts-here ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "a name bound in a block hides a function behind it"
+
+[[fault]]
+id = "act-out-loop-names"
+file = "src/text/action-words.fs"
+old = ''': for-act-out ( stx -- ) ['] for-act-words scoped-out ;'''
+new = ''': for-act-out ( stx -- ) for-act-words ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "a loop's variable hides a function behind the loop"
+
+[[fault]]
+id = "act-out-if-names"
+file = "src/text/action-words.fs"
+old = ''': if-act-out ( stx -- ) ['] if-act-words scoped-out ;'''
+new = ''': if-act-out ( stx -- ) if-act-words ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the h of a condition hides a function behind then"
+
+[[fault]]
+id = "act-out-catch-type"
+file = "src/text/action-words.fs"
+old = '''0= ?words  c 2 child-of children# ?words'''
+new = '''0= ?words'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "catch e : T is written without T"
+
+[[fault]]
+id = "act-out-mut-block"
+file = "src/text/action-words.fs"
+old = '''over compound-decl? if ?words compound-result-out'''
+new = '''over compound-decl? if drop compound-result-out'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let mut x ← if .. is written as let x"
+
+[[fault]]
+id = "act-out-type-block"
+file = "src/text/action-words.fs"
+old = '''dup no-other-way  dup 1 child-of children# ?words
+'''
+new = '''dup no-other-way
+'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let x : T ← if .. loses T"
+
+[[fault]]
+id = "act-out-match-settings"
+file = "src/text/action-words.fs"
+old = '''1 2 ?both-empty  dup 3 child-of leaves# ?words
+  dup 4'''
+new = '''dup 4'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "match (motive := T) loses its setting"
+
+[[fault]]
+id = "act-out-member"
+file = "src/text/action-words.fs"
+old = '''['] member-named say  0 child-of leaf-out else drop then ;'''
+new = '''drop else drop then ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "for h : x in xs loses h"
+
+[[fault]]
+id = "hole-out-order"
+file = "src/text/hole-words.fs"
+old = '''t children# 1 ?do t i child-of operand-out 2 +loop ;'''
+new = '''t children# 1 ?do t t children# 1- i - child-of operand-out 2 +loop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "values and pieces of a text are exchanged"
+
+[[fault]]
+id = "hole-out-plain"
+file = "src/text/hole-words.fs"
+old = '''with-holes? 0= if s" _" out+ then'''
+new = '''with-holes? if s" _" out+ then'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "throwError with a message that is a value reads the next token as a text"
+
+[[fault]]
+id = "program-act-field-of-text"
+file = "src/text/read.fs"
+old = '''  2dup ends-itself? if 2drop false else s" ·" lfa-token= 0= then ;'''
+new = '''  s" ·" lfa-token= 0= ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "\"abc\".length gets a pair of parentheses that Lean's file has not: the command stays Lean text"
+
+[[fault]]
+id = "program-return-beside"
+file = "src/text/actions.fs"
+old = '''if swap beside +alone then step+ ;'''
+new = '''if swap +alone then step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "return with a Lean part has it in the next line, where Lean takes it for another action: the command stays Lean text"
+
+[[fault]]
+id = "program-break-asked"
+file = "src/text/actions.fs"
+old = '''?bare-act the-token stands-for step+ ;'''
+new = '''?bare-act here-token step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a notation of the file called break is taken for the end of the loop"
+
+[[fault]]
+id = "text-piece-untold"
+file = "src/text/hole-words.fs"
+old = '''dup node-said  0 child-of leaf-text msg+ ;'''
+new = '''0 child-of leaf-text msg+ ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "s!\"x{y}\" stays Lean text, and is refused in a text that has it in words"
+
+[[fault]]
+id = "itself-without-a-form"
+file = "src/text/own-kinds.fs"
+old = '''forms: Lean.Parser.Term unreachable
+'''
+new = ''''''
+test = "python3 tests/text/kinds_known.py"
+reason = "unreachable! stays Lean text, for its form is not in the list"
+
+[[fault]]
+id = "act-lean-unasked"
+file = "src/text/action-words.fs"
+old = '''  dup act-opener lean-again if lean-act-names exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/round.fs"
+reason = "a program with do-lean[ return x ]lean is refused, for the action is written in words"
+
+[[fault]]
+id = "act-further-name-lost"
+file = "src/text/actions.fs"
+old = '''locals# swap - newest op-names +! ;'''
+new = '''locals# swap - drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the h of else if h : c takes values in the next else"
+
+[[fault]]
+id = "act-loops-names-kept"
+file = "src/text/actions.fs"
+old = '''n ndrop  p before loop-opened ;'''
+new = '''n ndrop  p locals# loop-opened ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the names of for:[ x y ] are known behind end for"
+
+[[fault]]
+id = "act-out-branch-names"
+file = "src/text/action-words.fs"
+old = '''if acts-out else ['] acts-below scoped-out then ;'''
+new = '''if acts-here else acts-below then ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "a name of one branch is written as known in the next"
+
+[[fault]]
+id = "act-out-while-more"
+file = "src/text/action-words.fs"
+old = '''2 3 ?both-empty  ['] loop-begun'''
+new = '''['] loop-begun'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "what Lean keeps behind the condition of while is lost"
+
+[[fault]]
+id = "act-unfit-compound"
+file = "src/text/actions.fs"
+old = '''part-done drop  pattern pattern-bound ;'''
+new = '''compound-done  pattern pattern-bound ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-let[ p | s ] do-result← y is read"
+
+[[fault]]
+id = "act-member-anywhere"
+file = "src/text/piece.fs"
+old = '''dup piece piece-member @ if dup unfinished then'''
+new = ''''''
+test = "$GFORTH tests/text/actions.fs"
+reason = "h : xs of membership: goes into any action"
+
+[[fault]]
+id = "open-line-lost"
+file = "src/text/open.fs"
+old = '''rd rd-running @ o op-at !'''
+new = ''''''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the refusal names the first word of the text and line 1, not the block"
+
+[[fault]]
+id = "open-word-inner"
+file = "src/text/patterns.fs"
+old = '''newest-forgotten  running rd rd-running ! ;'''
+new = '''newest-forgotten ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the refusal names a word of the pattern, not the one that opened the block"
+
+[[fault]]
+id = "pattern-arm-names"
+file = "src/text/arms.fs"
+old = '''listed  dup pattern-bound head+ ;'''
+new = '''listed head+ ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the names of an alternative take values behind its =>"
+
+[[fault]]
+id = "pattern-arm-library"
+file = "src/text/arms.fs"
+old = '''arm-signs list-open  rd rd-patterned on ;'''
+new = '''arm-signs list-open ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a name in an alternative that a function has too takes values"
+
+[[fault]]
+id = "pattern-arm-stays"
+file = "src/text/arms.fs"
+old = '''here-token head+  rd rd-patterned off'''
+new = '''here-token head+'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "behind => every function is taken for a variable"
+
+[[fault]]
+id = "pattern-case-names"
+file = "src/text/arms.fs"
+old = '''locals# newest op-locals @ -  locals# newest op-locals !'''
+new = '''0'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the names of an alternative of steps are gone behind its =>"
+
+[[fault]]
+id = "pattern-choice-names"
+file = "src/text/actions.fs"
+old = '''locals# swap pattern-bound  locals# swap - then-opened'''
+new = '''drop 0 then-opened'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the names of if-let[ ] take values in its branch"
+
+[[fault]]
+id = "pattern-further-names"
+file = "src/text/actions.fs"
+old = '''fitted  pattern-bound goes-on ;'''
+new = '''fitted  drop goes-on ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the names of else-if-let[ ] take values in its branch"
+
+[[fault]]
+id = "pattern-unfit-names"
+file = "src/text/actions.fs"
+old = '''part-done drop  pattern pattern-bound ;'''
+new = '''part-done drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the names of do-let[ | ] take values behind it"
+
+[[fault]]
+id = "pattern-read-library"
+file = "src/text/actions.fs"
+old = '''  true rd rd-patterned cell-with ;'''
+new = '''  false rd rd-patterned cell-with ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a name in if-let[ ] that a function has too takes values"
+
+[[fault]]
+id = "lean-act-names-lost"
+file = "src/text/actions.fs"
+old = '''p wrapped step+  p piece-text lean-names-bound ;'''
+new = '''p wrapped step+ ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
+
+[[fault]]
+id = "lean-act-names-any"
+file = "src/text/open.fs"
+old = '''  if false a u ['] ?text-local names-in drop then ;'''
+new = '''  drop false a u ['] ?text-local names-in drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind any Lean text the names in it are no functions"
+
+[[fault]]
+id = "lean-act-have"
+file = "src/text/open.fs"
+old = '''these-names let have mut'''
+new = '''these-names let mut'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "what have in a Lean text names is not seen"
+
+[[fault]]
+id = "same-action-sign"
+file = "src/text/same.fs"
+old = '''said-otherwise ' first-child has-words doSeqItem'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "actions with ; between them, `a; b`, stay Lean text"
+
+[[fault]]
+id = "same-action-other-part"
+file = "src/text/same.fs"
+old = ''': first-child ( stx -- stx' ) 0 child-of ;'''
+new = ''': first-child ( stx -- stx' ) drop 0 box ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "two different actions with ; behind one of them count as the same"
+
+[[fault]]
+id = "lean-act-mut"
+file = "src/text/open.fs"
+old = '''these-names let have mut rec'''
+new = '''these-names let have rec'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
+
+[[fault]]
+id = "lean-act-first-name"
+file = "src/text/open.fs"
+old = '''  if false a u ['] ?text-local names-in drop then ;'''
+new = '''  if true a u ['] ?text-local names-in drop then ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
+
+[[fault]]
+id = "lean-value-is-action"
+file = "src/text/actions.fs"
+old = '''piece-text lfa-trim  over swap name-size  act-words name-table-find'''
+new = '''piece-text act-words name-table-find'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "lean[ do return x ]lean do-run leaves the whole function"
+
+[[fault]]
+id = "lean-act-sort"
+file = "src/text/actions.fs"
+old = '''?bare-act  p as-step  p wrapped'''
+new = '''?bare-act  p wrapped'''
+test = "$GFORTH tests/text/round.fs"
+reason = "what is read as a value has the shape of an action"
+
+[[fault]]
+id = "text-value-with-holes"
+file = "src/text/holes.fs"
+old = '''string-token? if parenthesized part+ else +alone then ;'''
+new = '''string-token? drop +alone ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a plain text in front of throwError_ is read as one with holes"
+
+[[fault]]
+id = "pattern-out-names"
+file = "src/text/arm-words.fs"
+old = '''as-pattern  pattern-known ;'''
+new = '''as-pattern  drop ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the names of an alternative are written as functions behind its =>"
+
+[[fault]]
+id = "pattern-out-library"
+file = "src/text/words.fs"
+old = '''true rd rd-patterned cell-with ;'''
+new = '''false rd rd-patterned cell-with ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "a name in a pattern has a tick, or values, as the function has"
+
+[[fault]]
+id = "pattern-out-arm-scope"
+file = "src/text/arm-words.fs"
+old = '''['] arm-words scoped-out ;'''
+new = '''arm-words ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the names of an alternative are variables in the next"
+
+[[fault]]
+id = "pattern-out-case-scope"
+file = "src/text/block-words.fs"
+old = '''['] match-case scoped-out ;'''
+new = '''match-case ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the names of an alternative of steps are variables in the next"
+
+[[fault]]
+id = "pattern-out-branch"
+file = "src/text/action-words.fs"
+old = '''c fits? if names-back else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the names of if-let[ ] are variables in else"
+
+[[fault]]
+id = "pattern-out-unfit"
+file = "src/text/action-words.fs"
+old = '''p pattern-known  rest rest-lines ;'''
+new = '''rest rest-lines ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the names of do-let[ | ] are written as functions behind it"
+
+[[fault]]
+id = "lean-act-out-names"
+file = "src/text/action-words.fs"
+old = '''dup act-opener lean-behind  lean-act-names ;'''
+new = '''act-opener lean-behind ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "what a Lean text names is written as a function behind it"
+
+[[fault]]
+id = "pattern-constructor"
+file = "src/text/ask.fs"
+old = '''cinfo-kind info-ctor = swap dec ;'''
+new = '''drop false swap dec ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a constructor in a pattern is a variable"
+
+[[fault]]
+id = "pattern-function"
+file = "src/text/ask.fs"
+old = '''pattern-function? 0<> ;'''
+new = '''pattern-function? drop false ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "rfl in a pattern is a variable"
+
+[[fault]]
+id = "pattern-hidden-constructor"
+file = "src/text/ask.fs"
+old = '''  2dup variable? if 2drop true exit then
+  meanings false over ['] pattern-meaning'''
+new = '''  meanings false over ['] pattern-meaning'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a variable of the text with the name of a constructor is one in a pattern"
+
+[[fault]]
+id = "lean-step-sort"
+file = "src/text/steps.fs"
+old = '''?steps  dup as-step wrapped step+ ;'''
+new = '''?steps  wrapped step+ ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a Lean text that is a step has the sort of one that is a value"
+
+[[fault]]
+id = "lean-again-any"
+file = "src/text/words.fs"
+old = '''dup if place-raw @ = else 2drop false then ;'''
+new = '''nip 0<> ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a program with lean[ `(x) ]lean do-run is refused, for it is written again as do-lean[ ]lean"
+
+[[fault]]
+id = "pattern-sign"
+file = "src/text/ask.fs"
+old = '''  2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
+'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind a pattern with a type ( x : ℕ ) the sign ℕ is read as a variable"
+
+[[fault]]
+id = "patterned-not-back"
+file = "src/text/open.fs"
+old = '''  newest op-patterned @ rd rd-patterned !
+'''
+new = ''''''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind ~q( $x ) in a pattern, x some is laid down as another pattern, some ~q( $x )"
+
+[[fault]]
+id = "patterned-in-quotation"
+file = "src/text/open.fs"
+old = '''rd rd-hidden !  rd rd-patterned off ;'''
+new = '''rd rd-hidden ! ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "inside ~q( ) of a pattern a word of the library is read as a variable and takes no value"
+
+[[fault]]
+id = "patterned-in-quotation-out"
+file = "src/text/term-words.fs"
+old = '''  [: locals# rd rd-hidden cell-with ;] false rd rd-patterned cell-with ;'''
+new = '''  locals# rd rd-hidden cell-with ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "inside ~q( ) of a pattern a word of the library is written as a variable, with $"
+
+[[fault]]
+id = "lean-let-constructor"
+file = "src/text/open.fs"
+old = '''  a u behind? if local+ else ?pattern-local then  false ;'''
+new = '''  a u ?pattern-local  false ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
+
+[[fault]]
+id = "open-one-name"
+file = "src/text/command.fs"
+old = '''  the-token names-heading  name-token 2drop'''
+new = '''  heading  name-token 2drop'''
+test = "$GFORTH tests/text/round.fs"
+reason = "open[ Nat ] is refused, for open Nat has another shape"

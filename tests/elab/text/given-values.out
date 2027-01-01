@@ -1,0 +1,20 @@
+
+---- LeanForth's report ----
+dbl: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: Nat → Nat
+right: accepted; axioms: none; uses 43 imported constants, all checked in this run
+  type: Option (Nat → Nat) → Nat
+given: accepted; axioms: none; uses 68 imported constants, all checked in this run
+  type: Nat → Id Nat
+example: accepted; axioms: none; uses 47 imported constants, all checked in this run
+example: accepted; axioms: none; uses 57 imported constants, all checked in this run
+example: accepted; axioms: none; uses 74 imported constants, all checked in this run
+block: accepted; axioms: propext; uses 422 imported constants, all checked in this run
+  type: Nat → Id Nat
+told: accepted; axioms: propext, Quot.sound, Classical.choice; uses 6164 imported constants, all checked in this run
+  type: Nat → Lean.MetaM Nat
+example: accepted; axioms: propext; uses 424 imported constants, all checked in this run
+Can change what the words after it mean: lean[ (1); the first at 20:7
+accepted: 9 declarations and 3 more the elaborator made for them; refused: 0
+imported constants: 6167 reached and checked in this run; the other 201791 were not reached and not checked
+status 0

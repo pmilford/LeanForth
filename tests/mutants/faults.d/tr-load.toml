@@ -86,7 +86,8 @@ reason = "the files of a job that threw are taken as ready"
 [[fault]]
 id = "load-pool-running"
 file = "src/bridge/load-ahead.fs"
-old = '''  pool-stop  false stacks-least!  la la-usual cell-take ?dup if pool-workers! then ;'''
+old = '''  pool-stop  false stacks-least!  la la-usual cell-take
+  ?dup if pool-workers! c-heap-small-steps then ;'''
 new = '''  false stacks-least!  la la-usual cell-take drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/load-ahead.fs"
 reason = "the workers still run when the file's code does, and when the process is copied"

@@ -37,8 +37,8 @@ reason = "a module is taken over though its source changed"
 [[fault]]
 id = "record-opened-unasked"
 file = "src/cli/build-record.fs"
-old = '''if 2drop false exit then  opened-same? ;'''
-new = '''if 2drop false exit then  drop true ;'''
+old = '''record-told? if opened-same? else'''
+new = '''record-told? if drop true else'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file that the source includes changed, and the module is taken over"
 
@@ -139,8 +139,10 @@ reason = "that a long build cannot be gone on with is said only at its end"
 [[fault]]
 id = "record-self-unasked"
 file = "src/cli/build-record.fs"
-old = '''own-sum s" leanforth" j-text ;'''
-new = '''s" same" s" leanforth" j-text ;'''
+old = '''own-sum s" leanforth" j-text
+'''
+new = '''s" same" s" leanforth" j-text
+'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record of another LeanForth, other seeds or another Gforth fits"
 
@@ -163,8 +165,9 @@ reason = "a module that was refused is taken over"
 [[fault]]
 id = "record-files-any"
 file = "src/cli/build-record.fs"
-old = '''  r rc-sums @ array-size whole-number? 0= ?bad ;'''
-new = '''  ;'''
+old = '''  dup rc-sums @ array-size whole-number? 0= ?bad
+'''
+new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record with more files than a module has fits, and they are written past the end of its table"
 

@@ -45,6 +45,21 @@ s" def f := by by-simp[ @ ] by-end end f" text, s" def f := by by-simp[ 1 @ ] by
 s" def f := by by-rfl <;> @ by-end end f" text, s" def f := by { @ } by-end end f" text,
 s" def f := by 1 by-cases-with | a => @ end by-cases by-end end f" text,
 s" def f := 1 calc[ @ 2 = _ by by-rfl by-end ] end f" text,
+s" def f := do[ @ ]do end f" text, s" def f := do[ 1 @ ]do end f" text,
+s" def f := do[ 1 2 @ ]do end f" text, s" def f := do[ @ x ]do end f" text,
+s" def f := do[ 1 @ x ]do end f" text, s" def f := do[ 1 2 @ x ]do end f" text,
+s" def f := do[ 1 @ x ] 1 do-run ]do end f" text, s" def f := do[ 1 @ x | 1 do-run ] ]do end f" text,
+s" def f := do[ 1 if @ then ]do end f" text, s" def f := do[ 1 if 1 do-run @ ]do end f" text,
+s" def f := do[ 1 if 1 do-run else 1 @ 1 do-run then ]do end f" text,
+s" def f := do[ try @ end try ]do end f" text, s" def f := do[ try 1 do-run @ ]do end f" text,
+s" def f := do[ begin @ again ]do end f" text, s" def f := do[ begin 1 @ 1 do-run repeat ]do end f" text,
+s" def f := do[ 1 for: x @ end for ]do end f" text, s" def f := do[ 1 for: x 1 do-run end @ ]do end f" text,
+s" def f := do[ 1 match-with | a => @ end match ]do end f" text,
+s" def f := do[ 1 match-with | a => 1 do-run @ ]do end f" text,
+s" def f := do[ 1 if-let[ @ ] 1 do-run then ]do end f" text,
+s" def f := do[ 1 do-let[ x | @ ] ]do end f" text, s" def f := do[ 1 if 1 do-run then @ x ]do end f" text,
+s" def f := 1 matches[ @ ] end f" text, s" def f := 1 matches[ x | @ ] end f" text,
+s" def f := ~q( @ ) end f" text, s\" def f := 1 @ \"a{_}\" end f" text,
 s" def f := 1 match[ | a => @ ] end f" text, s" def f := struct[ field a @ ] end f" text,
 s" def f := where field a @ end f" text, s" structure S where @ end S" text,
 s" structure S where field a @ end S" text, s" inductive I | @ end I" text,
@@ -64,6 +79,7 @@ texts+ zer o tw add_comm.{u} h.symm .1 .symm 0 17 + × = f x := end by by-rfl by
 texts+ by-simp[ by-simp-only[ by-simp-only-using[ by-nth-rw[ by-convert-using by-rfl? by- by-:
 texts+ by-specialize: +contextual -zeta f} «odd } , ( ) | => ← ]] lean[ ]lean -/ simp[[
 s\" \"a\"" text, texts+ `a ``a 'c' ' foo[[ ( )? 
+s\" s!\"a{_}\"" text, s\" m!\"a{x}\"" text, s\" \"a{_}{_}\"" text, texts+ do-it do-1 do-
 s\" \"" text, s\" \\" text, s\" \n" text,
 texts-end constant other-words
 : other-word ( k -- c-addr u ) other-words texts-at ;
@@ -88,6 +104,7 @@ create table-words 1000 cells allot   variable table#
 T{ words# 300 u> table# @ 1000 u< -> true true }T
 T{ every-word wrong @ -> 0 }T       \ without Lean every name is unknown and no sign binds
 ' takes-double is takes-of   ' sign-double is sign-of   ' levels-double is levels-of
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 T{ every-word wrong @ -> 0 }T
 
 \ ---- Commands of words picked at random, the same in each run.

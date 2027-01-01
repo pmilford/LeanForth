@@ -422,6 +422,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
+	$(RUN) $(GFORTH) tests/lib/c-heap.fs
 	$(RUN) $(GFORTH) tests/lib/fd-lines.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
@@ -1401,6 +1402,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/build.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/seeds.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
 	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
@@ -1445,6 +1447,10 @@ test-elab-output-all:
 test-elab-build: RUN := timeout 3600
 test-elab-build:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_build.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
+# bin/leanforth seeds: the three seeds and the index, byte for byte the known ones, with no program of Lean's in reach (bwrap).
+test-elab-make-seeds: RUN := timeout 3600
+test-elab-make-seeds:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_make_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
@@ -1493,6 +1499,8 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
 	$(RUN) $(GFORTH) tests/text/programs.fs
 	$(RUN) $(GFORTH) tests/text/program-words.fs
+	$(RUN) $(GFORTH) tests/text/actions.fs
+	$(RUN) $(GFORTH) tests/text/action-words.fs
 	$(RUN) $(GFORTH) tests/text/round.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 	$(RUN) python3 tests/text/kinds_known.py
@@ -1558,9 +1566,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text $(TEXT_PARTS)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-make-seeds test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text $(TEXT_PARTS)
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-ways test-elab-all $(LISTED_PARTS) $(TEXT_PARTS) $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-make-seeds test-elab-ways test-elab-all $(LISTED_PARTS) $(TEXT_PARTS) $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

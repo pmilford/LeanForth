@@ -15,7 +15,7 @@ lf-text-private set-current
   dup children# 0= if drop exit then
   0 child-of dup 2 line-for  ['] parents-begun say
   dup 1 child-of ['] unnamed-out items-each  ['] list-closed say
-  2 child-of field-type ;
+  2 child-of type-if-given-out ;
 
 \ ---- One field: the comment before it, its name, variables, type, and what it has when
 \ none is given.
@@ -32,7 +32,7 @@ lf-text-private set-current
   dup s" binderDefault" kind-is? 0= ?words  1 child-of 2 fact-value ;
 : field-words ( field -- )
   dup 1 child-text ?one-name word-out  dup 2 child-of
-  dup 0 child-of fact-binders  1 child-of field-type
+  dup 0 child-of fact-binders  1 child-of type-if-given-out
   3 child-of dup children# if 0 child-of default-out else drop then ;
 : simple-field-out ( field -- )
   locals# swap  ['] field-begun say  dup field-words
@@ -94,9 +94,9 @@ declaration-forms ' structure-out has-words structure
   ['] constructor-begun say  3 child-text ?one-name word-out ;
 : constructor-out ( ctor -- )
   dup constructor-head  locals# swap 4 child-of
-  dup 0 child-of fact-binders  1 child-of field-type  names-back ;
+  dup 0 child-of fact-binders  1 child-of type-if-given-out  names-back ;
 : ?inductive-parts ( stx -- )
-  dup children# 8 <> ?words  dup 5 child-of leaves# swap 7 child-of leaves# or ?words ;
+  dup children# 8 <> ?words  5 7 ?both-empty drop ;
 : inductive-out ( stx -- )
   dup ?inductive-parts  dup 0 child-text word-out
   dup record-header-out  dup 3 child-of where-word-out

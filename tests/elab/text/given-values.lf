@@ -1,0 +1,31 @@
+import Lean
+def dbl
+  Nat explicit: n
+  Nat
+:= 2 n *
+end dbl
+
+\ Right: the variable takes no values, and dbl is the library's where no pattern names it.
+def right
+  Nat Nat → Option Nat →
+  | dbl some => dbl 5 $
+  | none => 5 dbl
+end right
+example var: x x 1 + fun some right 6 = := rfl end example
+example none right 10 = := rfl end example
+
+\ Lean text and a program as the value of an action.
+def given
+  Nat explicit: n Nat Id
+:= do[ lean[ do return 5 ]lean do-let← x  x n + do-return ]do
+end given
+example 2 given 7 = := rfl end example
+def block
+  Nat explicit: n Nat Id
+:= do[ do[ 3 some do-return ]do do-let←[ x some | 0 do-return ] x n + do-return ]do
+end block
+example 2 block 5 = := rfl end example
+def told
+  Nat explicit: x Nat Lean.MetaM
+:= do[ "a {x}" throwError_ do-run x do-return ]do
+end told

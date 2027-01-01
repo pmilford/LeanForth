@@ -20,8 +20,8 @@ reason = "a build whose seeds were never compared goes on"
 [[fault]]
 id = "build-seeds-unsaid"
 file = "src/cli/build.fs"
-old = '''  json? 0= if .seeds-said then ;'''
-new = '''  ;'''
+old = '''['] .seeds-said seeds-asked ;'''
+new = '''['] noop seeds-asked ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the report of a build with own seeds does not begin with them"
 

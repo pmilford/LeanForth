@@ -99,7 +99,9 @@ forms: Lean.Parser.Term binderTactic byTactic byTactic' cdot clear configItem de
 forms: Lean.Parser.Term depArrow do doBreak doCatch doContinue doDbgTrace doExpr doFor
 forms: Lean.Parser.Term doHave doIf doIfLet doIfLetBind doIfProp doLet doLetArrow
 forms: Lean.Parser.Term doLetElse doMatch doNested doReassign doReassignArrow doRepeat
-forms: Lean.Parser.Term doReturn doSeqIndent doSeqItem doTry doUnless doWhile dotIdent
+forms: Lean.Parser.Term doReturn doSeqBracketed doSeqIndent doSeqItem doTry doUnless
+forms: Lean.Parser.Term doWhile
+forms: Lean.Parser.Term dotIdent
 forms: Lean.Parser.Term doubleQuotedName ellipsis explicit explicitBinder explicitUniv
 forms: Lean.Parser.Term forall fromTerm fun have haveI hole implicitBinder
 forms: Lean.Parser.Term inferInstanceAs instBinder let letEqnsDecl letI letId letIdDecl
@@ -109,6 +111,7 @@ forms: Lean.Parser.Term panic paren pipeProj posConfigItem proj prop quotedName
 forms: Lean.Parser.Term set_option show sorry sort stateRefT strictImplicitBinder
 forms: Lean.Parser.Term structInst structInstFieldDef structInstFieldEqns subst
 forms: Lean.Parser.Term syntheticHole termReturn tuple type typeAscription valConfigItem
+forms: Lean.Parser.Term unreachable
 forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation

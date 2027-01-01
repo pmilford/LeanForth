@@ -18,6 +18,11 @@ include ./trees.fs
 \ ---- By cases. A name of a pattern hides none of the library's: it has a tick then.
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ num[ '0 ] ', two ] '| null[ two ', hole[ '_ ] ] ] '=> two ] matchAlt[ '| null[ null[ y ] ] '=> two ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | 0 ' two | ' two _ => ' two\n  | y => ' two\nend t" valued -> true }T
+\ But where Lean makes a variable of it, it takes no values, up to the end of the alternative.
+:noname ( c-addr u -- flag ) s" one" is= ; is pattern-variable?
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ one ] ] '=> app[ one null[ x ] ] ] matchAlt[ '| null[ null[ y ] ] '=> app[ one null[ x ] ] ] ] ] suffix[ ] null[ ] ] ]"
+   s\" def t\n  B\n  | one => one x $\n  | y => x one\nend t" valued -> true }T
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 \ Steps begin in the line of the =>, and end below the bar.
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | x => by\n    by-a\n    by-b\n  by-end\nend t" valued -> true }T

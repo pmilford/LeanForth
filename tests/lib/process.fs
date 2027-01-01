@@ -320,7 +320,16 @@ T{ s" ln -s '" lock2$ s+ s" ' '" s+ lock$ s+ s" '" s+ system  lock$ lock-fd @ lo
 T{ lock-fd @ fd-close  lock$ lock-fd @ lock-stands?  s" none/x" errno-of  s" tests" errno-of -> false 2 21 }T
 T{ s" x" drop 1 62 lshift errno-of -> 12 }T   \ (no memory for a copy of the name)
 lock$ delete-file throw  lock2$ delete-file throw
+\ ---- The rights of a file, and an empty folder removed: a full one stays, as does a file.
+s" folder" scratch-own-file 2constant folder$
+: in-folder$ ( -- c-addr u ) folder$ s" /x" s+ ;
+T{ folder$ 511 =mkdir  in-folder$ w/o create-file throw close-file
+   in-folder$ 256 name-mode!  in-folder$ false name-mode 511 and -> 0 0 0 256 }T
+T{ folder$ folder-gone  in-folder$ folder-gone  in-folder$ file-status nip -> 39 20 0 }T
+T{ in-folder$ delete-file folder$ folder-gone folder$ file-status nip 0<>  folder$ folder-gone
+   folder$ 256 name-mode! -> 0 0 true errno-none errno-none }T
 [else]
+T{ s" tests" 511 name-mode!  s" none/x" folder-gone -> errno-no-call errno-no-call }T
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
 T{ s" none/x" file-locked  s" tests" 5 lock-stands? -> errno-no-call false }T
 T{ false process-dumpable! 1 2 limit-cpu process-limit! 1 process-alarm! -> false false false }T

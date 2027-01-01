@@ -11,12 +11,16 @@ create second-shape /shape allot   second-shape /shape erase
 create text$ 1000 allot   variable text#
 : text+ ( c-addr u -- ) tuck text$ text# @ + swap move text# +! ;
 : definition ( c-addr u -- c-addr' u' ) 0 text# !  s" def f := " text+ text+ s"  end f" text+  text$ text# @ ;
-: shaped ( c-addr u shape -- )   \ the shape of def f := V
-  >r definition 0 command-read text-command <> throw  command-text 2drop  r> shape-of ;
+: command-shaped ( c-addr u shape -- )
+  >r 0 command-read text-command <> throw  command-text 2drop  r> shape-of ;
+: shaped ( c-addr u shape -- ) >r definition r> command-shaped ;   \ that of def f := V
 : apart ( v-addr v-u w-addr w-u -- place | -1 )
   second-shape shaped  first-shape shaped  first-shape second-shape first-apart ;
 : alike ( v-addr v-u w-addr w-u -- flag ) apart -1 = ;
 T{ s" x" s" x" alike  s" x" s" y" alike -> true false }T
+\ One name behind open says the same in brackets.
+T{ s" open A" first-shape command-shaped  s" open[ A ]" second-shape command-shaped  first-shape second-shape first-apart
+   s" open[ B ]" second-shape command-shaped  first-shape second-shape first-apart 0< -> -1 false }T
 \ Parentheses say nothing, nor does a piece around one other.
 T{ s" x y + parens z =" s" x y + z =" alike  s" x parens parens" s" x" alike  s" x y + z = parens" s" x y + z =" alike -> true true true }T
 \ Nor does `apart`, with which the second writer says what parentheses had said: ∀ x, (∀ y, p).
@@ -40,13 +44,19 @@ T{ s" lean[ x ]lean" s" x" alike  s" lean[ x ]lean" s" lean[ x ]lean" alike  s" 
 \ Names in a row are no group, for `var:[ x y ]` is `var: x var: y`; a function and its argument are.
 T{ s" var:[ x y ] x fun" s" var: x var: y x fun fun" alike  s" ' two f x $ $" s" ' two f $ x $" alike -> true false }T
 \ A sign of a text is no name with its letters: x foo_ beside x foo.
-: says-sign? ( v-addr v-u c-addr u -- flag )   \ of the token c-addr u of the value
-  {: a u :} first-shape shaped  first-shape marks# 0 ?do
+: sort-in ( v-addr v-u c-addr u -- sort )   \ of the token of that text in the shape of v
+  2swap first-shape shaped
+  {: a u :}  first-shape marks# 0 ?do
     first-shape i nth-mark {: m :}  first-shape m mark-text a u is=
-    if m mk-sort @ 1 > unloop exit then loop  7 throw ;
+    if m mk-sort @ unloop exit then loop  7 throw ;
+: says-sign? ( v-addr v-u c-addr u -- flag ) sort-in 1 > ;
 T{ s" x y +" s" +" says-sign?  s" x ⁻¹" s" ⁻¹" says-sign?  s" x ⁻¹" s" x" says-sign?  s" x one" s" one" says-sign? -> true true false false }T
 \ Tokens side by side are not one token: `x y` as Lean text, and f x beside «f x».
 T{ s" f x $" s" «f x»" alike -> false }T
+\ Lean text that is a value is no action, nor a step, whatever tokens it has.
+T{ s" do[ lean[ return x ]lean do-run y do-run ]do" s" do[ do-lean[ return x ]lean y do-run ]do" alike
+   s" do[ do-lean[ return x ]lean y do-run ]do" s" do[ do-lean[ return x ]lean y do-run ]do" alike
+   s" by lean[ x ]lean by-exact by-end" s" x" sort-in  s" by by-lean[ x ]lean by-end" s" x" sort-in = -> false true false }T
 \ The first token that differs, by its number in the text: def f := x + y ..; at its end the last.
 T{ s" x y +" s" x z +" apart  s" x y +" s" z y +" apart  s" x y + parens z =" s" x y + parens f =" apart -> 5 3 9 }T
 T{ s" x" s" x y $" apart  s" f x $" s" f" apart -> 3 3 }T
@@ -102,6 +112,10 @@ T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" r
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
+\ An action that stood as Lean text stands so again, though it has words.
+T{ s" do[ do-lean[ return x ]lean ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doReturn[ 'return null[ x ] ] null[ ] ] ] ] ]" round -> -1 }T
+\ A value that stood as Lean text is one again, though it is all of the action.
+T{ s" do[ lean[ f x ]lean do-run y do-run ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doExpr[ app[ f null[ x ] ] ] null[ ] ] doSeqItem[ doExpr[ y ] null[ ] ] ] ] ]" round -> -1 }T
 \ In parentheses, too.
 T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
 \ Parentheses that Lean's reading makes a function of a · by: a word of the text must have made

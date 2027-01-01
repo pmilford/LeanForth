@@ -3,8 +3,8 @@
 [[fault]]
 id = "launcher-loaders-unlisted"
 file = "scripts/leanforth-run.sh"
-old = '''--source | --limit | --loaders)'''
-new = '''--source | --limit)'''
+old = '''--source | --limit | --loaders | --from | --out)'''
+new = '''--source | --limit | --from | --out)'''
 test = "python3 tests/scripts/test_start_limit.py"
 reason = "elab --loaders 2 --lean-path DIR FILE stops at the 2, and DIR is never searched"
 quick = true

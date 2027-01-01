@@ -22,8 +22,8 @@
 \                                        when none does): in parentheses if needed, or
 \                                        its last argument in parentheses
 \   with-dot, dots-closed ( p -- p )     a `·` makes a function of the next parentheses
-\                                        around it, so none are put in between (dot-open,
-\                                        ( p -- ), is then asked); and those have come
+\                                        around it, so none are put in between;
+\                                        `unfinished` is then asked; and those have come
 \   application ( p -- p )               a function with its arguments behind it
 \   made-text ( p -- c-addr u )          Lean's text of p, and the table of its places
 \   place-at ( offset -- place )         the token of that text at an offset, a record:
@@ -121,12 +121,13 @@ begin-structure /piece
   field: piece-kept           \ true: piece-word is a place in pc-kept and a length
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
-  field: piece-raw            \ true: Lean text. This and the next three are the token's
+  field: piece-raw            \ Lean text: true or raw-step. It and 3 more are a token's
                               \ marks, which its place gets (place+)
   field: piece-sign           \ true: a sign or keyword of Lean's; or of-notation
   field: piece-local          \ true: the name of a variable that is in scope
   field: piece-unsaid         \ true: a ( that the reader put in
   field: piece-called         \ true: a name behind all the values that it takes
+  field: piece-inline         \ true: a Lean text that begins in the line before it
   field: piece-steps          \ true: a block of steps
   field: piece-rule           \ true: a rule with a mark; it has parts
   field: piece-glued          \ true: no blank stands before it in Lean's text
@@ -135,6 +136,7 @@ begin-structure /piece
   field: piece-line           \ true: a part that begins a line of its block
   field: piece-operand        \ true: a value that a sign makes, or one that it takes
   field: piece-variable       \ true: a variable with a condition behind it
+  field: piece-member         \ true: h : xs, taken apart by a loop, by no other
   field: piece-made           \ of a token: its number in the table of places
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
@@ -178,6 +180,9 @@ lf-text set-current
 : as-notation ( p -- p ) of-notation over piece piece-sign ! ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;
+\ One that is a step or an action; as a value it can mean something else: do return x.
+8 constant raw-step
+: as-step ( p -- ) raw-step swap piece piece-raw ! ;
 \ A token whose text will not stay where it is: it is copied.
 : kept-token ( c-addr u from to -- p )
   pc pc-kept slab-count {: a u from to at :}  a u pc pc-kept slab-append ?room
@@ -191,12 +196,13 @@ lf-text set-current
 : application ( p -- p ) dup piece piece-applied on ;
 : with-dot ( p -- p ) dup piece piece-dotted on ;
 : dots-closed ( p -- p ) dup piece piece-dotted off ;
-defer dot-open ( p -- )   \ read.fs: refused
+defer unfinished ( p -- )   \ read.fs: refused, what waits for a word of the text
 : piece-end ( p -- level ) piece piece-right @ ;
 
 lf-text-private set-current
 \ The place of a piece grows over its part's, and it waits for what that waits for.
 : widen ( p part -- )
+  dup piece piece-member @ if dup unfinished then
   2dup piece piece-dotted @ if dup piece piece-dotted on then drop
   piece-place rot piece tuck piece-to max! piece-from min! ;
 : after-last ( p part -- )
@@ -286,7 +292,7 @@ lf-text-private set-current
 : before-last ( p -- p' | 0 )
   0 swap first-part begin dup next-part ?dup while rot drop repeat drop ;
 \ Parentheses that nobody wrote.
-: put-in ( p -- p' ) dup piece piece-dotted @ if dup dot-open then parenthesized ;
+: put-in ( p -- p' ) dup piece piece-dotted @ if dup unfinished then parenthesized ;
 \ The last argument in parentheses, in its place.
 : argument-closed ( p -- )
   dup before-last over last-part put-in {: p q r :}
@@ -346,9 +352,11 @@ lf-text-private set-current
 : past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
 : own-column ( p -- n ) piece-place drop column ;
 \ (The blank before the next token stands behind those of the last line.)
-: lean+ ( p -- )
-  pc pc-fresh @ 0= if dup own-column past-block max line-begun then
-  placed+ newline+ past-block blanks+ ;
+: raw-begun ( p -- )
+  dup piece piece-inline @ if drop 1 blanks+ exit then
+  pc pc-fresh @ if drop else own-column past-block max line-begun then ;
+: raw-ended ( -- ) newline+ past-block blanks+ ;
+: lean+ ( p -- ) dup raw-begun placed+ raw-ended ;
 : plain+ ( p -- )
   made# 0<> over piece piece-glued @ 0= and pc pc-fresh @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;

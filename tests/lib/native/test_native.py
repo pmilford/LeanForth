@@ -28,6 +28,7 @@ WORDS = 300
 PIECES = {
     "dup": (1, 2), "drop": (1, 0), "swap": (2, 2), "over": (2, 3), "nip": (2, 1), "tuck": (2, 3),
     "rot": (3, 3), "-rot": (3, 3), "2dup": (2, 4), "2drop": (2, 0), "2swap": (4, 4), "2over": (4, 6),
+    "2nip": (4, 2), "2rot": (6, 6),
     "third": (3, 4), "fourth": (4, 5), "noop": (0, 0),
     "+": (2, 1), "-": (2, 1), "*": (2, 1), "and": (2, 1), "or": (2, 1), "xor": (2, 1), "invert": (1, 1),
     "negate": (1, 1), "1+": (1, 1), "1-": (1, 1), "char+": (1, 1), "2*": (1, 1), "2/": (1, 1),
@@ -43,7 +44,7 @@ PIECES = {
     "mbuf 2!": (3, 0), "mbuf count": (1, 2), "19 buf !": (0, 0),
     "um*": (2, 2), "m*": (2, 2), "divisor /f": (2, 1), "divisor modf": (2, 1), "divisor /modf": (2, 2),
     "7 /": (1, 1), "10 mod": (1, 1), "divisor 0 swap um/mod": (2, 2), "divisor >r s>d r> sm/rem": (2, 2),
-    "m+": (3, 2), "d+": (4, 2), "d-": (4, 2), "d=": (4, 1), "d<": (4, 1), "du<": (4, 1), "abs": (1, 1),
+    "m+": (3, 2), "d+": (4, 2), "d-": (4, 2), "d=": (4, 1), "d0=": (2, 1), "d<": (4, 1), "du<": (4, 1), "abs": (1, 1),
     "d2/": (2, 2), "small-item pick": (3, 3), "byte toupper": (1, 1),
     "mbuf rot mbuf rot byte move": (3, 0), "mbuf 9 rot byte fill": (2, 0),
     "mbuf 9 rot mbuf 9 compare": (2, 1), "mbuf 40 rot byte scan nip": (2, 1),
@@ -103,7 +104,7 @@ class Program:
 
     def kept_pair(self, depth, nested, names, _loop):
         body, end = self.code(depth - 2, nested, names, False)
-        return ["2>r"] + body + [self.random.choice(("2r>", "2r@ 2r> d+", "r@ 2r> rot +"))], end + 2
+        return ["2>r"] + body + [self.random.choice(("2r>", "2r@ 2r> d+", "r@ 2r> rot +", "2r@ 2rdrop"))], end + 2
 
     def repeated(self, depth, nested, names, _loop):
         body, end = self.code(depth, nested, names, False)
@@ -173,6 +174,8 @@ class Program:
             buffer = self.random.random() < .2
             head += "{: " + " ".join(("W^ " if n[0] == "a" else "") + n for n in names)
             head += " | b[ 16 ] :}" if buffer else " :}"
+            if many == 9:   # each written once: a store of its own for each of the first eight
+                head += " " + " ".join(f"{n} 1+ to {n}" for n in names if n[0] == "v")
             takes = max(takes, 2) if many == 9 else takes
         depth = (takes + 8 if len(names) == 9 else takes) - len(names)
         reads = [n if n[0] == "v" else self.random.choice((f"{n} @", f"{n} dup @ over 1 swap +! drop"))

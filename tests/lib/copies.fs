@@ -193,6 +193,24 @@ T{ s" /dev/full" w/o open-file throw score-to  1 ' square cs copy-start
 : held ( -- over? ) 1 ['] child-holds start next-is nip nip ;
 T{ ' held seconds-of 30 < -> false true }T
 T{ 0 0 kept$ >number nip nip 0= swap signal-kill 62 call-2 -> true 0 }T
+\ How often a copy is looked for: seldom while it holds a pipe, soon when it has closed
+\ both. One that closes them 40 ms before its end is given within 150 ms, at the best of
+\ ten tries (with one fixed look of 200 ms never).
+: shuts-early ( n slab -- ) 2drop 3 next-fd max 1 do i fd-close loop 40 sleep-ms 0 process-end ;
+: until-shut ( k -- )   \ that pipe of the first copy, at most some 5 s
+  1000 0 do dup cells 0 cs cs-copy copy-fds + @ 0< ?leave  5 cs looked loop drop ;
+T{ cs look-ms  1 ' shuts-early start cs look-ms  0 until-shut 1 until-shut cs look-ms  next-is
+   -> copy-look-ms copy-look-ms copy-end-ms 1 -1 false }T
+T{ copy-end-ms 0> -> true }T
+: stays ( n slab -- ) 2drop 20000 sleep-ms ;   \ one that has closed its pipes decides
+T{ 1 ' shuts-early start 2 ' stays start  0 until-shut 1 until-shut cs look-ms  cs copies-stop
+   -> copy-end-ms }T
+: shuts-one ( n slab -- ) 2drop 1 fd-close 2 fd-close 20000 sleep-ms ;
+T{ 1 ' shuts-one start  1 until-shut  0 cs cs-copy copy-fds 2@ 0< swap 0<  cs look-ms   \ (the message's
+   cs copies-stop -> false true copy-look-ms }T                                      \ pipe is still open)
+: best-end-us ( -- us )
+  -1 10 0 do 1 ['] shuts-early start  steady-us next-is 2drop drop steady-us swap - umin loop ;
+T{ best-end-us 40000 150000 within -> true }T
 T{ cs copies-running cs copies-free -> 0 }T
 \ No copy: no room for one, nothing the system gives. Nothing is left open.
 : limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ ;

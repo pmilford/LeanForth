@@ -3112,6 +3112,8 @@
   "shuffles": 8,
   "words": 32
  },
+ "src/text/action-words.fs": {"globals": 2, "rstack": 6, "shuffles": 3, "words": 78},
+ "src/text/actions.fs": {"globals": 14, "rstack": 36, "shuffles": 10, "words": 84},
  "src/text/arm-words.fs": {
   "globals": 0,
   "long lines": 0,
@@ -3129,12 +3131,12 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 8,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 14,
-  "shuffles": 4,
-  "words": 40
+  "shuffles": 3,
+  "words": 93
  },
  "src/text/blocks.fs": {"globals": 2, "rstack": 7, "shuffles": 1},
  "src/text/bound-words.fs": {"globals": 1},
@@ -3154,6 +3156,7 @@
   "shuffles": 3,
   "words": 36
  },
+ "src/text/holes.fs": {"globals": 1, "rstack": 9, "shuffles": 3, "words": 22},
  "src/text/notation.fs": {
   "globals": 1,
   "long lines": 0,
@@ -3163,12 +3166,12 @@
   "words": 22
  },
  "src/text/open.fs": {
-  "globals": 6,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
-  "rstack": 30,
+  "rstack": 27,
   "shuffles": 0,
-  "words": 72
+  "words": 112
  },
  "src/text/own-kinds.fs": {"globals": 4, "words": 9},
  "src/text/patterns.fs": {
@@ -3183,18 +3186,18 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 28,
+  "rstack": 21,
   "shuffles": 8,
   "words": 78
  },
- "src/text/quoted.fs": {"globals": 2, "rstack": 2, "shuffles": 1, "words": 19},
+ "src/text/quoted.fs": {"globals": 3, "rstack": 2, "shuffles": 1, "words": 17},
  "src/text/read.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 18,
+  "rstack": 12,
   "shuffles": 12,
-  "words": 116
+  "words": 184
  },
  "src/text/rows.fs": {
   "globals": 9,
@@ -3213,7 +3216,7 @@
   "words": 35
  },
  "src/text/step-words.fs": {
-  "globals": 5,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 15,
@@ -3221,10 +3224,10 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 17,
+  "globals": 18,
   "long lines": 0,
   "long words": 0,
-  "rstack": 24,
+  "rstack": 23,
   "shuffles": 9,
   "words": 91
  },

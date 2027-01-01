@@ -138,6 +138,20 @@ T{ name-b io-remove-file denied?  tried?  file-b size-of -> true true 4 }T
 T{ moved-b both-named?  tried?  file-b size-of -> true true 4 }T
 T{ name-a name-b io-rename dup io-result-is-ok swap io-result-get-error ptr-tag  tried?
    file-b size-of  file-a size-of -> false 13 true 4 0 }T
+\ IO.setAccessRights: the bits as they are given; an error names the file.
+: rights ( mode -- r ) name-b tuck swap chmod swap dec ;
+[defined] process-copies? [if] process-copies? [if]
+: b-rights ( -- mode ) file-b false name-mode 511 and ;
+T{ b-rights  292 rights denied?  tried?  rot b-rights = -> true true true }T
+0 io-closed!
+T{ 292 rights ok-value b-rights  file-b w/o open-file nip 0<> process-user 0= or
+   420 rights ok-value b-rights  tried? -> 0 box 292 true 0 box 420 false }T
+T{ s" /nonexistent/x" str dup 420 chmod io-result-get-error dup ptr-tag swap 0 ctor-get dup inc
+   s" /nonexistent/x" text= rot dec -> 11 true }T
+T{ file-b s\" \zx" s+ str dup 420 chmod io-result-get-error error-parts s" string contains NUL bytes" compare
+   3 roll dec  b-rights -> 12 22 0 420 }T
+' closed-b? io-closed!
+[then] [then]
 T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-refused-mask! tried?
    -> true false true }T
 0 io-closed!

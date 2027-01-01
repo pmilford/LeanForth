@@ -439,8 +439,8 @@ reason = "U+009B, which begins a cursor command for some terminals, is printed a
 [[fault]]
 id = "build-stopped-unsaid"
 file = "src/cli/build.fs"
-old = '''cli-code!  ?unasked'''
-new = '''cli-code!'''
+old = '''run-stopped  ?unasked'''
+new = '''run-stopped'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a build that ends early does not say that its files were not compared again"
 
@@ -497,7 +497,7 @@ reason = "a part replaced after it was accepted is not named"
 [[fault]]
 id = "build-one-sum-for-all"
 file = "src/cli/build-record.fs"
-old = '''  digest$ r rc-sums @ k array-uget-borrowed string-text compare 0= ;'''
+old = '''  digest$ k r record-sum? ;'''
 new = '''  2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "whether a part has the bytes that were judged is not asked"

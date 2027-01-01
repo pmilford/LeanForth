@@ -1022,7 +1022,7 @@
   "src/lib/native/prims.fs": {
    "blocks": 382,
    "never_run": 1,
-   "reason": "unreachable: prims.fs:273 the step of (bye): the coverage prelude puts a colon word of the same name before Gforth's, so a word that ends the process calls that one; tests/lib/native/rules.fs translates it on gforth and gforth-fast"
+   "reason": "unreachable: prims.fs:276 the step of (bye): the coverage prelude puts a colon word of the same name before Gforth's, so a word that ends the process calls that one; tests/lib/native/rules.fs translates it on gforth and gforth-fast"
   },
   "src/lib/native/translate.fs": {
    "blocks": 283,

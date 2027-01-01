@@ -10,13 +10,15 @@ def blanks
   String List
 :=
   ' Id.run
-    lean[
-                                             do
-  let mut found := [n   behind!, n /- a comment -/ behind!]
-  found := n
-    behind! :: found
-  return found
-    ]lean $
+    do[
+      [ lean[ n   behind! ]lean lean[ n /- a comment -/ behind! ]lean ] do-mut:= found
+      lean[
+           n
+    behind!
+      ]lean
+      found :: do-to:= found
+      found do-return
+    ]do $
 end blanks
 
 /-- The message of an assertion holds its text with the blanks behind it. -/
@@ -28,4 +30,4 @@ def half
   n / 2
   ]lean
 end half
-\ Made by bin/leanforth convert; SHA-256 of all before this line: fa3de9c077f01f1b4cdb21d675ed275672661632312ae135989ebdbbc7062eb6
+\ Made by bin/leanforth convert; SHA-256 of all before this line: d36d96d03ba08ecf0d89c87f50950a5f029a961c16d3d5ef288de07e861403ad

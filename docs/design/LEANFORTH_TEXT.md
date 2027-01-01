@@ -401,7 +401,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses | not let through: exact, since the review's H1 | level A |
 | `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `Π`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
-| `;` or a new line between steps, and the empty separator that Lean reads behind the last step when `⟩` stands on the next line at its column; `,` or a new line between the fields of `{ s with ... }` | they are the separators of one list | counted; C |
+| `;` or a new line between steps or between actions, and the empty separator that Lean reads behind the last step when `⟩` stands on the next line at its column; `,` or a new line between the fields of `{ s with ... }` | they are the separators of one list | counted; C |
 | `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
 | `show T by ...` or `show T from by ...` | Lean's macro makes the second of the first (`BuiltinNotation.lean`, `expandShow`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
@@ -468,8 +468,10 @@ that a word stands for, the sign of a notation, Lean text). It is a check of the
 - Lean text: a whole command in it, what stands between `lean[` and `]lean`, and the arguments between `[[` and `]]`, which are Lean's own order of tokens.
 - **Which notation or constant a sign or a name means.** `+` is what is open under `+`, as in Lean's own text: a file that gives `=` another meaning changes `a b =`. A name alone for which a notation without values is open (`π`, or a file's
   `notation "foo" => 2` beside its constant `foo`) means that notation; the report names such a word (`Can change what the words after it mean: E (1)`) if the notation is the file's or an import's of yours. The report's line `proved:` shows Lean's term.
-- **Which variable or constant a name is.** In `| ' dbl some => 5 dbl` the `dbl` behind `=>` is the variable of the pattern, while the reader took 5 as a value of the library's or the file's function `dbl`: `5 dbl` and `5 dbl $` are the same
-  tokens in the same groups. The text is accepted and misleads (run 2026-12-31; found by the review of `tr-programs-b`; older than the comparison; plan 9.4.10m).
+- **Whether a name is a variable or a library's**, for the tokens are the same: `5 f` and `f 5 $`. So the reader and the writer keep account of the names that are given (`rd-locals`), and a variable takes no values: `5 f` is refused where f is one. A pattern
+  gives each name in it that is no constructor and not `@[match_pattern]` (`pattern-variable?` asks Lean's environment), `do-lean[ ]lean` with `let`, `have`, `mut`, `rec` or `erased` in it each of its names by the
+  same rule, and the first name behind one of these whatever it is. What `by-lean[ obtain .. ]lean`, a form of the file or a `variable` command gives is not known: behind it `5 f` can be Lean's variable f and read like the library's.
+  The report names each such text (`Can change what the words after it mean`), and under a declaration each name that `variable` added (plan 9.4.10o).
 - What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`. (With them an import can also give a number a node of Lean's around it, `doExpr`, which says nothing by itself, and a macro for that node.)
 - Which of two readings Lean takes, when both have the same tokens in the same groups and none is a form of the file beside one of Lean's own.
 
@@ -479,8 +481,8 @@ writes (`tree-kept?` in `src/cli/text-out.fs`) and leaves the command as Lean te
 What had to be settled:
 
 - **One reading, several spellings.** Blanks, comments, layout, `explicit: a` beside `explicit:[ a ]`, `f x $ y $` beside a name that takes both: the reader makes the same tokens of them, and only these are
-  compared. Parentheses around a value say nothing that the groups do not say, so the shape leaves them out (but for a `·`, above). Three differences cannot be seen in the tokens, and have a sort of
-  their own: the sign of a notation beside a name with its letters (`x foo_` and `x foo`) and beside a sign of Lean's own, as `(` and `[`, which a file can use for a notation too; `→` behind a variable (`_ explicit: a a →` is no `(a) → a`), and Lean text beside words with its tokens.
+  compared. Parentheses around a value say nothing that the groups do not say, so the shape leaves them out (but for a `·`, above). Four differences cannot be seen in the tokens, and have a sort of
+  their own: the sign of a notation beside a name with its letters (`x foo_` and `x foo`) and beside a sign of Lean's own, as `(` and `[`, which a file can use for a notation too; `→` behind a variable (`_ explicit: a a →` is no `(a) → a`), Lean text beside words with its tokens, and Lean text that is a value (`lean[`) beside one that is a step or an action (`by-lean[`, `do-lean[`): `do return n` leaves the inner block as a value, and the function as an action.
 - **`lean[ ... ]lean` in the text.** It is written again as it stood when one node of Lean's tree is exactly that text (`lean-again` in `words.fs`); else its words come back and differ. A whole command in Lean text
   is not compared: it says what it says.
 - **Macros.** The tree is the parser's, before Lean's elaborator has expanded anything. What `macro_rules` make of a sign afterwards is out of reach, as it is for a reader of Lean's own text.
