@@ -17,6 +17,10 @@ as automatic verdicts.
 - **Aim for one or two lines per colon definition.** Three to five lines needs
   a reason; more than five is a refactoring candidate the reviewer must raise;
   more than ten needs an explicit justification in a comment.
+- **At most 25 tokens in the body** (comments do not count, a string counts as
+  one, a list of locals with all its names). The ratchet records the longer
+  words of each file as of 2026-12-31; their number may not grow, and a new
+  file has none.
 - A word does one thing that its name says. If you need "and" to describe it,
   factor it.
 - Factor repeated phrases into named words, even two-word phrases, when the
@@ -94,6 +98,14 @@ possible, in few places, and only for a good reason.
   loop, none after `>R` or `DO`: Gforth takes these, another Forth may not.
 - **None** in `src/kernel` and `src/core`.
 - Where they are right, use the Forth-2012 form `{: a b -- :}`.
+
+`scripts/check-forth-quality.py` holds this. In each file neither the words
+with locals nor those without a reason may grow in number, and a new file has
+none without a reason. The reason stands in the word or in the comment block
+right above it. A second list, a list inside `IF` or a loop or after `>R`,
+locals pushed back in the same order at once, and any in `src/kernel` and
+`src/core` are errors, except in the words that the ratchet named on
+2026-12-31; `--update-baseline` takes words off that list and adds none.
 
 Measured 2026-12-31 (words with locals / all words of `src`): 34 / 25,064 on
 12-18, 569 / 30,225 on 12-26, 1,554 / 35,682 now. Of the words written or

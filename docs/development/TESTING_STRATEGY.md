@@ -1108,16 +1108,23 @@ first three in `check-forth-quality`, the index in `check-docs`); each has unit 
   do parallel words that differ only in which local helper or field they use (a family). The copy form
   replaces every call of a colon word outside `lib/` by that word's role, the hash of its own copy form
   (numeric constants by their value), so that a copy calling the original file's helpers matches the
-  original. It is a ratchet on `tests/ratchets/duplicates-baseline.ratchet`: a new group or a group with more copies
+  original. A third, loose form (2026-12-31; bodies of 10 tokens and more) also numbers the names of locals and drops the text of
+  strings, so that a copy with renamed locals or another message matches. The check fails too when a folder of `src/` is missing in
+  its table of layers (`MAY_REQUIRE`). It is a ratchet on `tests/ratchets/duplicates-baseline.ratchet`: a new group or a group with more copies
   fails and prints each copy as `file:line`, and so does a baseline group without a `reason` (`false
   positive: ...`, `family, table-driven later: ...`, `accepted: ...` or `planned: <plan row> ...`).
   `--report` prints every group with its reason, `--counts` the groups by folder. Update the baseline
   (`--update-baseline`, which keeps each reason whose key or member list is unchanged) only in a reviewed
   commit, as for `tests/ratchets/forth-quality-baseline.ratchet`; merging copies shrinks it. Limits: equal normal forms of
   unrelated words are possible (hence the reasons), and copies shorter than six tokens are not compared.
+- `scripts/check-forth-quality.py` counts for each file, beside the older signals, the words of more than 25 tokens, the words with
+  locals, and those without a comment `\ locals: REASON`; none may grow. The forms of locals that
+  [the style guide](FORTH_STYLE.md) rules out (section 4) fail in every word that the baseline does not name under `ruled out`. The
+  message names the words that are new or changed since the merge base with `--base`, their tokens, and what the guide proposes.
+  Both checks run in the cheap part of `make pre-tier`.
 - `scripts/check-forth-quality.py` also fails for a row of `forth-reviews/LOG.md` dated 2026-11-13 or later whose
   Findings or Open text proposes a new `lib/` file or library word without a plan row id (`9.4.8a`, `FE1i-4`, `S2`).
-- `scripts/lib-index.py` writes [LIBRARY_WORDS.md](LIBRARY_WORDS.md), the index of the public words of `src/lib/`;
+- `scripts/lib-index.py` writes [LIBRARY_WORDS.md](LIBRARY_WORDS.md), the index of the public words of `src/lib/` and `src/lib/native/`;
   `make check-docs` fails when it is stale: run `python3 scripts/lib-index.py --write` and commit it.
 - `scripts/check-outcome-steps.py` (review of cleanup-families-3, H1, 2026-11-19; in `check-forth-quality`): for
   every `['] X ok-apply`, `ok-apply2` or `ok-apply3` in `src/`, outside comments and strings, X's stack comment
@@ -1777,7 +1784,8 @@ ratchet ignores bodies of fewer than six tokens, because over the whole tree the
 check looks only at the colon words the branch adds or whose body it changes and reports each of two to five
 tokens that another definition of `src/` equals (the same calls and the same data words), such as a new
 `lf-nat-node` that is `lf-made-term`. Use the old word, or excuse the new one with a line
-`file:word  reason` in `tests/ratchets/small-copies-allowed.ratchet`.
+`file:word  reason` in `tests/ratchets/small-copies-allowed.ratchet`; the reason of a new line names the saved Forth review that
+accepts it (`2026-12-31-NAME.md`, a file of `docs/development/forth-reviews/`).
 
 ## Paying coverage debt (owner, 2026-11-19)
 
