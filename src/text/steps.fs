@@ -245,7 +245,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : patterned ( "patterns ]" -- )   \ by-rintro[
   ?steps ?no-values step-name 1- head-of patterns-to step+ ;
 : just-pattern ( "pattern ]" -- p )
-  next-token one-pattern list-end? 0= s" one pattern stands here, up to ']'" ?refuse ;
+  next-token one-pattern
+  the-token list-end? 0= s" one pattern stands here, up to ']'" ?refuse ;
 : ?value-taken ( v -- v ) ?steps ?one-taken 1 ?values ;
 \ e equation: h, what is taken apart: h says that e is the case.
 : equation ( v "name" -- v )
@@ -254,8 +255,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ Lean/Elab/Tactic/RCases.lean), and x is then whatever had that name before. So one
 \ name alone is refused there, unless what is taken is no variable for sure: f a, h.1,
 \ and with `equation: h`. (x, y) for two values gives them one name each.
-: token-is? ( p | 0 c-addr u -- flag )
-  {: p a u :}  p if p first-part 0= p piece-text a u lfa-token= and else false then ;
+: lone-text ( p | 0 -- c-addr u )   \ none of a piece with parts
+  dup if dup first-part if drop 0 then then  dup if piece-text else 0 then ;
+: token-is? ( p | 0 c-addr u -- flag ) rot lone-text lfa-token= ;
 : one-word? ( p -- flag )
   dup first-part over piece piece-sign @ or if drop false else piece-text one-name? then ;
 : dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
@@ -285,8 +287,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?refuse ;
 : taken-apart ( v1 .. vn "pattern ]" -- )   \ by-rcases[ : rcases a, b with p
   ?steps 1 ?values with-more  values 0 closed whole listed
-  just-pattern 2dup ?new-names {: vs p :}
-  s" rcases" stands-for wrapped vs part+  s" with" stands-for part+ p part+ step+ ;
+  just-pattern 2dup ?new-names  swap s" rcases" stands-for wrapped swap part+
+  s" with" stands-for part+ swap part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
   ?value-taken step-name 1- head-of patterns-to swap 5 using+ step+ ;
 
@@ -431,11 +433,12 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : valued-step ( e c-addr u "name" -- )
   {: a u :}  ?value-taken a u let-named valued+ ;
 \ v by-obtain[ p ], T v by-obtain[ p ]: obtain p := v, obtain p : T := v.
+: obtain-pattern ( v "pattern ]" -- v p )
+  just-pattern over alone wrapped over ?new-names
+  s" obtain" stands-for wrapped swap part+ ;
 : obtained ( v | T v "pattern ]" -- )
-  ?steps s" its type and what is taken apart stand before this word" 2 ?at-most
-  1 ?values  values 1 > {: typed? :}  just-pattern
-  over alone wrapped over ?new-names  s" obtain" stands-for wrapped swap part+
-  {: p :}  typed? if swap p swap typed else p then  valued+ ;
+  ?steps s" its type and what is taken apart stand before this word" 2 ?at-most  1 ?values
+  values 1 > if obtain-pattern rot typed else obtain-pattern then valued+ ;
 : this-had ( e -- ) ?value-taken s" have" stands-for wrapped valued+ ;
 : by-cases-named ( p c-addr u "name" -- )   \ by-cases: and by-cases!:
   2>r ?value-taken 2r> stands-for wrapped named s" :" stands-for part+

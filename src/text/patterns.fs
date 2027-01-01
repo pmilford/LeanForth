@@ -2,7 +2,7 @@
 \ (docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
-\   one-pattern ( c-addr u -- p c-addr' u' )   the pattern that this token begins, and the
+\   one-pattern ( c-addr u -- p )   the pattern that this token begins; the-token is the
 \       token behind it; the names in it can be used from there on
 \   just-pattern patterns-to ( ... "patterns ]" -- p )   one, or some behind a piece
 \   untyped untyped-all ( "pattern" -- )   var: x, var:[ x << a b >> ]
@@ -46,40 +46,41 @@ defer pattern ( c-addr u -- p )
 : bars ( p -- p )
   begin the-token s" |" lfa-token= while
     here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
-: one-pattern ( c-addr u -- p c-addr' u' ) single wrapped bars the-token ;
+: one-pattern ( c-addr u -- p ) single wrapped bars ;
+: this-pattern ( -- p ) the-token one-pattern ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
-: pattern-ended? ( c-addr u ends? -- c-addr u flag )
-  {: ends? :}  dup 0= s" the text ends inside this pattern" ?refuse  2dup ends? execute ;
-: next-part+ ( p c-addr u one more? -- p c-addr' u' )   \ a comma before all but the first
-  {: a u one more? :}  more? if comma part+ then
-  a u one execute {: b v :}  part+ b v ;
-\ ends? ( c-addr u -- flag ) tells the word that closes it;
-\ one ( c-addr u -- p c-addr' u' ) reads a part and the token behind it.
-: parts-by ( p ends? one "parts end" -- p )
-  false {: ends? one more? :}  next-token
-  begin ends? pattern-ended? 0= while  one more? next-part+  true to more?  repeat 2drop ;
-: parts-with-commas ( p ends? "patterns end" -- p ) ['] one-pattern parts-by ;
+\ The parts of a pattern in brackets: ends? ( c-addr u -- flag ) tells the word that
+\ closes it; one ( -- p ) reads the part that the last token begins, and a token more.
+: parts-end? ( ends? one p -- ends? one p flag )
+  the-token dup 0= s" the text ends inside this pattern" ?refuse  4 pick execute ;
+: next-part+ ( ends? one p -- ends? one p' ) over execute part+ ;
+: parts-by ( ends? one p "parts end" -- p )
+  next-token 2drop  parts-end? 0= if
+    next-part+  begin parts-end? 0= while comma part+ next-part+ repeat  then nip nip ;
 : tuple-from ( c-addr u "patterns >>" -- p )   \ Lean's opening signs
-  stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
+  2>r ['] tuple-end? ['] this-pattern 2r> stands-for wrapped parts-by
+  s" ⟩" stands-for part+ ;
 : tuple-pattern ( "patterns >>" -- p ) s" ⟨" tuple-from ;
 : tuple-names ( "patterns ]" -- p )
-  s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
+  ['] list-end? ['] this-pattern s" (" stands-for wrapped parts-by
+  s" )" stands-for part+ ;
 ' tuple-names is pair-names
 \ struct[ field a := a  field b := p  .. ], a structure's parts by their names:
 \ { a , b := p , .. }, for a := a is what Lean's macro makes of a alone.
+: same-named? ( name p -- flag )
+  ['] lone-part outermost piece-text rot piece-text lfa-token= ;
 : assigned ( name := p -- p' )
-  {: name sign p :}  p ['] lone-part outermost piece-text name piece-text lfa-token=
-  if p else name wrapped sign part+ p part+ then ;
-: field-pattern ( "NAME := p" -- p c-addr u )   \ behind field
+  2 pick over same-named? if nip nip else -rot swap wrapped swap part+ swap part+ then ;
+: field-pattern ( "NAME := p" -- p )   \ behind field
   name-token 2drop here-token  next-token s" :=" lfa-token= 0= ?assigned  here-token
-  next-token one-pattern {: a u :}  assigned a u ;
-: struct-part ( c-addr u -- p c-addr' u' )
-  2dup s" .." lfa-token= if 2drop here-token next-token exit then
-  s" field" lfa-token= 0=
+  next-token one-pattern assigned ;
+: struct-part ( -- p )
+  the-token s" .." lfa-token= if here-token next-token 2drop exit then
+  the-token s" field" lfa-token= 0=
   s" 'field' and a name stand in the struct[ ] of a pattern" ?refuse
   field-pattern ;
 : struct-pattern ( "fields ]" -- p )
-  s" {" stands-for wrapped  ['] list-end? ['] struct-part parts-by
+  ['] list-end? ['] struct-part  s" {" stands-for wrapped parts-by
   s" }" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
@@ -90,15 +91,15 @@ defer pattern ( c-addr u -- p )
   2dup tuple-begins? if 2drop tuple-pattern true exit then
   2dup bracket-pattern dup if nip nip execute true then ;
 : alternatives ( -- p )   \ ( p | q ) in another pattern
-  here-token wrapped  next-token one-pattern s" )" lfa-token= 0=
+  here-token wrapped  next-token one-pattern  the-token s" )" lfa-token= 0=
   s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;
 :noname ( c-addr u -- p )
   opened-pattern if exit then
   2dup s" @<<" lfa-token= if 2drop s" @⟨" tuple-from exit then
   s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
 : patterns-to ( p "patterns ]" -- p )
-  next-token begin 2dup list-end? 0= while
-    one-pattern 2>r level-max level-max placed part+ 2r> repeat 2drop ;
+  next-token 2drop  begin the-token list-end? 0= while
+    this-pattern level-max level-max placed part+ repeat ;
 
 \ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
 \ and var: tuple[ a b ] for (a, b); those of a structure var: struct[ field a := a ].

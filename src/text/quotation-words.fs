@@ -21,7 +21,7 @@ lf-text-private set-current
 : inside-quote ( from to -- from' to' ) 1- swap 2 + swap ;   \ without `( and )
 : picture-ended ( -- ) picture-closer out+ ;
 : picture-text ( c-addr u -- )   \ of the Lean file, in `[[ ]]
-  {: a u :}  a u  a ww ww-text 2@ drop - a u column-of
+  2dup over ww ww-text 2@ drop - -rot column-of
   picture-opener lean-within picture-ended ;
 : picture-out ( stx -- )
   dup all-said  span-of 2dup comments-in-lean

@@ -54,15 +54,15 @@ lf-bridge set-current
 : loosely ( i*x xt -- j*x ) true renames rn-loose cell-with ;
 lf-bridge-private set-current
 : same-number? ( nat1 nat2 -- flag ) nat-eq 0<> ;
-: one-of-pair? ( nat1 nat2 a-addr -- flag )
-  {: p :}  p goes-to @ same-number? swap p goes-from @ same-number? or ;
+: beside-pair ( nat1 nat2 a-addr -- flag1 flag2 )   \ whether each is its side's
+  dup goes-from @ swap goes-to @ rot same-number? -rot same-number? ;
+: one-of-pair? ( nat1 nat2 a-addr -- flag ) beside-pair or ;
 : goes-here? ( nat1 nat2 slab k -- nat1 nat2 slab flag )   \ the k-th pair has one of them
   over slab-at swap >r  >r 2dup r> one-of-pair?  r> swap ;
 : pair-of ( nat1 nat2 slab -- a-addr | 0 )
   {: s :}  s  s slab-count ['] goes-here? find-index
   if nip nip s slab-at else 2drop 0 then ;
-: this-pair? ( nat1 nat2 a-addr -- flag )
-  {: p :}  p goes-to @ same-number? swap p goes-from @ same-number? and ;
+: this-pair? ( nat1 nat2 a-addr -- flag ) beside-pair and ;
 : together+ ( nat1 nat2 slab -- flag )   \ they go together there, from now on
   {: s :}  2dup s pair-of ?dup if this-pair? else s slab-2push ?room true then ;
 \ (A number that is an object of its own can lie in a name that is let go of: not kept.)

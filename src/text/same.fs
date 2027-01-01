@@ -90,8 +90,7 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : name-said ( s leaf -- s' )
   leaf-text msg+ s"  " msg+ ;
 : names-said ( stx -- s ) s" " msg-new swap ['] name-said swap leaves-each ;
-: one-text? ( s1 s2 -- flag )   \ both let go
-  {: s t :}  s string-text t string-text compare 0=  s dec t dec ;
+: one-text? ( s1 s2 -- flag ) 2dup string-eq -rot dec dec ;   \ both let go
 : same-names? ( names1 names2 -- flag ) names-said swap names-said one-text? ;
 : same-typed? ( names1 T1 names2 T2 -- flag )
   {: n1 t1 n2 t2 :}

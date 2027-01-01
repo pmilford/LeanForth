@@ -114,6 +114,9 @@ begin-structure /cp
   field: cp-init            \ true: file and module import Init (leans-own?)
   2 cells +field cp-imports \ compared-imports's two Arrays
   field: cp-relisted        \ true: the two lists are not one, import by import
+  field: cp-unit            \ units-compare.fs's: the unit that is compared, how many
+  field: cp-own#            \ constants the stage has of it, and whether its lines were
+  field: cp-read            \ read beside Lean's
 end-structure
 /cp context-record: cp
 lf-bridge set-current

@@ -276,9 +276,9 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   >r 2dup r@ swap tuple@ swap r> swap tuple@ swap ;
 \ As long as each other, and xt ( t1 t2 i -- t1 t2 flag ) true of each place.
 : tuples-alike? ( t1 t2 xt -- flag )
-  {: xt :}  2dup ['] long 2each <> if 2drop false exit then  dup long xt all? nip nip ;
+  >r 2dup ['] long 2each <> if rdrop 2drop false exit then  dup long r> all? nip nip ;
 : item-alike? ( t1 t2 i -- t1 t2 flag )
-  {: i :}  i items-at  i /rule-items mod rule-rhs-item = if alike? else = then ;
+  dup >r items-at  r> /rule-items mod rule-rhs-item = if alike? else = then ;
 : rules-alike? ( t1 t2 -- flag ) ['] item-alike? tuples-alike? ;
 : item= ( t1 t2 i -- t1 t2 flag ) items-at = ;
 : rules@ ( t -- t' ) more-rec-rules swap tuple@ ;

@@ -799,10 +799,12 @@ lf-bridge-private set-current
   over ok? 0= if drop quot-stood exit then nip
   dup 0< swap ks-slot = or  ks-warned? 0= and 0= if not-quot exit then
   ks-slot 1 ks ks-user-set set-grown ;
+: quot-after ( k -- next ) if ks-slot 1+ else -1 then ;
+: quot-alone ( fuel k one -- outcome ) -rot quot-set false swap run-in ;
+: quot-judged ( fuel k one -- outcome ) over quot-after >r quot-alone r> quot-taken ;
 : quot-step ( cinfos fuel k -- outcome )
-  {: k :} swap k array-uget-borrowed counted array-of-one {: one :}
-  k if ks-slot 1+ else -1 then {: next :}
-  0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;
+  0 ks ks-lines !  rot over array-uget-borrowed counted array-of-one
+  ['] quot-judged ['] dec finally ;
 lf-bridge set-current
 : ks-run-quot ( cinfos fuel -- outcome )
   {: cinfos fuel :}  outcome-ok

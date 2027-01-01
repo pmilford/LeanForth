@@ -632,16 +632,16 @@ reason = "a name behind an `end` is read with the letters of those that ended, s
 [[fault]]
 id = "pattern-end-untold"
 file = "src/text/patterns.fs"
-old = '''  {: ends? :}  dup 0= s" the text ends inside this pattern" ?refuse'''
-new = '''  {: ends? :}'''
+old = '''the-token dup 0= s" the text ends inside this pattern" ?refuse'''
+new = '''the-token'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a text that ends inside a pattern is told that 'field' must stand there"
 
 [[fault]]
 id = "init-read-leaks"
 file = "src/bridge/units.fs"
-old = '''a-name {: n :}  a-name {: p :}  ended  n p i init-entry+'''
-new = '''a-name counted {: n :}  a-name counted {: p :}  ended  n p i init-entry+'''
+old = '''ended  ['] counted 2each 0 ctor-2 ;'''
+new = '''ended  ['] counted 2each ['] counted 2each 0 ctor-2 ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "a line that is refused leaves the names it has counted up"
 
@@ -656,10 +656,8 @@ reason = "x of[ T ] of[ T ] is written as ((x : T) : T)"
 [[fault]]
 id = "every-stops-late"
 file = "src/rt/array.fs"
-old = '''0= if false unloop exit then loop true ;
-: array-count-if'''
-new = '''0= if drop then loop true ;
-: array-count-if'''
+old = '''if false unloop unloop exit then 1 cells +loop'''
+new = '''if then 1 cells +loop'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "array-every? is true of an Array with one that is not so"
 
@@ -682,10 +680,8 @@ reason = "struct[ field fast .. ] in an alternative takes the fast ones only, wh
 [[fault]]
 id = "pattern-field-written-twice"
 file = "src/text/patterns.fs"
-old = '''lfa-token=
-  if p else'''
-new = '''lfa-token= drop false
-  if p else'''
+old = '''same-named? if'''
+new = '''same-named? drop false if'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "{ x , y } of two fields is no more what Lean wrote"
 
@@ -776,8 +772,8 @@ reason = "an entry of `init` that is no pair of names is read as one"
 [[fault]]
 id = "inits-lost"
 file = "src/bridge/units.fs"
-old = '''  s" t" put  builtin? flag+  n number+  p number+'''
-new = '''  s" t" put  false flag+  n number+  p number+'''
+old = '''s" t" put  2 pick flag+'''
+new = '''s" t" put  false flag+'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "an entry of builtin_init is handed over as one of init"
 
@@ -820,16 +816,16 @@ reason = "{x, y} where names stand is taken for a set, and stays Lean text"
 [[fault]]
 id = "row-elsewhere-unwritten"
 file = "src/text/words.fs"
-old = '''if drop k n here? ?words else'''
-new = '''if drop true ?words else'''
+old = '''if r> drop here? ?words drop else'''
+new = '''if r> drop here? 0= ?words drop else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "Mathlib's K⟦n⟧ has no word, because the sign has a row for Hahn series, which are not there"
 
 [[fault]]
 id = "row-here-unasked"
 file = "src/text/words.fs"
-old = '''if drop k n here? ?words else'''
-new = '''if drop else'''
+old = '''if r> drop here? ?words drop else'''
+new = '''if r> drop 2drop drop else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that the reader takes for Lean's own form is written for another library's"
 

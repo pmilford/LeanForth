@@ -106,11 +106,11 @@ value-forms ' equations-out has-words declValEqns
   parts 2 child-of n field-assigned-out ;
 : lone-field-out ( stx -- )   \ field a, and in a pattern a := a
   rd rd-patterned @ if field-own-name names-itself-out else drop then ;
+: field-words-out ( stx n -- )
+  ['] field-begun say  over 0 child-of stx-text ?one-name word-out
+  over 1 child-of dup children# if swap field-parts drop else 2drop lone-field-out then ;
 : named-field-out ( stx n -- )   \ field a, whose value has its name, or field a := v
-  locals# {: f n names :}  ['] field-begun say
-  f 0 child-of stx-text ?one-name word-out
-  f 1 child-of dup children# if n field-parts else drop f lone-field-out then
-  names names-back ;
+  ['] field-words-out scoped-out ;
 : where-field-out ( stx n -- ) 2dup line-for named-field-out ;
 : where-out ( stx -- )   \ where and fields; the separators between them stay out
   dup 2 child-of leaves# ?words

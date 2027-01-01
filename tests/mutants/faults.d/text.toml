@@ -1343,7 +1343,7 @@ reason = "each `end` of a section with a local notation is told as a change of m
 [[fault]]
 id = "notation-sign-by-address"
 file = "src/text/notation.fs"
-old = '''here-place kept-token'''
+old = '''here-place 2swap kept-token'''
 new = '''here-place token'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the signs of a notation become those of the next one in the command: ⊥ ≤ ⊤ is ⊥ ≤ ⊥"
@@ -1581,8 +1581,8 @@ reason = "'_ gives a fact without a name, which `this` then names"
 [[fault]]
 id = "steps-obtain-type-lost"
 file = "src/text/steps.fs"
-old = '''typed? if swap p swap typed else p then'''
-new = '''typed? if nip p else p then'''
+old = '''obtain-pattern rot typed'''
+new = '''obtain-pattern rot drop'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "the type before by-obtain[ is dropped"
 
@@ -1927,8 +1927,8 @@ reason = "the steps behind disch have no end"
 [[fault]]
 id = "pattern-group-open"
 file = "src/text/patterns.fs"
-old = '''next-token one-pattern s" )" lfa-token= 0='''
-new = '''next-token one-pattern s" )" lfa-token= 0= 0 and'''
+old = '''the-token s" )" lfa-token= 0='''
+new = '''the-token s" )" lfa-token= 0= 0 and'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "( a | b ] is taken for a whole pattern"
 
@@ -2153,8 +2153,8 @@ reason = "a quote behind a backslash ends the text of a sign"
 [[fault]]
 id = "sign-operand-in-parentheses"
 file = "src/text/signs.fs"
-old = '''  dup 0= if a u xt execute then  a u depth-of'''
-new = '''a u xt execute  a u depth-of'''
+old = '''  2 pick 0= if 2dup r@ execute then'''
+new = '''  2dup r@ execute'''
 test = "$GFORTH tests/text/signs.fs"
 reason = "a name in the parentheses of a pattern hides a library name in the value"
 

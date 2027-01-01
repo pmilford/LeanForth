@@ -61,8 +61,10 @@ end-structure
   n if n s number-known? 0= if n s slab-push ?room then then ;
 : commands-noted ( leans? slab -- )
   cell over slab-open ?room  swap lone-ones ['] number-noted+ array-each drop ;
+: counted-if ( n x flag -- n' x ) if swap 1+ swap then ;
+: member-counted ( n nat lone -- n' nat ) lone-name over of-command? counted-if ;
 : members# ( nat leans? -- n )   \ the constants of a command
-  lone-ones [: ( nat lone -- nat flag ) lone-name over of-command? ;] array-count-if nip ;
+  0 -rot lone-ones ['] member-counted array-each drop ;
 
 \ ---- Whether two constants, two entries, two commands are one under the renaming.
 : simple-pair? ( c1 c2 -- flag ) [: cinfo-kind renamable-kind? ;] 2each and ;
@@ -83,18 +85,23 @@ end-structure
   false lone-ones ['] lone-member array-first nip 0= ;
 
 : entry-of? ( entry nat -- flag )   \ it names a constant of that command
-  {: n :}  pair-parts n of-command? swap n of-command? or ;
+  swap pair-parts 2 pick of-command? -rot swap of-command? or ;
 : entry-renamed? ( entry1 entry2 -- flag )
   over hd over hd name-renamed? if tl swap tl swap name-renamed? else 2drop false then ;
-: entries# ( nat entries -- n ) [: over entry-of? ;] inits-count-if nip ;
+\ The entries are two Arrays in one (inits.fs): of init, and of builtin_init.
+: entry-counted ( n nat entry -- n' nat ) over entry-of? counted-if ;
+: entries# ( nat entries -- n )
+  0 -rot [: ['] entry-counted array-each ;] array-each drop ;
+: same-entry? ( entry entry2 -- entry flag ) over swap entry-renamed? ;
 : entry-there? ( entry -- flag )
-  cp cp-inits @ [: ( entry entry2 -- entry flag ) over swap entry-renamed? ;]
-  inits-any? nip ;
+  cp cp-inits @ [: ['] same-entry? array-first ;] array-first nip 0<> ;
 : entry-lacking? ( nat entry -- nat flag )
   2dup swap entry-of? if entry-there? 0= else drop false then ;
+: lacking-entry? ( nat -- nat flag )   \ one of Lean's entries of that command
+  pg pg-inits @ [: ['] entry-lacking? array-first ;] array-first 0<> ;
 : entries-paired? ( own# lean# -- flag )
   cp cp-inits @ entries# over pg pg-inits @ entries# <> if drop false exit then
-  pg pg-inits @ ['] entry-lacking? inits-any? nip 0= ;
+  lacking-entry? nip 0= ;
 : commands-alike? ( own# lean# -- flag )
   {: n m :}  n m members-paired? if n m entries-paired? else false then ;
 : could-be-one? ( own# lean# -- flag )   \ with no other command asked
@@ -115,10 +122,10 @@ end-structure
   2dup = if drop false exit then
   over maybe@ rot maybe@ rot = >r = r> or ;
 : only-maybe? ( k -- flag ) pg pg-maybe slab-count ['] rival? any? nip 0= ;
+: only-so? ( xt k -- xt flag )
+  dup only-maybe? if maybe@ pair-numbers 2 pick execute else drop true then ;
 : every-only? ( xt -- flag )   \ xt ( own# lean# -- flag ) is true of each such pair
-  {: xt :}  pg pg-maybe slab-count 0 ?do
-    i only-maybe? if i maybe@ pair-numbers xt execute 0= if false unloop exit then then
-  loop true ;
+  pg pg-maybe slab-count ['] only-so? all? nip ;
 : entries-one? ( a1 a2 -- flag ) ['] entry-renamed? arrays-alike? ;
 : one-list? ( entries1 entries2 -- flag )   \ for init, and for builtin_init
   ['] entries-one? arrays-alike? ;

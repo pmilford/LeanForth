@@ -50,8 +50,8 @@ lf-text-private set-current
 : depth-of ( c-addr u -- n )   \ how many more ( than ) a token has
   0 {: n :}  begin dup while 2dup depth-here n + to n  1 /string repeat 2drop n ;
 : outer-part ( n xt part -- n' )
-  piece-text {: xt a u :}  a u string-token? if exit then
-  dup 0= if a u xt execute then  a u depth-of + ;
+  dup piece-text string-token? if 2drop exit then
+  piece-text rot >r  2 pick 0= if 2dup r@ execute then  rdrop depth-of + ;
 \ xt ( c-addr u -- ) on each token of a pattern outside of parentheses.
 : operands-bound ( p xt -- )
   {: p xt :}  0 p first-part begin dup while

@@ -40,11 +40,5 @@ lf-bridge set-current
 : init-entries ( md -- entries | 0 )
   md-entries dup ['] extension? all-so? 0= if drop 0 exit then
   both-inits dup ['] named-pairs? array-every? 0= if dec 0 then ;
-: inits-any? ( i*x entries xt -- i*x flag ) {: entries xt :}
-  entries 0 array-uget-borrowed xt array-first ?dup 0=
-  if entries 1 array-uget-borrowed xt array-first then 0<> ;
-: inits-count-if ( i*x entries xt -- i*x n ) {: entries xt :}
-  entries 0 array-uget-borrowed xt array-count-if >r
-  entries 1 array-uget-borrowed xt array-count-if r> + ;
 bridge-close
 base !

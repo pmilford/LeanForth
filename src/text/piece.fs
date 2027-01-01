@@ -13,8 +13,8 @@
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
 \   lean-sign ( c-addr u from to -- p )  a sign or keyword of Lean's that a word of the
 \                                        text stands for: Lean may not read it as a name
-\   picture-token ( c-addr u from to -- p )  Lean text, with `( before it and ) behind it
-\   kept-token ( c-addr u from to -- p ) the same, for a text that will not stay: a copy
+\   picture-token ( from to c-addr u -- p )  Lean text, with `( before it and ) behind it
+\   kept-token ( from to c-addr u -- p ) the same, for a text that will not stay: a copy
 \   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
 \                                        right end and +part ( p part -- p ) at its left
@@ -110,7 +110,7 @@ end-structure
 lf-text-private set-current
 \ A table of names alone, each with the cell 1 behind it.
 : names-worth ( n table "names" -- )   \ the rest of the line
-  {: n table :}  begin parse-name dup while table name-entry n , repeat 2drop ;
+  begin parse-name dup while 2over nip name-entry over , repeat 2drop 2drop ;
 : these-names ( table "names" -- ) 1 swap names-worth ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
@@ -188,15 +188,14 @@ lf-text set-current
 \ A token whose text will not stay where it is: it is copied.
 : kept+ ( c-addr u -- ) pc pc-kept slab-append ?room ;
 : kept# ( -- n ) pc pc-kept slab-count ;
-: token-kept ( at from to -- p )   \ its text is what is kept from at on
-  {: at from to :}  at kept# at - from to token  dup piece piece-kept on ;
-: kept-token ( c-addr u from to -- p )
-  {: a u from to :}  kept# a u kept+ from to token-kept ;
+: token-kept ( from to at -- p )   \ its text is what is kept from at on
+  dup kept# swap - 2swap token  dup piece piece-kept on ;
+: kept-token ( from to c-addr u -- p ) kept# >r kept+ r> token-kept ;
 \ Lean text of the quotation `( ), whose signs are put around it: its columns stay.
 16 constant raw-picture
-: picture-token ( c-addr u from to -- p )
-  {: a u from to :}  kept#  s" `(" kept+ a u kept+ s" )" kept+
-  from 2 - to token-kept  raw-picture over piece piece-raw ! ;
+: picture-token ( from to c-addr u -- p )
+  kept# >r  s" `(" kept+ kept+ s" )" kept+
+  swap 2 - swap r> token-kept  raw-picture over piece piece-raw ! ;
 : piece-text ( p -- c-addr u )   \ valid until the next kept-token
   piece dup piece-word 2@ {: a at u :}
   a piece-kept @ if at pc pc-kept slab-at else at then u ;

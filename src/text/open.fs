@@ -100,8 +100,8 @@ s" variable" naming-words name-entry
   over if over - s" :" search nip nip 0= else drop then ;
 : name-bound ( c-addr u variable? -- ) if local+ else ?pattern-local then ;
 : ?text-local ( end c-addr u -- end' )
-  {: end a u :}  a u gives-name? if a u + exit then
-  a u  end a named-behind?  name-bound  0 ;
+  2dup gives-name? if + nip exit then
+  rot 2 pick named-behind? name-bound 0 ;
 : lean-names-bound ( c-addr u -- )
   {: a u :}  false a u [: gives-name? or ;] names-in
   if 0 a u ['] ?text-local names-in drop then ;

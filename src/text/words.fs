@@ -257,12 +257,15 @@ defer term-out ( stx -- )
 : ?signs-hold ( stx signs? -- )   \ the word is of signs, or the form is the file's own
   if drop else 1 ctor-get own-form? 0= ?words then ;
 \ The row k n of a word is of another kind than stx, and holds here; or of its own.
-: ?row-holds ( signs? stx kind-addr kind-u -- )
-  {: stx k n :}  stx kind-text k n compare
-  if drop k n here? ?words else k n named-by-signs? or stx swap ?signs-hold then ;
+: ?row-holds ( stx kind-addr kind-u signs? -- )
+  >r 2 pick kind-text 2over compare
+  if r> drop here? ?words drop else named-by-signs? r> or ?signs-hold then ;
+: own-row? ( c-addr u -- flag )   \ it has no row, or is its own
+  2dup kind-by-row compare 0= ;
+: ?own-row ( stx c-addr u -- )
+  2dup own-row? if 2drop drop exit then  2dup sign-first? >r kind-by-row r> ?row-holds ;
 : ?own-word ( stx c-addr u -- c-addr u )   \ a word without a row names its kind
-  2dup kind-by-row {: stx a u k n :}
-  a u k n compare if a u sign-first? stx k n ?row-holds then  a u ;
+  2dup 2>r ?own-row 2r> ;
 : notation-out ( stx -- )
   dup node-said
   dup 2 ctor-get ['] ?term-out array-each

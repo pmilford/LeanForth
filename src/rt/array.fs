@@ -90,21 +90,22 @@ rt-macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
 \ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
 : array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
   a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
-\ Whether xt ( i*x elem -- i*x flag ) is true of every element of a (borrowed), and of how
-\ many it is; the first false ends array-every?.
-: array-every? ( i*x a xt -- i*x flag ) {: a xt :} a array-size 0 ?do
-  a i array-get-core xt execute 0= if false unloop exit then loop true ;
-: array-count-if ( i*x a xt -- i*x n ) 0 {: a xt n :}
-  a array-size 0 ?do a i array-get-core xt execute 0<> n swap - to n loop n ;
+\ Whether xt ( i*x elem -- i*x flag ) is true of every element of a (borrowed); the first
+\ false ends it. (xt is the index of an outer loop run once, as in lib/outcome.fs's all?.)
+: array-cells ( a -- a-addr u ) dup array-cptr swap array-size cells ;   \ its elements
+: array-every? ( i*x a xt -- i*x flag )
+  dup 1+ swap ?do array-cells bounds ?do
+    i @ j execute 0= if false unloop unloop exit then 1 cells +loop loop true ;
 lf-rt-private set-current
-: both-at ( a1 a2 i -- x1 x2 ) {: a b i :} a i array-get-core b i array-get-core ;
-: begin-alike? ( a1 a2 n xt -- flag ) {: a b n xt :}
-  n 0 ?do a b i both-at xt execute 0= if false unloop exit then loop true ;
+: both-at ( a1 a2 i -- x1 x2 ) tuck array-get-core -rot array-get-core swap ;
+: each-alike? ( a1 a2 xt -- flag )   \ of the places that a2 has
+  dup 1+ swap ?do dup array-size 0 ?do
+    2dup i both-at j execute 0= if 2drop false unloop unloop exit then
+  loop loop 2drop true ;
 lf-rt set-current
 \ As many in both, and xt ( x1 x2 -- flag ) true of each two at one place.
 : arrays-alike? ( a1 a2 xt -- flag )
-  {: a b xt :}  a array-size b array-size =
-  if a b a array-size xt begin-alike? else false then ;
+  >r over array-size over array-size = if r> each-alike? else rdrop 2drop false then ;
 rt-macro: array-fget ( a i -- x ) unbox array-uget ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;

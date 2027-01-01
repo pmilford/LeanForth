@@ -35,8 +35,8 @@ lf-text-private set-current
 : picture-counted ( c-addr u -- )
   program-in? if lean-counted else 1 rd rd-pictures +! then ;
 : picture ( "text ]]" -- v )
-  ?open  picture-closer lean-to  dup piece-text 2dup picture-counted
-  rot piece-place picture-token ;
+  ?open  picture-closer lean-to  dup piece-place
+  rot piece-text 2dup picture-counted  picture-token ;
 ' picture spelled `[[
 
 \ ---- In words.

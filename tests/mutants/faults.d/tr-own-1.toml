@@ -20,8 +20,8 @@ reason = "the Eq that the quotient rests on is assumed"
 [[fault]]
 id = "quot-outcome-unread"
 file = "src/bridge/session.fs"
-old = '''  0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;'''
-new = '''  0 ks ks-lines !  one swap false k quot-set run-in drop outcome-ok next quot-taken  one dec ;'''
+old = '''quot-alone r> quot-taken'''
+new = '''quot-alone drop outcome-ok r> quot-taken'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "a step's outcome is not read"
 
@@ -706,7 +706,7 @@ equivalent = "unreachable: a step of a copy is taken only when step-accepted? fi
 [[fault]]
 id = "quot-step-slot-any"
 file = "src/bridge/session.fs"
-old = '''  k if ks-slot 1+ else -1 then {: next :}'''
-new = '''  -1 {: next :}'''
+old = '''over quot-after >r'''
+new = '''-1 >r'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "no step of the quotient says which slot it must have"

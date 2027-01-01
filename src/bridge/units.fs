@@ -284,8 +284,8 @@ lf-bridge-private set-current
   tl [: ( s -- ) string-text text+ ;] array-each line. ;
 : texts-lines ( -- ) tt @ ?dup if ['] texts-line array-each then ;
 : init-line ( builtin? entry -- builtin? )
-  pair-parts ['] name>number 2each {: builtin? n p :}
-  s" t" put  builtin? flag+  n number+  p number+  line.  builtin? ;
+  pair-parts ['] name>number 2each
+  s" t" put  2 pick flag+  swap number+  number+  line. ;
 : inits-lines ( -- )
   ti @ ?dup 0= if exit then  s" b" put line.
   false swap [: ( flag a -- true ) ['] init-line array-each 0= ;] array-each drop ;
@@ -370,22 +370,21 @@ lf-bridge-private set-current
 \ (The names of files are no part of what is checked: units-files reads them.)
 : opened-read ( c-addr u -- )
   field-next 0= ?bad drop  number drop  field-next 0= ?bad drop  ended ;
+: next-text+ ( a c-addr u -- a' c-addr' u' ) field mk-string -rot 2>r array-push 2r> ;
 : told-texts-read ( c-addr u -- )
-  a-name {: n :}  mk-empty-array {: a :}
-  begin dup while field mk-string {: s :} a s array-push to a repeat 2drop
-  n counted a 0 ctor-2 un un-texts held+ ;
+  a-name mk-empty-array 2swap  begin dup while next-text+ repeat 2drop
+  swap counted swap 0 ctor-2 un un-texts held+ ;
 : inits-read ( c-addr u -- )   \ what follows is known; none yet
   ended  un un-inits @ ?bad
   mk-empty-array mk-empty-array array-push mk-empty-array array-push un un-inits ! ;
 : with-entry ( a i entry -- a' )   \ entry at the end of the i-th Array of a (all owned)
   {: a i entry :}  a i array-uget entry array-push  a swap i swap array-uset ;
-: init-entry+ ( name1 name2 i -- )
-  {: i :}  counted swap counted swap 0 ctor-2 {: entry :}
-  un un-inits cell-take i entry with-entry  un un-inits ! ;
+: names-entry ( c-addr u -- entry )   \ a pair of the two names that end a line
+  a-name -rot  a-name -rot  ended  ['] counted 2each 0 ctor-2 ;
 \ (Nothing is counted up before the line is known to be whole.)
 : init-read ( c-addr u -- )
-  un un-inits @ 0= ?bad  flag 1 and {: i :}
-  a-name {: n :}  a-name {: p :}  ended  n p i init-entry+ ;
+  un un-inits @ 0= ?bad  flag 1 and -rot names-entry
+  un un-inits cell-take -rot with-entry  un un-inits ! ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;
 : letter ( char -- i ) [char] a - ;

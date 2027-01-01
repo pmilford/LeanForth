@@ -252,8 +252,8 @@ texts-end constant share-texts
 : in-full? ( -- flag ) 1 shares-from 0= ;
 \ xt ( addr -- n ) gives what such a field of wt has: here, or in all texts.
 : .shares ( xt -- )
-  {: xt :}  #shares 0 do i if ." , " then
-    i share xt execute .decimal space  i share-texts texts-at type loop ;
+  #shares 0 do i if ." , " then
+    i share over execute .decimal space  i share-texts texts-at type loop drop ;
 : .names-said ( -- )   \ what three of the four names say
   ." with a picture: Forth words, but a quotation in Lean's order, `[[ ]]; "
   ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
@@ -285,7 +285,7 @@ texts-end constant share-texts
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
 : j-counts-of ( xt -- )   \ as .shares
-  {: xt :}  #shares 0 do i share xt execute  i share-keys texts-at j-n loop ;
+  #shares 0 do i share over execute  i share-keys texts-at j-n loop drop ;
 \ Its fields, but for the first two.
 : j-shares ( -- )
   s" translatedInFull" jw jw-key in-full? jw jw-bool
@@ -325,11 +325,12 @@ is lean-file-parse
   dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
+: count-told ( object view text -- object view n ) >r 2dup r> -rot said-n ;
 : shares-read ( object view -- )   \ (a text of a table lies there counted)
-  {: o v :}  #shares 0 do i share-keys texts-at drop 1- o v said-n  i share ! loop ;
+  #shares 0 do i share-keys texts-at drop 1- count-told i share ! loop 2drop ;
 : counts-read ( object view -- )
-  2dup shares-read {: o v :}
-  c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
+  2dup shares-read  c" comments" count-told wt wt-comments !
+  c" otherSigns" count-told wt wt-alike !  2drop ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
   c" cutAtExit" o v said-true? wt wt-cut !

@@ -91,7 +91,7 @@ lf-text-private set-current
 : tight-behind ( p c-addr u -- p c-addr u' )
   dup 0= if exit then  2dup + 1- c@ tight <> if exit then
   1-  2 pick first-part ?dup if leftmost glued drop then ;
-: sign-token ( c-addr u -- p ) here-place kept-token as-notation as-variable? ;
+: sign-token ( c-addr u -- p ) here-place 2swap kept-token as-notation as-variable? ;
 : sign-in ( p c-addr u more? -- p' )
   {: more? :}  untight {: joined? :}  tight-behind
   2dup ends-name? 0= {: apart? :}

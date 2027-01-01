@@ -52,13 +52,14 @@ lf-bridge-private set-current
 : line-tallied ( d how -- )
   over staged-name {: name :}  name dup number-kept  rot loose-beside? rot tally-name+
   name dec ;
-: alone-tallied ( d k read? -- )   \ only the file has it; its place, where it was read
-  if over line-place else drop 0 then swap line-lone+ ;
-: constant-compared ( d k own# read? -- ) {: d k own# read? :}
-  d own# read? how-of dup cmp-here =
-  if drop d k read? alone-tallied else d swap line-tallied then ;
-: constants-compared ( k own# read? -- ) {: k own# read? :}
-  own# 0 ?do i staged-block? 0= if i k own# read? constant-compared then loop ;
+: alone-tallied ( d -- )   \ only the file has it; its place, where it was read
+  cp cp-read @ if cp cp-unit @ over line-place else 0 then swap line-lone+ ;
+: constant-compared ( d -- )
+  dup cp cp-own# @ cp cp-read @ how-of
+  dup cmp-here = if drop alone-tallied else line-tallied then ;
+: constants-compared ( k own# read? -- )
+  cp cp-read !  cp cp-own# !  cp cp-unit !
+  cp cp-own# @ 0 ?do i staged-block? 0= if i constant-compared then loop ;
 : unit-restaged ( k -- ) staged-new unit-staged ?room ;
 \ (Lines that the stage refuses leave it empty: then nothing of the unit equals Lean's.)
 : beside-staged? ( cinfos -- flag )   \ taken; the stage takes no text without a line

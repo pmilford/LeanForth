@@ -28,18 +28,19 @@ lf-text-private set-current
 : macro-parts-out ( stx k tail -- ) >r 1+ 1 but-last-out  r> 0 2 but-last-out ;
 : macro-names-known ( stx tail -- )
   swap dup children# 2 - child-of ['] name-noted children-each  expected-known ;
+: macro-pattern-out ( stx k -- ) over last-part-of macro-parts-out ;
+: macro-value-out ( stx k -- )
+  over last-part-of tail-value -rot  word-of rot drop  value+end-out ;
 : macro-out ( stx -- )
-  dup up-to-word-out over last-part-of {: k tail :}
-  dup k tail macro-parts-out  dup tail macro-names-known
-  k word-of rot drop  tail tail-value -rot value+end-out ;
+  dup up-to-word-out  2dup macro-pattern-out
+  over dup last-part-of macro-names-known  macro-value-out ;
 command-forms ' macro-out has-words macro
 command-forms ' macro-out has-words elab
 
 \ ---- macro_rules and elab_rules: [ (kind := k) ] [ : category ] [ <= t ] alternatives.
 : syntax-rules-out ( stx -- )
-  dup up-to-word-out {: k :}
-  dup k 1+ 1 but-last-out  dup expected-known
-  dup last-part-of 2 arms-out  k word-of end-word-out drop ;
+  dup up-to-word-out  2dup 1+ 1 but-last-out  over expected-known
+  over last-part-of 2 arms-out  word-of end-word-out drop ;
 command-forms ' syntax-rules-out has-words macro_rules
 command-forms ' syntax-rules-out has-words elab_rules
 

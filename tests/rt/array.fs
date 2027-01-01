@@ -159,12 +159,11 @@ T{ 7 4 a359 ' over? array-first a359 rc@ -> 7 4 5 1 }T
 T{ 7 9 a359 ' over? array-first -> 7 9 0 }T
 mk-empty-array constant a0
 T{ 7 1 a0 ' over? array-first -> 7 1 0 }T
-\ Whether all are so, and how many: the first that is not ends the first question alone.
+\ Whether all are so: the first that is not ends the question.
 : above? ( n x -- n flag ) unbox over > ;
 : above+? ( m n x -- m' n flag ) rot 1+ -rot above? ;
 T{ 2 a359 ' above? array-every?  3 a359 ' above? array-every?  9 a0 ' above? array-every? -> 2 true 3 false 9 true }T
-T{ 0 4 a359 ' above+? array-every?  0 4 a359 ' above+? array-count-if -> 1 4 false 3 4 2 }T
-T{ 9 a359 ' above? array-count-if  1 a0 ' above? array-count-if  a359 rc@ -> 9 0 1 0 1 }T
+T{ 0 4 a359 ' above+? array-every?  a359 rc@ -> 1 4 false 1 }T
 \ Two beside each other: another length is another Array, and the order counts.
 : of-two ( m n -- a ) swap box array-of-one swap box array-push ;
 : alike? ( a1 a2 -- flag ) 2dup ['] = arrays-alike? -rot dec dec ;
