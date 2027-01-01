@@ -1246,7 +1246,7 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(status, 0)
         source = (ROOT / "src/cli/elab.fs").read_text() + (ROOT / "src/cli/seeds.fs").read_text()
         for first, last, begin, end, one in ((": usage-options ( -- )", ": build-usage ( -- s )", "  elab [", "run Lean's own front end", "--compare"),
-                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of MODULE", "--own-seeds"),
+                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of each MODULE", "--own-seeds"),
                                              (": seeds-usage ( -- s )", ": seeds-arg ( c-addr u -- )", "  seeds [", "the files with Lean's code, from", "--json")):
             usage, shown = source.split(first)[1].split(last)[0], out[out.index(begin):out.index(end)]
             options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
