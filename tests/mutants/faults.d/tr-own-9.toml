@@ -1,0 +1,727 @@
+# Planted faults of branch tr-own-9 (docs/design/OWN_CIRCLE.md).
+
+[[fault]]
+id = "build-first-library-alone"
+file = "src/cli/build.fs"
+old = '''bd bd-asked @ [: string-text dotted walk ;] array-each ;'''
+new = '''bd bd-asked @ 0 array-uget-borrowed string-text dotted walk ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "build Init Std Lean builds Init, with status 0"
+
+[[fault]]
+id = "build-limit-first-alone"
+file = "src/cli/build.fs"
+old = '''bd bd-asked @ ['] left-one array-first ;'''
+new = '''bd bd-asked @ 0 array-uget-borrowed left-one ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--limit left out the second library, and the report does not say so"
+
+[[fault]]
+id = "build-stage0-unrecorded"
+file = "src/cli/build-record.fs"
+old = '''  seeds-word s" seeds" j-text  j-stage0 ;'''
+new = '''  seeds-word s" seeds" j-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build without --as-stage0 takes over modules made with it"
+
+[[fault]]
+id = "build-stage0-unsaid"
+file = "src/cli/build.fs"
+old = '''.seeds-said .as-stage0 ;'''
+new = '''.seeds-said ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report of --as-stage0 does not begin with it"
+
+[[fault]]
+id = "build-stage0-json-unsaid"
+file = "src/cli/build.fs"
+old = '''seeds-word s" seeds" j-text  j-stage0 ;
+: j-pack-name'''
+new = '''seeds-word s" seeds" j-text ;
+: j-pack-name'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --json nobody learns of --as-stage0"
+
+[[fault]]
+id = "build-stage0-for-any"
+file = "src/cli/build.fs"
+old = '''dup ?plain-module  dup ?as-stage0'''
+new = '''dup ?plain-module'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Mathlib built as if by a stage 0: files that Lean refuses are accepted"
+
+[[fault]]
+id = "build-stage0-late"
+file = "src/cli/build.fs"
+old = '''  run-ready  keeping-begun  ['] seeds-loaded part-seeds during'''
+new = '''  run-ready  runtime-stage0? false runtime-stage0!  keeping-begun  ['] seeds-loaded part-seeds during  runtime-stage0!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Lean keeps the answer that it got as the seeds were loaded: --as-stage0 changes nothing, and the report says that it is on"
+
+[[fault]]
+id = "seeds-stage0-uncounted"
+file = "src/cli/seeds.fs"
+old = '''  ss ss-record rc-stage0 @ if 1 ss ss-stage0 +! then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds from files made with --as-stage0 are told as if nothing were special"
+
+[[fault]]
+id = "record-stage0-any"
+file = "src/cli/build-record.fs"
+old = '''json-kind@ json-true <> ?bad true else'''
+new = '''json-kind@ drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record with asStage0 false, which no build writes, counts as one"
+
+[[fault]]
+id = "packages-root-by-prefix"
+file = "src/cli/packages.fs"
+old = '''2dup r> string-text compare 0= ;'''
+new = '''2dup r> string-text string-prefix? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a module of one package is built from another's folder"
+
+[[fault]]
+id = "packages-root-twice"
+file = "src/cli/packages.fs"
+old = '''  2dup pack-with if s"'''
+new = '''  2dup pack-with drop false if s"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a root in two packages: whichever comes first, unsaid"
+
+[[fault]]
+id = "packages-member-unknown"
+file = "src/cli/packages.fs"
+old = '''text-entry ?dup 0= ?bad
+'''
+new = '''text-entry ?dup 0= if rdrop drop exit then
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a misspelt member of the list is passed over"
+
+[[fault]]
+id = "packages-member-twice"
+file = "src/cli/packages.fs"
+old = '''json-find-last 0= ?bad  r> 1+ <> ?bad ;'''
+new = '''json-find-last 0= ?bad  rdrop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "of two folders of one package one is taken, unsaid"
+
+[[fault]]
+id = "packages-folder-from-here"
+file = "src/cli/packages.fs"
+old = '''packs packs-place @ string-text placed-below'''
+new = '''s" ." placed-below'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a relative folder is meant from where the build was started"
+
+[[fault]]
+id = "packages-folder-gone"
+file = "src/cli/packages.fs"
+old = '''r> if 2r> 3drop exit then
+  string-text 2r> exit-malformed cannot ;'''
+new = '''rdrop 2r> 3drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a package's folder that is not there is found only at its first module"
+
+[[fault]]
+id = "packages-long-list"
+file = "src/cli/packages.fs"
+old = '''st[ stat-size list-longest > then ;'''
+new = '''false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "any file is read as a list, however long"
+
+[[fault]]
+id = "real-folder-logical"
+file = "src/cli/elab-all.fs"
+old = '''CDPATH= cd -P -- '''
+new = '''CDPATH= cd -- '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the real path of LINK/.. is that of the folder the link lies in, not of where it leads"
+
+[[fault]]
+id = "build-workspace-unset"
+file = "src/cli/build.fs"
+old = '''['] run-there ended-how'''
+new = '''['] file-run ended-how'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code runs where the build was started: Mathlib's header linter is silent or fails"
+
+[[fault]]
+id = "build-workspace-passed"
+file = "src/cli/build.fs"
+old = '''  packages-space ?dup if string-text set-dir if'''
+new = '''  packages-space ?dup if string-text 2drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code runs where the build was started"
+
+[[fault]]
+id = "record-package-unsaid"
+file = "src/cli/build-record.fs"
+old = '''rc-package @ ?dup if string-text s" package" j-text then ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "another name for the package takes over the modules of the old one"
+
+[[fault]]
+id = "build-pack-options-unset"
+file = "src/cli/build.fs"
+old = '''  dup pk-options @ dup if counted then el el-defines held!
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a package's options are recorded and not given to Lean"
+
+[[fault]]
+id = "build-pack-name-unset"
+file = "src/cli/build.fs"
+old = '''  pk-name @ ?dup if string-text package! then ;'''
+new = '''  drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "private constants get names that Lake's build does not give them"
+
+[[fault]]
+id = "build-options-beside-list"
+file = "src/cli/build.fs"
+old = '''one-source? 0= options-beside? or ;'''
+new = '''one-source? 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "-D beside a list is taken and does nothing"
+
+[[fault]]
+id = "build-in-second-package"
+file = "src/cli/build.fs"
+old = '''either-in? or ;'''
+new = '''either-in? nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "only the last package's folder is kept free of the build"
+
+[[fault]]
+id = "build-made-in-package"
+file = "src/cli/build.fs"
+old = '''pk-real @ >r over string-text r> in-that? or ;'''
+new = '''pk-real @ >r over string-text r> in-that? nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the new folder is made among a package's sources before it is refused"
+
+[[fault]]
+id = "build-besides-unsaid"
+file = "src/cli/build.fs"
+old = '''.with-options  .packages  .besides'''
+new = '''.with-options  .packages'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "ProofWidgets' ready-made JavaScript is used and the report does not say so"
+
+[[fault]]
+id = "build-besides-taken-unsaid"
+file = "src/cli/build.fs"
+old = '''  dup mod-done @ if ['] beside+'''
+new = '''  dup mod-taken @ 0= if ['] beside+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a run that goes on says nothing of what an earlier one had read"
+
+[[fault]]
+id = "build-besides-each-time"
+file = "src/cli/build.fs"
+old = '''over string-eq ;] array-first if dec'''
+new = '''over string-eq ;] array-first drop false if dec'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that nearly each module reads is named thousands of times"
+
+[[fault]]
+id = "opened-by-place"
+file = "src/cli/build.fs"
+old = '''if rot s" @/" msg+ -rot then'''
+new = '''if rot packages-space string-text msg+ s" /" msg+ -rot then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record made in one workspace is believed in another: the file lies in the package's folder"
+
+[[fault]]
+id = "opened-relative-plain"
+file = "src/cli/build.fs"
+old = '''packages-space 0= or 0= if rot'''
+new = '''packages-space 2drop false if rot'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file named relatively has no sum: Mathlib's modules are made again each time"
+
+[[fault]]
+id = "record-space-name-lost"
+file = "src/cli/build-record.fs"
+old = '''2dup s" @/" string-prefix? if rdrop msg-new'''
+new = '''2dup s" @/" string-prefix? drop false if rdrop msg-new'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a name of the workspace has no sum"
+
+[[fault]]
+id = "record-mark-elsewhere"
+file = "src/cli/build-record.fs"
+old = '''3dup rot found-mark r> ='''
+new = '''2dup file-mark r> ='''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of the workspace is taken for a changed one"
+
+[[fault]]
+id = "run-there-goes-on"
+file = "src/cli/build.fs"
+old = '''if string-text set-dir if'''
+new = '''if string-text set-dir drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with its workspace gone a file's code runs somewhere else"
+
+[[fault]]
+id = "build-package-name-unsaid"
+file = "src/cli/build.fs"
+old = '''  dup j-pack-name  dup pk-folder @'''
+new = '''  dup pk-folder @'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the JSON does not say what Lean was told that a package is called"
+
+[[fault]]
+id = "build-workspace-unsaid"
+file = "src/cli/build.fs"
+old = '''  ." , workspace " packages-space string-text .text cr'''
+new = '''  cr'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report does not say where the files' code ran"
+
+[[fault]]
+id = "build-packages-all-told"
+file = "src/cli/build.fs"
+old = '''over pack-used? if execute'''
+new = '''over pack-used? 0<> true or if execute'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report names packages that had no part in it"
+
+[[fault]]
+id = "build-stage0-module-unsaid"
+file = "src/cli/build.fs"
+old = '''s" seeds" j-text  j-stage0
+  dup item j-ran'''
+new = '''s" seeds" j-text
+  dup item j-ran'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the lines of a build that was cut do not say --as-stage0"
+
+[[fault]]
+id = "build-limit-unnamed"
+file = "src/cli/build.fs"
+old = '''?dup if string-text s" stoppedBefore" j-text then'''
+new = '''drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --json nobody learns which module was not reached"
+
+[[fault]]
+id = "claim-zeroed-not"
+file = "src/lib/slab.fs"
+old = '''if tuck swap slab-unit erase outcome-ok'''
+new = '''if nip outcome-ok'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a record begins with what an old one left there"
+
+[[fault]]
+id = "noted-as-other-file"
+file = "src/bridge/units.fs"
+old = '''if fn-named  2dup fn-marked true else'''
+new = '''if 2dup 2>r fn-named  2r> fn-marked true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "the mark is asked of the name and not of the file"
+
+[[fault]]
+id = "circle-key-open"
+file = "scripts/own-circle.py"
+old = '''"shutIn": not self.options.open'''
+new = '''"shutIn": False'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a step made without walls counts as shut in"
+
+[[fault]]
+id = "circle-key-ours"
+file = "scripts/own-circle.py"
+old = '''files_below(ROOT, OURS))),'''
+new = '''files_below(ROOT, ("src", "bin")))),'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "another launcher made the step and nobody sees it"
+
+[[fault]]
+id = "circle-key-gforth"
+file = "scripts/own-circle.py"
+old = '''one_sum(digests(gforth, [*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))]))'''
+new = '''one_sum(len([*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))]))'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "another Gforth made the step and nobody sees it"
+
+[[fault]]
+id = "circle-key-seeds"
+file = "scripts/own-circle.py"
+old = '''"seeds": digests(seeds, SEEDS)'''
+new = '''"seeds": {}'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was made from other seeds"
+
+[[fault]]
+id = "circle-key-sources"
+file = "scripts/own-circle.py"
+old = '''"from": one_sum(start)'''
+new = '''"from": ""'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was made from other sources"
+
+[[fault]]
+id = "circle-key-list"
+file = "scripts/own-circle.py"
+old = '''one_sum(self.leans) if name in ("b2", "s2") else ""'''
+new = '''""'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the step was judged by another list of pinned Lean's"
+
+[[fault]]
+id = "circle-changed-meanwhile"
+file = "scripts/own-circle.py"
+old = '''if key != self.key(name):'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "LeanForth is edited while a step runs"
+
+[[fault]]
+id = "circle-judged-once"
+file = "scripts/own-circle.py"
+old = '''return same and not self.wrong(name, sums)'''
+new = '''return same'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "what was wanted then is not what is wanted now"
+
+[[fault]]
+id = "circle-said-unasked"
+file = "scripts/own-circle.py"
+old = ''' and line["said"] == self.said(name)'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the report of a step can be another one"
+
+[[fault]]
+id = "circle-check-refused"
+file = "scripts/own-circle.py"
+old = '''return refused + ['''
+new = '''return ['''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a check that refused a constant passes"
+
+[[fault]]
+id = "circle-check-unended"
+file = "scripts/own-circle.py"
+old = '''([] if len(whole) == 1 else ["no whole session"])'''
+new = '''[]'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a check that stopped half way passes"
+
+[[fault]]
+id = "circle-whose-files"
+file = "scripts/own-circle.py"
+old = '''"modules": all_of, "builtHere": all_of, '''
+new = '''"modules": all_of, '''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "seeds from Lean's own files pass for ours: the bytes are the same"
+
+[[fault]]
+id = "circle-stage0-uncounted"
+file = "scripts/own-circle.py"
+old = '''"asStage0": all_of if name == "s1" else 0,'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "files made as by a stage 0 come into the later rounds"
+
+[[fault]]
+id = "circle-no-records"
+file = "scripts/own-circle.py"
+old = ''' or "noRecords" in self.told(name)'''
+new = ''''''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a build without records counts"
+
+[[fault]]
+id = "circle-in-reach"
+file = "scripts/own-circle.py"
+old = '''if path == there or path in there.parents or there in path.parents'''
+new = '''if path == there'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "the steps can read Lean's shipped files"
+
+[[fault]]
+id = "circle-half-line"
+file = "scripts/own-circle.py"
+old = '''whole = text[:text.rfind("\n") + 1]'''
+new = '''whole = text'''
+test = "python3 tests/scripts/test_own_circle.py"
+reason = "a run that was cut can never be gone on with"
+
+[[fault]]
+id = "asks-unnoted"
+file = "src/cli/build.fs"
+old = ''' ['] asked-here io-asks! ;'''
+new = ''' ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what a file's code asked about is in no record: a refused module comes out as accepted in another workspace"
+
+[[fault]]
+id = "asks-dir-noted"
+file = "src/cli/build.fs"
+old = '''2dup below-dir? if rdrop 2drop exit then
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the record hangs on what else lies in DIR"
+
+[[fault]]
+id = "noted-below-proc"
+file = "src/cli/build.fs"
+old = ''': in-proc? ( c-addr u -- flag ) s" /proc" same-file? ;'''
+new = ''': in-proc? ( c-addr u -- flag ) 2drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "/proc/self/cwd/x is asked in another folder than the code's"
+
+[[fault]]
+id = "asks-one-mark"
+file = "src/cli/build.fs"
+old = '''if s" ?=" else s" ?!" then then ;'''
+new = '''drop s" ?=" then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "of two questions on one name one is lost"
+
+[[fault]]
+id = "asks-refused-answered"
+file = "src/cli/build.fs"
+old = '''io-answer 0<>  r@ asks-act = or if'''
+new = '''2drop  r@ asks-act = if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a refused name is recorded as if the disk had answered"
+
+[[fault]]
+id = "dir-other-modules-seen"
+file = "src/cli/build.fs"
+old = '''1- mod mod-mine @ then ;'''
+new = '''drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code sees modules that it does not import, so its answers hang on --jobs"
+
+[[fault]]
+id = "dir-direct-imports-alone"
+file = "src/cli/build.fs"
+old = '''  dup main-file folders-near  made-imports @ ['] mark-mine array-each ;'''
+new = '''  main-file folders-near ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Lean's search does not find what the imports import"
+
+[[fault]]
+id = "asked-not-again"
+file = "src/cli/build-record.fs"
+old = '''dup opened-same? if asked-same? else'''
+new = '''dup opened-same? if drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the questions are recorded and never asked again"
+
+[[fault]]
+id = "asked-last-alone"
+file = "src/cli/build-record.fs"
+old = '''over i question-held-same? and 2 +loop'''
+new = '''over i question-held-same? nip 2 +loop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "only the last question counts"
+
+[[fault]]
+id = "asked-missing-fits"
+file = "src/cli/build-record.fs"
+old = '''  dup rc-asked @ 0= if drop false exit then'''
+new = '''  dup rc-asked @ 0= if drop true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record made before the questions were noted is believed"
+
+[[fault]]
+id = "asked-link-followed"
+file = "src/cli/build-record.fs"
+old = '''s" itself-" string-prefix? 0= >r'''
+new = '''2drop true >r'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a question on a link is asked again of what it leads to"
+
+[[fault]]
+id = "asked-size-unsaid"
+file = "src/cli/build-record.fs"
+old = '''swap s" file-" msg+  swap stat-size msg-u+ ;'''
+new = '''drop s" file-" msg+ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of another size is the same to the record"
+
+[[fault]]
+id = "io-metadata-untold"
+file = "src/rt/io.fs"
+old = '''  over string-text 2 pick io-asked
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the questions on names are told to nobody"
+
+[[fault]]
+id = "io-remove-untold"
+file = "src/rt/io.fs"
+old = '''2dup io-acted  2dup io-closed? if 2drop ior-closed'''
+new = '''2dup io-closed? if 2drop ior-closed'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "by removing a name code learns whether it was there, and no record knows"
+
+[[fault]]
+id = "io-rename-one-told"
+file = "src/rt/io.fs"
+old = '''2over io-acted  2dup io-acted'''
+new = '''2over io-acted'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "the second name of a rename is in no record"
+
+[[fault]]
+id = "packages-list-kept"
+file = "src/cli/packages.fs"
+old = '''['] list-told [: free drop ;] finally'''
+new = '''['] list-told [: drop ;] finally'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the bytes of the list are never freed (the review's tenth fault)"
+
+[[fault]]
+id = "io-rights-untold"
+file = "src/rt/io.fs"
+old = '''2dup io-acted  2dup io-closed? if 3drop'''
+new = '''2dup io-closed? if 3drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "by changing a file's rights code learns whether it is there, and no record knows"
+
+[[fault]]
+id = "region-read-unasked"
+file = "src/rt/region.fs"
+old = '''  over code-has? 0= if drop not-kept exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code reads by its path a module that it does not import, and its record does not say so (T1)"
+
+[[fault]]
+id = "region-read-refused-too"
+file = "src/rt/region.fs"
+old = '''dup answer-disk = swap answer-file = or'''
+new = '''answer-none <>'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a name that is refused gives its region"
+
+[[fault]]
+id = "opened-below-dir"
+file = "src/rt/io.fs"
+old = '''if shut-to-write? else answered? then ;'''
+new = '''if shut-to-write? else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module file is opened to read by its place, a link or /proc"
+
+[[fault]]
+id = "asked-relative-answered"
+file = "src/cli/build-record.fs"
+old = '''2>r name-lasting  2r>'''
+new = '''2>r name-lasting drop true  2r>'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a relative question without a list is believed in another folder"
+
+[[fault]]
+id = "asked-empty-name"
+file = "src/cli/build.fs"
+old = '''  dup 0= if 2drop true else ['] in-proc? way-any? then ;'''
+new = '''  ['] in-proc? way-any? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the empty name is asked again as the workspace"
+
+[[fault]]
+id = "dir-itself-unseen"
+file = "src/cli/build.fs"
+old = '''  1 folder bd bd-near path!  mod'''
+new = '''  mod'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module without imports finds no DIR"
+
+[[fault]]
+id = "asks-act-believed"
+file = "src/cli/build.fs"
+old = '''io-answer 0<>  r@ asks-act = or if'''
+new = '''io-answer 0<> if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what a file's code did to the disk is taken for a question: one whose write failed is taken over when the folder has come (U1)"
+
+[[fault]]
+id = "io-open-act-untold"
+file = "src/rt/io.fs"
+old = '''if 2drop true else io-acted false then'''
+new = '''if 2drop true else 2drop false then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file opened to be written is recorded as one that was read"
+
+[[fault]]
+id = "io-open-closed-told"
+file = "src/rt/io.fs"
+old = '''2dup io-closed? if 2drop true else io-acted false then'''
+new = '''2dup io-closed? if io-acted true else io-acted false then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file kept from Lean's code is told as one that it wrote, and the module is made again each time"
+
+[[fault]]
+id = "region-save-untold"
+file = "src/rt/region-write.fs"
+old = '''io-own-name >r  r@ string-text 2dup io-acted
+'''
+new = '''io-own-name >r  r@ string-text
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "a module file saved by its path is in no record (U1)"
+
+[[fault]]
+id = "text-entry-next"
+file = "src/lib/texts.fs"
+old = '''entry-is? if nip nip exit'''
+new = '''entry-is? if nip nip text-next exit'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "the entry after the one sought: a member of a list is then looked for under another key"
+
+[[fault]]
+id = "text-index-from-one"
+file = "src/lib/texts.fs"
+old = '''if 3drop r> exit'''
+new = '''if 3drop r> 1+ exit'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "the index of the entry after it: seeds said to be known are told as ones of the user's own"
+
+[[fault]]
+id = "asked-mark-alone"
+file = "src/cli/build-record.fs"
+old = '''if nip 1 > else 2drop false then ;'''
+new = '''if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file whose name is ? is read as a question, and the two bytes of its mark are taken off one"
+
+[[fault]]
+id = "file-hooks-left"
+file = "src/cli/build.fs"
+old = '''ended-how  none-noted'''
+new = '''ended-how'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "what asks a build's file about names stays set, and runs for whatever the process does next"
+
+[[fault]]
+id = "near-folder-one"
+file = "src/cli/build.fs"
+old = '''2dup 1 -rot bd bd-near path! repeat 2drop ;'''
+new = '''2dup 1 -rot bd bd-near path! 2drop exit repeat 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "of the folders above a file's imports only the nearest is there for its code"
+
+[[fault]]
+id = "reserved-later-unwalked"
+file = "src/present/print-forth.fs"
+old = '''2dup 2>r cell+ lf-pf-each-in 2r> @ repeat 2drop ;'''
+new = '''2dup 2>r 2drop 2r> @ repeat 2drop ;'''
+test = "$GFORTH tests/present/print-deep.fs"
+reason = "the words that a tactic file reserves are left out of the walk"

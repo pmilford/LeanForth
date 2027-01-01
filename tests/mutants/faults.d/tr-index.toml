@@ -269,18 +269,18 @@ test = "$GFORTH tests/il/seed-open.fs"
 reason = "the seed goes on in the arena of the first line"
 
 [[fault]]
-id = "seeds-index-in-final"
+id = "seeds-whole-in-final"
 file = "src/cli/elab.fs"
-old = '''  final-run? el el-seeds-whole @ or if'''
-new = '''  el el-seeds-whole @ if'''
+old = '''  el el-seeds-whole @ if seeds'''
+new = '''  final-run? el el-seeds-whole @ or if seeds'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "a final run reads by the index"
+reason = "a final run reads the seeds whole, which takes 1.7 s longer"
 
 [[fault]]
 id = "seeds-index-in-a-list"
 file = "src/cli/elab.fs"
-old = '''  final-run? el el-seeds-whole @ or if'''
-new = '''  final-run? if'''
+old = '''  el el-seeds-whole @ if seeds'''
+new = '''  false if seeds'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a long list compiles every body of an index that has none"
 
@@ -310,20 +310,21 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "with --separate nothing says that the seeds are not those of pinned Lean"
 
 [[fault]]
-id = "seeds-told-in-final"
+id = "seeds-untold-in-final"
 file = "src/cli/elab.fs"
-old = '''  final-run? el el-seeds 2@ nip 0= or if exit then
+old = '''  el el-seeds 2@ nip 0= if exit then
   elab-loader'''
-new = '''  el el-seeds 2@ nip 0= if exit then
+new = '''  final-run? el el-seeds 2@ nip 0= or if exit then
   elab-loader'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "a final run, which reads the seeds whole anyway, says that there is no index"
+reason = "a list of final runs does not say why it takes longer: no index beside the seeds"
 
 [[fault]]
 id = "seeds-told-of-none"
 file = "src/cli/elab.fs"
-old = '''  final-run? el el-seeds 2@ nip 0= or if exit then'''
-new = '''  final-run? if exit then'''
+old = '''  el el-seeds 2@ nip 0= if exit then
+  elab-loader'''
+new = '''  elab-loader'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a list with --separate and no seeds first says that the seeds have no index beside them"
 

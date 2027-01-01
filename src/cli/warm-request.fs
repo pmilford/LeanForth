@@ -32,7 +32,6 @@ begin-structure /rq
   field: rq-after  field: rq-keep  field: rq-quick
   field: rq-seconds  field: rq-megabytes
   field: rq-most-seconds  field: rq-most-megabytes
-  2 cells +field rq-sought  \ a text looked for in a table
   /json +field rq-json
   /slab +field rq-ids       \ those used: a line feed, then each with one after it
 end-structure
@@ -58,12 +57,10 @@ end-structure
 : given-text ( key -- c-addr u true | false ) request-json member-text ;
 : text-or-none? ( key -- flag )
   dup given? if given-text dup if nip nip then else drop true then ;
-: text-among ( c-addr u table -- i | -1 )
-  -rot rq rq-sought 2!  rq rq-sought ['] text-at= rot texts-index ;
 texts-begin
 texts+ id op file text after keep quick seconds memoryMB
 texts-end constant request-keys
-: known-key? ( c-addr u -- flag ) request-keys text-among 0< 0= ;
+: known-key? ( c-addr u -- flag ) request-keys text-index 0< 0= ;
 \ Twice the same key: which of the two was meant?
 : key-once? ( key-token -- flag )
   request-json json-text@ {: a u | n :}  0 to n
@@ -114,7 +111,7 @@ texts-end constant asked-ops
 0 constant op-try   1 constant op-status   2 constant op-end
 : op-asked ( -- c-addr u )
   c" op" given-text 0= if no-fault exit then
-  asked-ops text-among dup rq rq-op !
+  asked-ops text-index dup rq rq-op !
   0< if s" op is try, status or end" else no-fault then ;
 : bool-or-none? ( key -- flag )
   dup given? 0= if drop true exit then

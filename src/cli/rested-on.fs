@@ -7,7 +7,7 @@
 \     files, which hold the code of imported macros and tactics, and what the file's own
 \     code read or wrote (include_str). They decide what the declarations say. Their names
 \     are that process's word, which a file made to deceive can change, and they are read
-\     here after the run.
+\     here after that process has ended.
 \ Not in it: what that code asked of the system without opening a file (the time, the
 \ environment, whether a file is there), and what was declared, for which --compare is.
 \ What it says is worth something only beside the list or the number of another
@@ -41,7 +41,8 @@
 \   rested-own ( -- )  LeanForth's own source is added
 \   rested-end ( -- )  no more; then
 \   rested-opened ( c-addr u -- )  the second part, from the text that the file's process
-\       handed over (units-files); rested-opened# ( -- n )  how many files that has
+\       handed over (units-files); rested-opened# ( -- n )  how many files that has;
+\       rested-whole? ( -- flag )  it was done since rested-begin
 \   rested-list ( report-addr report-u status -- c-addr u )  the whole list
 \   rested# ( -- n )  how many files its first part has
 \   digest$ ( c-addr u -- c-addr' u' )  the SHA-256 of a text in hexadecimal digits, valid
@@ -66,6 +67,7 @@ begin-structure /rs
   /slab +field rs-list        \ the whole list
   field: rs-files             \ how many
   field: rs-opened            \ and how many beside them the file's process opened
+  field: rs-whole             \ true: these are in it, too
   field: rs-fault             \ why the list is not whole: an outcome, or 0
   sha-digest-bytes +field rs-digest
   hex-digits +field rs-hex
@@ -75,6 +77,7 @@ end-structure
 ' rested-free context-teardown
 : rested# ( -- n ) rs rs-files @ ;
 : rested-opened# ( -- n ) rs rs-opened @ ;
+: rested-whole? ( -- flag ) rs rs-whole @ ;
 : hex$ ( digest -- c-addr u ) rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 : digest$ ( c-addr u -- c-addr' u' ) rs rs-digest told-sha256  rs rs-digest hex$ ;
 
@@ -110,12 +113,12 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
 : hash+ ( c-addr u -- ) rs rs-hashes slab-append ?dup if rested-fault then ;
 : list-name+ ( c-addr u -- )   \ the line's end with it
   short-name  2dup odd-name? if outcome-invalid rested-fault then
-  hash+ s\" \n" hash+ ;
+  rs rs-hashes slab-line+ ?dup if rested-fault then ;
 : rested+ ( name-addr name-u c-addr u -- )
   digest$ hash+  rs rs-digest bytes-sum!  s"   " hash+  list-name+  1 rs rs-files +! ;
 : rested-begin ( -- )
   1 rs rs-hashes units-anew  0 rs rs-files !  0 rs rs-opened !
-  0 rs rs-fault !  ['] rested+ bytes-used! ;
+  0 rs rs-fault !  false rs rs-whole !  ['] rested+ bytes-used! ;
 : rested-end ( -- ) 0 bytes-used! ;
 
 \ ---- LeanForth's own source: each file of its folder src that Gforth has loaded
@@ -156,12 +159,13 @@ texts-end constant start-scripts
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
 : read-after+ ( c-addr u mark sum-addr sum-u -- )
-  2drop drop  2dup plain-file? 0= if no-file+ exit then
-  2dup ['] slurp-file catch if 2drop no-file+ exit then
-  {: a u :}  a u rested+  a free throw ;
+  2drop drop  2dup file-slurped 0= if no-file+ exit then
+  over >r rested+  r> free throw ;
 : rested-opened ( c-addr u -- )
-  rested# {: n :}  s\" # opened while the file's code ran, as its process says:\n" hash+
-  ['] read-after+ units-files  rested# n - rs rs-opened !  n rs rs-files ! ;
+  rested# >r
+  s\" # opened while the file's code ran, as its process says:\n" hash+
+  ['] read-after+ units-files  rested# r@ - rs rs-opened !  r> rs rs-files !
+  true rs rs-whole ! ;
 
 \ ---- The list.
 : odd-refused ( -- )
@@ -171,7 +175,7 @@ texts-end constant start-scripts
   rs rs-fault @ ?dup 0= if exit then  outcome-invalid = if odd-refused then
   s" no memory for the list of what the run rested on" exit-limit fail ;
 : list+ ( c-addr u -- ) rs rs-list slab-append ?room ;
-: remark ( c-addr u -- ) s" # " list+ list+ s\" \n" list+ ;
+: remark ( c-addr u -- ) s" # " list+ rs rs-list slab-line+ ?room ;
 : .options ( -- )
   ." options: --final" el el-json @ if ."  --json" then
   el el-olean 2@ nip if ."  --compare" then

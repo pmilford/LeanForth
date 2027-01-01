@@ -40,8 +40,8 @@ reason = "fconv-1a: a number with the high bit set orders below 1"
 [[fault]]
 id = "utf8-count-ascii-only"
 file = "src/lib/bytes.fs"
-old = ''': utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $c0 and $80 <> - loop ;'''
-new = ''': utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $80 and $80 <> - loop ;'''
+old = ''': utf8-count ( addr u -- n ) tuck bounds ?do i c@ $c0 and $80 = + loop ;'''
+new = ''': utf8-count ( addr u -- n ) tuck bounds ?do i c@ $80 and $80 = + loop ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "fconv-1a: a multi-byte character is not counted"
 

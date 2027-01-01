@@ -656,12 +656,12 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : limited ( outcome -- exc | 0 ) limit-exc dup if exit-limit kd kd-code ! then ;
 \ Two constants of one name in the session, a library slot's and the file's.
 : clash-exc ( name -- exc )
-  s" LeanForth has checked the constant '" msg-new swap msg-name+
+  ks-other-met  s" LeanForth has checked the constant '" msg-new swap msg-name+
   s" ' of another environment that the file's code used, and the file has another" msg+
   exit-undecided unchecked-exc ;
 \ One that the declaration or question reached, and the Environment of the call lacks.
 : stray-text ( name -- s )   \ name consumed
-  dup s" LeanForth's kernel used the constant '" quoting swap dec
+  ks-other-met  dup s" LeanForth's kernel used the constant '" quoting swap dec
   s"  of another environment that the file's code used, and this one lacks it, or has"
   msg+ s"  another" msg+ ;
 : other-env-exc ( -- exc | 0 )

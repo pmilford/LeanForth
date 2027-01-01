@@ -1,11 +1,12 @@
 \ bin/leanforth elab --final [--rested-on LIST] [the options of elab] FILE.lean: the final
 \ run of one file (ADR 0029 K17; docs/user/ELAB.md, "The final run"), for when its author
 \ thinks that it is proved. It is the run of a list of one file (cli/elab-all.fs):
-\   - this process, started for the file alone, reads the seeds, the file and every module
-\     that it imports, and runs no code of the file;
+\   - this process, started for the file alone, reads the seeds (by their index, which
+\     LeanForth knows), the file and every module that it imports, and runs no code of the
+\     file; beside the next one it makes the index of the modules, of what it has read;
 \   - a copy of it runs Lean's code on the file and hands over what that declares;
 \   - another copy, which ran none of it, checks all of that and every constant of the
-\     imports that it uses, from nothing, and gives the report.
+\     imports that it uses, taking no check from elsewhere, and gives the report.
 \ Nothing is taken on trust, a proof with `sorry` or an axiom of its own gives status 6
 \ (--strict-axioms), and no result of an earlier run is used. The report ends with what
 \ the run rested on (cli/rested-on.fs), written to LIST when that is asked for.
@@ -105,13 +106,17 @@ lf-bridge-private set-current
 : stopped-short? ( c-addr u -- flag ) stopped-mark string-prefix? ;
 : t-no-list ( -- )
   ." the run stopped early: there is no list of what it rested on" cr ;
-: no-more ( item -- )   \ all that the list names is known now
-  rested-end  it-units slab-data rested-opened ;
-: rested-reported ( item -- )
-  dup it-short @ string-text stopped-short? if
-    drop json? 0= if t-no-list then exit then
-  dup no-more  dup it-record @ string-of rot it-status @ rested-list
+\ All that the list names is known when the file's process has ended, which is before its
+\ check begins: the files are read beside the check, by this process, which would wait; or
+\ at the end, when there was no check.
+: no-more ( item -- ) rested-end  it-units slab-data rested-opened ;
+: ?no-more ( item -- ) rested-whole? if drop else no-more then ;
+: rested-told ( item -- )
+  dup ?no-more  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
+: rested-reported ( item -- )
+  dup it-short @ string-text stopped-short?
+  if drop json? 0= if t-no-list then else rested-told then ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin
   json? 0= final-run? and if .final-run then ;
@@ -136,7 +141,7 @@ lf-bridge-private set-current
   dup ['] one-judged or-none-left  dup one-settled one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
-  rested-begin rested-own ['] in-this-run or-none-left
+  rested-begin rested-own  ['] ?no-more al al-beside !  ['] in-this-run or-none-left
   0 item one-reported ;
 ' (elab-final) is elab-final
 bridge-close

@@ -483,7 +483,7 @@ reason = "h : xs of membership: goes into any action"
 [[fault]]
 id = "open-line-lost"
 file = "src/text/open.fs"
-old = '''rd rd-running @ o op-at !'''
+old = '''rd rd-running @ over op-at !  '''
 new = ''''''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the refusal names the first word of the text and line 1, not the block"

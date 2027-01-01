@@ -168,8 +168,8 @@ lf-bridge-private set-current
 \ How many parts were made stands in the partials' names: a lost one is then missed.
 : partials-run ( -- n ) output out-run @ 8 * output out-count @ + ;
 : part-new ( fname -- part )
-  output out-parts slab-claim-one ?room {: part :}  part /part erase
-  partials-run part part-partial partial-run!  part part-fname held!  part ;
+  output out-parts slab-claim-zeroed ?room
+  partials-run over part-partial partial-run!  tuck part-fname held! ;
 : part-filled ( fname c-addr u -- )
   failed? if 2drop drop exit then
   {: fname a u :}  fname counted part-new {: part :}  u part part-bytes !
@@ -213,7 +213,7 @@ lf-bridge-private set-current
 : old-name ( fname -- s )
   string-text msg-new s" ." msg+ utime 1000 um/mod nip msg-u+ s" .old" msg+ ;
 : old-noted ( s -- )
-  output out-olds {: a :}  a @ 0= if mk-empty-array a ! then  a held+ ;
+  output out-olds held-more ;
 : aside ( k -- )
   output out-names @ swap array-get-core dup old-name {: fname old :}
   fname string-text old string-text rename-new ?dup if

@@ -109,10 +109,11 @@ T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
 \ A copy of the seeds with a malformed body that an initialiser needs: the seeds are at
 \ fault (4), not LeanForth (5).
 s" elab-runs-seeds" scratch-file 2constant bad-seeds$
-: seeds-copied ( -- )
-  pad 0 s" cp -r tests/cli/elab-seeds " bytes-append bad-seeds$ bytes-append system ;
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
+: seeds-copied ( c-addr u -- )   \ the three seeds into that folder, a new one
+  s" cp -r tests/cli/elab-seeds '" 2swap s+ s" '" s+ shell ;
 : bad-init$ ( -- c-addr u ) pad 0 bad-seeds$ bytes-append s" /init.seed" bytes-append ;
-seeds-copied
+bad-seeds$ seeds-copied
 s\" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc bad\nM Bad.A 0\nF Bad.c tobj 0\nV 1 tobj num 12a\nR 1\nend 1 1 0\n"
 bad-init$ written
 T{ s" good.lean" listed{ s" --seeds" arg+ bad-seeds$ arg+ ran$
@@ -363,13 +364,14 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 \ (Seen in the index of the run alone: a copy that lets it go knows nothing of it.)
 : two-proofs-seen ( -- ) [: mp-many? ;] ['] mp-two-proofs? replace-word ;
 \ Where that cannot be found out, as when a module can be in no view, it is not answered
-\ here either, nor by a file checked again from nothing: that says so of itself.
+\ here either, nor by a file checked again from nothing: that says so of itself. (A final
+\ run asks the index that it goes on with, once: a fault in that is one of the run.)
 variable asked#
 : question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if -9 throw then false ;
 : question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
 ' question-refused is before-run
-T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
-T{ s\" \nerror: whether two of its modules prove one theorem over different axioms is not known\n" told?
+T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 5 }T
+T{ s\" \nerror: internal fault; nothing of the file counts\n" told?
    s" accepted" told? -> true false }T
 \ (The first check of a list ends here, so that the file is checked again; then its own
 \ process is asked, which the double of it here does not know: 5.)
@@ -426,6 +428,16 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
 T{ list$ slurp-file s\"   Makefile\n# not read after the run: no/such\n" holds
    list$ slurp-file s\"   AGENTS.md\n" holds  list$ slurp-file s\"   good.lean\n" holds -> true true true }T
 T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0 true }T
+\ These are read while the check runs: they are in the list, once, when its report comes.
+: tells-whole ( -- )
+  [: rested-whole? if ." files in the list before the report: " rested-opened# .decimal cr then ;]
+  ['] ?rows-saved replace-word ;
+' tells-whole is before-run
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   s\" said by the file\n\n---- " told?  s\" files in the list before the report: 2\n" told? -> 0 true true }T
+T{ list$ slurp-file s" # opened while" search nip nip  list$ slurp-file s" # opened while" search drop
+   1 /string s" # opened while" holds -> true false }T
+' noop is before-run
 ' noop is by-name'
 \ (A run that stops early leaves no list of an earlier one.)
 T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T
@@ -491,6 +503,18 @@ T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab
 T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":1}" told?
    s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
    -> 0 true true true false }T
+\ Proofs kept with one set of own seeds are not believed with another, nor with the known ones: the report's word
+\ for both sets is the same, and only the bytes of the last seed differ, by a name that nothing reads.
+: own-set ( c-addr u -- )   \ made in that folder, and named as it is
+  2dup seeds-copied
+  s" sed -i '1s|[^ ]*$|" 2over s+ s" |' '" s+ 2swap s+ s" /lean.seed'" s+ shell ;
+s" elab-runs-own-1" scratch-file 2constant own-1$   own-1$ own-set
+s" elab-runs-own-2" scratch-file 2constant own-2$   own-2$ own-set
+: own-seeds, ( c-addr u -- ) s" --own-seeds" arg+ arg+ ;
+: own-using$ ( c-addr u -- n f1 f2 )   \ its status; were the proofs checked now, or believed?
+  2>r t{ 2r> own-seeds, using$  s\" ; uses 1 imported constants, all checked in this run\n" told?  believed? ;
+T{ own-1$ own-using$  own-1$ own-using$  own-2$ own-using$ -> 0 true false 0 false true 0 true false }T
+T{ t{ using$ checked-now? believed? -> 0 true false }T
 \ A proof that the kernel needs is asked for by the check that had only its statement, which
 \ is made again with it and the one that it rests on: the same verdict as of a final run, and the report says so.
 : box$ ( -- n ) ['] uses-box is file ran$ ;

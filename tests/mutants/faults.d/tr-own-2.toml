@@ -173,8 +173,10 @@ reason = "a part that did not come whole is taken as it is"
 [[fault]]
 id = "build-five-names"
 file = "src/cli/build.fs"
-old = '''m made-parts @ 0 ?do m made-files'''
-new = '''5 0 ?do m made-files'''
+old = '''dup made-parts @ 0 ?do
+    2dup made-files'''
+new = '''5 0 ?do
+    2dup made-files'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code is told of parts that a module does not have, and Lean reads them"
 
@@ -245,9 +247,9 @@ reason = "imports in a circle are no error"
 [[fault]]
 id = "build-into-sources"
 file = "src/cli/build.fs"
-old = '''  source-folder dir-parent string-text rot in-that?
+old = '''  dir-parent false ['] or-inside packages-each swap dec
   if s"'''
-new = '''  source-folder dir-parent string-text rot in-that? drop false
+new = '''  dir-parent false ['] or-inside packages-each swap dec drop false
   if s"'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the module files go among the sources"
@@ -306,8 +308,8 @@ reason = "the first regions given from memory end the run when none was read bef
 [[fault]]
 id = "build-way-answered"
 file = "src/cli/build.fs"
-old = '''in-shut? if answer-refused else answer-disk then exit then'''
-new = '''2drop 0 exit then'''
+old = '''0= if disk-answer exit then'''
+new = '''0= if 2drop 0 exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "through a link from outside a file's code reads the build's folder from the disk"
 
@@ -348,8 +350,8 @@ reason = "a constant that the kernel was never asked about passes"
 [[fault]]
 id = "build-folder-by-text"
 file = "src/cli/build.fs"
-old = '''if in-shut? if answer-refused else answer-disk then exit then'''
-new = '''if below-dir? if answer-refused else answer-disk then exit then'''
+old = '''in-shut? if answer-refused else answer-disk then ;'''
+new = '''below-dir? if answer-refused else answer-disk then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a name that leads into DIR by .. from above it is answered by the disk"
 
@@ -505,8 +507,8 @@ reason = "whether a part has the bytes that were judged is not asked"
 [[fault]]
 id = "build-limit-unsaid"
 file = "src/cli/build.fs"
-old = '''dotted dup met-mark swap dec 0= ;'''
-new = '''dotted dup met-mark swap dec drop false ;'''
+old = '''  left-out ?dup if'''
+new = '''  0 if 0'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "that --limit left out the module named is not told"
 
@@ -561,8 +563,8 @@ reason = "the unfinished files of two runs have the same names"
 [[fault]]
 id = "build-name-gap"
 file = "src/cli/build.fs"
-old = '''  bd bd-library 2@ dotted-gap? if usage then ;'''
-new = '''  ;'''
+old = '''  2dup dotted-gap? if usage then  msg-new bd bd-asked'''
+new = '''  msg-new bd bd-asked'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "build A. builds A"
 

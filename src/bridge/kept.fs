@@ -140,8 +140,9 @@ lf-bridge-private set-current
 
 \ ---- The keys.
 : key+ ( c-addr u -- ) kp kp-text slab-append ?room ;
+: key-line+ ( c-addr u -- ) kp kp-text slab-line+ ?room ;
 : part-sums+ ( sums m -- sums )
-  md@ mp-files-of  dup u>decimal key+ s\" \n" key+
+  md@ mp-files-of  dup u>decimal key-line+
   bounds ?do i over sum@ sha-digest-bytes key+ loop ;
 : import-key+ ( flag import -- flag' )
   over 0= if drop exit then
@@ -151,7 +152,7 @@ lf-bridge-private set-current
   true swap md@ md-imports dup array-shaped?
   if ['] import-key+ array-each else 2drop false then ;
 : name-key+ ( m -- )
-  mp-name@ s" " msg-new swap msg-name+ dup string-text key+ dec  s\" \n" key+ ;
+  mp-name@ s" " msg-new swap msg-name+ dup string-text key-line+  dec ;
 \ (A module that can be in no view has none, nor one that imports such a one: a module's
 \ number comes after those of its imports.)
 : summed? ( sums m -- sums flag )   \ each of its files has a sum

@@ -47,6 +47,10 @@
    ],
    "description": "whether Lean's code, which made these files, was that of the seeds that LeanForth is made for, or of own ones (--own-seeds)"
   },
+  "asStage0": {
+   "const": true,
+   "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+  },
   "module": {
    "type": "string",
    "description": "its name"
@@ -61,7 +65,11 @@
    "items": {
     "type": "string"
    },
-   "description": "the -D options, NAME=VALUE, in their order"
+   "description": "the options of -D or of the module's package, NAME=VALUE, in their order"
+  },
+  "package": {
+   "type": "string",
+   "description": "what a list of packages calls the module's package; absent when it says nothing"
   },
   "imports": {
    "type": "array",
@@ -145,15 +153,38 @@
     "properties": {
      "name": {
       "type": "string",
-      "description": "its name; one that begins with ./ is its place below the folder of the sources"
+      "description": "its name; one that begins with ./ is its place below the folder of the sources, one with @/ its name from the workspace of the packages"
      },
      "sha256": {
       "type": "string",
-      "description": "the sum, taken by the file's process as it opened the file; the word gone when it says nothing for a later run: there was no such file, it was changed since, or its name is relative to the folder in which the build was started"
+      "description": "the sum, taken by the file's process as it opened the file; the word gone when it says nothing for a later run: there was no such file, it was changed since, its name leads through /proc, or it is relative and there is no workspace"
      }
     }
    },
    "description": "the files that the file's process says it opened besides"
+  },
+  "asked": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "answer"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "its name, as one in opened"
+     },
+     "answer": {
+      "type": "string",
+      "pattern": "^(gone|(itself-)?(none|folder|link|other|file-[0-9]+|error-[0-9]+))$",
+      "description": "what was there: none, folder, other, link, file-N with its N bytes, or error-N with the system's number; behind itself- when a link was asked and not what it leads to; gone when it says nothing for a later run"
+     }
+    }
+   },
+   "description": "the names that the file's code asked about without opening them; and those that it wrote, saved a module to, removed, renamed or gave rights, these always with gone. A later build asks again, and one other answer has the module made again. A record without it is of an older LeanForth and is not gone on from"
   },
   "constants": {
    "type": "integer",

@@ -43,9 +43,11 @@ set-current
 bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
 variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
-\ (It tells their bytes too, which are others when the seeds are.)
-:noname ( -- ) seeds-kind @ seeds-noted
-  s" init.seed" seeds-kind @ seeds-own = if s" own" else s" known" then bytes-used ;
+variable stage0-then   \ what Lean's code would have been told as the seeds were loaded
+\ (It tells their bytes too, which are others when the seeds are: also those of two sets of own ones.)
+2variable own-bytes   s" own" own-bytes 2!
+:noname ( -- ) runtime-stage0? stage0-then !  seeds-kind @ seeds-noted
+  s" init.seed" seeds-kind @ seeds-own = if own-bytes 2@ else s" known" then bytes-used ;
 ' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
 :noname ; ' ?bodies-made replace-word
@@ -54,8 +56,9 @@ variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the se
 variable to-slab
 : say ( c-addr u -- ) to-slab @ slab-append throw ;
 : say-n ( n -- ) 0 <# bl hold #s #> say ;
+here 1000 allot 1000 get-dir s" /tests/bridge/fixtures/built/" s+ 2constant fixtures   \ (a file may run elsewhere)
 : fixture-part ( name-addr name-u ending-addr ending-u -- c-addr u )
-  2>r s" tests/bridge/fixtures/built/" 2swap s+ 2r> s+ slurp-file ;
+  2>r fixtures 2swap s+ 2r> s+ slurp-file ;
 : ending ( k -- c-addr u )
   case 0 of s" .olean" endof 1 of s" .olean.server" endof 2 of s" .olean.private" endof
     3 of s" .ir.sig" endof 4 of s" .ir" endof 0 0 rot endcase ;
@@ -66,6 +69,7 @@ variable to-slab
   n 0 ?do a u i ending fixture-part say loop  units-said 2@ say ;
 : sends-with ( status "name" -- ) parse-name 1 s" words" parts-sent ;
 : sends ( "name" -- ) 0 sends-with ;
+: told-stage0 ( u8 -- ) 1 = if s" sends Base" else s" 1 ends no" then evaluate ;
 : sends-five ( "name" -- ) 0 parse-name 5 s" ok" parts-sent ;
 : ends ( status "why" -- )   \ with that status and no parts
   say-n 0 say-n parse-name dup say-n s\" \n\n" say say ;
@@ -83,17 +87,24 @@ T{ 0 run-with  1 run-with -> 0 1 1 0 }T
 \ The real one first, with nothing of a file in it: it begins with no status and no count of
 \ the files before it, which are the first process's.
 :noname ; ' library-left replace-word   :noname ( k -- ) drop ; ' this-module replace-word
-:noname ( xt -- ) drop ; ' ended-how replace-word
+variable ended-xt   :noname ( xt -- ) ended-xt ! ; ' ended-how replace-word
 :noname ( slab -- ) drop ; ' message-made replace-word
-T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @ -> 0 0 }T
+T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @  ended-xt @ ' run-there = -> 0 0 true }T
+2variable it-does   :noname ( -- ) it-does 2@ evaluate ; ' file-run replace-word
 :noname ( k slab -- )
-  to-slab !  names-closed  dup mod main-file output!  item it-text @ second-line evaluate ;
+  to-slab !  names-closed  dup mod main-file output!  dup imports-marked  dup mod mod-pack this-package
+  item it-text @ second-line it-does 2!  run-there ;
 ' file-copy replace-word
 
 : two-ends ( -- ) s\" \n\n" say ;
 : long-part ( -- )   \ of more bytes than come
   0 say-n 1 say-n 2 say-n s\" \n99999 \nok" say s" abc" say ;
-s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
+2variable src-place   2variable out-place
+: src ( -- c-addr u ) src-place 2@ ;
+: out ( -- c-addr u ) out-place 2@ ;
+: places! ( src-addr src-u out-addr out-u -- ) out-place 2!  src-place 2! ;
+: first-places ( -- ) s" build-src" scratch-file s" build-out" scratch-file places! ;
+first-places
 : at-src ( c-addr u -- s ) src msg-new s" /" msg+ -rot msg+ ;
 \ What the code of a file (It) finds below DIR, by the runtime's words; which answers are not
 \ as they have to be is printed, and then the file ends as one with an error.
@@ -191,7 +202,7 @@ T{ s" Parted" built  s" Parted" s" .olean" same-file?  s" Parted" s" .olean.serv
 \ --limit: that many, from the first import on. As JSON: a line each, and one for all.
 T{ s" One --limit 1 --json" built
    s\" \"module\":\"Base\",\"seeds\":\"known\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
-   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
+   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":true,\"stoppedBefore\":\"One\",\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
 T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
@@ -199,6 +210,13 @@ T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D 
    s\" one of Lean's three: 4; such axioms declared here: P, Q, p, q\n" said? -> 0 true true true }T
 T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" asked for: One\n" said? -> 0 false true }T
 T{ s" One --strict-axioms" built -> 6 }T
+\ Several modules: each with what it imports, and nothing twice; the first that --limit left out.
+T{ s" One Parted One" built  s" modules: 3; accepted and written: 3;" said?  s\" asked for: One Parted One\n" said?
+   s" One.olean" there?  s" Parted.olean" there? -> 0 true true true true }T
+T{ s" One Parted --limit 2" built  s\" stopped by --limit: Parted itself was not built\n" said?
+   s" One.olean" there?  s" Parted.olean" there? -> 0 true true false }T
+T{ s" Parted One --json" built  s\" \"library\":\"Parted One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":false" said?
+   s" asStage0" said? -> 0 true false }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
 s\" - Base\nsends Free" s" Free" source   s\" - Base\nsends Marked" s" Marked" source
@@ -282,6 +300,12 @@ T{ s" loud 1 ends loud" one-file drop  s" It --json" built  s\" \"printed\":\"It
 \ ---- What the names below DIR are to a file's code: the modules accepted before it began,
 \ from memory, whatever the disk has; nothing else, and nothing can be written there.
 T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
+\ The same with DIR below a folder whose name begins with a dot, as ~/.cache has it.
+s" .dot" scratch-file 2constant dotted-place
+s" mkdir '" dotted-place s+ s" ' && cp -r '" s+ src s+ s" ' '" s+ dotted-place s+ s" /build-src'" s+ shell
+dotted-place s" /build-src" s+  dotted-place s" /build-out" s+  places!
+T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
+first-places
 s" ln -s '" out s+ s" ' '" s+ src s+ s" /Way'" s+ shell
 T{ s" looks-out" one-file s" It: accepted: 2 constants" said? -> 0 true }T
 \ A part taken from the disk meanwhile changes nothing for the files after it; the end of
@@ -449,6 +473,21 @@ s\" -\nsends Base" s" Base" source
 : as-first ( -- )   \ the sources
   s\" -\nran Base sends Base" s" Base" source  s\" - Base\nran One sends One" s" One" source
   s\" - Base\nran Two sends Fine" s" Two" source  s\" - One Two\n1 ends last" s" All" source ;
+\ --as-stage0: Lean's code is told so from before the seeds are loaded, also in a file's own
+\ process; the report says it, and the record. A run without it takes nothing over from there.
+s\" -\n0 box internal-is-stage0 told-stage0" s" Init" source
+: init-record ( -- c-addr u ) s" Init.json" out-file slurp-file ;
+T{ s" Init --as-stage0" built  stage0-then @ 0<>  s\" AS STAGE 0 (--as-stage0): " said?
+   init-record s\" \"seeds\":\"known\",\"asStage0\":true,\"module\":\"Init\"" holds -> 0 true true true }T
+T{ s" Init --as-stage0" rebuilt  s" elaborated in this run: 0; taken from an earlier run: 1." said? -> 0 true }T
+T{ s" Init" rebuilt  stage0-then @  s" Init: not accepted (status 1): no" said?  s" AS STAGE 0" said? -> 1 0 true false }T
+T{ s" Init --as-stage0 --json" built  s\" \"seeds\":\"known\",\"asStage0\":true,\"library\":\"Init\"" said?
+   s\" \"module\":\"Init\",\"seeds\":\"known\",\"asStage0\":true,\"status\"" said? -> 0 true true }T
+T{ s" Base" built drop  s" Base.json" out-file slurp-file s" asStage0" holds -> false }T
+\ Not for a module of any other library, asked for or imported.
+s\" - Base\nsends One" s" Std" source  s\" -\nsends Base" s" Stdx" source
+T{ s" Init Stdx --as-stage0" built  s" --as-stage0 is for Init, Std and Lean alone, and not for Stdx" said?  s" Init.olean" there?
+   s" Std --as-stage0" built  s" and not for Base" said? -> 4 true false 4 true }T
 \ When LeanForth's source is not known to be the one that runs, no record is written, and that is
 \ said before the first module too.
 : before-first ( -- c-addr u ) printed 2@ 2dup s" Base: " search drop nip - ;
@@ -480,6 +519,9 @@ T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 fa
 \ What was made with other seeds is not taken over, whichever came first (ADR 0040).
 seeds-own seeds-kind !
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+\ Nor with own seeds of other bytes: the record's word for them is the same, the sum alone differs.
+s" own too" own-bytes 2!
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 seeds-known seeds-kind !
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 \ A part that is not what the record says, or is gone, and a record that is gone or cut short:
@@ -491,6 +533,21 @@ T{ s" printf x >> One.olean" one-again?  s" rm One.olean" one-again? -> 1 false 
 T{ s" printf '\377' | dd of=One.olean bs=1 seek=200 conv=notrunc 2>/dev/null" one-again? -> 1 false true false true }T
 T{ s" rm One.json" one-again?  s" head -c 300 One.json > x && mv x One.json" one-again?
    -> 1 false true false true 1 false true false true }T
+\ The record says of an import how it is marked and which one it is, so that another with its name does not fit.
+T{ s" One.json" out-file slurp-file s\" \"imports\":[{\"module\":\"Base\",\"marks\":2,\"key\":\"" holds -> true }T
+\ Each member of what went in is compared, whatever the others say: a record in which it alone is another
+\ makes its module again. (A member that no record had would change nothing here, and fail too.)
+: other-record? ( c-addr u -- flag )   \ after sed did that to One's
+  s" sed -i '" 2swap s+ s" ' One.json" s+ one-again?  swap 0= and  and  swap 0= and  swap 1 = and ;
+: other-text? ( c-addr u -- flag )   \ the first text of that name
+  s\" s/\\(\"" 2swap s+ s\" \":\"\\)[^\"]*/\\1x/" s+ other-record? ;
+T{ s" format" other-text?  s" version" other-text?  s" lean" other-text?  s" leanforth" other-text?
+   s" seeds" other-text?  s" module" other-text?  s" source" other-text?  s" key" other-text?
+   -> true true true true true true true true }T
+T{ s\" s/\"seeds\":\"known\"/\"seeds\":\"own\"/" other-record?  s\" s/\"seeds\":\"known\"/&,\"asStage0\":true/" other-record?
+   s\" s/\"options\":\\[/&\"x\"/" other-record?  s\" s/\"options\":\\[]/&,\"package\":\"x\"/" other-record?
+   s\" s/\"module\":\"Base\"/\"module\":\"x\"/" other-record?  s\" s/\"marks\":/&9/" other-record?
+   -> true true true true true true }T
 \ A record that lies, with the part that it describes: the kernel refuses that all the same.
 s" tests/cli/build-forge.sh '" out s+ s" ' One tests/bridge/fixtures/built/Bad.olean" s+ shell
 T{ s" All" rebuilt  runs  s" One: not accepted (status 1): x: rejected (" said?  s" of an earlier run; --final makes it again" said?
@@ -500,6 +557,7 @@ T{ s" All --final" rebuilt  s" One: accepted: 2" said? -> 1 true }T  runs 2drop 
 s" data" at-src string-text 2constant data
 : says-of ( name-addr name-u -- )   \ as the file's process does when it opens it
   opened-summed  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: noted-units ( -- ) s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
 : reads-data ( -- ) data says-of ;
 : data-is ( c-addr u -- ) s" printf " 2swap s+ s"  > '" s+ data s+ s" '" s+ shell ;
 s\" - Base\nran One reads-data sends One" s" One" source   s" 1" data-is
@@ -517,6 +575,13 @@ T{ s" All" rebuilt  runs  s\" \"sha256\":\"gone\"" s" One.json" out-file slurp-f
    s" All" rebuilt  runs -> 1 false true false true 1 false true false }T
 s\" - Base\nran One reads-data sends One" s" One" source
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true false 1 false false false }T
+\ A question about a relative name has no place here, without a list: its answer says nothing.
+: asks-rel ( -- ) files-noted s" rel" msg-new dup io-metadata drop dec  noted-units ;
+s\" - Base\nran One asks-rel sends One" s" One" source
+T{ s" All" rebuilt  runs  s\" \"asked\":[{\"name\":\"rel\",\"answer\":\"gone\"}]" s" One.json" out-file slurp-file 2swap holds
+   s" All" rebuilt  runs -> 1 false true false true 1 false true false }T
+s\" - Base\nran One reads-data sends One" s" One" source
+T{ s" All" rebuilt  runs -> 1 false true false }T
 \ In another folder of sources the name leads to that folder's own file. The same text: taken over;
 \ another one: that module is made again, though the old folder still has its file.
 s" build-src2" scratch-file 2constant src2   s" cp -r '" src s+ s" ' '" s+ src2 s+ s" '" s+ shell
@@ -530,6 +595,9 @@ T{ s" All" from-second  runs  s" Base: accepted: 4 constants" taken?  s" One: ac
 s" printf 2 > '" src2 s+ s" /data'" s+ shell
 \ (What One read then lies in no folder of that run's sources: its whole name is in the record.)
 T{ s\" \"name\":\"/" s" One.json" out-file slurp-file 2swap holds  s" All" rebuilt  runs -> true 1 false false false }T
+\ A file whose name is ? alone is one that was opened, and so is one with a ? further on.
+T{ s" ?" question-line?  s" ?=" question-line?  s" x?=" question-line?
+   s" " question-line? -> false true false false }T
 \ Which name stands in a record: the place below S, as S was given or by its real path; another
 \ whole one as it is; a relative one has no sum, as its file hangs on where the build was started.
 /record buffer: two   two /record erase
@@ -543,11 +611,178 @@ T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
    s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
    -> true true true false false }T
 T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
+\ One given relatively in a workspace came with @/ and stays so; a whole one stays whole, though
+\ it lies there. Without a workspace @/ has no file.
+T{ s" /work/a/x" s" /work/a/x" given-as?  s" @/a/x" goes-to nip  s" /work" msg-new two rc-space !
+   s" @/a/x" s" @/a/x" given-as?  s" /work/a/x" s" /work/a/x" given-as?  s" @/a/x" goes-to s" /work/a/x" compare  s" /works/x" s" /works/x" given-as?
+   s" in/a/x" s" ./a/x" given-as? -> true 0 true true 0 true true }T
 : opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
 T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
    -> 0 0 }T
 T{ 7 3 2 two record-ended  two rc-status @ two rc-examples @ two rc-on-others @ -> 7 3 2 }T
 two /record erase
+\ ---- A list of packages: each module's folder, options and package, and the workspace in which
+\ its file's code runs, wherever the build was started.
+s" build-packs" scratch-file 2constant packs-in
+: in-packs ( c-addr u -- c-addr' u' ) packs-in s" /" s+ 2swap s+ ;
+: pack-source ( text-addr text-u name-addr name-u -- )
+  in-packs w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: needs ( flag -- ) 0= if s" 1 ends no" evaluate -4 throw then ;
+s" mkdir -p '" packs-in s+ s" /a' '" s+ packs-in s+ s" /b' '" s+ packs-in s+ s" /w'" s+ shell
+: list-with ( workspace-addr workspace-u options-addr options-u -- )   \ of the package b
+  2>r s\" {\"format\":\"leanforth-packages\",\"version\":\"0.1\",\"workspace\":\"" 2swap s+
+  s\" \",\"packages\":[{\"roots\":[\"Base\",\"One\"],\"folder\":\"a\"},{\"name\":\"bb\",\"roots\":[\"Two\"],\"folder\":\"b\",\"options\":[" s+
+  2r> s+ s" ]}]}" s+  s" list.json" pack-source ;
+: packed ( c-addr u -- n )
+  line{ words+ s" --packages" arg+ s" list.json" in-packs arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
+: own-pack? ( options# c-addr u -- flag )   \ what this file's process has: its package and options
+  output-package compare 0=  el el-defines @ ?dup if array-size else 0 then rot = and ;
+s\" -\n0 s\" \" own-pack? needs ran Base sends Base" s" a/Base.lean" pack-source
+s\" - Base\nran One in-w? needs s\" rel\" says-here sends One" s" a/One.lean" pack-source
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+: in-w? ( -- flag ) s" rel" file-status nip 0= ;   \ the file's code runs in the workspace
+: says-here ( c-addr u -- ) opened-here  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: rel-is ( c-addr u -- ) s" w/rel" pack-source ;
+: three ( -- n base? one? two? ) s" One Two" packed runs ;
+out-gone  s" 1" rel-is  s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three  s" Two: accepted: 3 constants" said?  s\"   Base One: " packs-in s+ s\" /a\n" s+ said?
+   s\"   Two, package bb: " packs-in s+ s\" /b, with -D o.p=1 -D q=2\n" s+ said? -> 0 true true true true true true }T
+T{ s" One.json" out-file slurp-file 2dup s\" \"name\":\"@/rel\"" holds -rot s\" \"options\":[],\"imports\"" holds
+   s" Two.json" out-file slurp-file s\" \"options\":[\"o.p=1\",\"q=2\"],\"package\":\"bb\",\"imports\"" holds -> true true true }T
+\ Taken over; not when the file named relatively has changed.
+T{ three -> 0 false false false }T
+T{ s" 2" rel-is three -> 0 false true false }T
+\ What was read besides the sources is named, once, also by a run that took it over.
+s\" - Base\nran Two s\" rel\" says-here sends Fine" s" b/Two.lean" pack-source
+: named-once? ( -- flag )
+  s\" not made here:\n  " packs-in s+ s\" /w/rel\nconstants resting" s+ said? ;
+T{ three named-once?  three named-once? -> 0 false false true true 0 false false false true }T
+T{ s" Base" packed  s" not made here" said? -> 0 false }T
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+\ The text names the workspace, and the packages alone that a module of this run is of; with
+\ JSON the package's name too.
+T{ s" One" packed  s" , workspace " packs-in s+ s\" /w\n" s+ said?  s\"   Two, package bb: " said? -> 0 true false }T
+T{ s" Two --json" packed  s\" {\"roots\":[\"Two\"],\"name\":\"bb\",\"folder\":\"" said?  runs nip nip -> 0 true true }T
+\ A name given relatively is one of the workspace also when the file lies in the package's
+\ folder: in another workspace it is another file, and without a list nobody knows which.
+s" 3" s" a/rel" pack-source  s" a" s\" \"o.p=1\",\"q=2\"" list-with
+: by-source ( -- n )   \ the first package's folder, as --source
+  line{ s" One --source" words+ s" a" in-packs arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
+T{ s" One" packed runs  s" One.json" out-file slurp-file s\" \"name\":\"@/rel\"" holds -> 0 false true false true }T
+T{ s" One" packed runs -> 0 false false false }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ s" One" packed runs -> 0 false true false }T
+T{ by-source runs -> 5 false true false }T
+\ What the code only asks about: is it there? In One, a name that is there in one workspace alone;
+\ in Two, one that is there in the other alone. The code runs again exactly when the answer is another.
+: there-says ( c-addr u -- flag ) msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
+s\" - Base\nran One s\" here\" there-says needs sends One" s" a/One.lean" pack-source
+s\" - Base\nran Two s\" ./not\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
+s" x" s" w/here" pack-source  s" x" s" a/not" pack-source
+T{ three -> 0 false true true }T
+T{ s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/here\",\"answer\":\"file-1\"}]" holds
+   s" Two.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/./not\",\"answer\":\"none\"}]" holds -> true true }T
+T{ three -> 0 false false false }T
+s" a" s\" \"o.p=1\",\"q=2\"" list-with
+T{ s" One" packed runs -> 5 false true false }T
+T{ s" Two" packed runs -> 5 false false true }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three -> 0 false false false }T
+\ The same in one workspace: a file that has come, one of another size, one that has gone.
+s" x" s" w/not" pack-source
+T{ s" Two" packed runs -> 5 false false true }T
+s" w/not" in-packs delete-file throw
+s" longer" s" w/here" pack-source
+T{ three -> 0 false true false }T
+\ What the code does to the disk is done again each time, however it ended; one below /proc, there or by a link, says nothing.
+: gone-says ( c-addr u -- ) msg-new files-noted
+  dup io-metadata drop  dup io-symlink-metadata drop  dup io-remove-file drop dec  noted-units ;
+s\" - Base\nran One s\" no-file\" gone-says sends One" s" a/One.lean" pack-source
+: no-file-asked? ( c-addr u -- flag )   \ the record begins so
+  s" One.json" out-file slurp-file 2swap s\" \"asked\":[{\"name\":\"@/no-file\",\"answer\":" 2swap s+ holds ;
+T{ three 2drop drop  s\" \"none\"},{\"name\":\"@/no-file\",\"answer\":\"itself-none\"},{\"name\":\"@/no-file\",\"answer\":\"gone\"}]"
+   no-file-asked?  three -> 0 true 0 false true false }T
+\ (The questions alone: taken over.)
+: only-asks ( c-addr u -- )
+  msg-new files-noted  dup io-metadata drop  dup io-symlink-metadata drop dec  noted-units ;
+s\" - Base\nran One s\" no-file\" only-asks sends One" s" a/One.lean" pack-source
+T{ three 2drop drop  s\" \"none\"},{\"name\":\"@/no-file\",\"answer\":\"itself-none\"}]" no-file-asked?  three -> 0 true 0 false false false }T
+s\" - Base\nran One s\" /proc/self/cwd/here\" there-says needs sends One" s" a/One.lean" pack-source
+s" ln -s /proc/self/cwd '" packs-in s+ s" /w/way'" s+ shell
+s\" - Base\nran Two s\" way/here\" there-says needs s\" way/here\" says-here sends Fine" s" b/Two.lean" pack-source
+T{ three -> 0 false true true }T
+T{ s" One.json" out-file slurp-file s\" \"name\":\"/proc/self/cwd/here\",\"answer\":\"gone\"" holds
+   s" Two.json" out-file slurp-file s\" \"opened\":[{\"name\":\"@/way/here\",\"sha256\":\"gone\"}],\"asked\":[{\"name\":\"@/way/here\",\"answer\":\"gone\"}]" holds
+   three -> true true 0 false true true }T
+\ A module that imports nothing sees that DIR is there, and nothing in it.
+s\" -\nran Base s\" \" kind-of 0= needs s\" One.olean\" asked none-such = needs sends Base" s" a/Base.lean" pack-source
+T{ three 2drop drop  s" Base: accepted" said? -> 0 true }T
+\ The empty name: none to the system, and it says nothing for a later run.
+s\" - Base\nran One s\" \" there-says 0= needs sends One" s" a/One.lean" pack-source
+T{ three 2drop drop  s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/\",\"answer\":\"gone\"}]" holds -> 0 true }T
+\ Below DIR only what the file rests on is there for its code, whatever else the run has made; and it
+\ is in no record.
+: in-out-there? ( c-addr u -- flag ) out-file msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
+s\" - Base\nran One s\" Base.olean\" in-out-there? s\" Two.olean\" in-out-there? 0= and needs sends One" s" a/One.lean" pack-source
+s\" - Base\nran Two sends Fine" s" b/Two.lean" pack-source
+T{ s" Two" packed drop runs 2drop drop  three  s" One.json" out-file slurp-file s\" \"asked\":[]" holds -> 0 false true false true }T
+\ (The same with the other module made first: the shorter a file, the sooner. One is made at a time; the next
+\ begins while the last one is judged, so there is one between them.)
+: longer ( c-addr u n -- c-addr u' ) >r s"  \ " s+ here r> 2dup blank dup allot s+ ;
+s" mkdir -p '" packs-in s+ s" /a/One'" s+ shell
+s" ln -sfn '" out s+ s" ' '" s+ packs-in s+ s" /w/into'" s+ shell
+s\" m Base\nran Two sends-five Parted" s" b/Two.lean" pack-source
+\ By no way that code has to a file: the name asked about; the module read by its path; the file opened; each
+\ by its place, from the workspace, by /proc, by a link. (The folder's list the runtime does not give at all.)
+: no-region? ( s -- flag ) mk-empty-array compacted-region-read tag-of told-so = ;
+: shut-by? ( name-addr name-u folder-addr folder-u -- flag )
+  msg-new -rot msg+ {: s :}  s no-region?  s 0 io-prim-handle-mk tag-of denied = and ;
+: ways-shut? ( c-addr u -- flag )
+  2dup out s" /" s+ shut-by? >r  2dup s" ../../build-out/" shut-by? r> and >r
+  2dup s" /proc/self/cwd/../../build-out/" shut-by? r> and >r  s" into/" shut-by? r> and ;
+: unseen? ( c-addr u -- flag ) 2dup asked none-such = >r ways-shut? r> and ;
+: two-unseen? ( -- flag )
+  s" Two.olean" unseen?  s" Two.olean.server" unseen? and  s" Two.olean.private" unseen? and
+  s" Two.ir.sig" unseen? and  s" Two.ir" unseen? and  s" Two.ilean" unseen? and
+  s" Two.json" unseen? and ;
+: import-read? ( -- flag )   \ by its path alone, and opened by none
+  s" Base.olean" region-read -1 =  s" Base.olean" 0 opened denied = and ;
+s\" - Base\nsends Free" 1500 longer s" a/One/Mid.lean" pack-source
+s\" - Base\nran One two-unseen? needs import-read? needs sends One" 3000 longer s" a/One.lean" pack-source  out-gone
+T{ s" One.Mid One Two --jobs 1" packed  runs 2drop drop  s" Two: accepted" s" One.Mid: accepted" before?
+   s" One.Mid: accepted" s" One: accepted" before?  s" One: accepted" said? -> 0 true true true }T
+\ What its imports import is there too. DIR by a link from elsewhere: refused, and that fits no later run.
+s\" - One\nran Two s\" Base.olean\" in-out-there? needs 1 ends saw-base" s" b/Two.lean" pack-source
+T{ s" Two" packed runs  s" saw-base" said? -> 1 false false true true }T
+s\" - Base\nran Two s\" into/One.olean\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
+T{ s" Two" packed runs  s" Two.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/into/One.olean\",\"answer\":\"gone\"}]" holds
+   -> 0 false false true true }T
+s\" - Base\nran One in-w? needs s\" rel\" says-here sends One" s" a/One.lean" pack-source
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+T{ three 2drop drop -> 0 }T
+\ A workspace that is gone when a file's code is to run there: the file is refused.
+s" mkdir '" packs-in s+ s" /v'" s+ shell
+s" v" s\" \"o.p=1\",\"q=2\"" list-with
+: gone-there ( -- n flag )
+  json-tools-made  s" list.json" in-packs packages-read  s" rmdir '" packs-in s+ s" /v'" s+ shell
+  ['] run-there catch status-of-throw  el el-why @ string-of s" cannot go to the workspace" string-prefix? ;
+T{ ' gone-there in-context -> 5 true }T
+s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three 2drop drop -> 0 }T
+\ Another option of one package makes its modules again and no other's.
+T{ s" w" s\" \"o.p=1\",\"q=3\"" list-with three -> 0 false false true }T
+\ With JSON the packages that a module of this run is of.
+T{ s" One --json" packed  s\" \"options\":[],\"packagesList\":\"" said?
+   s\" \"packages\":[{\"roots\":[\"Base\",\"One\"],\"folder\":\"" packs-in s+ s\" /a\",\"options\":[]}],\"readBesides\":[\"" s+ packs-in s+ s\" /w/rel\"],\"stoppedByLimit\"" s+ said? -> 0 true true }T
+\ A module without a package; a folder of the build among a package's sources, or around them.
+T{ s" Four" packed  s" no package of the list has the module 'Four'" said? -> 4 true }T
+: placed-at ( c-addr u -- n )
+  2>r line{ s" One --packages" words+ s" list.json" in-packs arg+ s" -o" arg+ 2r> in-packs arg+ args!  ['] build-said in-context ;
+T{ s" b/out" placed-at  s" -o: it would be among the sources" said?  s" a/out" placed-at  s" -o: it would be among the sources" said?
+   s" b/out" in-packs file-status nip 0<>  s" a/out" in-packs file-status nip 0<> -> 4 true 4 true true true }T
+\ (Nor one that is there already.)
+T{ s" a" placed-at  s" -o: it would be among the sources" said?  s" b" placed-at  s" -o: it would be among the sources" said? -> 4 true 4 true }T
+as-first  s\" - Base\nran One 0 drop sends One" s" One" source  T{ s" All" built  runs -> 1 true true true }T
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
 \ and nothing is written through the link.
 as-first
@@ -604,11 +839,34 @@ T{ ' other-self? in-context -> false }T
 : a-file ( -- c-addr u ) s\" {\"bytes\":1,\"sha256\":\"" s" a" a-sum s+ s\" \"}" s+ ;
 : with-files ( files-addr files-u status -- c-addr u )
   s\" ,\"status\":" rot 0 <# #s #> s+ s\" ,\"examples\":0,\"examplesOnOtherAxioms\":0,\"files\":[" s+
-  2swap s+ s\" ],\"opened\":[" s+ ;
+  2swap s+ s\" ],\"asked\":[],\"opened\":[" s+ ;
 : files-fit? ( files-addr files-u -- flag ) 0 with-files s" ]}" s+ rest-fits? ;
 T{ :noname a-file files-fit? ; in-context  :noname a-file s" ," s+ a-file s+ files-fit? ; in-context
    :noname s" " files-fit? ; in-context  :noname s" 3" files-fit? ; in-context -> true false false false }T
 T{ :noname a-file 1 with-files s" ]}" s+ rest-fits? ; in-context -> false }T
+\ What the code asked about, each with its answer: asked again, and one other answer is enough.
+: asks-fit? ( asked-addr asked-u -- flag )
+  s\" ,\"status\":0,\"examples\":0,\"examplesOnOtherAxioms\":0,\"files\":[" a-file s+ s\" ],\"opened\":[]" s+
+  2swap s+ s" }" s+ rest-fits? ;
+: ask-of ( name-addr name-u answer-addr answer-u -- c-addr u )
+  2>r s\" {\"name\":\"" 2swap s+ s\" \",\"answer\":\"" s+ 2r> s+ s\" \"}" s+ ;
+: asks ( asks-addr asks-u -- c-addr u ) s\" ,\"asked\":[" 2swap s+ s" ]" s+ ;
+T{ :noname s" " asks asks-fit? ; in-context  :noname s" " asks-fit? ; in-context
+   :noname s\" ,\"asked\":3" asks-fit? ; in-context  :noname s\" {\"name\":\"/\"}" asks asks-fit? ; in-context -> true false false false }T
+T{ :noname s" /" s" folder" ask-of s" ," s+ s" /none/x" s" none" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /" s" folder" ask-of s" ," s+ s" /none/x" s" folder" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /none/x" s" folder" ask-of s" ," s+ s" /" s" folder" ask-of s+ asks asks-fit? ; in-context
+   :noname s" /" s" gone" ask-of asks asks-fit? ; in-context -> true false false false }T
+\ (Those of a link are asked of the link.)
+: linked ( -- c-addr u ) s" a-link" scratch-file ;
+: link-fits? ( answer-addr answer-u -- flag ) linked 2swap ask-of asks asks-fit? ;
+s" ln -sfn / '" linked s+ s" '" s+ shell
+T{ :noname s" folder" link-fits? ; in-context  :noname s" itself-link" link-fits? ; in-context
+   :noname s" itself-folder" link-fits? ; in-context  :noname s" link" link-fits? ; in-context -> true true false false }T
+: answers ( c-addr u follow? answer-addr answer-u -- flag ) 2>r name-answer string-text 2r> compare 0= ;
+s" printf 12345 > '" s" five" scratch-file s+ s" '" s+ shell
+T{ s" five" scratch-file true s" file-5" answers  s" five" scratch-file false s" itself-file-5" answers
+   s" five/x" scratch-file true s" error-20" answers  s" /dev/null" true s" other" answers -> true true true true }T
 \ (An array with the texts of an object in it is no object.)
 : listed-file? ( -- flag ) s\" [\"sha256\",\"" s" a" a-sum s+ s\" \",\"bytes\",1]" s+ files-fit? ;
 T{ ' listed-file? in-context -> false }T
@@ -630,6 +888,9 @@ T{ :noname s" 1" s" 1" opened-fit? ; in-context  :noname s" 2" s" 1" opened-fit?
   json-tools-made seeds-noted  record-text s" M" alone?  rec rc-own-seeds @ ;
 T{ :noname seeds-known alone-own ; in-context  :noname seeds-own alone-own ; in-context -> true false true true }T
 T{ :noname tools-made record-text s" N" alone? ; in-context -> false }T
+: alone-stage0 ( flag -- flag stage0? )
+  tools-made  runtime-stage0!  record-text s" M" alone?  rec rc-stage0 @ ;
+T{ :noname true alone-stage0 ; in-context  :noname false alone-stage0 ; in-context -> true true true false }T
 : sums-asked ( -- f1 f2 )
   tools-made  record-text s" M" alone? drop
   s" a" a-sum 0 rec record-sum?  s" b" a-sum 0 rec record-sum?  rec record-free ;
@@ -644,6 +905,8 @@ T{ :noname s" leanforth-module" s" leanforth-modulo" alone-with? ; in-context
    :noname s\" \"known\"" s\" \"none\"" alone-with? ; in-context
    :noname s\" \"known\"" s\" \"own\"" alone-with? ; in-context
    :noname s" {" s" [" alone-with? ; in-context -> false false false true false }T
+T{ :noname s\" \"module\"" s\" \"asStage0\":false,\"module\"" alone-with? ; in-context
+   :noname s\" \"module\"" s\" \"asStage0\":true,\"module\"" alone-with? ; in-context -> false true }T
 T{ :noname tools-made record-text 4 - s" M" alone? ; in-context  :noname tools-made s" " save-mem s" M" alone? ; in-context
    -> false false }T
 
@@ -729,7 +992,7 @@ T{ s" Dead" s" error: " stops? -> 5 true }T
 \ What that process sends is read as strictly: every count, length and end.
 : headers-say ( c-addr u -- n flag )   \ the status, and that something was said
   2>r context-new throw {: own :} own context-use  line{ s" X --source . -o x" words+ args!
-  cli-start build-line  0 0 msg-new bd bd-folder held!  2r> ['] list-got catch
+  cli-start build-line sources-known  0 0 msg-new bd bd-folder held!  2r> ['] list-got catch
   dup if nip nip status-of-throw then  el el-why @ 0<>  context-main context-use own context-free throw ;
 T{ s\" ok 1\nBase 0 3 0 \nabc" headers-say -> 0 false }T
 T{ s\" ok 2\nBase 0 3 0 \nabc" headers-say  s\" ok 1\nBase 0 4 0 \nabc" headers-say -> 5 true 5 true }T
@@ -743,10 +1006,26 @@ T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
 T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4 true 2 true 1 true }T
 \ An import that is not in the list is never there: its file is not begun.
 : begun? ( c-addr u -- flag )
-  line{ s" X --source . -o x" words+ args!  cli-start build-line
+  line{ s" X --source . -o x" words+ args!  cli-start build-line sources-known
   0 0 msg-new bd bd-folder held!  list-got  0 all-there? ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' begun? in-context  s\" ok 1\nBase 0 3 0 \nabc" ' begun? in-context
    -> false true }T
+\ To a file's code it is no module of this build; the folder DIR is there.
+: marked-of ( c-addr u -- mine? answer )
+  begun? drop  0 imports-marked  0 mod mod-mine @  folder imports-answer ;
+T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' marked-of in-context -> 0 answer-folder }T
+\ The folders from DIR to a file are there, and no other.
+: near-to ( -- b a dir beside )
+  s" /o" msg-new bd bd-folder held!  s" /o/A/B/C.olean" folders-near
+  s" /o/A/D.olean" folders-near
+  s" /o/A/B" imports-answer  s" /o/A" imports-answer  s" /o" imports-answer
+  s" /o/B" imports-answer ;
+T{ ' near-to in-context -> answer-folder answer-folder answer-folder 0 }T
+\ A file that code opens twice is summed once.
+variable summed   : sum-said ( name-addr name-u -- c-addr u ) 2drop 1 summed +!  s" abc" ;
+: noted-twice ( -- n )
+  0 summed !  2 0 do src ['] sum-said s" " noted-here loop  summed @ ;
+T{ ' noted-twice in-context -> 1 }T
 \ Nor has it a part in the order.
 : first-turn ( c-addr u -- k ) begun? drop  order-made 0 turn ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' first-turn in-context -> 0 }T
@@ -756,9 +1035,10 @@ T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 : line-says ( args-addr args-u why-addr why-u -- n flag )
   2>r out-gone line{ words+ args!  ['] build-said in-context  2r> said? ;
 T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " line-says
-   s" --source x -o y" s" usage: build " line-says  s" Base Base --source x -o y" s" usage: build " line-says
-   -> 4 true 4 true 4 true 4 true }T
-T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o y" s" usage: build " line-says
+   s" --source x -o y" s" usage: build " line-says -> 4 true 4 true 4 true }T
+T{ s" Base --source x --packages z -o y" s" usage: build " line-says  s" Base --packages z -o y -D a=b" s" usage: build " line-says
+   s" Base --packages none -o y" s" --packages: cannot read 'none'" line-says -> 4 true 4 true 4 true }T
+T{ s" Base. --source x -o y" s" usage: build " line-says  s" Base A..B --source x -o y" s" usage: build " line-says
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T

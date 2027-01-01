@@ -40,7 +40,8 @@ begin-structure /ss
   /record +field ss-record     \ the record being read
   field: ss-modules            \ how many modules it read,
   field: ss-ours               \ how many of them have a record of ours that fits,
-  field: ss-own                \ and how many of these were made with own seeds
+  field: ss-own                \ how many of these were made with own seeds,
+  field: ss-stage0             \ and how many as by a stage 0 of Lean
   field: ss-other              \ the first without such a record, a String, or 0
   field: ss-made               \ the sums of the seeds and of the index made, an Array
   field: ss-known              \ how many of the seeds are the known ones
@@ -108,15 +109,13 @@ end-structure
 : dumper-name ( -- s ) own-folder msg-new s" scripts/dump_ir.lean" msg+ ;
 : dumper-got ( -- s )
   dumper-name dup string-text file-slurped 0= if
-    s" cannot read LeanForth's own file '" rot string-text exit-malformed cannot then
+    string-text s" cannot read LeanForth's own file '" exit-malformed cannot then
   rot dec  2dup sum-of-text ss ss-dumper held!  2dup msg-new -rot drop free drop ;
 \ As a string literal of Lean's: what Lean's JSON writes for a string is one. (It is
 \ UTF-8: a String made here is.)
 : lean-quoted ( c-addr u -- )
   true jl jw-lean !  ['] byte+ jl jw-start  jl jw-string  false jl jw-lean !
   jl jw-end ?room ;
-texts-begin texts+ Init Std Lean
-texts-end constant seed-roots
 : dump-command+ ( k -- )
   s\" \n#eval show IO Unit from do\n  let r ← dumpRoots " byte+
   dup ss ss-new @ seed-file dup string-text lean-quoted dec
@@ -170,7 +169,9 @@ texts-end constant seed-roots
   ss ss-record record-free  name ss ss-record rc-name !
   a u record-stands? if a u parts-of-module dup parts-ours? swap dec else false then
   name dec ;
-: ours+ ( -- ) 1 ss ss-ours +!  ss ss-record rc-own-seeds @ if 1 ss ss-own +! then ;
+: ours+ ( -- )
+  1 ss ss-ours +!  ss ss-record rc-own-seeds @ if 1 ss ss-own +! then
+  ss ss-record rc-stage0 @ if 1 ss ss-stage0 +! then ;
 : module-counted ( c-addr u -- )
   1 ss ss-modules +!  2dup built-here? if 2drop ours+ exit then
   ss ss-other @ if 2drop else module-named ss ss-other ! then ;
@@ -190,10 +191,11 @@ texts-end constant seed-roots
   dup whole-status? if drop else ss ss-why @ counted swap status-fail then ;
 
 \ ---- What came out.
+: ?dumped ( path flag -- )   \ or the run ends
+  if drop exit then  string-text s" the dump did not write '" exit-fault cannot ;
 : made-summed ( k -- )
-  ss ss-new @ seed-file {: s :}  s string-text file-slurped 0= if
-    s" the dump did not write '" s string-text exit-fault cannot then
-  2dup sum-of-text ss ss-made held+  drop free drop  s dec ;
+  ss ss-new @ seed-file >r  r@ string-text file-slurped r@ swap ?dumped
+  2dup sum-of-text ss ss-made held+  drop free drop  r> dec ;
 : made-sum ( k -- c-addr u ) ss ss-made @ swap array-uget-borrowed string-text ;
 : made-known? ( k -- flag ) dup made-sum rot seed-pin hex$ compare 0= ;
 : all-known? ( -- flag ) true seeds# 0 do i made-known? and loop ;
@@ -228,10 +230,12 @@ texts-end constant seed-roots
 : .made ( k -- )
   dup seed-file-name type ." : " dup known-word type ." , SHA-256 "
   dup seeds# = if ." of its header " then  made-sum type cr ;
+: .how-built ( -- )
+  ss ss-own @ ?dup if ."  (with own seeds: " .decimal ." )" then
+  ss ss-stage0 @ ?dup if ."  (as by a stage 0 of Lean: " .decimal ." )" then ;
 : .modules ( -- )
   ." module files read: of " ss ss-modules @ .decimal ."  modules; built here, as their "
-  ." records say: " ss ss-ours @ .decimal
-  ss ss-own @ ?dup if ."  (with own seeds: " .decimal ." )" then
+  ." records say: " ss ss-ours @ .decimal  .how-built
   ss ss-other @ ?dup if ." ; not built here, the first: " string-text .text then cr ;
 : .others ( -- )
   all-known? if exit then
@@ -250,7 +254,7 @@ texts-end constant seed-roots
   made-known? s" known" j-flag  jw jw-close-object ;
 : j-modules ( -- )
   ss ss-modules @ s" modules" j-n  ss ss-ours @ s" builtHere" j-n
-  ss ss-own @ s" withOwnSeeds" j-n
+  ss ss-own @ s" withOwnSeeds" j-n  ss ss-stage0 @ s" asStage0" j-n
   ss ss-other @ ?dup if string-text s" firstNotBuiltHere" j-text then ;
 : j-seeds ( -- )
   j-seeds-head  ss ss-dumper @ string-text s" dumper" j-text  j-modules

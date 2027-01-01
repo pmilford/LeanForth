@@ -173,11 +173,13 @@ defer run-task ( t -- )
   dup handle-finished free-small ;
 
 \ ---- Running a task (lean's run_task)
-\ t's closure, taken, run on box 0 with t the current task and the heartbeat count from 0;
-\ the task that was current is current again after it, also after a THROW out of the
-\ closure (lib/bounds.fs's finally; review tr-p3b L5).
-: as-current ( t was -- v ) drop dup current-task ! 0 heartbeats!
-  imp imp-closure cell-take apply-unit ;
+\ t's closure, taken, run on box 0 with t the current task; the task that was current is
+\ current again after it, also after a THROW out of the closure (lib/bounds.fs's finally;
+\ review tr-p3b L5). The heartbeat count goes on, also in a `sync` task run inside the one
+\ that ends: what Lean's run_task sets to 0 is another count, that of its kernel's C++
+\ (runtime/interrupt.cpp); IO.getNumHeartbeats reads runtime/alloc.cpp's.
+: as-current ( t was -- v )
+  drop dup current-task !  imp imp-closure cell-take apply-unit ;
 : current-again ( was -- ) current-task ! ;
 : run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;
 \ The count a task keeps of itself let go once it has run to a value.
@@ -191,7 +193,7 @@ defer run-task ( t -- )
 ' (run-task) is run-task
 \ t run as one of Lean's pool workers runs it: on its own heartbeat count and its own
 \ standard streams, the waiter's given back after it (a THROW too).
-: run-from ( t beats -- ) drop run-task ;
+: run-from ( t beats -- ) drop  0 heartbeats!  run-task ;
 : on-own-beats ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;
 : streams-go ( -- )   \ those the task got or set, let go
   3 0 do streams i cells + cell-take ?dup if dec then loop ;

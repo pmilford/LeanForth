@@ -4,6 +4,9 @@
 Lean file, the *start file*, and then waits. Each attempt is a Lean file, or its text, with the same imports. It is elaborated by
 Lean's own code from the point where the imports are loaded, checked by LeanForth's kernel, and answered with one line of JSON.
 
+Give `warm` no `.lf` file as the start file, and none as an attempt with `after`: use `elab` or `check` for LeanForth texts. (The
+kernel checks every declaration all the same; the refusal of a text that Lean understood differently is missing here.)
+
 **The answer is that of [`elab --kept`](ELAB.md#kept-proofs):** the same verdicts, axioms and status codes. It is not a final run: proofs
 of the *imports* that were checked earlier are believed. When a proof is ready, run [`bin/leanforth elab --final FILE`](ELAB.md#the-final-run) on it once.
 
@@ -245,6 +248,10 @@ tactics take Lean itself about 1.3 s.
 - `warm` was ready after 9 s (narrow) and 27 to 29 s (all of Mathlib); Lean's server answered first after 2.0 s and 5.4 s.
   The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
 - `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.
+
+**Later attempts are quicker than the first** (since 2026-12-31). What an attempt needed for the first time, Lean's functions compiled and constants of the imports looked at,
+the waiting process has ready for the next ones; `ms.elaborate` shows it. It makes them ready after the answer, for about a second at most. With `import Lean` and `omega` the elaboration took 0.24 s in place of 0.66 to 0.9,
+with `import Mathlib` and `ring` 0.6 to 0.9 s in place of 1.1 to 1.2 (a busy machine). An attempt that others go on from (`keep`) does not teach. When a text makes an environment of its own with another constant under the name of one that is ready, it is run again by a new process that has nothing ready: that answer takes as long as the start and the first attempt together, and from then on only functions are made ready. This happens at most once in a run. Nothing of a verdict rests on it: the check is made by another process.
 
 **With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth then; it is machine code too since, and `--no-machine-code` runs all as Forth), against `--no-machine-code`, taken in turns on the same day
 with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 accepted and 4 wrong, seconds by the clock (processor time): small import 3.9 (3.4)

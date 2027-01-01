@@ -53,8 +53,10 @@
 \   code can add or leave out any:
 \   file-opened ( name-addr name-u -- )  one more, for bytes-wanted! (lib/bytes-used.fs);
 \       units-write and units-stopped hand over each name once
-\   file-noted ( name-addr name-u xt -- )  the same with its sum: xt ( name-addr name-u --
-\       c-addr u ), a text without a space, run when the name is new, before it is opened
+\   file-noted? ( name-addr name-u as-addr as-u -- name-addr name-u true | false )  one
+\       more with its sum, under the name as, for whoever reads the list from another
+\       folder; true: as is new, and the caller, before the file is opened, ends its line:
+\   noted-ended ( c-addr u -- )  with the sum, a text without a space
 \   files-opened$ ( -- c-addr u )  their lines so far, for units-files
 \   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u mark sum-addr sum-u
 \       -- j*x ) on each in such a text, once, as its bytes are changed; whether or not
@@ -189,12 +191,15 @@ lf-bridge set-current
   st[ stat-size  st[ stat-changed mix-hash mix-hash
   st[ stat-modified mix-hash mix-hash  1 rshift ;
 : ?fn-open ( -- ) fn fn-lines slab-live? 0= if 1 fn fn-lines slab-open ?room then ;
-: file-noted ( name-addr name-u xt -- )
-  {: a u xt :}  a u fn-new? 0= if exit then  ?fn-open
-  s" w " fn-put  a u fn fn-lines field-append ?room
-  s"  " fn-put  a u file-mark u>decimal fn-put
-  s"  " fn-put  a u xt execute fn-put  s\" \n" fn-put ;
-: file-opened ( name-addr name-u -- ) [: 2drop s" -" ;] file-noted ;
+lf-bridge-private set-current
+: fn-named ( as-addr as-u -- ) ?fn-open  s" w " fn-put  fn fn-lines field-append ?room ;
+: fn-marked ( name-addr name-u -- )
+  s"  " fn-put  file-mark u>decimal fn-put  s"  " fn-put ;
+lf-bridge set-current
+: file-noted? ( name-addr name-u as-addr as-u -- name-addr name-u true | false )
+  2dup fn-new? if fn-named  2dup fn-marked true else 2drop 2drop false then ;
+: noted-ended ( c-addr u -- ) fn fn-lines slab-line+ ?room ;
+: file-opened ( name-addr name-u -- ) 2dup file-noted? if 2drop s" -" noted-ended then ;
 : files-opened$ ( -- c-addr u )
   fn fn-lines slab-live? if fn fn-lines slab-data else s" " then ;
 lf-bridge-private set-current
@@ -333,9 +338,10 @@ lf-bridge-private set-current
   0 box {: l :} begin dup while
     number dup handed# 1- u< 0= ?bad box l list-cons to l repeat 2drop l ;
 : unit-read ( c-addr u -- )
-  un un-units slab-claim-one ?room {: h :}  h /handed erase
-  flag h handed-mutual !  flag h handed-final !
-  number dup state-dropped u> ?bad h handed-state !  uses-read h handed-uses ! ;
+  un un-units slab-claim-zeroed ?room drop
+  flag last-handed handed-mutual !  flag last-handed handed-final !
+  number dup state-dropped u> ?bad last-handed handed-state !
+  uses-read last-handed handed-uses ! ;
 \ The lines of a unit lie one after another, each beginning where the last ended.
 : line-read ( c-addr u -- )
   {: a u :} last-handed handed-text {: t :}

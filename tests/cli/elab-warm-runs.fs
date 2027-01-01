@@ -98,6 +98,42 @@ variable left-behind   left-behind off
   alone? 0= if good exit then
   ran-before? if errors-only else s" x" true mark$ written good then ;
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
+\ A function that is compiled at its first use; and one that only an attempt can compile.
+get-order lf-il order+
+s" Test.slow" info-make constant slow-info
+s" Test.unfit" info-make constant unfit-info
+: slow-made ( info -- ) body-met ;
+: unfit-made ( info -- ) wl wl-noting @ 0= if -1 throw then  body-met ;
+: uses-info ( info -- ) dup info-maker @ if ." made now" else ." made before" then cr  made drop ;
+: compiles-late ( -- )
+  ['] slow-made slow-info info-maker !  ['] unfit-made unfit-info info-maker ! ;
+set-order
+: uses ( -- ) s" UNFIT" in-text? if unfit-info else slow-info then uses-info ;
+: names-forged ( slab -- )   \ in place of an attempt's own lines
+  s\" \nf Test.gone\nf \nx\n\nc No.such.name\nc t\nc kept\nc .\nf Test.slow\nlearned 61" rot slab-append drop ;
+\ What the session of the waiting process has: whether there is a slot of `kept`, how many
+\ slots, and the names that ks-over!'s mine noted; its own is entered for that.
+\ (The double of the imports is no Environment of Lean's, so file-kenv has another; while
+\ the waiting process learns, and only then, it is given the double.)
+variable imports-gone   imports-gone off
+: learned-kenv ( -- kenv|0 )
+  wl wl-text slab-count if imports-gone @ if 0 else env-first @ then exit then
+  runtime-first-marked dup if counted to-kernel-env dup dec then ;
+: kept-slot? ( -- flag )
+  kss-open? 0= if false exit then
+  env-first @ ks-enter drop  s" kept" nm dup ks-library-of 0<> swap dec  ks-leave ;
+variable closure-steps   closure-steps off   \ made of a closure, by the process that waits
+: state-told ( -- )
+  ." steps: " closure-steps ?
+  ." kept there: " kept-slot? . ." slots: " ks-slots# .
+  ." strangers: " ks ks-bare memo-count . ." noted: " meant memo-count . cr ;
+\ The text's code makes an Environment without the imports, and in it a `kept` of its own.
+: other-env-made ( -- )
+  env @ counted {: was :}  0 box env !  s" kept" type0 prop 1 def add  was env !
+  ." refused: " ks-others-met# wl wl-others @ - . cr ;
+: way-forged ( slab -- ) dup slab-clear misled-text learned+ drop ;
+: ways-forging ( -- ) ['] way-forged ['] learned-told replace-word ;
+: names-forging ( -- ) ['] names-forged ['] learned-told replace-word ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
   s" REFUSED" in-text? if refused-one exit then
@@ -116,8 +152,13 @@ variable left-behind   left-behind off
   s" LARGE" in-text? if large-one exit then
   s" FORTHS" in-text? if 2 bodies-refused +! then
   s" AXIOM" in-text? if by-axiom exit then
+  s" STATE" in-text? if state-told then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
+  s" USES" in-text? if uses then
+  s" FORGES" in-text? if names-forging then
+  s" CLAIMS" in-text? if ways-forging good exit then
+  s" APART" in-text? if other-env-made s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then  s" WAITS-ON" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if marks then
@@ -408,6 +449,154 @@ T{ warm{ over-module s\" {\"id\":\"a\",\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\
    s\" \"importedChecked\":1,\"importedKept\":0,\"importedTrusted\":0," told#
    s\" \"importedChecked\":0,\"importedKept\":1,\"importedTrusted\":0,\"keptFrom\":\"" told#
    s\" \"status\":\"accepted\"" told#  stored? -> 0 1 1 2 true }T
+\ (Not by one with own seeds of other bytes, as in elab-runs.fs.)
+: own-kept$ ( c-addr u -- n1 n2 )   \ its status, and how many proofs it believed
+  2>r warm{ 2r> own-seeds,  over-module s\" {\"text\":\"KEPT\"}\n" asked$
+  s\" \"importedChecked\":0,\"importedKept\":1,\"importedTrusted\":0,\"keptFrom\":\"" told# ;
+T{ own-1$ own-kept$  own-1$ own-kept$  own-2$ own-kept$ -> 0 0 0 1 0 0 }T
+\ ---- What an attempt needs for the first time is made for the next ones
+\ (cli/warm-learn.fs): a function compiled, a constant of the imports in the kernel's session.
+: late-bodies ( -- ) ['] compiles-late is import-world ;
+: made# ( -- now before ) s" made now" told#  s" made before" told# ;
+T{ warm{ late-bodies s\" {\"text\":\"USES\"}\n{\"text\":\"USES\"}\n{\"text\":\"GOOD\"}\n" asked$  made#
+   s\" \"status\":\"accepted\"" told# -> 0 1 1 3 }T
+: over-real ( -- ) over-kept  ['] learned-kenv ['] file-kenv replace-word ;
+: real-module ( -- ) over-module  ['] over-real is import-world ;
+T{ warm{ real-module s\" {\"text\":\"STATE KEPT\"}\n{\"text\":\"STATE KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0 slots: 0 strangers: 0 noted: 0 " told#  s" kept there: -1 slots: 2 strangers: 0 noted: 0 " told#
+   s\" \"status\":\"accepted\"" told# -> 0 1 2 3 }T
+\ Names that are not among the imports leave nothing, whoever says them.
+T{ warm{ real-module s\" {\"text\":\"FORGES\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: -1 slots: 2 strangers: 0 noted: 0 " told# -> 0 1 }T
+\ The time is over in the middle of a closure, after two of its steps: it is left there, and
+\ the process goes on. No room for more: none is taken.
+: long-closure ( names -- ) drop  5 0 do 1 closure-steps +!  ?enough loop ;
+: two-made? ( -- flag ) closure-steps @ 1 > ;
+: hurried ( -- )
+  over-real  ['] two-made? ['] late? replace-word
+  ['] long-closure ['] ks-need-names replace-word ;
+: never-more ( -- false ) false ;
+: roomless ( -- ) over-real  ['] never-more ['] more-slots? replace-word ;
+T{ warm{ real-module ' hurried is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" steps: 2 " told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+T{ warm{ real-module ' roomless is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+\ A text that makes an Environment of its own, with another `kept`: the same answer alone
+\ and after one that taught the first process its name: a new process that has none runs it
+\ again, with all of its time though the imports take longer, and learns no constant; so it
+\ is made anew once, however often such texts come. An attempt can say so itself.
+: imports-loaded ( -- c-addr u ) s" elab-warm-loads" scratch-file ;
+: load-noted ( -- )
+  imports-loaded 2dup r/w open-file if drop r/w create-file throw else nip nip then {: f :}
+  f file-size throw f reposition-file throw  s" x" f write-file throw  f close-file throw ;
+: loads# ( -- n )
+  imports-loaded r/o open-file throw dup file-size throw drop swap close-file throw
+  imports-loaded delete-file throw ;
+: counted-module ( -- ) over-module  [: load-noted over-real ;] is import-world ;
+: slow-module ( -- ) over-module  [: load-noted 7000 sleep-ms over-real ;] is import-world ;
+T{ warm{ counted-module s\" {\"text\":\"APART\"}\n" asked$
+   s" refused: 0" told#  s\" \"status\":\"accepted\"" told#  loads# -> 0 1 1 1 }T
+T{ warm{ counted-module
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n{\"text\":\"APART\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" refused: 0" told#  s" refused: 1" told#  s\" \"status\":\"accepted\"" told#
+   s" kept there: 0" told#  loads# -> 0 2 0 4 1 2 }T
+T{ warm{ slow-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\",\"seconds\":1}\n" asked$
+   s\" \"status\":\"accepted\"" told#  loads# -> 0 2 2 }T
+\ One that is kept too, and the next goes on from it.
+T{ warm{ counted-module
+   s\" {\"text\":\"KEPT\"}\n{\"id\":\"g\",\"text\":\"APART\",\"keep\":true}\n{\"text\":\"KEPT\",\"after\":\"g\",\"keep\":false}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  loads# -> 0 3 1 2 }T
+\ The run alone of one that goes on from another is the one that is misled: its answer names
+\ no process that is gone.
+T{ warm{ counted-module
+   s\" {\"id\":\"g\",\"text\":\"NOTHING\",\"keep\":true}\n{\"text\":\"KEPT\"}\n{\"id\":\"h\",\"text\":\"APART\",\"after\":\"g\",\"keep\":true}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  s\" \"kept\":false" told#  loads# -> 0 2 1 1 2 }T
+\ And when the imports cannot be loaded again: `warm` ends and says so.
+: loaded-once ( -- )
+  imports-loaded file-status nip 0= if 3 process-end then  load-noted over-real ;
+T{ warm{ over-module  ' loaded-once is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n" asked$
+   s" the imports could not be loaded again" told?  s\" \"status\":\"accepted\"" told#  loads# -> 5 true 1 1 }T
+T{ warm{ counted-module s\" {\"text\":\"CLAIMS\"}\n{\"text\":\"CLAIMS\"}\n{\"text\":\"KEPT\"}\n" asked$
+   s\" \"status\":\"fault\"" told#  s\" \"status\":\"accepted\"" told#  loads# -> 0 2 1 2 }T
+\ One that others go on from teaches nobody, and neither does one that goes on from it;
+T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"USES\",\"keep\":true}\n{\"text\":\"USES\"}\n{\"text\":\"USES\"}\n" asked$  made# -> 0 2 1 }T
+T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$
+   made# -> 0 2 0 }T
+\ the run alone beside it does.
+T{ two{ late-bodies s\" USES\"" after-g  made#  two{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"USES\",\"after\":\"g\"}\n{\"text\":\"USES\"}\n" asked$
+   made# -> 0 1 0 0 1 1 }T
+\ An attempt can say what it likes: names that are none do nothing, the others what a text
+\ that uses them does; the answers are the same.
+T{ warm{ late-bodies s\" {\"text\":\"FORGES\"}\n{\"text\":\"USES\"}\n" asked$  made#  s\" \"status\":\"accepted\"" told# -> 0 0 1 2 }T
+\ What cannot be made ready ends the process that waits: the next attempt has a limit as
+\ its answer, told as such, and the one after it a new process.
+T{ warm{ late-bodies s\" {\"text\":\"USES UNFIT\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n{\"text\":\"GOOD\"}\n" asked$  s\" \"status\":\"accepted\"" told#
+   s" was lost: it is made again" told#  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told? -> 0 2 1 true }T
+\ So does one that leaves the kernel's session half done.
+: session-broken ( c-addr u -- ) 2drop  true kss kss-broken ! ;
+: breaks-session ( -- ) over-real  ['] session-broken ['] learn-constant replace-word ;
+T{ warm{ real-module ' breaks-session is import-world  s\" {\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
+   s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"status\":\"accepted\"" told# -> 0 true 1 }T
+\ Nothing is learned, and the answers are the same, when the file has no imports, or its
+\ kernel does not take one. A session that a function's compiling has broken ends the process.
+: without-imports ( -- ) over-real  imports-gone on ;
+: one-refused ( names -- )
+  drop  s" not this one" msg-new outcome-unsupported cl-refuse  1 closure-steps +! ;
+: refuses-one-constant ( -- )
+  over-real  ['] one-refused ['] ks-need-names replace-word ;
+: breaks-early ( -- ) over-real  ['] session-broken ['] learn-body replace-word ;
+T{ warm{ real-module ' without-imports is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+T{ warm{ real-module ' refuses-one-constant is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" steps: 1 kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+T{ warm{ real-module ' breaks-early is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"FORGES\"}\n{\"id\":\"b\",\"text\":\"KEPT\"}\n" asked$
+   s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told? -> 0 true }T
+\ The lines on their way: cut off when the last one says how long they are, else not.
+: cut-as? ( c-addr u c-addr' u' -- flag n )   \ the rest is that text; bytes kept
+  2>r learned-cut 2r> compare 0=  wl wl-text slab-count ;
+T{ s\" u 1\n\nf A.b\nc C\nlearned 11" s\" u 1\n" cut-as? -> true 11 }T
+T{ s\" \nlearned 1" s" " cut-as?  s" " s" " cut-as?  s\" u 1\n" s\" u 1\n" cut-as? -> true 1 true 0 true 0 }T
+T{ s\" u\nlearned 3" 2dup cut-as?  s\" u\nlearned -1" 2dup cut-as?  s\" u\nlearned 99999999999999999999" 2dup cut-as?
+   s\" u\nlearned" 2dup cut-as?  s\" u\nlearned 2\n" 2dup cut-as? -> true 0 true 0 true 0 true 0 true 0 }T
+T{ s\" u\nlearned 2" s" " cut-as? -> true 2 }T
+\ Each name once, in its kind; one that its dotted text does not give again is left out.
+create told-slab /slab allot
+: constant$ ( name -- c-addr u ) 1 told-slab units-anew  told-slab swap constant+ drop  told-slab slab-data ;
+T{ s" A" nm s" b" mk-string name-mk-str constant$ s\" c A.b\n" compare  s" A.b" nm constant$ nip -> 0 0 }T
+T{ s" A" nm 3 box name-mk-num constant$ nip -> 0 }T
+T{ 0 box constant$ nip -> 0 }T
+variable lines-met
+: line-met-too ( c-addr u -- ) nip lines-met +! ;
+: later ( -- us ) steady-us 60000000 + ;
+: lines-of ( xt until -- n )   \ the bytes of the names of that kind, met until then
+  wl wl-until !  0 lines-met !  learned-each  lines-met @ ;
+: f-met ( c-addr u -- ) s" f " behind if line-met-too then ;
+: c-met ( c-addr u -- ) s" c " behind if line-met-too then ;
+: x-met ( c-addr u -- ) s" x " behind if line-met-too then ;
+T{ s\" \nf A.b\nc C\nf D\nlearned 15" learned-cut 2drop
+   ' f-met later lines-of  ' c-met later lines-of  ' x-met later lines-of  ' f-met steady-us 1- lines-of -> 4 1 0 0 }T
+told-slab slab-free
+\ No more than there may be.
+get-order lf-il order+
+: noted# ( n -- n' ) learning-begun  0 ?do slow-info body-met loop  wl wl-bodies slab-count  false wl wl-noting ! ;
+set-order
+T{ learn-most 2 + noted#  3 noted# -> learn-most 3 }T
+\ Nor more constants, looked for from where the session was before the attempt.
+variable slots-seen
+: slot-seen ( slab d -- slab ) drop  1 slots-seen +! ;
+: slots-seen# ( from -- n )   \ in a process of its own, as it changes a word
+  ['] slot-seen ['] slot+ replace-word  [: learn-most 10 + ;] ['] ks-slots# replace-word
+  wl wl-from !  0 slots-seen !  told-slab slots+ drop  slots-seen @ ;
+: slots-told ( from -- n )
+  process-fork dup 0= if drop slots-seen# learn-most = 1 and process-end then
+  nip process-ended status-code drop ;
+: slots-few ( -- n )
+  process-fork dup 0= if drop learn-most 7 + slots-seen# process-end then
+  process-ended status-code drop ;
+T{ 0 slots-told  slots-few -> 1 3 }T
 \ Two proofs of one theorem over different axioms: elab asks another process, warm says so.
 : two-seen ( -- ) settled two-proofs-seen ;
 ' two-seen is before-run

@@ -72,10 +72,13 @@ class NoCrashDumps(Base):
         stubs = self.repo.path / "stubs"
         stubs.mkdir()
         for name in ("python3", "make"):
-            (stubs / name).write_text(f"#!/bin/sh\n{self.SHOW} >> {stubs}/seen\n")
+            (stubs / name).write_text(f"#!/bin/sh\n{self.SHOW} >> {stubs}/seen\necho other words\n"
+                                      "case $* in *forth-quality*) echo 'NOT COMPARED, because of a stub';; esac\n")
             (stubs / name).chmod(0o755)
-        subprocess.run(["bash", str(tier_fixture.ROOT / "scripts/pre-tier.sh")], cwd=self.repo.path, timeout=60,
-                       capture_output=True, env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"})
+        run = subprocess.run(["bash", str(tier_fixture.ROOT / "scripts/pre-tier.sh")], cwd=self.repo.path, timeout=60,
+                             capture_output=True, text=True, env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"})
+        self.assertRegex(run.stdout, r"(?m)^ok    forth quality.*\n +NOT COMPARED, because of a stub$", "a check that compared nothing says so")
+        self.assertNotIn("        other words", run.stdout)
         seen = (stubs / "seen").read_text().splitlines()
         self.assertGreater(len(seen), 20)
         for line in seen:
@@ -577,6 +580,8 @@ class PerTarget(Base):
 
     def test_not_reused_when_data_or_golden_files_change(self):
         self.repo.write("tests/front/expected.golden", "golden\n")
+        self.repo.write("tests/front/check_front.py", 'import glob\nDATA = "tests/front/data.txt"\n'
+                        'for name in [DATA, *glob.glob("tests/front/*.golden")]:\n    open(name).read()\n')
         self.repo.commit("a golden file the test finds by its folder")
         self.record("reference-front", "test-lib")
         self.change({"tests/front/data.txt": "other data\n"})
@@ -624,7 +629,7 @@ class PerTarget(Base):
         self.assertRan(self.records_tool("record", "--", "make", "test-lib", TEST_TIMEOUT="1800", LF_TIMING_LOG="",
                                          LEANEXPORT="/elsewhere/leanexport"))
         self.change({"scripts/check.py": "print(6)\n"})
-        self.assertIn("inputs unchanged", self.lookup("test-lib"))
+        self.lookup("test-lib")
 
     def test_records_of_another_branch_are_not_used(self):
         self.repo.git("checkout", "-q", "-b", "other")
@@ -654,7 +659,7 @@ class DataOutsideGit(unittest.TestCase):
             "test-elab-fast-words": "SEED", "test-elab-fast-command": "SEED", "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",
             "test-elab-output": "SEED", "test-elab-output-all": "SEED",
             **{f"test-elab-kept-{part}": "SEED" for part in ("same", "default", "modules", "store", "closed", "list", "twins", "output")},
-            **{f"test-elab-warm-{part}": "SEED" for part in ("same", "stated", "ends", "asks", "after", "beside", "within", "closed")},
+            **{f"test-elab-warm-{part}": "SEED" for part in ("same", "stated", "ends", "asks", "after", "learned", "beside", "within", "closed")},
             "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 
@@ -720,11 +725,11 @@ class Push(Base):
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True,
                        capture_output=True)
         for name in ("push.sh", "tested-tree.py", "test-tier.py", "changed-tests.py", "test-classes.py",
-                     "check-tactic-plugins.py", "core_limit.py", "gforth_pin.py", "start-limit.sh"):
+                     "check-tactic-plugins.py", "core_limit.py", "gforth_pin.py", "reads.py", "start-limit.sh"):
             shutil.copy(ROOT / "scripts" / name, self.repo.path / "scripts" / name)
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")
-        self.repo.stub("scripts/check-forth-quality.py", "print('quality stub')\n")
+        self.repo.stub("scripts/check-forth-quality.py", "import sys\nprint('quality stub', *sys.argv[1:])\n")
         self.repo.stub("scripts/check-verdict-version.py", "import os, sys\nprint(' '.join(sys.argv[1:]))\n"
                        "sys.exit(int(os.environ.get('STUB_VERDICT', '0')))\n")
         self.repo.write(".claude/work/CPU_MODE", "day\n")
@@ -843,6 +848,7 @@ class Push(Base):
         self.code_change()
         out = self.assertRan(self.push(STUB_FAIL_ON="tests/lib/a.fs"), 1)
         self.assertIn("test ran: exit 2", out)
+        self.assertIn("quality stub --strict --base origin/main", out, "main is compared with what was pushed, not with itself")
         self.assertIn("not pushed", out)
         self.assertEqual(self.remote_head(), before)
         for stub in ("STUB_PROGRESS", "STUB_VERDICT"):

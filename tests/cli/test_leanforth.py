@@ -1242,24 +1242,26 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(status, 0)
         source = (ROOT / "src/cli/elab.fs").read_text() + (ROOT / "src/cli/seeds.fs").read_text()
         for first, last, begin, end, one in ((": usage-options ( -- )", ": build-usage ( -- s )", "  elab [", "run Lean's own front end", "--compare"),
-                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of MODULE", "--own-seeds"),
+                                             (": build-usage ( -- s )", ": usage ( -- )", "  build [", "the module files of each MODULE", "--own-seeds"),
                                              (": seeds-usage ( -- s )", ": seeds-arg ( c-addr u -- )", "  seeds [", "the files with Lean's code, from", "--json")):
             usage, shown = source.split(first)[1].split(last)[0], out[out.index(begin):out.index(end)]
-            options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
+            options, told = (set(re.findall(r"(?:(?<=\[)|(?<=\| ))--?[a-zA-Z][a-z0-9-]*", text)) for text in (usage, shown))
             self.assertEqual(options, told)
             self.assertIn(one, options)
             if one == "--own-seeds":   # (what build cannot do without stands in no brackets)
                 for text in (usage, shown):
-                    self.assertIn("--source DIR -o DIR MODULE", text)
+                    self.assertIn("(--source DIR | --packages FILE) -o DIR MODULE", text)
                 taken = self.build_options()
                 self.assertLessEqual({"--source", "--limit", "--final", "--jobs", "--free", "--no-machine-code"}, taken)
-                self.assertEqual(options | {"--source", "-o"}, taken | {"-D"})
+                self.assertEqual(options | {"--source", "--packages", "-o"}, taken | {"-D"})
             if "--from" in usage:
                 for text in (usage, shown):
                     self.assertIn("--from DIR --out NEW-DIR", text)
 
     def build_options(self):
-        """The options that the words of src/cli/build.fs for its command line ask for, and those of the words that they call."""
+        """The options that the words of src/cli/build.fs for its command line ask for, and those of the words that they call:
+        behind s" --NAME" stands option-is, or place-option with the record and the field that take the path."""
+        asked = r's" (--?[a-zA-Z][a-z0-9-]*)" (?:option-is|\S+ \S+ place-option)(?=\s|$)'
         source = "".join((ROOT / "src/cli" / name).read_text() for name in ("elab.fs", "elab-all.fs", "build.fs"))
         words = {name: body for name, body in re.findall(r"^: (\S+) (.*?) ;(?=\s)", source, re.M | re.S)}
         found, left, seen = set(), ["build-path", "build-flag", "build-number"], set()
@@ -1268,8 +1270,8 @@ class Behaviour(unittest.TestCase):
             if name in seen:
                 continue
             seen.add(name)
-            found |= set(re.findall(r's" (--?[a-zA-Z][a-z-]*)" option-is', words[name]))
-            left += [word for word in words[name].split() if word in words and re.search(r'" option-is', words[word])]
+            found |= set(re.findall(asked, words[name]))
+            left += [word for word in words[name].split() if word in words and re.search(asked, words[word])]
         return found
 
     def help_codes_match_tally(self, out):

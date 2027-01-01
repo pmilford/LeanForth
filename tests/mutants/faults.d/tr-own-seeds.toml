@@ -3,25 +3,25 @@
 [[fault]]
 id = "chmod-closed-unasked"
 file = "src/rt/io.fs"
-old = '''a u io-closed? if errno-denied else a u mode name-mode! then ;'''
-new = '''a u mode name-mode! ;'''
+old = '''2dup io-closed? if 3drop errno-denied else rot name-mode! then ;'''
+new = '''rot name-mode! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "a file's code changes the rights of a file that is closed to it"
 
 [[fault]]
 id = "chmod-nul-unasked"
 file = "src/rt/io.fs"
-old = '''  over string-text nul-inside? if drop nul-error exit then
-  over io-own-name {: mode own :}'''
-new = '''  over io-own-name {: mode own :}'''
+old = '''over string-text nul-inside? if drop nul-error exit then
+  over io-own-name  tuck'''
+new = '''over io-own-name  tuck'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "the rights of another file are changed: the one whose name ends at the zero byte"
 
 [[fault]]
 id = "chmod-error-lost"
 file = "src/rt/io.fs"
-old = '''own string-text mode rights-put  own dec'''
-new = '''own string-text mode rights-put drop 0  own dec'''
+old = '''string-text rights-put  swap dec'''
+new = '''string-text rights-put drop 0  swap dec'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "rights that could not be changed are reported as changed"
 

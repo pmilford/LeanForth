@@ -1,0 +1,114 @@
+# Planted faults of the repairs made while the parts of batch 9 were joined (2026-12-31).
+
+[[fault]]
+id = "slab-line-no-end"
+file = "src/lib/slab.fs"
+old = '''2dup + 10 swap c! swap move ;'''
+new = '''swap move ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a line is claimed with its end, and what an old one left there stands in the place of the line feed"
+
+[[fault]]
+id = "slab-line-negative"
+file = "src/lib/slab.fs"
+old = '''  over 0< if 3drop outcome-invalid exit then
+  over 1+'''
+new = '''  over 1+'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a length of -1 claims nothing and writes before the slab's end"
+
+[[fault]]
+id = "options-asked-of-the-list"
+file = "src/cli/packages.fs"
+old = '''over c" options" swap member-there?'''
+new = '''c" options" 0 member-there?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the options of a package are asked of the whole list, where they never stand"
+
+[[fault]]
+id = "dot-folder-odd"
+file = "src/cli/build.fs"
+old = '''  folder nip /string odd-spelling? if'''
+new = '''  odd-spelling? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "below a folder such as ~/.cache a file's code is denied what is only not there, and a good file is not accepted"
+
+[[fault]]
+id = "load-files-unasked"
+file = "scripts/check-layers.py"
+old = '''sorted({*ENTRIES, *glob.glob("src/load/*.fs")} - {*NATIVE_ENTRIES})'''
+new = '''sorted({*ENTRIES} - {*NATIVE_ENTRIES})'''
+test = "python3 tests/scripts/test_check_layers.py CheckLayers"
+reason = "a word defined twice by what bin/leanforth elab loads is told at every start, and no check sees it"
+
+[[fault]]
+id = "file-words-defer-unfollowed"
+file = "scripts/check-file-words.py"
+old = '''        elif token == "is" and 1 < i < len(toks) - 1:'''
+new = '''        elif token == "no-is" and 1 < i < len(toks) - 1:'''
+test = "python3 tests/scripts/test_check_file_words.py"
+reason = "a word that reaches a file through a DEFER has no row, and nobody is told"
+
+[[fault]]
+id = "build-path-option-renamed"
+file = "src/cli/build.fs"
+old = '''  s" --packages" bd bd-packages place-option if true exit then'''
+new = '''  s" --package-list" bd bd-packages place-option if true exit then'''
+test = "python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed"
+reason = "an option that takes a path has another name on the command line than in the help"
+
+[[fault]]
+id = "record-seeds-one-word"
+file = "src/cli/build-record.fs"
+old = '''  seeds-word s" seeds" j-text  j-stage0 ;'''
+new = '''  s" own" s" seeds" j-text  j-stage0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the record of every module says that its seeds are somebody's own"
+
+[[fault]]
+id = "record-options-unsaid"
+file = "src/cli/build-record.fs"
+old = '''  dup rc-options @ s" options" j-strings'''
+new = '''  0 s" options" j-strings'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module made with other options is taken over"
+
+[[fault]]
+id = "record-marks-unsaid"
+file = "src/cli/build-record.fs"
+old = '''  import-marks s" marks" j-n'''
+new = '''  import-marks drop 0 s" marks" j-n'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "an import with other marks fits the record"
+
+[[fault]]
+id = "record-import-key-unsaid"
+file = "src/cli/build-record.fs"
+old = '''  r rc-keys @ k array-uget-borrowed string-text s" key" j-text'''
+new = '''  s" " s" key" j-text'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over when an import of it was made anew and is another"
+
+[[fault]]
+id = "list-kept-before-seeds"
+file = "src/cli/elab-all.fs"
+old = '''  keeps? if keeping-begun then  seeds-for-list'''
+new = '''  seeds-for-list  keeps? if keeping-begun then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "proofs kept by a run with other seeds are believed by elab"
+
+[[fault]]
+id = "warm-kept-before-seeds"
+file = "src/cli/warm.fs"
+old = '''  keeping-begun  ['] seeds-loaded part-seeds during  keeping-ready'''
+new = '''  ['] seeds-loaded part-seeds during  keeping-begun  keeping-ready'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "proofs kept by a run with other seeds are believed by warm"
+
+[[fault]]
+id = "kept-lean-seed-unsummed"
+file = "src/cli/rested-on.fs"
+old = '''  digest$ hash+  rs rs-digest bytes-sum!'''
+new = '''  digest$  2over s" /lean.seed" search nip nip if 2drop else hash+ then  rs rs-digest bytes-sum!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "only the first seeds are in the sum: proofs kept with another lean.seed are believed"

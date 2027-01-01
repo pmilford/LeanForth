@@ -2785,6 +2785,27 @@ The owner, about 11:37: "add to your instructions you can merge yourself more fr
 
 About 12:25 and 12:43, for the plan: other Forth systems as hosts, apart from the current work (row 9.4.1), and a review of what has changed in Lean, Mathlib, Physlib and the base libraries since our pinned versions (row 9.4.11).
 
+## Four questions: a faster final run and a faster `warm`; ProofWidgets' JavaScript (2026-12-31)
+
+Written down by the agents that build these parts, made one entry by the agent that joins them, from the coordinating agent's message and the owner's answer.
+
+**What was asked** (2026-12-31, 12:29), in one message with the recommendation yes to all four: "May I (1) let `warm` reuse library facts checked by a waiting clean process, (2) let `--final` use the start files' index when its SHA-256 matches, (3) let `--final` share the first process's list of module files, and (4) keep ProofWidgets' ready-made JavaScript when building Mathlib?"
+
+What the owner had been told of it:
+
+- For (1): the answer lists these facts separately; anything but a full yes is checked again without them; it is built only if the first part saves at least 0.3 s an attempt.
+- For (2): the match is with the value in our source.
+- For (3): the file's own code cannot change the list.
+- For (4): one of Mathlib's packages, ProofWidgets, contains ready-made JavaScript for displays in the editor; it would be used as it is, since no proof depends on it.
+- An independent reviewer had tried to get a false theorem accepted through the first three, and could not.
+
+**Answered** (2026-12-31, 12:40): "yes to all 4."
+
+- A yes to the four as they were described. For (1) to (3) the conditions of the trust review of the same day come on top; they only make it narrower. They are written down in [ADR 0035](../adr/0035-warm.md) (Amendment 1a), [ADR 0036](../adr/0036-seed-index.md) (amendment) and [ADR 0029](../adr/0029-kept-results.md) (amendment of 2026-12-31).
+- (1) was then measured and is not built: it saves at most 0.28 s an attempt with `ring` over Mathlib and 0.05 s with a small import (busy machine), under the 0.3 s of the answer.
+- (4): `leanforth build` reads these files, twenty of them, as they are. Its report names each one as read besides the sources, used as it is and not made here. (To make them, a user would need the tool `npm`.) This closes question 4 of [OWN_BUILD.md](../design/OWN_BUILD.md#questions-for-the-owner).
+- Not covered: anything beyond that, such as writing what the waiting process checked into the file of kept proofs, or several processors by default for one file.
+
 ## Batch eight: words for programs, seeds of our own, memory for the loading threads (2026-12-31)
 
 **What was asked** (2026-12-31, about 20:03, and again about 20:23 by reference to the same table): "May I (1) use all the words in this table, with the changed meaning of names in patterns, and (2) let the loading threads share one block of memory, and then merge batch 8 into `main` and push it to GitHub once its tests pass?"
@@ -2797,3 +2818,13 @@ Shown with it: the table of the words that the page of 2026-12-30 had not shown,
 - The words: [LF_PROGRAMS.md](../user/LF_PROGRAMS.md), "Texts with values in them" and "Actions"; [design, section 12](../design/LEANFORTH_PROGRAMS.md#12-what-branch-b-built-2026-12-30).
 - The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
 - Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.
+
+## Batches nine and ten; a margin on the limit of work (2027-01-01)
+
+The owner, 2027-01-01, about 12:30, after the points of both batches had been put to them that morning: "for the batch 9 time limit: I don't understand how we can have same time limit as we compute at different speed and/or complexity - I'd like to ensure we pass everything that lean does, so allow a little extra time probabably.  ok to the points 1-3 and 4-6 and to merge and push - I did say to be more indedpendent on merge and push."
+
+- **Batch nine, points 1 to 3, approved with the merge.** (1) Lean's count of work (heartbeats: small objects allocated, not seconds) goes on through the tasks inside a declaration, so a theorem stops within about 1 % of where Lean stops; some files that passed wrongly now stop. (2) `leanforth build` also makes `Std`, `Lean`, and Mathlib from a list of packages (`--packages`), with the switch `--as-stage0`. (3) Stricter than Lean during a build: a file's code sees only the modules that it imports (ADR 0025, W7), and a finished module is used again only if all that its code read or asked about is unchanged (W9).
+- **Batch ten, points 4 to 6, approved; the merge follows when its tests are clean, without another question.** (4) The forms of LeanForth texts, a text refused if Lean understood a name differently, the order of `initialize` compared. (5) `check FILE.lf` is strict without a switch: the text's own declarations count, with everything they rest on, also an axiom of its own that nothing uses; what the library contains but the text does not use is only noted; a library theorem that the kernel rejects gives 1. Old texts need `--old-text`. (6) Parentheses in `print`, `check` and goals as Lean prints them.
+- **A margin on the limit:** whatever Lean passes has to pass here, so the limit gets a little extra. Not in batch nine; plan row 9.4.9zzzzm.
+- **Merge and push without asking**, said a second time (first 2026-12-31). A question about a review gate is asked early, and by itself.
+- Not answered: four processors by default for one file.

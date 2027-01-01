@@ -271,10 +271,13 @@ lf-lib-private set-current
   {: cs :}  cs cs-score @ 0= if process-fork exit then
   copy-oom-score cs cs-score @ oom-score-put 0= if -1 exit then
   process-fork dup if cs cs-score-own @ cs cs-score @ oom-score-put drop then ;
+: copy-noted ( pid copy -- outcome )
+  over 0< if nip copy-shut outcome-full else tuck copy-pid !  clock-now! outcome-ok then ;
+\ (Ctrl-C waits until the number of the copy is noted: nobody could end it else.)
 : copy-made ( w1 w2 xt copy -- outcome )
-  {: w1 w2 xt c :}  flushed c copy-of @ fork-scored {: pid :}
-  pid 0= if xt c w1 w2 in-copy then  w1 fd-close w2 fd-close
-  pid 0< if c copy-shut outcome-full else pid c copy-pid ! c clock-now! outcome-ok then ;
+  flushed  interrupts-held >r  dup copy-of @ fork-scored
+  ?dup 0= if r> interrupts-back  2swap in-copy exit then
+  swap copy-noted nip  -rot fd-close fd-close  r> interrupts-back ;
 lf-lib set-current
 : copy-start ( item xt copies -- outcome )
   {: item xt cs :}

@@ -59,5 +59,5 @@ What follows from it: `-o FILE.olean` writes nothing with other seeds and says w
 ## Considered and not taken
 - *Refuse other seeds in every run*: whoever works on a new Lean version or on the dumper needs runs with them.
 - *The hashes in a file beside the seeds*: who can change the one can change the other.
-- *Only the index's hash, and seeds only through it*: `--final` does not use the index on purpose.
+- *Only the index's hash, and seeds only through it*: a run without the index has to know the seeds as well. (Until 2026-12-31 `--final` did not use the index, on purpose; it does now, with all three seeds hashed and compared as before: [ADR 0036](0036-seed-index.md), amendment.)
 - *Hash the file and then read it*: the file can change in between.

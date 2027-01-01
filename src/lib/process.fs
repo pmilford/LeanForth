@@ -31,6 +31,8 @@
 \   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
 \       negative when the system refused. Only the calling thread goes on in the copy. The
 \       copy has its own event pipe of Gforth's (or ends at once with exit code 99)
+\       A signal that ends the process, or Ctrl-C, waits until the copy is made, and comes
+\       before the number is given: to have that, hold Ctrl-C (interrupts-held) around it
 \   process-ended ( pid -- status )  waits until that copy has ended and lets it go;
 \       process-ended-now ( pid -- status true | false ) does not wait. A negative status:
 \       there is no such copy
@@ -288,6 +290,27 @@ lf-lib-private set-current
 lf-lib set-current
 : fds-open ( -- fd1 .. fdn n )
   s" /proc/self/fd" open-dir throw {: dir :}  dir fds-of  dir close-dir throw ;
+
+\ ---- Signals held back.
+lf-lib-private set-current
+\ Sets of signals as the system writes them: one bit each, the first for signal 1.
+: signal-bit ( signal -- set ) 1 swap 1- lshift ;
+2 constant signal-user
+signal-user signal-bit constant interrupts
+1 constant signal-hangup  3 constant signal-quit  15 constant signal-end
+interrupts signal-hangup signal-bit or signal-quit signal-bit or signal-end signal-bit or
+constant endings
+0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
+\ The two sets are cells of the call's own: jobs of the pool come here at the same time.
+\ locals: the system reads and writes that buffer
+process-copies? [if]
+: signals-mask ( set how -- old )
+  {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
+  how new[ dup cell+ 1 cells nr-sigprocmask call-4 drop  new[ cell+ @ ;
+[else]   \ no such call, and Gforth 0.7.3 has no such cells either
+: signals-mask ( set how -- 0 ) 2drop 0 ;
+[then]
+
 \ ---- A copy.
 \ Gforth 1.0 gives every task a pipe of events (unix/pthread.fs, epiper and epipew): what
 \ is read from it is executed, as an execution token, by ms, pause, key and stop. A copy
@@ -321,7 +344,12 @@ lf-lib-private set-current
 : ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends
   0= if copy-failed-code process-end then ;
 lf-lib set-current
-: process-fork ( -- pid ) fork() dup 0= if events-anew ?set then ;
+\ (The C library's fork holds its locks, once there has been a second thread. Gforth's
+\ handlers of the signals that end it call exit, one of Ctrl-C THROWs: from the middle of
+\ fork they would wait for ever for a lock that is theirs, or leave it locked.)
+: process-fork ( -- pid )
+  endings mask-more signals-mask  fork()  swap mask-this signals-mask drop
+  dup 0= if events-anew ?set then ;
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.
@@ -521,19 +549,6 @@ lf-lib set-current
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
 : pipe-ends-told ( -- )   \ SIGPIPE, passed over
   13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
-\ SIGINT, as a set of signals as the system writes it: one bit each, the first for 1.
-lf-lib-private set-current
-2 constant signal-user
-1 signal-user 1- lshift constant interrupts
-0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
-\ The two sets are cells of the call's own: jobs of the pool come here at the same time.
-process-copies? [if]
-: signals-mask ( set how -- old )
-  {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
-  how new[ dup cell+ 1 cells nr-sigprocmask call-4 drop  new[ cell+ @ ;
-[else]   \ no such call, and Gforth 0.7.3 has no such cells either
-: signals-mask ( set how -- 0 ) 2drop 0 ;
-[then]
 lf-lib set-current
 : interrupts-held ( -- old ) interrupts mask-more signals-mask ;
 : interrupts-back ( old -- ) mask-this signals-mask drop ;
