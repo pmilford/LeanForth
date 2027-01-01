@@ -25,7 +25,8 @@ SPEC.loader.exec_module(ms)
 # `elab --all`: $FAKE (JSON) has for a path what goes wrong with it: "status", the constants of --compare's "groups",
 # an "error" of Lean's, a "refused" reason, "bytes" of its module file, "noText" (why), "lost" (why its process gave no
 # report; "lostOnce" the first time), as elab-all.fs says it; "cut" (a number) ends the run
-# with status 5 before the file of that number, "none" at once, "dies" (a path) before that file, "diesOnce" the first time.
+# with status 5 before the file of that number, "none" at once, "dies" (a path) before that file, "diesOnce" the first time; "quiet" is a
+# file that the first run makes at its end.
 FAKE = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
 args = sys.argv[1:]
@@ -95,6 +96,8 @@ for number, path in enumerate(files):
         results.write(json.dumps(line) + "\n")
 end = {"format": "leanforth-elab-all", "version": "0.1", "run": 7, "files": len(files), "libraryConstants": 9, "libraryKept": 4,
        "libraryFault": False, "status": worst}
+if "quiet" in wrong and len(open(os.environ["FAKE_LOG"]).readlines()) == 1:
+    pathlib.Path(wrong["quiet"]).touch()
 for line in [*lines, end, {"format": "leanforth-elab-kept", "version": "0.1", "file": "x"}]:
     print(json.dumps(line))
 sys.exit(worst)
@@ -120,10 +123,11 @@ class Sections(unittest.TestCase):
         self.elab.write_text(FAKE)
         self.elab.chmod(0o755)
         ms.bounded_run.STOP.clear()
+        self.said = None       # the text to which run_it writes, when a test reads it meanwhile
 
     def run_it(self, *more, folder="Mathlib/Order", **wrong):
         with unittest.mock.patch.dict(os.environ, FAKE=json.dumps(wrong), FAKE_LOG=str(self.log)), \
-                contextlib.redirect_stdout(io.StringIO()) as said:
+                contextlib.redirect_stdout(self.said or io.StringIO()) as said:
             status = ms.main(["--mathlib", str(self.mathlib), "--out", str(self.out), "--seeds", str(self.top / "seeds"),
                               "--gforth", "/bin/true", "--lean", "/bin/true", "--leanforth", str(self.elab), "--free", "0",
                               "--nice", "0", "--poll", "0.05", *more, folder])
@@ -302,37 +306,38 @@ class Sections(unittest.TestCase):
         status, _ = self.run_it("--first", "1", none=True)
         self.assertEqual((status, self.listed()), (1, [C, C, A]))
 
-    def test_it_waits_while_another_measures(self):
-        quiet = self.top / "QUIET"
-        quiet.touch()
-        seen = []
+    def run_and_wait(self, seconds=0, **wrong):
+        """(status, what was said, the calls made before the wait) of a run whose QUIET goes SECONDS after it has said that it
+        waits: no clock decides whether it does."""
+        quiet, ended, before = self.top / "QUIET", threading.Event(), []
         def end():
-            time.sleep(0.4)
-            seen.append(self.calls())
+            while "waiting: " not in self.said.getvalue():
+                if ended.wait(0.01):
+                    return
+            before.extend(self.calls())
+            ended.wait(seconds)
             quiet.unlink()
+        self.said = io.StringIO()
         waiter = threading.Thread(target=end)
         waiter.start()
-        status, said = self.run_it("--quiet", str(quiet))
-        waiter.join()
-        self.assertEqual((status, seen), (0, [[]]))
+        try:
+            status, said = self.run_it("--quiet", str(quiet), **wrong)
+        finally:
+            ended.set()
+            waiter.join()
         self.assertIn("waiting: ", said)
+        return status, said, before
+
+    def test_it_waits_while_another_measures(self):
+        (self.top / "QUIET").touch()
+        status, _, before = self.run_and_wait()
+        self.assertEqual((status, before, len(self.calls())), (0, [], 2))
 
     def test_a_wait_between_the_two_runs_of_a_block_is_not_its_time(self):
-        quiet, ends = self.top / "QUIET", []
-        def end():
-            while not self.calls():
-                time.sleep(0.01)
-            quiet.touch()              # (after the first block's first run began, or later: a wait all the same)
-            time.sleep(3)
-            quiet.unlink()
-            ends.append(time.time())
-        waiter = threading.Thread(target=end)
-        waiter.start()
-        status, said = self.run_it("--quiet", str(quiet))
-        waiter.join()
-        self.assertEqual((status, len(ends)), (0, 1))
-        self.assertIn("waiting: ", said)
-        self.assertRegex(said, r"block of \d+: [01] s")
+        status, said, before = self.run_and_wait(1.6, quiet=str(self.top / "QUIET"))   # made at the end of the first run
+        self.assertEqual((status, len(before), len(self.calls())), (0, 1, 2))
+        block = json.loads((self.out / "blocks.ndjson").read_text())
+        self.assertIn(f"block of 3: {block['lean']['wall'] + block['text']['wall']:.0f} s;", said)
 
     def test_the_file_of_the_day_says_how_many_at_once(self):
         day = self.top / "mode"
