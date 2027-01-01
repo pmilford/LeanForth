@@ -151,4 +151,15 @@ def shapes
   end match
 ]do
 end shapes
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 01e019cc6cc9b0d104b828ddcd04a732e1cad23f9e5b49c6d8900e850eee2fc4
+\ A name that the program fills in, where the words have a name alone: convert once ended with an internal fault there.
+def argumentFilled
+  Ident explicit: x
+  Term MacroM
+:= `[[ two ($x := 1) ]]
+end argumentFilled
+def caseFilled
+  Ident explicit: h
+  `tactic TSyntax MacroM
+:= `[[ tactic| by_cases $h : True ]]
+end caseFilled
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 8ccf010e8a4d71c4ee6d977ba45db501cdf0a4612ba90fe1a65b3632e1c0aa50

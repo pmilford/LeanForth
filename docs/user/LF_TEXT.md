@@ -636,6 +636,10 @@ and the last lines of the report say how much there is, with four names:
 - **mixed**: the command stands in Forth words with a Lean part inside;
 - **still Lean**: the whole command stands as Lean text.
 
+If `convert` itself fails at a command, that command too stays Lean text or gets a picture, and the other commands are written as ever. A line on the error output names the place:
+`leanforth convert: 12:0: an internal fault (THROW -9) while the words of this command were written; it may stand as Lean text`. The text is right all the same, for what was written
+was read back and compared; please report such a line.
+
 A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
 is no command.)
 

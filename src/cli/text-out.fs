@@ -149,10 +149,20 @@ end-structure
   lean-argument? lean-parts or if wt wt-mixed exit then
   picture-parts if wt wt-pictured else wt wt-translated then ;
 : counted-as ( addr -- ) 1 swap +! ;
+\ A fault of the writer itself costs this command its words, not the file its text: what
+\ is written instead was read back as well. It is told of: somebody has to repair it.
+: fault-text ( n from -- s )
+  s" leanforth convert: " msg-new swap file-place+ s" : an internal fault (THROW " msg+
+  swap n>decimal msg+  s" ) while the words of this command were written;" msg+
+  s"  it may stand as Lean text" msg+ ;
+: fault-told ( from -- )
+  fault-taken dup 0= if 2drop exit then
+  swap fault-text dup string-text stderr write-line throw  dec ;
+: file-column ( offset -- n ) input-text drop column-in ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
-  stx words-tried if stx worded-count counted-as exit then
-  stx a u from input-text drop column-in lean-tried if wt wt-lean counted-as exit then
+  stx words-tried  from fault-told  if stx worded-count counted-as exit then
+  stx a u from file-column lean-tried if wt wt-lean counted-as exit then
   s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.

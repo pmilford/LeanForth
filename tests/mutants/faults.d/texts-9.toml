@@ -1541,3 +1541,54 @@ old = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 0<> ;'''
 new = ''': dotted? ( addr u -- flag ) [char] . byte-scan nip 1 > ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "batch ten (F2): a text whose only . is its last character counts as one without a ."
+
+[[fault]]
+id = "convert-node-as-leaf"
+file = "src/text/tree.fs"
+old = '''  dup scalar? over node? or ?words
+'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "a node of a quotation is read as a name: a memory fault, or words that are not there"
+
+[[fault]]
+id = "convert-fault-ends-file"
+file = "src/text/words.fs"
+old = '''dup user-interrupt = if throw then
+  dup no-words = if drop'''
+new = '''dup no-words <> if throw then
+  dup no-words = if drop'''
+test = "$GFORTH tests/text/words.fs"
+reason = "one command that the writer fails at ends the whole file with status 5"
+
+[[fault]]
+id = "convert-interrupt-kept"
+file = "src/text/words.fs"
+old = '''dup user-interrupt = if throw then'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "Ctrl-C while a command is written only costs that command its words"
+
+[[fault]]
+id = "convert-fault-told-again"
+file = "src/text/words.fs"
+old = ''': fault-taken ( -- n ) ww ww-fault @  0 ww ww-fault ! ;'''
+new = ''': fault-taken ( -- n ) ww ww-fault @ ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "each command behind a fault is told of as if it had one"
+
+[[fault]]
+id = "convert-fault-untold"
+file = "src/cli/text-out.fs"
+old = '''stx words-tried  from fault-told  if'''
+new = '''stx words-tried  if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a fault of the writer is hidden: the command stands as Lean text and nobody is told"
+
+[[fault]]
+id = "convert-fault-refuses"
+file = "src/text/round.fs"
+old = '''fault-taken throw  text-back'''
+new = '''text-back'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a fault of the writer refuses a right text as one that says something else"

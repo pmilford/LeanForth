@@ -203,4 +203,10 @@ T{ true operands-closed  s" x y + z ="
   s" x y +" example-text 0 command-read drop  s" term_+_[ x '+ y ]" told-tree {: stx :}
   ['] throws-on is takes-of  stx ['] comes-round catch nip  ['] takes-double is takes-of ;
 T{ broken-round  text-made s" abc" is= -> 9 true }T
+\ One of the second writer alone too: the text is not refused for it, and it is not told of twice.
+: no-sign-out ( stx -- ) drop 11 throw ;
+: unwritten-round ( -- code )
+  s" x y +" example-text 0 command-read drop  s" term_+_[ x '+ y ]" told-tree {: stx :}
+  action-of sign-out  ['] no-sign-out is sign-out  stx ['] comes-round catch nip  swap is sign-out ;
+T{ unwritten-round fault-taken  text-made s" abc" is= -> 11 0 true }T
 .( tests/text/round.fs: all tests passed) cr bye

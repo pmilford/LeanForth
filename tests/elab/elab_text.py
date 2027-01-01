@@ -47,7 +47,7 @@ COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 2 with a
            "programs.lean": "programs.lf: 39 commands: 37 translated, 1 with a picture, 1 mixed, 0 still Lean; and 1 comments",
            "names.lean": "names.lf: 24 commands: 22 translated, 0 with a picture, 2 mixed, 0 still Lean; and 1 comments",
            "actions.lean": "actions.lf: 18 commands: 17 translated, 0 with a picture, 1 mixed, 0 still Lean; and 1 comments",
-           "quotations.lean": "quotations.lf: 25 commands: 14 translated, 10 with a picture, 1 mixed, 0 still Lean; and 1 comments",
+           "quotations.lean": "quotations.lf: 27 commands: 14 translated, 12 with a picture, 1 mixed, 0 still Lean; and 1 comments",
            "options.lean": "options.lf: 5 commands: 5 translated, 0 with a picture, 0 mixed, 0 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("too-deep.lean", 5, "no LeanForth file was written: the run ended before it"),

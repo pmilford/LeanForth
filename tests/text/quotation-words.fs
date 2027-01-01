@@ -19,6 +19,9 @@ T{ s" quot[ '`( k[ a 'b c ] ') ]" s" `[[ a b c ]]" term
 \ A part without words makes a picture of the innermost quotation alone; no lean[ ]lean stands in one.
 T{ s" app[ x null[ quot[ '`( app[ y null[ k[ a 'b ] ] ] ') ] ] ]" s" x `[[ y a b ]] $" term
    s" app[ x null[ quot[ '`( x ') ] k[ a 'b ] ] ]" s" x `( x ) $ lean[ a b ]lean $" term -> true true }T
+\ A name that a program fills in, $h or $( ), where the step has a word for a name alone.
+T{ s" quot[ '`(tactic| tacticApply_At_[ 'apply x 'at antiquot[ '$h ] ] ') ]" s" `[[ tactic| apply x at $h ]]" term
+   s" quot[ '`(tactic| tacticApply_At_[ 'apply x 'at one ] ') ]" s" `(tactic| x by-apply at[ one ] )" term -> true true }T
 \ All of them so, once that is asked for.
 T{ s" quot[ '`( x ') ]" s" `[[ x ]]" ' term in-pictures  s" quot[ '`( x ') ]" s" `( x )" term -> true true }T
 

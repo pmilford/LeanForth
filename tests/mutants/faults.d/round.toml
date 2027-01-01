@@ -102,8 +102,8 @@ reason = "the places of the tokens are those of Lean's reading, not of the text"
 [[fault]]
 id = "round-no-words"
 file = "src/text/round.fs"
-old = '''  stx text-parsed command-words 0= if from text-back  text-parsed 0 in-lean then ;'''
-new = '''  stx text-parsed command-words drop ;'''
+old = '''command-words 0= if from lean-instead then ;'''
+new = '''command-words drop ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "of a command without words what was begun is told as Lean's reading"
 
