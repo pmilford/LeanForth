@@ -46,7 +46,7 @@ TEXT = ROOT / "tests/front/bk-init.lf"
 WRONG = "tests/front/bk-init-wrong.lf"
 GOLDEN = ROOT / "tests/front/bk-init.golden"
 MISMATCH = ["error 96", "Type mismatch\n  Nat.not_lt_eq a b\nhas type",
-            "but is expected to have type\n  ¬a < b = (a ≤ b)"]
+            "but is expected to have type\n  (¬a < b) = (a ≤ b)"]
 
 
 def run(args):
