@@ -2024,7 +2024,7 @@ reference-hand-init:
 reference-convert-hand: RUN := timeout -k 20 3600
 reference-convert-hand:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/convert/check_convert_hand.py \
-	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-hand
+	$(HAND_SNAPSHOT) $(HAND_ELAB) .claude/work/convert-hand
 .PHONY: reference-convert-hand
 test-differential: reference-convert-hand
 # The converter on Init's theorems proved by a tactic block of two or more steps (converter

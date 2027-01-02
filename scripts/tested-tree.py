@@ -103,6 +103,7 @@ import glob
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shlex
@@ -325,7 +326,7 @@ class Make:
         self.reach, self.deltas, self.inputs, self.ancestors = None, {}, None, {}
         self.faults, self.baseline = None, False
         self.changes, self.said, self.own, self.refused = {}, {}, {}, {}
-        self.worlds, self.asking = {}, {}
+        self.worlds, self.asking, self.library = {}, {}, None
         self.lock = threading.RLock()   # scripts/test-run.py records from several threads
 
     def plain(self, variables):
@@ -354,6 +355,14 @@ class Make:
         if fresh or places not in self.worlds:
             self.worlds[places] = {"environment": environment(), "outside": outside(*places)}
         return self.worlds[places]
+
+    def library_since(self, date):
+        """The folder of the built Mathlib when nothing in it changed since DATE (a record's, when its run began), else ""."""
+        if self.library is None:
+            folder = os.environ.get("MATHLIB") or self.default("MATHLIB")
+            self.library = folder, newest_change(folder) if folder else math.inf
+        folder, newest = self.library
+        return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) else ""
 
     def built(self, goals):
         return test_tier.reach(goals, self.rules) & self.recipes
@@ -464,6 +473,8 @@ class Make:
             return "its recipe or a variable that make exports changed"
         opened, folders = set(seen["files"]), set(seen["folders"])
         outside = inputs.outside(item, opened)
+        if outside:   # (only then, as the walk takes seconds)
+            outside = inputs.outside(item, opened, self.library_since(record["date"]))
         if outside:
             return "; ".join(outside[:2])
         changed, before = self.change(record["commit"])
@@ -605,6 +616,17 @@ def outside(seed, mathlib, data, gforth, lean):
     return found
 
 
+def newest_change(folder):
+    """The latest time of change of a file or folder in FOLDER, which no program can set; git's own folders are left out.
+    Endless, so never long ago, when something cannot be looked at or a link leads to a folder, whose files are not seen."""
+    newest, unseen = 0.0, []
+    for top, folders, names in os.walk(folder, onerror=unseen.append):
+        folders[:] = [n for n in folders if n != ".git"]
+        unseen += [n for n in folders if os.path.islink(os.path.join(top, n))]
+        newest = max([newest, *(os.lstat(path).st_ctime for path in (top, *(os.path.join(top, n) for n in names)))])
+    return math.inf if unseen or not newest else newest
+
+
 def resembles(new, opened):
     """The file of OPENED that a program may try NEW before or after, or None: NEW lies beside it and has its name with
     something added or with another ending, or has its name in another folder."""
@@ -680,6 +702,20 @@ def matching(records, chain, lean_free):
             and (lean_free or r.get("lean_cache") in STRONGER.get(chain["lean_cache"], {chain["lean_cache"]}))]
 
 
+@functools.cache
+def sources_of(commit):
+    """The git tree of src/ at COMMIT, or COMMIT itself when it has none."""
+    run = subprocess.run(["git", "rev-parse", "-q", "--verify", commit + ":src"], capture_output=True, text=True)
+    return run.stdout.strip() or commit
+
+
+def with_same_base(covers, needs):
+    """COVERS with each branch coverage check of NEEDS whose base has the src/ of one in COVERS: of its base the check reads
+    src/ alone, to see which lines are new (scripts/coverage.py), so main may have got pages since."""
+    had = {sources_of(c[len(COVERAGE_CHANGED):]) for c in covers if c.startswith(COVERAGE_CHANGED)}
+    return covers | {n for n in needs if had and n.startswith(COVERAGE_CHANGED) and sources_of(n[len(COVERAGE_CHANGED):]) in had}
+
+
 def usable(record, reached):
     """What RECORD still stands for after a change that REACHED these items."""
     covers = set(record.get("covers", ()))
@@ -708,6 +744,7 @@ def lookup(argv, make=None, records=None):
     def take(record, covers, note):
         """Use RECORD (standing for COVERS) when it supplies something still missing."""
         nonlocal have
+        covers = with_same_base(covers, needs)
         before, after = needs - gained(have, needs), needs - gained(have | covers, needs)
         if before - after:
             have |= covers

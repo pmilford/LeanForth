@@ -79,7 +79,8 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="leanforth-seeds-") as name:
         work = pathlib.Path(name).resolve()
-        environment = {"PATH": "/usr/bin:/bin", "HOME": str(work), "LANG": os.environ.get("LANG", "C.UTF-8"),
+        environment = {"PATH": "/usr/bin:/bin",
+                       "HOME": str(work), "LANG": os.environ.get("LANG", "C.UTF-8"),
                        "GFORTH": str(gforth), "LEANFORTH_SEEDS": str(seeds), "XDG_CACHE_HOME": str(work / "cache"), "TMPDIR": str(work)}
         # As machine code GFORTH is tests/support/gforth-native.sh, which starts this one.
         engines = [gforth, *(pathlib.Path(shutil.which(path)).resolve() for path in [os.environ.get("LF_NATIVE_GFORTH")] if path)]
