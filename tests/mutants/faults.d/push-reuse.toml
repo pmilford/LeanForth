@@ -1,0 +1,8 @@
+# Faults of scripts/push.sh, of the passes it takes over from a full run, and of the tests that lie in the main checkout.
+[[fault]]
+id = "make-seeds-beside-shown"
+file = "tests/elab/elab_make_seeds.py"
+old = '''*(word for path in hidden for word in ("--tmpfs", path)),'''
+new = ''''''
+test = "timeout -k 5 60 python3 tests/elab/elab_make_seeds.py --walls"
+reason = "in the main checkout Lean's own program is in reach of a command that must do without it (2027-01-01)"
