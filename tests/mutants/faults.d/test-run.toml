@@ -401,3 +401,128 @@ old = '''|clone|archive|worktree|diff('''
 new = '''|clone|archive|worktree|checkout|diff('''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py RealTree.test_the_programs_that_half_of_all_targets_start"
 reason = "half of all targets never use a pass again, and nothing says so (2026-12-31)"
+
+# scripts/push.sh, the passes it takes over from a full run, and the tests that lie in the main checkout (2027-01-01).
+[[fault]]
+id = "make-seeds-beside-shown"
+file = "tests/elab/elab_make_seeds.py"
+old = '''*(word for path in hidden for word in ("--tmpfs", path)),'''
+new = ''''''
+test = "timeout -k 5 60 python3 tests/elab/elab_make_seeds.py --walls"
+reason = "in the main checkout Lean's own program is in reach of a command that must do without it (2027-01-01)"
+
+[[fault]]
+id = "push-tests-not-asked"
+file = "scripts/push.sh"
+old = '''[ $v = 0 ] && [ $s = 0 ] ||'''
+new = '''[ $v = 0 ] ||'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
+reason = "main is pushed though a test failed"
+
+[[fault]]
+id = "push-stopped-run-passes"
+file = "scripts/push.sh"
+old = '''[ $v = 0 ] && [ $s = 0 ] ||'''
+new = '''[ $v = 0 ] && [ $s != 1 ] ||'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_a_run_that_was_stopped_is_not_pushed"
+reason = "main is pushed though the run was stopped before every test had run"
+
+[[fault]]
+id = "push-moved-head-pushed"
+file = "scripts/push.sh"
+old = '''[ "$(git rev-parse HEAD)" = "$HEAD" ] &&'''
+new = ''''''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_what_comes_to_main_during_the_run_is_not_pushed"
+reason = "a commit that came to main while the tests ran is pushed untested"
+
+[[fault]]
+id = "push-changed-files-pushed"
+file = "scripts/push.sh"
+old = '''= "$HEAD" ] && [ -z "$(git status --porcelain --untracked-files=no)" ] ||'''
+new = '''= "$HEAD" ] ||'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_what_comes_to_main_during_the_run_is_not_pushed"
+reason = "what was staged while the tests ran goes into the commit that records them, and is pushed untested"
+
+[[fault]]
+id = "push-cache-always"
+file = "scripts/push.sh"
+old = '''--lean-cache "$CACHE"'''
+new = '''--lean-cache 1'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_options_reach_the_tests"
+reason = "--no-cache still takes Lean's answers from the cache"
+
+[[fault]]
+id = "run-closing-not-full"
+file = "scripts/test-run.py"
+old = ''', *["--full"] * args.full]'''
+new = ''']'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_options_reach_the_tests"
+reason = "after a full run asked for, the last look and the row in the log are those of a smaller tier"
+
+[[fault]]
+id = "run-cache-mode-lost"
+file = "scripts/test-run.py"
+old = '''suite, "make", "1", args.lean_cache)'''
+new = '''suite, "make", "1", "1")'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_options_reach_the_tests"
+reason = "the runner plans with the cache when it was asked to do without"
+
+[[fault]]
+id = "pass-failed-run-counts"
+file = "scripts/tested-tree.py"
+old = '''record.get("version") == VERSION and record.get("exit") == 0'''
+new = '''record.get("version") == VERSION'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_passes_on_other_inputs_do_not_count"
+reason = "the record of a run that failed stands for a pass"
+
+[[fault]]
+id = "pass-seed-path-by-layout"
+file = "scripts/test-tier.py"
+old = '''if os.path.isdir(os.path.join(self.top, ".git")) else ""'''
+new = '''if False else ""'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_a_pass_of_a_worktree_counts_in_the_main_checkout"
+reason = "no pass of a test that reads the seeds counts in the main checkout (2027-01-01: a push ran 3 h 25 min)"
+
+[[fault]]
+id = "pass-data-path-left-out"
+file = "scripts/test-tier.py"
+old = '''        text = re.sub(r"\btimeout -k \d+ ", "timeout ", text)
+        beside ='''
+new = '''        text = re.sub(r"\btimeout -k \d+ ", "timeout ", text)
+        text = re.sub(r"[^\s\"]*/\.claude/work/[^\s\"]*", "@DATA@", text)
+        beside ='''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_other_data_in_the_main_checkout_are_other_data"
+reason = "a pass on other data counts, as the recipe's path of them is not looked at"
+
+[[fault]]
+id = "pass-mathlib-date-ignored"
+file = "scripts/tested-tree.py"
+old = '''return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) else ""'''
+new = '''return folder if newest < math.inf else ""'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_a_file_of_mathlib_changed"
+reason = "a pass counts though a file of Mathlib is newer than it"
+
+[[fault]]
+id = "pass-mathlib-link-unseen"
+file = "scripts/tested-tree.py"
+old = '''        unseen += [n for n in folders if os.path.islink(os.path.join(top, n))]
+'''
+new = ''''''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_what_a_look_at_mathlib_tells"
+reason = "files behind a link are not looked at, and nothing says so"
+
+[[fault]]
+id = "pass-mathlib-deletion-unseen"
+file = "scripts/tested-tree.py"
+old = '''for path in (top, *(os.path.join(top, n) for n in names))'''
+new = '''for path in (os.path.join(top, n) for n in names)'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_what_a_look_at_mathlib_tells"
+reason = "a file taken out of Mathlib leaves no trace"
+
+[[fault]]
+id = "pass-coverage-any-base"
+file = "scripts/tested-tree.py"
+old = '''and sources_of(n[len(COVERAGE_CHANGED):]) in had}'''
+new = '''}'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_the_base_of_the_coverage_check"
+reason = "the lines of sources that came before the base of a pass count as looked at"

@@ -2,7 +2,8 @@
 scripts/tested-tree.py and scripts/push.sh (plan 9.4.6). Its Makefile has the real one's
 aggregates (make check is make test plus check-rest), and every recipe only logs what it
 ran: Gforth is a stub that writes its arguments to $STUB_LOG and fails when they contain
-$STUB_FAIL_ON. Nothing here touches the project's own tree or records."""
+$STUB_FAIL_ON; $STUB_HOOK is a command that it runs first. (A variable is part of what
+a pass rests on; to fail and then pass in the same environment, write the words into the file $STUB_LOG.fail.) Nothing here touches the project's own tree or records."""
 import os
 import pathlib
 import shutil
@@ -81,7 +82,9 @@ GFORTH_STUB = """\
 #!/bin/sh
 if [ "$1" = --version ]; then echo "${STUB_GFORTH_VERSION:-%s}"; exit 0; fi
 [ -n "$STUB_LOG" ] && echo "%s $*" >> "$STUB_LOG"
+if [ -n "$STUB_HOOK" ]; then sh -c "$STUB_HOOK"; fi
 if [ -n "$STUB_FAIL_ON" ]; then case "$*" in *"$STUB_FAIL_ON"*) exit 1 ;; esac; fi
+if [ -f "$STUB_LOG.fail" ]; then case "$*" in *"$(cat "$STUB_LOG.fail")"*) exit 1 ;; esac; fi
 exit 0
 """
 
@@ -134,7 +137,7 @@ reference-core e2e once: no Forth
 
 FILES = {
     "Makefile": MAKEFILE,
-    ".gitignore": ".tools/\n/.claude/work/\n__pycache__/\n",
+    ".gitignore": ".tools/\n/.claude/work/\n/.claude/worktrees/\n__pycache__/\n",
     "README.md": "# stub\n",
     "./docs/A.md": "# A\n",
     "docs/development/ci-results.log": "",

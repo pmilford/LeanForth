@@ -74,7 +74,6 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         files = dict(tier_fixture.FILES)
-        files[".gitignore"] += "/.claude/worktrees/\n"
         files["Makefile"] = files["Makefile"].replace("test-cli:\n\t$(GFORTH) tests/cli/cli.fs\n",
                                                       "test-cli:\n\tpython3 tests/cli/probe.py\n\t$(NOTE)\n")
         files["Makefile"] += "pre-tier-cheap:\n\t$(NOTE)\n\ttest ! -e $$PROBE_DIR/gate\n"
@@ -395,6 +394,20 @@ class Signals(Base):
                 self.assertEqual(process.wait(15), -9 if number == signal.SIGKILL else 137)
                 self.assertTrue(self.until(lambda: not self.left(), 10), self.left())
 
+    def test_a_run_beside_another_has_its_own_slots(self):
+        self.repo.git("branch", "-q", "other")
+        folder = self.repo.path / ".claude/worktrees"
+        folder.mkdir(parents=True)
+        code = "import fcntl, sys; f = open(sys.argv[1], 'a'); fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); sys.stdin.read()"
+        other = subprocess.Popen([sys.executable, "-c", code, str(folder / "test-slot-plan.lock")], stdout=subprocess.PIPE, stdin=subprocess.PIPE)
+        try:
+            self.assertEqual(other.stdout.readline(), b"held\n")
+            self.run_all("--list", code=3)
+            self.run_all("--only", "test-lib@forth", "--name", "push-slot")
+            self.assertEqual(sorted(p.name for p in folder.iterdir() if p.is_dir()), ["push-slot-1", "push-slot-plan"])
+        finally:
+            other.communicate()
+
     def test_a_worktree_in_use(self):
         (self.box / "deaf").unlink()
         self.run_all("--only", "test-cli@forth")
@@ -522,6 +535,116 @@ class Rests(Base):
         ending = "def end(self):\n    loop(self)\n    open({!r}, 'a').write('x')\nloop, run.Queue.loop = run.Queue.loop, end"
         self.assertIn("NOT CLEAN, changed outside the tree: seeds/lean.seed (during the run)",
                       self.run_all("--only", "test-lib@", patch=ending.format(str(self.seed)), code=1))
+
+
+class Beside(Base):
+    """Data beside the tree that a recipe names: the seeds in the main checkout, and a built Mathlib. A pass of a worktree counts
+    in the main checkout, and the other way round, until they change."""
+
+    def setUp(self):
+        super().setUp()
+        self.seed = self.repo.path / ".claude/work/seed/lean.seed"
+        self.library = self.repo.path / ".tools/mathlib/mathlib4"
+        for file in (self.seed, self.library / "Mathlib/Logic.lean", self.library / ".git/index"):
+            file.parent.mkdir(parents=True)
+            file.write_text("old")
+        makefile = self.repo.path.joinpath("Makefile").read_text()
+        rule = "reference-front:\n\tpython3 tests/front/check_front.py"
+        self.assertIn(rule, makefile)
+        self.change({"Makefile": "CHECKOUT := $(patsubst %/.git,%,$(shell git rev-parse --path-format=absolute --git-common-dir))\n"
+                                 "SEED ?= $(CHECKOUT)/.claude/work/seed\nMATHLIB ?= $(CHECKOUT)/.tools/mathlib/mathlib4\n"
+                                 + makefile.replace(rule, f'{rule} $(SEED) "$(MATHLIB)" $(CURDIR)/tests')})
+        self.tree = pathlib.Path(self.repo.top, "worktree")
+        self.repo.git("worktree", "add", "-q", "--detach", str(self.tree))
+
+    def tool(self, action, where, when="2099-01-01 00:00:00"):
+        return subprocess.run([sys.executable, str(ROOT / "scripts/tested-tree.py"), action, "--", "make", "reference-front",
+                               f"GFORTH={self.repo.path}/.tools/gforth-1.0.2/bin/gforth",
+                               f"LEAN={self.repo.path}/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"],
+                              cwd=where, env={**self.repo.env, "LF_TESTED_NOW": when}, capture_output=True, text=True)
+
+    def recorded_in(self, where, **when):
+        """A pass recorded in WHERE, and a page since, so that it is no pass of the same tree."""
+        run = self.tool("record", where, **when)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.change({"./docs/A.md": "# a page\n"})
+        self.repo.git("-C", str(self.tree), "checkout", "-q", "--detach", "main")
+
+    def assertCounts(self, where, why=None):
+        run, told = self.tool("lookup", where), self.tool("why", where).stdout
+        self.assertEqual(run.returncode, 1 if why else 0, run.stdout + run.stderr + told)
+        self.assertIn(why or "every target has a pass", told)
+
+    def test_a_pass_of_a_worktree_counts_in_the_main_checkout(self):
+        self.recorded_in(self.tree)
+        self.assertCounts(self.repo.path)
+        self.assertCounts(self.tree)
+        self.seed.write_text("another")
+        self.assertCounts(self.repo.path, "changed outside the tree: seeds/lean.seed")
+
+    def test_and_the_other_way_round(self):
+        self.recorded_in(self.repo.path)
+        self.assertCounts(self.tree)
+        other = self.repo.path / ".claude/work/other"
+        other.mkdir()
+        (other / "lean.seed").write_text("old")
+        self.change({"Makefile": self.repo.path.joinpath("Makefile").read_text().replace("/work/seed\n", "/work/other\n")})
+        self.assertCounts(self.repo.path, "changed outside the tree: seeds/lean.seed")
+
+    def test_other_data_in_the_main_checkout_are_other_data(self):
+        """Two folders with the same seeds in them, the files' times too: the recipe tells them apart, in both layouts."""
+        self.recorded_in(self.tree)
+        other = self.repo.path / ".claude/work/other/lean.seed"
+        other.parent.mkdir()
+        os.link(self.seed, other)
+        self.change({"Makefile": self.repo.path.joinpath("Makefile").read_text().replace("/work/seed\n", "/work/other\n")})
+        self.assertCounts(self.repo.path, "its recipe or a variable that make exports changed")
+
+    def test_a_file_of_mathlib_changed(self):
+        self.recorded_in(self.tree, when="2000-01-01 00:00:00")   # before the files were written
+        self.assertCounts(self.repo.path, "its recipe reads files outside the checkout")
+
+    def test_what_a_look_at_mathlib_tells(self):
+        """newest_change: a file written, one taken away in a folder below, a link to a folder, a folder that is not there."""
+        code = ("import importlib.util, sys; spec = importlib.util.spec_from_file_location('t', sys.argv[1]); "
+                "t = importlib.util.module_from_spec(spec); sys.path.insert(0, sys.argv[1].rpartition('/')[0]); spec.loader.exec_module(t); "
+                "print(t.newest_change(sys.argv[2]))")
+
+        def newest():
+            return float(subprocess.run([sys.executable, "-c", code, str(ROOT / "scripts/tested-tree.py"), str(self.library)],
+                                        capture_output=True, text=True, check=True, cwd=ROOT).stdout)
+        seen = [newest()]
+        for act in (lambda: os.utime(self.library / "Mathlib/Logic.lean", (1, 1)), lambda: (self.library / "Mathlib/Logic.lean").unlink(),
+                    lambda: (self.library / "Mathlib/Link").symlink_to("/usr")):
+            time.sleep(0.05)
+            act()
+            seen.append(newest())
+        self.assertEqual(seen, sorted(set(seen)))
+        self.assertEqual(seen[-1], float("inf"))
+        (self.library / "Mathlib/Link").unlink()
+        now = newest()
+        (self.library / ".git/index").write_text("git's own")
+        self.assertEqual(newest(), now)
+        self.library.rename(self.library.parent / "gone")
+        self.assertEqual(newest(), float("inf"))
+
+    def test_the_base_of_the_coverage_check(self):
+        """It reads src/ of the commit that it measures from: pages that came to main before the branch change nothing."""
+        self.change({"src/lib/free.fs": ": free-word 7 ;\n"})
+        old = self.repo.git("rev-parse", "HEAD~1")
+        self.change({"src/lib/free.fs": ": free-word 8 ;\n"})
+        between = self.repo.git("rev-parse", "HEAD~1")
+        self.repo.git("checkout", "-q", "-b", "pages", old)
+        self.change({"./docs/A.md": "# main has moved\n"})
+        pages = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "-m", "merge", "pages")
+        check = ("tested-tree.py", "record", "--", "make", "cover-changed", f"BASE={old}")
+        self.assertEqual(self.repo.script(*check).returncode, 0)
+        for base, status in ((old, 0), (pages, 0), (between, 1), ("HEAD", 1)):
+            with self.subTest(base):
+                run = self.repo.script("tested-tree.py", "lookup", "--", "make", "cover-changed", f"BASE={base}")
+                self.assertEqual(run.returncode, status, run.stdout)
 
 
 class EveryStart(Base):

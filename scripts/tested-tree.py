@@ -1034,27 +1034,14 @@ def run_daily(args):
 
 
 def target_seconds():
-    """{target: seconds of one run} from the newest push's timing log (.claude/work/ci/*-timing.txt
-    of the main checkout, "target seconds exit" per command): a target's commands summed and
-    divided by the suites that ran it there (a unit test of make test ran in three: coverage,
-    gforth-fast, 0.7.3; test-cli-engines in two). An estimate, for dry runs; {} without a log."""
-    folder = os.path.join(checkout(), ".claude/work/ci")
+    """{target: seconds of its last run as Forth}, as scripts/test-run.py keeps them (.claude/work/ci/test-usage.json of the
+    main checkout). An estimate, for dry runs; {} when none has run."""
     try:
-        logs = sorted((os.path.join(folder, n) for n in os.listdir(folder) if n.endswith("-timing.txt")),
-                      key=os.path.getmtime)
-        with open(logs[-1], encoding="utf-8") as stream:
-            rows = [line.split() for line in stream]
-    except (OSError, IndexError):
+        with open(os.path.join(os.path.dirname(os.path.abspath(tested_dir())), "test-usage.json"), encoding="utf-8") as stream:
+            return {name[:-len("@forth")]: known["seconds"] for name, known in json.load(stream).items()
+                    if name.endswith("@forth") and known.get("seconds")}
+    except (OSError, ValueError):
         return {}
-    total = {}
-    for row in rows:
-        if len(row) >= 2:
-            try:
-                total[row[0]] = total.get(row[0], 0.0) + float(row[1])
-            except ValueError:
-                continue
-    unit = test_tier.test_classes.OfClass(test_tier.test_classes.read()[0], "unit")
-    return {t: s / (3 if t in unit else 2 if t == "test-cli-engines" else 1) for t, s in total.items()}
 
 
 def estimate(argv, missing, make, jobs, times):

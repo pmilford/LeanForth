@@ -3,7 +3,7 @@
 target at a time in each of several worktrees, with a memory limit for each, begun again where it stopped.
 
   python3 scripts/test-run.py run OUT [--base main] [--slots 4] [--day-slots 2] [--hours 20] [--spare 3000]
-          [--only REGEX] [--go-on] [--full] [--no-gates] [--list] [--gforth G] [--lean L]
+          [--only REGEX] [--go-on] [--full] [--no-gates] [--list] [--name test-slot] [--lean-cache 1] [--gforth G] [--lean L]
   python3 scripts/test-run.py limit MB [--spare 3000] -- COMMAND ARG...      one command, a trial, with a memory limit
 
 run asks once, for all targets, which passes count (scripts/tested-tree.py: every pass is recorded there, so a second
@@ -20,6 +20,7 @@ A slot is a worktree of its own, <main checkout>/.claude/worktrees/test-slot-N, 
 folder, and the watch of scripts/reads.py sees one target alone. What a target leaves behind there is moved to
 OUT/left. The plan is made in one too (test-slot-plan), so the branch's own worktree is free once the run has begun:
 nothing may be uncommitted in it at that moment, and what is committed there later is not tested by this run.
+scripts/push.sh runs the tests of a push so, in slots of its own name (--name push-slot), also beside another run.
 
 Memory: a target starts when its need, the largest of its last peaks and a quarter more (unknown: 2 GB for a unit test,
 6 GB for others), is free beside --spare MB and what the running ones have still to take. A target over its limit
@@ -343,7 +344,7 @@ def plan(args, usage):
     classes = test_tier.test_classes.read()[0]
     jobs, lines, names = [], [f"tier {result['tier']}, {len(changed)} files changed since {base[:10]}"], set()
     for suite in result["suites"]:
-        argv = tested.suite_argv(suite, "make", "1", "1")
+        argv = tested.suite_argv(suite, "make", "1", args.lean_cache)
         missing, used, _ = tested.lookup(argv, make, records)
         if suite["label"] == "cover-changed":
             found = [Job("cover-changed", "gate", [*argv, "JOBS=2"], "gate", usage)] if missing else []
@@ -364,8 +365,8 @@ def plan(args, usage):
 class Slot:
     """A worktree of the runner's own at HEAD; a lock keeps another runner out."""
 
-    def __init__(self, number, folder, head, guard):
-        self.path = f"{folder}/test-slot-{number}"
+    def __init__(self, name, folder, head, guard):
+        self.path = f"{folder}/{name}"
         self.lock = open(f"{self.path}.lock", "a+", encoding="ascii")   # closed when the runner ends
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -455,6 +456,7 @@ class Queue:
         os.replace(path + ".new", path)
 
     def keep_usage(self, job, passed):
+        self.usage.update(read_usage(self.usage_file))   # another runner may have written since
         known = self.usage.setdefault(job.name, {})
         known["failed"] = not passed
         if passed:
@@ -612,7 +614,7 @@ class Queue:
         while True:
             self.slots += 1
             try:
-                return Slot(self.slots, self.folder, self.head, self.guard)
+                return Slot(f"{self.args.name}-{self.slots}", self.folder, self.head, self.guard)
             except tested.Refused as why:
                 self.say(f"slot {self.slots} left out: {why}")
                 if self.slots >= 64:
@@ -637,6 +639,14 @@ class Queue:
             self.stopping = "a signal"
 
 
+def read_usage(name):
+    try:
+        with open(name, encoding="utf-8") as stream:
+            return json.load(stream)
+    except (OSError, ValueError):
+        return {}
+
+
 def gate_jobs(args, usage, make):
     """The cheap checks as a job, unless they passed on this tree."""
     argv = ["make", "pre-tier-cheap", f"BASE={args.base}", f"GFORTH={tested.default_gforth()}", f"LEAN={tested.default_lean()}"]
@@ -655,16 +665,12 @@ def run(args):
     args.out = os.path.abspath(args.out)
     os.makedirs(os.path.join(args.out, "logs"), exist_ok=True)
     usage_file = os.path.join(os.path.dirname(os.path.abspath(tested.tested_dir())), "test-usage.json")
-    try:
-        with open(usage_file, encoding="utf-8") as stream:
-            usage = json.load(stream)
-    except (OSError, ValueError):
-        usage = {}
+    usage = read_usage(usage_file)
     head, begun = tested.git("rev-parse", "HEAD"), time.monotonic()
     folder = os.path.join(tested.checkout(), ".claude/worktrees")
     os.makedirs(folder, exist_ok=True)
     guard = Guard()
-    planned = Slot("plan", folder, head, guard)
+    planned = Slot(f"{args.name}-plan", folder, head, guard)
     os.chdir(planned.path)
     tested.HERE = os.path.join(planned.path, "scripts")   # what it starts later comes from this commit too
     jobs, lines, make = plan(args, usage)
@@ -677,8 +683,9 @@ def run(args):
     queue = Queue(jobs, args, make, head, usage, usage_file, folder, guard)
     for line in lines:
         queue.say(line)
-    queue.say(f"{len(jobs)} jobs at {head[:10]}, planned in {time.monotonic() - begun:.0f} s, "
-              f"{sum(j.seconds or 240 for j in jobs) / 3600:.1f} h of work (240 s where no run has measured)")
+    work = [j.seconds or 240 for j in jobs]
+    queue.say(f"{len(jobs)} jobs at {head[:10]}, planned in {time.monotonic() - begun:.0f} s, {sum(work) / 3600:.1f} h of work "
+              f"(240 s where no run has measured), at least {max([sum(work) / queue.most(), *work]) / 60:.0f} minutes, {queue.most()} at a time")
     queue.say("outside the tree: " + ", ".join(f"{name} {entry[0] if isinstance(entry, list) else entry}"
                                               for name, entry in world["outside"].items()
                                               if re.search(r"seed$|olean$|^data/|^Gforth/gforth$|/lean$|^Python", name))
@@ -715,8 +722,8 @@ def run(args):
     if left:
         queue.say(f"NOT CLEAN: no pass counts for {', '.join(j.name for j in left[:8])}; start again")
         return 1
-    closing = tested.main(["tier", "--base", args.base, "--jobs", "2", "--gforth", tested.default_gforth(),
-                           "--lean", tested.default_lean(), "--summary", os.path.join(args.out, "tier.txt")])
+    closing = tested.main(["tier", "--base", args.base, "--jobs", "2", "--gforth", tested.default_gforth(), "--lean-cache", args.lean_cache,
+                           "--lean", tested.default_lean(), "--summary", os.path.join(args.out, "tier.txt"), *["--full"] * args.full])
     queue.say(f"make tier on {head[:10]}: exit {closing}")
     return 1 if closing else 0
 
@@ -748,6 +755,8 @@ def main():
     one.add_argument("--hours", type=float, default=20)
     one.add_argument("--spare", type=int, default=3000)
     one.add_argument("--nice", type=int, default=10)
+    one.add_argument("--name", default="test-slot", help="of the slots' worktrees: a run beside another needs its own")
+    one.add_argument("--lean-cache", default="1", choices=("0", "1"))
     for flag in ("--go-on", "--full", "--no-gates", "--list"):
         one.add_argument(flag, action="store_true")
     one.add_argument("--only")
