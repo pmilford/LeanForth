@@ -222,7 +222,7 @@ Every row marked *yes* in the count, with the spellings above: src/text/{quotati
 - **Pictures are counted by themselves.** The report of `convert` has four numbers: translated, with a picture, mixed, still Lean. A command with a picture is never called translated.
 - **The class of `--compare`** for made-up numbers is built with the owner's five conditions. Three things stay *different* though nothing is wrong with them; [ELAB.md](../user/ELAB.md) names them. One is met in Mathlib: an `initialize` whose program uses a `match` of an earlier `initialize` (`Mathlib/Tactic/CrossRefAttribute.lean`).
 - **Left as Lean text** besides the list above: `simproc` with `↓` or `[simp]` before its name.
-- **The figure** for the 465 files is not measured yet with this code.
+- **The figure** for the 465 files with this code (2027-01-01): of 8,551 commands 7,802 (91.2 %) are translated, 282 written with a picture, 380 mixed, 87 still Lean; 200 files in full.
 
 ## 3. `check FILE.lf` by the new reader
 
@@ -283,7 +283,7 @@ The owner's wish of 2026-11-12: each line of a printed proof says how it follows
 ## 5. Order of work
 
 1. Section 1 with its tests. 2. Section 3 beside the old way, and the lists of verdicts. Neither waits for an answer.
-3. Of section 2 the approved words: quotations, `macro`, `elab`, their rules, `initialize` with a name, `where-def`; and structures in patterns, for which the owner is still to be asked. 4. The new spellings, and the class of `--compare`.
+3. Of section 2 the approved words: quotations, `macro`, `elab`, their rules, `initialize` with a name, `where-def`; and structures in patterns (approved by the owner on 2027-01-01 with the other forms of the texts, [decision](../project/OWNER_DECISIONS.md)). 4. The new spellings, and the class of `--compare`.
 5. All 465 files converted in one run on batch 8's code, when the PC is free, and again at the end of the package; one Forth review and one of the meaning for the whole.
 
 (E) 900 to 1,400 lines of Forth and about twice that in tests, by what pieces A and B took. Nothing in the kernel or the importer changes; `--compare` gets one class.
