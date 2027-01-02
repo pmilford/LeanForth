@@ -123,7 +123,7 @@ def main():
         (part / "Init.olean").write_bytes(text)
         status, told, said = run(part, work / "b", before)
         want("a module file that is none: not 0, nothing left", status != 0 and nothing_left(work / "b") and "stopped" in told, said[-600:])
-        if walls:
+        if before:
             full = work / "small"
             full.mkdir()
             status, told, said = run(library, full / "c", shut_in("--size", "20000000", "--tmpfs", str(full)))
