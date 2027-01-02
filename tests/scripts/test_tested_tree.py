@@ -957,6 +957,38 @@ class Push(Base):
                 self.assertIn("HEAD or the files changed while the tests ran: not pushed", out)
                 self.assertEqual(self.remote_head(), before)
 
+    def test_what_comes_in_the_last_moment_is_not_pushed(self):
+        """Between the script's last look and its commit: a file that another stages stays out, a commit stops the push."""
+        script, place = self.repo.path / "scripts/push.sh", "# A tracked record of what was run"
+        text = script.read_text()
+        self.assertIn(place, text)
+        for act, code in (("echo ': late ;' > src/lib/late.fs; git add src/lib/late.fs", 0), ("git commit -q --allow-empty -m late", 1)):
+            with self.subTest(act):
+                script.write_text(text.replace(place, f"{act}\n{place}"))
+                self.repo.git("commit", "-q", "-m", "the script", "--", "scripts/push.sh")
+                before = self.remote_head()
+                out = self.assertRan(self.push(), code)
+                self.repo.git("fetch", "-q", "origin")
+                self.assertNotIn("src/lib/late.fs", self.repo.git("ls-tree", "-r", "--name-only", "origin/main").split())
+                if code:
+                    self.assertIn("a commit came to main at the last moment: not pushed", out)
+                    self.assertEqual(self.remote_head(), before)
+                else:
+                    self.assertEqual(self.remote_head(), self.repo.git("rev-parse", "HEAD"))
+                    self.repo.git("rm", "-q", "--cached", "src/lib/late.fs")
+                    self.repo.remove("src/lib/late.fs")
+
+    def test_the_log_tells_of_this_try_alone(self):
+        """A push that is stopped after one that came to its end at the same HEAD does not show the other's suites."""
+        self.code_change()
+        head = self.repo.git("rev-parse", "--short", "HEAD")
+        folder = self.repo.path / f".claude/work/ci/{head}-run"
+        folder.mkdir(parents=True)
+        (folder / "tier.txt").write_text("of an earlier try")
+        out = self.assertRan(self.push(STUB_HOOK=f"touch '{folder}/STOP'"), 1)
+        self.assertIn("suites exit 75: ", out)
+        self.assertNotIn("of an earlier try", out)
+
 
 if __name__ == "__main__":
     unittest.main()

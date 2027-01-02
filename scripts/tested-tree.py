@@ -357,12 +357,13 @@ class Make:
         return self.worlds[places]
 
     def library_since(self, date):
-        """The folder of the built Mathlib when nothing in it changed since DATE (a record's, when its run began), else ""."""
+        """The folder of the built Mathlib when nothing in it changed since DATE (a record's, when its run began), nor in the day
+        before, as a record does not name its time zone; else ""."""
         if self.library is None:
             folder = os.environ.get("MATHLIB") or self.default("MATHLIB")
             self.library = folder, newest_change(folder) if folder else math.inf
         folder, newest = self.library
-        return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) else ""
+        return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) - 86400 else ""
 
     def built(self, goals):
         return test_tier.reach(goals, self.rules) & self.recipes
@@ -617,14 +618,20 @@ def outside(seed, mathlib, data, gforth, lean):
 
 
 def newest_change(folder):
-    """The latest time of change of a file or folder in FOLDER, which no program can set; git's own folders are left out.
-    Endless, so never long ago, when something cannot be looked at or a link leads to a folder, whose files are not seen."""
-    newest, unseen = 0.0, []
+    """The latest time of change of a file or folder in FOLDER, of what its links lead to and of the folder around it (which tells
+    when another was put in its place); no program can set that time. git's own folders are left out. Endless, so never long ago,
+    when something cannot be looked at or a link leads to a folder, whose files are not seen."""
+    def changed(path):
+        try:
+            return max(os.lstat(path).st_ctime, os.stat(path).st_ctime)
+        except OSError:   # it has gone meanwhile, or a link leads nowhere
+            return math.inf
+    newest, unseen = changed(os.path.dirname(folder)), []
     for top, folders, names in os.walk(folder, onerror=unseen.append):
         folders[:] = [n for n in folders if n != ".git"]
         unseen += [n for n in folders if os.path.islink(os.path.join(top, n))]
-        newest = max([newest, *(os.lstat(path).st_ctime for path in (top, *(os.path.join(top, n) for n in names)))])
-    return math.inf if unseen or not newest else newest
+        newest = max([newest, *(changed(path) for path in (top, *(os.path.join(top, n) for n in names)))])
+    return math.inf if unseen else newest
 
 
 def resembles(new, opened):

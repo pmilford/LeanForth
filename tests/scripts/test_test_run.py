@@ -173,6 +173,22 @@ class Runner(Base):
         out = self.run_all(code=1)
         self.assertRegex(out, r"unsteady: test-cli@\w+: failed before: exit 2")
 
+    def test_the_times_of_another_runner_stay(self):
+        usage = self.repo.records.parent / "test-usage.json"
+        self.repo.env["USAGE"] = str(usage)
+        patch = """
+import json
+real = run.Queue.keep_usage
+def keep(self, job, passed):
+    known = run.read_usage(os.environ["USAGE"])
+    known.setdefault("other@forth", {"seconds": 7})
+    with open(os.environ["USAGE"], "w") as stream:
+        json.dump(known, stream)
+    real(self, job, passed)
+run.Queue.keep_usage = keep"""
+        self.run_all("--only", "test-lib@forth", patch=patch)
+        self.assertEqual(json.loads(usage.read_text())["other@forth"], {"seconds": 7})
+
     def test_a_failure_is_tried_twice_and_never_recorded(self):
         self.say("fail")
         out = self.run_all(code=1)
@@ -567,7 +583,8 @@ class Beside(Base):
         """A pass recorded in WHERE, and a page since, so that it is no pass of the same tree."""
         run = self.tool("record", where, **when)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.change({"./docs/A.md": "# a page\n"})
+        page = self.repo.path / "./docs/A.md"
+        self.change({"./docs/A.md": (page.read_text() if page.exists() else "") + "# a page\n"})
         self.repo.git("-C", str(self.tree), "checkout", "-q", "--detach", "main")
 
     def assertCounts(self, where, why=None):
@@ -604,8 +621,21 @@ class Beside(Base):
         self.recorded_in(self.tree, when="2000-01-01 00:00:00")   # before the files were written
         self.assertCounts(self.repo.path, "its recipe reads files outside the checkout")
 
+    def test_a_recipe_that_names_more_than_mathlib(self):
+        """Beside the folder, or up and out of it: nobody looks there, so the target runs again."""
+        makefile = self.repo.path.joinpath("Makefile").read_text()
+        for day, name in enumerate(("$(MATHLIB)-other", "$(MATHLIB)/../other.txt", "$(MATHLIB)/Mathlib/../../other.txt"), 1):
+            with self.subTest(name):
+                self.change({"Makefile": makefile.replace('"$(MATHLIB)"', f'"{name}"')})
+                self.recorded_in(self.repo.path, when=f"2099-01-0{day} 00:00:00")
+                self.assertCounts(self.repo.path, "its recipe reads files outside the checkout")
+        self.change({"Makefile": makefile.replace('"$(MATHLIB)"', '"$(MATHLIB)/Mathlib"')})
+        self.recorded_in(self.repo.path, when="2099-01-09 00:00:00")
+        self.assertCounts(self.repo.path)
+
     def test_what_a_look_at_mathlib_tells(self):
-        """newest_change: a file written, one taken away in a folder below, a link to a folder, a folder that is not there."""
+        """newest_change: a file written, one taken away in a folder below, what a link leads to, another folder beside this one,
+        a link to a folder, a folder that is not there."""
         code = ("import importlib.util, sys; spec = importlib.util.spec_from_file_location('t', sys.argv[1]); "
                 "t = importlib.util.module_from_spec(spec); sys.path.insert(0, sys.argv[1].rpartition('/')[0]); spec.loader.exec_module(t); "
                 "print(t.newest_change(sys.argv[2]))")
@@ -614,8 +644,11 @@ class Beside(Base):
             return float(subprocess.run([sys.executable, "-c", code, str(ROOT / "scripts/tested-tree.py"), str(self.library)],
                                         capture_output=True, text=True, check=True, cwd=ROOT).stdout)
         seen = [newest()]
+        beside = pathlib.Path(self.repo.top, "beside.txt")
+        beside.write_text("one")
         for act in (lambda: os.utime(self.library / "Mathlib/Logic.lean", (1, 1)), lambda: (self.library / "Mathlib/Logic.lean").unlink(),
-                    lambda: (self.library / "Mathlib/Link").symlink_to("/usr")):
+                    lambda: (self.library / "Mathlib/Read").symlink_to(beside), lambda: beside.write_text("two"),
+                    lambda: (self.library.parent / "other").mkdir(), lambda: (self.library / "Mathlib/Link").symlink_to("/usr")):
             time.sleep(0.05)
             act()
             seen.append(newest())

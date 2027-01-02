@@ -837,7 +837,8 @@ target without a pass on the same inputs, one by one, with a memory limit, in wo
 beside another run too). So the passes of the branch's full run count, also those made in a worktree, and one failed
 target costs the passes of no other. Until then a suite was one `make` command: the push of batch 9 ran 3 h 25 min and
 lost 2 h 33 min of it to one failed test. Nothing is pushed when a target failed, hung or passed only the second time, when
-the run was stopped, or when HEAD or a file of the checkout changed meanwhile. The checks of the whole repository
+the run was stopped, or when HEAD or a file of the checkout changed meanwhile. (The next push at the same HEAD takes a pass of the
+second try, as it takes any pass; the line in the log tells both tries.) The checks of the whole repository
 (`make pre-tier-cheap`) are the branch's, not the push's. Its logs and times are in `.claude/work/ci/<hash>-run/`. A push runs only its own tier
 (owner, 2026-11-17): a documentation push the documentation and progress
 checks (minutes), a code push its tier once, with the Lean cache and
@@ -977,7 +978,7 @@ counts when **all** of this holds (`Make.stale`):
 - the recipe and the variables that make exports are the same;
 - no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
   recipe names a file. The recipe may name the folder of the built Mathlib when no file or folder in it (git's own apart)
-  has changed since the run began, by the time of change that no program can set (`newest_change`, 3 s for 150,000 files;
+  has changed since a day before the run, by the time of change that no program can set (`newest_change`, 3 s for 150,000 files;
   2027-01-01: `test-elab-text-*`, 3.7 hours, ran again at every push);
 - the Makefile changed only elsewhere, and neither the recipe nor an opened program reads it or runs `make`.
 

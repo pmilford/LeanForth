@@ -512,10 +512,10 @@ class Inputs:
     def outside(self, name, opened, unchanged=""):
         """Why a run of target NAME that OPENED these files read more than files of the tree: its recipe's reasons
         and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)
-        UNCHANGED is a folder outside the tree that is as it was: the recipe may name it."""
+        UNCHANGED is a folder outside the tree that is as it was: the recipe may name it, or a path down from it."""
         text, reached = self.recipe(name) or "", self.might_read(name)
         if unchanged:
-            text = re.sub(re.escape(unchanged) + r"(?=[/\s\"';]|$)", "@UNCHANGED@", text)
+            text = re.sub(re.escape(unchanged) + r"(?![^\s\"';]*/\.\.)(?=[/\s\"';]|$)", "@UNCHANGED@", text)
             text = re.sub(r"\bMATHLIB=(?:@UNCHANGED@|DIR\b)", "", text)   # (DIR: the Makefile's message when there is none)
         why = [f"its recipe {w}" for rule, w in changed_tests.UNRESOLVED if rule.search(text)]
         if not changed_tests.named_files(text) & set(self.tracked):

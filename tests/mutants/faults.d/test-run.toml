@@ -497,7 +497,7 @@ reason = "a pass on other data counts, as the recipe's path of them is not looke
 [[fault]]
 id = "pass-mathlib-date-ignored"
 file = "scripts/tested-tree.py"
-old = '''return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) else ""'''
+old = '''return folder if newest < time.mktime(time.strptime(date, "%Y-%m-%d %H:%M:%S")) - 86400 else ""'''
 new = '''return folder if newest < math.inf else ""'''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_a_file_of_mathlib_changed"
 reason = "a pass counts though a file of Mathlib is newer than it"
@@ -526,3 +526,60 @@ old = '''and sources_of(n[len(COVERAGE_CHANGED):]) in had}'''
 new = '''}'''
 test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_the_base_of_the_coverage_check"
 reason = "the lines of sources that came before the base of a pass count as looked at"
+
+[[fault]]
+id = "push-staged-goes-along"
+file = "scripts/push.sh"
+old = '''-m "Record the local CI of $H" -- docs/development/ci-results.log'''
+new = '''-m "Record the local CI of $H"'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_what_comes_in_the_last_moment_is_not_pushed"
+reason = "what another stages in the last moment is pushed untested"
+
+[[fault]]
+id = "push-last-commit-goes-along"
+file = "scripts/push.sh"
+old = '''[ "$(git rev-parse "$NEW^@")" = "$HEAD" ] ||'''
+new = '''true ||'''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_what_comes_in_the_last_moment_is_not_pushed"
+reason = "a commit that another makes in the last moment is pushed untested"
+
+[[fault]]
+id = "push-old-summary-kept"
+file = "scripts/push.sh"
+old = '''; : > "$RUN/tier.txt"'''
+new = ''''''
+test = "timeout -k 5 300 python3 tests/scripts/test_tested_tree.py Push.test_the_log_tells_of_this_try_alone"
+reason = "a stopped push tells the suites of an earlier try as its own"
+
+[[fault]]
+id = "run-times-of-others-lost"
+file = "scripts/test-run.py"
+old = '''        self.usage.update(read_usage(self.usage_file))   # another runner may have written since
+'''
+new = ''''''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Runner.test_the_times_of_another_runner_stay"
+reason = "two runs side by side: the needs that one measured are overwritten by the other"
+
+[[fault]]
+id = "pass-mathlib-name-cut"
+file = "scripts/test-tier.py"
+old = '''(?=[/\s\"';]|$)", "@UNCHANGED@"'''
+new = '''", "@UNCHANGED@"'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_a_recipe_that_names_more_than_mathlib"
+reason = "a folder whose name begins with Mathlib's counts as looked at"
+
+[[fault]]
+id = "pass-mathlib-up-and-out"
+file = "scripts/test-tier.py"
+old = '''(?![^\s\"';]*/\.\.)'''
+new = ''''''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_a_recipe_that_names_more_than_mathlib"
+reason = "a path that leads out of Mathlib's folder counts as looked at"
+
+[[fault]]
+id = "pass-mathlib-behind-a-link"
+file = "scripts/tested-tree.py"
+old = '''max(os.lstat(path).st_ctime, os.stat(path).st_ctime)'''
+new = '''os.lstat(path).st_ctime'''
+test = "timeout -k 5 300 python3 tests/scripts/test_test_run.py Beside.test_what_a_look_at_mathlib_tells"
+reason = "the file that a link leads to may change unseen"

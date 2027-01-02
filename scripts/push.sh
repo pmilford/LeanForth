@@ -78,5 +78,8 @@ sort -t "$(printf '\t')" -k3,3nr "$RUN/results.tsv" 2>/dev/null | head -8
 . scripts/start-limit.sh; lf_local_gforth .tools gforth || true
 gv=$("$lf_gforth" --version 2>&1 | head -1); lv=$(.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean --version 2>&1 | head -1)
 echo "$(date '+%Y-%m-%d %H:%M') $H $line; $gv; $lv" >> docs/development/ci-results.log
-git add docs/development/ci-results.log && git commit -q -m "Record the local CI of $H" || exit 1
-git push origin main
+# This file alone goes into the commit, whatever is staged, and this commit alone to origin: on top of HEAD, by its number.
+git add docs/development/ci-results.log && git commit -q -m "Record the local CI of $H" -- docs/development/ci-results.log || exit 1
+NEW=$(git rev-parse HEAD)
+[ "$(git rev-parse "$NEW^@")" = "$HEAD" ] || { echo "push.sh: a commit came to main at the last moment: not pushed"; exit 1; }
+git push origin "$NEW:refs/heads/main"
