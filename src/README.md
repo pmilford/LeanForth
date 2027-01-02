@@ -28,7 +28,7 @@ owner declares it so after the review gate in `AGENTS.md`.
 
 - Dependencies point one way: `lib/` ← `core/` ← `kernel/`, and
   `lib/` ← `core/` ← `present/` ← `author/` ← `front/`; `cli/` loads
-  `author/` and `front/` too (`leanforth check FILE.lf`). `lib/` uses
+  `author/` and `front/` too (`leanforth check --old-text FILE.lf`). `lib/` uses
   nothing outside `lib/`; `core/` never uses `kernel/`; neither uses
   `import/` or `program/`. `cli/` sits on top: it uses `kernel/`,
   `import/` and `present/`, and only `main.fs` uses it.

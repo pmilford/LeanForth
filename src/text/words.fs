@@ -21,6 +21,9 @@
 \   command-words ( stx c-addr u -- flag )  the command stx of the Lean file c-addr u is
 \       written with write.fs's words; false: it has no words, and what was begun is the
 \       caller's to take back
+\   fault-taken ( -- n )  the THROW of a fault in the writer itself since this was last
+\       asked, or 0: such a command has no words either, and its caller says so
+\   in-pictures ( i*x xt -- j*x )  run xt, where each quotation stands in Lean's order
 \   pairs-forgotten ( -- )  no parentheses are to be written, but those around a `·`
 \   pairs-kept ( -- flag )  those that same-tree? missed are from now on; false: none that
 \       are not already
@@ -28,7 +31,8 @@
 \ Example, inside `asking`:  tree file$ command-words .     \ prints -1
 \
 \ State: one record in the task's context, ww, during a command, and the reader's. No
-\ words THROWs no-words, which command-words catches. Recursion as deep as the tree.
+\ words THROWs no-words, which command-words catches, and any THROW but ends-run?'s.
+\ Recursion as deep as the tree.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./ask.fs
@@ -42,28 +46,29 @@ begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
   field: ww-again            \ true: the words of a text are written again
+  field: ww-pictures         \ true: every quotation stands in Lean's order
+  field: ww-no-lean          \ true: a part without words is no Lean text of its own
   field: ww-lines            \ true: parts have lines of their own, where they do not fit
   field: ww-split            \ true: the last operand written took several lines
   field: ww-row              \ how many closing words stand behind each other,
   field: ww-longest-row      \ and at most in the term
   field: ww-closed           \ the length of the text when a closing word was the last,
   field: ww-closed-in        \ and the column of its line
+  field: ww-fault            \ the THROW of a fault in the writer itself, or 0
   /slab +field ww-pairs      \ the places of `(` in the file that the text must have too
 end-structure
 /wording context-record: ww
--4462 constant no-words
-: ?words ( flag -- ) if no-words throw then ;   \ true: there are none
 
 \ ---- Places in the Lean file.
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
 : count-leaf ( n leaf -- n' ) drop 1+ ;
-: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
+: leaves# ( stx -- n ) 0 swap ['] count-leaf swap leaves-each ;
 : ?both-empty ( stx i j -- stx )   \ those two parts of it
   {: t i j :}  t i child-of leaves# t j child-of leaves# or ?words  t ;
 \ (A part that stands nowhere in the file has no text.)
 : lean-between ( from to -- c-addr u )
-  2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
+  2dup > ?words  over - swap ww ww-text 2@ drop + swap ;
 : stx-text ( stx -- c-addr u ) span-of lean-between ;
 
 \ ---- Parentheses that the reader would not put in.
@@ -77,6 +82,7 @@ end-structure
 : pair-added ( flag offset -- flag' )
   dup pair-kept? if drop else ww ww-pairs slab-push ?room drop true then ;
 lf-text set-current
+: in-pictures ( i*x xt -- j*x ) true ww ww-pictures cell-with ;
 : pairs-forgotten ( -- ) 1 cells ww ww-pairs slab-ready  ww ww-pairs slab-clear ;
 : pairs-kept ( -- flag ) false pairs-missing cells bounds ?do i @ pair-added cell +loop ;
 lf-text-private set-current
@@ -111,7 +117,24 @@ lf-text-private set-current
 \ ---- Patterns, whose names are variables of what stands behind them (read.fs).
 \ xt ( stx -- ) writes one; pattern-known names what is in it.
 : as-pattern ( stx xt -- ) true rd rd-patterned cell-with ;
-: pattern-known ( stx -- ) stx-text pattern-names+ ;
+\ As open.fs's pattern-bound: a type binds none, and ~q( ) only what $ takes in.
+\ `( ), `(tactic| ), `(kind| ), and ~q( ).
+: syntax-quote? ( stx -- flag )
+  dup kept-as-data kind-value quote-kind =  swap s" matcher" kind-is? or ;
+name-table: binding-parts   \ of a node, the part in it that binds: xt ( stx -- stx' )
+:noname ( structInstField -- stx' )   \ p of a := p, a of a
+  dup 1 child-of dup children# if nip else drop 0 child-of then ;
+binding-parts swap has-words structInstField
+:noname ( stx -- stx' ) 1 child-of ; binding-parts swap has-words typeAscription
+:noname ( stx -- stx' ) 3 child-of ; binding-parts swap has-words namedArgument
+:noname ( stx -- stx' ) 0 child-of ;   \ none: ``f is a value
+binding-parts swap has-words doubleQuotedName
+: pattern-leaf ( stx -- )
+  dup ident? if leaf-text pattern-names+ else stx-text dollar-named then ;
+: pattern-known ( stx -- ) recursive
+  dup ident? over syntax-quote? or if pattern-leaf exit then
+  dup binding-parts kind-value ?dup
+  if execute pattern-known else ['] pattern-known children-each then ;
 
 \ ---- Lines for a term's parts.
 : indent ( -- n ) wr wr-indent @ ;
@@ -146,9 +169,10 @@ lf-text-private set-current
 : by-line? ( c-addr u -- flag ) 2dup text-line-end drop nip s" by" compare 0= ;
 : column-of ( from c-addr u -- n )
   by-line? if drop 0 else ww ww-text 2@ drop column-in then ;
+: lean-of ( stx -- c-addr u column )
+  span-of 2dup comments-in-lean  over >r lean-between  2dup r> -rot column-of ;
 : lean-behind ( stx opener-addr opener-u -- )
-  2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
-  2dup r> -rot column-of 2r> lean-words-out ;
+  ww ww-no-lean @ ?words  2>r lean-of 2r> lean-words-out ;
 : lean-out ( stx -- ) lean-opener lean-behind ;
 \ Where the words of a text are written again from Lean's tree (round.fs), what stood in
 \ them as Lean text stands so again, if it is one node of the tree. The file is then
@@ -241,16 +265,29 @@ defer term-out ( stx -- )
   2dup s" term" string-prefix? if [char] _ byte-scan nip 0<> else 2drop false then ;
 : sign-first? ( c-addr u -- flag )
   2dup s" _" string-prefix? if 1 /string then  name? 0= ;
-: ?own-word ( stx c-addr u -- c-addr u )
-  2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
-  stx kind-text k n compare ?words
-  k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-form? 0= ?words then
-  a u ;
+: ?signs-hold ( stx signs? -- )   \ the word is of signs, or the form is the file's own
+  if drop else 1 ctor-get own-form? 0= ?words then ;
+\ The row k n of a word is of another kind than stx, and holds here; or of its own.
+: row-fits? ( stx kind-addr kind-u -- stx kind-addr kind-u flag )
+  2 pick kind-text 2over compare 0= ;
+: ?kind-row ( stx kind-addr kind-u -- )
+  row-fits? if named-by-signs? ?signs-hold else here? ?words drop then ;
+: ?sign-row ( stx kind-addr kind-u -- ) row-fits? if 3drop else here? ?words drop then ;
+: own-row? ( c-addr u -- flag )   \ it has no row, or is its own
+  2dup kind-by-row compare 0= ;
+: ?own-row ( stx c-addr u -- )
+  2dup own-row? if 3drop exit then
+  2dup sign-first? if kind-by-row ?sign-row else kind-by-row ?kind-row then ;
+: ?own-word ( stx c-addr u -- c-addr u )   \ a word without a row names its kind
+  2dup 2>r ?own-row 2r> ;
 : notation-out ( stx -- )
   dup node-said
   dup 2 ctor-get ['] ?term-out array-each
   dup kind-text notation-word ?own-word sign-word-out ;
 term-forms ' itself-out has-words sorry
+\ (Of eval_prio.)
+term-forms ' itself-out has-words prioDefault   term-forms ' itself-out has-words prioLow
+term-forms ' itself-out has-words prioMid       term-forms ' itself-out has-words prioHigh
 \ A node of Lean's around one part, as the steps of a `do` with one term alone.
 : full-child ( stx i -- i' )   \ the next child with a token, else children#
   begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
@@ -421,9 +458,17 @@ term-forms ' vector-out has-words vecNotation
 : numbered? ( stx -- flag )
   kind-text [char] _ after-last-char decimal-digits? ;
 : worded? ( stx -- flag ) dup numbered? if drop false else term-form 0<> then ;
-: chosen-reading ( stx -- stx' )
+: first-worded ( stx -- stx' )
   dup children# 0 ?do dup i child-of worded? if i child-of unloop exit then loop
   0 child-of ;
+: record-pair? ( stx -- flag ) s" structInst" kind-is? ;
+\ {a, b} is a set for Lean too; where names stand it is a structure's.
+: record-reading ( stx -- stx' )
+  dup s" choice" kind-is? 0= if exit then
+  dup children# 0 ?do dup i child-of record-pair? if i child-of unloop exit then loop ;
+: chosen-reading ( stx -- stx' )
+  rd rd-patterned @ if record-reading then
+  dup s" choice" kind-is? if first-worded then ;
 \ Which of them Lean takes is known only when it has the types. So where the words of a
 \ text are written again, all must have the same tokens in the same groups; and where the
 \ words tell of a form of Lean's own, none may be a form that a file made.
@@ -537,6 +582,10 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 \ Variables without a type: names, and pairs of them, << a b >> or tuple[ a b ].
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
 : tuple-pair? ( stx -- flag ) s" tuple" kind-is? ;
+: record-taken ( stx -- stx' )   \ to be written, for all the readings
+  dup record-reading  2dup <> ww ww-again @ and if 2dup ?readings-alike then  nip ;
+: named-parts? ( stx -- flag )   \ what has names for its parts
+  dup ctor-pair? if drop true exit then  dup tuple-pair? swap record-pair? or ;
 defer untyped-part ( stx -- )
 : type-in-brackets ( T -- ) s" of[" word-out  above-out  s" ]" word-out ;
 : ascribed-part? ( stx -- flag )   \ (hx : T), a part of a pair
@@ -549,11 +598,29 @@ defer untyped-part ( stx -- )
   else drop then ;
 : tuple-names-out ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
-:noname ( stx -- )
-  dup tuple-pair? if tuple-names-out exit then
-  dup ascribed-part? if ascribed-part-out exit then
-  dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
+: pattern-angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
+\ { a , b := p , .. } is struct[ field a field b := p .. ].
+: field-own-name ( structInstField -- leaf ) 0 child-of 0 child-of ;
+: field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
+  1 child-of dup children# 0= if drop 0 then ;
+: assigned-part-out ( structInstField null -- )   \ a := p
+  swap field-own-name leaf-text ?one-name word-out  s" :=" word-out
+  2 child-of 2 child-of untyped-part ;
+: ?binds ( structInstField -- )   \ a field alone: for Lean its name must be no constant
+  ww ww-again @ if drop exit then   \ of a text that is read, recorded.fs asks Lean
+  field-own-name leaf-text pattern-name? 0= ?words ;
+: field-part-out ( structInstField -- )
+  s" field" word-out  dup field-assigned ?dup if assigned-part-out exit then
+  dup ?binds field-own-name variable-out ;
+: record-names-out ( stx -- )
+  s" struct[" word-out  dup 2 child-of 0 child-of ['] field-part-out items-each
+  3 child-of dup leaves# if stx-text word-out else drop then  ['] list-closed say ;
+:noname ( stx -- )
+  record-taken  dup tuple-pair? if tuple-names-out exit then
+  dup record-pair? if record-names-out exit then
+  dup ascribed-part? if ascribed-part-out exit then
+  dup ctor-pair? if pattern-angles-out else ['] variable-out swap leaves-each then ;
 is untyped-part
 : untyped-each ( names -- )
   dup list? if 2 ctor-get ['] untyped-part array-each else untyped-part then ;
@@ -562,17 +629,34 @@ is untyped-part
   dup untyped# 1 = if ['] untyped say untyped-each exit then
   ['] untyped-all say untyped-each ['] list-closed say ;
 defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its type
+: odd-angles? ( stx -- flag ) 1 child-of ['] odd-part? any-child? ;
 : odd-tuple? ( stx -- flag )
   1 child-of dup children# 0= if drop false exit then
   dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
+: signs-at? ( stx i -- flag ) child-of leaves# 0<> ;
+\ A field with variables, a type or alternatives of its own, and sources, are odd.
+: odd-field-name? ( structInstLVal -- flag )
+  dup 1 signs-at? swap 0 child-of ident? 0= or ;
+: odd-definition? ( stx -- flag )
+  dup s" structInstFieldDef" kind-is? 0= if drop true exit then
+  dup 1 signs-at? if drop true else 2 child-of odd-part? then ;
+: odd-assigned? ( null -- flag )   \ of what stands behind the name
+  dup 0 signs-at? over 1 signs-at? or if drop true else 2 child-of odd-definition? then ;
+: odd-field? ( structInstField -- flag )
+  dup node? 0= if drop false exit then   \ a comma
+  dup 0 child-of odd-field-name? if drop true exit then
+  field-assigned dup if odd-assigned? then ;
+: odd-record? ( stx -- flag )
+  dup 1 signs-at? over 4 signs-at? or if drop true exit then
+  2 child-of 0 child-of ['] odd-field? any-child? ;
 :noname ( stx -- flag )
-  dup tuple-pair? if odd-tuple? exit then
-  dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
-  dup ascribed-part? if drop false exit then
+  record-reading  dup tuple-pair? if odd-tuple? exit then
+  dup record-pair? if odd-record? exit then
+  dup ctor-pair? if odd-angles? exit then  dup ascribed-part? if drop false exit then
   dup node? if s" hole" kind-is? 0= else drop false then ; is odd-part?
 : without-type? ( stx -- flag )
-  dup ident? if drop true exit then
-  dup ctor-pair? over tuple-pair? or if odd-part? 0= exit then
+  record-reading  dup ident? if drop true exit then
+  dup named-parts? if odd-part? 0= exit then
   dup s" hole" kind-is? swap s" binderIdent" kind-is? or ;
 : with-type? ( stx -- flag ) without-type? 0= ;
 : binder-out ( stx -- )
@@ -741,15 +825,16 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
   0 child-of explicit-in rd rd-explicit ! ;
 \ `:= value`, and how Lean sees that it ends. A proof by steps ends with the declaration.
 defer proof-out ( stx -- )   \ step-words.fs
-defer suffix-out ( stx -- )   \ arm-words.fs
+defer suffix-out ( stx n -- )   \ arm-words.fs; n: where its lines begin
+defer helpers-out ( null -- )   \ there: the functions behind the value
 : given-out ( value -- )   \ behind := ; a program begins its lines in the first column
   dup lean-opener lean-again if drop exit then
   dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean exit then
   dup s" do" kind-is? if 0 wr wr-indent !  false term-as else term-out then ;
 : simple-value-out ( stx -- )
-  dup 3 child-of leaves# ?words  dup 2 child-of swap
+  dup 3 child-of swap  dup 2 child-of swap
   dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
-  1 child-of given-out  suffix-out ;
+  1 child-of given-out  0 suffix-out helpers-out ;
 name-table: value-forms   \ xt ( stx -- )
 value-forms ' simple-value-out has-words declValSimple
 : value-out ( stx -- ) dup value-forms form-in execute ;
@@ -804,11 +889,21 @@ defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here ha
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready  0 strange-told! ;
+-524 constant ior-no-memory   \ ENOMEM, as Gforth's ALLOCATE gives it
+\ A THROW that is no fault: Ctrl-C, and no memory, or the text would hang on what is free.
+: ends-run? ( n -- flag )
+  case user-interrupt of true endof  text-full of true endof
+    rt-internal-panic of true endof  -59 of true endof  ior-no-memory of true endof
+    false swap endcase ;
+: fault-noted ( n -- )   \ n: of a THROW; no-words is no fault
+  dup ends-run? if throw then
+  dup no-words = if drop else ww ww-fault ! then ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )
   wording-ready  dup comments-noted
   ['] command-written catch dup 0= if 0= exit then
-  dup no-words <> if throw then  2drop false ;
+  fault-noted drop false ;
+: fault-taken ( -- n ) ww ww-fault @  0 ww ww-fault ! ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

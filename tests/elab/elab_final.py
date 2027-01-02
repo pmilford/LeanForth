@@ -35,6 +35,10 @@ SAID = "FINAL RUN (--final): each file checked with all that it uses of its impo
 MODULE = ("/-- a text that nothing rests on -/\ndef twice (a : Nat) : Nat := a + a\n"
           "theorem twice_eq (a : Nat) : twice a = a + a := rfl\n")
 FALSE_IMPORT = "set_option debug.skipKernelTC true in\ntheorem bad : 1 = 2 := by decide +kernel\n"
+# A module that rests on `sorry` and on an axiom of its own, in each way in which a file can come to rest on them through it.
+UNPROVED = ("theorem bad : 1 = 2 := sorry\ntheorem chain : 1 = 2 := bad\naxiom ax : 1 = 3\ntheorem viaAx : 1 = 3 := ax\n"
+            "def pick : { n : Nat // n = 2 } := ⟨1, bad⟩\nclass Same (n : Nat) : Prop where\n  same : 1 = n\n"
+            "instance : Same 2 := ⟨bad⟩\n")
 # A module of which two parts can be made to disagree: one byte of the first says that `pdz` is unsafe (Lean 4.35.0).
 PARTS = "module\n@[expose] public def pdk : Nat := 2\npublic def pdz : Nat := 5\n"
 PARTS_BYTE, PARTS_SIZE = 1208, 4344
@@ -58,6 +62,13 @@ VERDICTS = {
     "FalseImport.lean": ("import F\ntheorem wrong : 1 = 2 := bad\n", 1,
                          "wrong: rejected: it uses the imported 'bad._proof_1_1', which LeanForth's kernel rejected"),
     "Unasked.lean": ("import F\ntheorem right : 1 = 1 := rfl\n", 0, "right: accepted"),
+    "Unused.lean": ("import U\ntheorem right : 1 = 1 := rfl\n", 0, "right: accepted; axioms: none"),
+    "Through.lean": ("import U\ntheorem g : 1 = 2 := bad\n", 6, "g: accepted; NOT PROVED: depends on sorryAx"),
+    "Chain.lean": ("import U\ntheorem g : 1 = 2 := chain\n", 6, "g: accepted; NOT PROVED: depends on sorryAx"),
+    "ByAxiom.lean": ("import U\ntheorem g : 1 = 3 := viaAx\n", 6, "g: accepted; NOT PROVED: depends on ax"),
+    "ByDef.lean": ("import U\ntheorem g : ∃ n : Nat, n = 2 := ⟨pick.1, pick.2⟩\n", 6, "g: accepted; NOT PROVED: depends on sorryAx"),
+    "ByInstance.lean": ("import U\ntheorem g : 1 = 2 := Same.same\n", 6, "g: accepted; NOT PROVED: depends on sorryAx"),
+    "OwnDef.lean": ("import U\ndef own : { n : Nat // n = 2 } := pick\n", 6, "own: accepted; NOT PROVED: depends on sorryAx"),
     "Forges.lean": (FORGES, 6, "wrong: accepted; NOT PROVED: depends on no"),
     "Spoils.lean": ('import M\n#eval IO.FS.writeFile "lib/M.olean" "gone"\n'
                     "theorem after (a : Nat) : twice a = a + a := twice_eq a\n", 0, "after: accepted"),
@@ -81,7 +92,7 @@ class Tree:
                        env=dict(os.environ, GFORTH=options.gforth))
         self.library = subprocess.run([options.lean, "--print-prefix"], check=True, capture_output=True,
                                       text=True).stdout.strip() + "/lib/lean"
-        for module, text in {"M": MODULE, "F": FALSE_IMPORT}.items():
+        for module, text in {"M": MODULE, "F": FALSE_IMPORT, "U": UNPROVED}.items():
             self.compiled(module, text)
         for file, (text, _, _) in VERDICTS.items():
             (folder / file).write_text(text)

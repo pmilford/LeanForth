@@ -19,7 +19,7 @@ want to compare.
 
 **A second form of text is being built.** A file whose name ends in `.lf`, read by `bin/leanforth elab FILE.lf`, has its own small list of
 words, on a page of its own: [LF_TEXT.md](LF_TEXT.md). It goes through Lean's own elaborator. `bin/leanforth convert` writes
-a Lean file this way; its report calls a command *translated*, *mixed* or *still Lean* ([the three names](LF_TEXT.md#from-lean-to-leanforth)). This page is about the first form, which
+a Lean file this way; its report calls a command *translated*, *with a picture*, *mixed* or *still Lean* ([the four names](LF_TEXT.md#from-lean-to-leanforth)). This page is about the first form, which
 `bin/leanforth check` reads.
 
 The newest words of that second form (2026-12-29), each explained on its page: in [The words](LF_TEXT.md#the-words) `@fun` and
@@ -30,9 +30,10 @@ The newest words of that second form (2026-12-29), each explained on its page: i
 `to_dual_insert_cast` and `to_dual_for`.
 
 The words of 2026-12-30, for the data of programs and for commands that define grammar, are on a page of their own, [Words for programs](LF_PROGRAMS.md): `"a b"`, `'c'`, `` `a.b ``,
-`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `unreachable!`, `Q( )`, `q( )`, `~q( )`, `matches[ ]`; `syntax ... end syntax`, `opaque`, `register_option` and `COMMAND[[ ... ]]`;
+`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `unreachable!`, `Q( )`, `q( )`, `~q( )`, `matches[ ]`, the quotations `` `( ) ``, `` `(tactic| ) `` and `` `[[ ]] ``, `$x:term`, `$xs*`, `$xs,*`; `syntax ... end syntax`, `macro ... end macro`, `elab ... end elab`, `macro_rules ... end macro_rules`, `elab_rules ... end elab_rules`, `simproc_decl`, `dsimproc_decl`, `simproc`, `dsimproc`, `initialize`, `builtin_initialize`, `where-def`, `opaque`, `register_option` and `COMMAND[[ ... ]]`;
+a type behind a name that is bound, `x of[ T ]` (behind `do-let←`, `do-mut←`, `for:` and in a pattern; once each),
 the actions `do[ ]do`, `do-run`, `do-return`, `do-let:=`, `do-let:`, `do-let←`, `do-let←:`, `do-mut:=`, `do-mut:`, `do-mut←`, `do-mut←:`, `do-to:=`, `do-to←`, `do-have:`, `do-have:=`, `do-haveI':`, `do-haveI':=`, `do-letI':`, `do-letI':=`, `do-def`, `do-block`, `do-result←`, `do-let[ | ]`, `do-let←[ | ]`, `←_`, `return_`, `do-NAME`, `do-lean[ ]lean`;
-`if`, `else`, `else-if`, `do-if:`, `else-if:`, `if-let[ ]`, `if-let←[ ]`, `else-if-let[ ]`, `else-if-let←[ ]`, `unless`, `then`, `for:`, `for:[ ]`, `membership:`, `begin`, `while`, `repeat`, `again`, `break`, `continue`, `try`, `catch:`, `finally`, `match-with`; and texts with values: `s!".."`, `m!".."`, `f!".."`, `throwError`, `throwError_`, `throwErrorAt`, `throwErrorAt_`, `panic!`, `panic!_`, `do-trace[ ]`, `do-trace_[ ]`, `do-dbg_trace`, `do-dbg_trace_`.
+`if`, `else`, `else-if`, `do-if:`, `else-if:`, `if-let[ ]`, `if-let←[ ]`, `else-if-let[ ]`, `else-if-let←[ ]`, `unless`, `then`, `for:`, `for:[ ]`, `membership:`, `begin`, `while`, `repeat`, `again`, `break`, `continue`, `try`, `catch:`, `finally`, `match-with`; and texts with values: `s!".."`, `m!".."`, `f!".."`, `throwError`, `throwError_`, `throwErrorAt`, `throwErrorAt_`, `panic!`, `panic!_`, `do-trace[ ]`, `do-trace_[ ]`, `do-dbg_trace`, `do-dbg_trace_`; the values `if:[ ] .. then-else`, `try[ .. catch: .. ]try`, `unsafe_`; `match-dependent`; and `termination-by-structural`, `termination-by-structural[ ]`.
 
 **What LeanForth is.** LeanForth lets you write a theorem and its proof as
 ordinary Forth text, and then has a small checking program (the *kernel*)
@@ -82,7 +83,7 @@ elaborator stops with error 139. Most words below work in both forms; the
 | [C. Proofs](#c-proofs) | proof terms |
 | [D. Tactics](#d-tactics) | `:= by ... end`, every `by-` word |
 | [E. Vocabulary tools](#e-vocabulary-tools) | finding words and names |
-| [F. File input](#f-file-input) | `bin/leanforth check FILE.lf` |
+| [F. File input](#f-file-input) | `bin/leanforth check --old-text FILE.lf` |
 | [G. Pretty printing](#g-pretty-printing) | `print`, outlines, `--latex`, notation |
 
 ---
@@ -4721,7 +4722,8 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 
 | Command | Function |
 | --- | --- |
-| `bin/leanforth check FILE.lf` | run the text, check every declaration with the kernel |
+| `bin/leanforth check --seeds DIR --lean-path DIR FILE.lf` | a text of the [newer form](LF_TEXT.md), which `convert` writes: elaborated by Lean's own front end, every declaration checked with the kernel in a process that ran none of the file's code |
+| `bin/leanforth check --old-text FILE.lf` | an older text (`kernel-form`): run it, check every declaration with the kernel, show what each says |
 | `... check --env EXPORT FILE.lf` | the library comes from a Lean export |
 | `... check --snapshot FILE FILE.lf` | the library from a saved snapshot (development mode, labelled) |
 | `... check --elab-data FILE FILE.lf` | the library's elaboration data (instances, eliminators), needed by every natural file |
@@ -4730,13 +4732,17 @@ $ bin/leanforth print --lf tests/reference/composition.ndjson   # (illustration,
 
 ### F.2 The commands
 
-`bin/leanforth check FILE.lf` runs the file in the checker's own Gforth
+`bin/leanforth check --old-text FILE.lf`, or `check` with a library, runs the file in the checker's own Gforth
 with only LeanForth's words visible, builds the declarations, and hands
 them to the kernel. A file that stops with an error is not checked;
 the error is printed with line and column and an exit status (2 not
-supported, 4 refused, 3 out of fuel). Exit 0 means every declaration was
-accepted; a theorem proved with `by-sorry` is accepted but reported NOT
-PROVED. A text of only `#check` lines checks nothing, exit 0.
+supported, 4 refused, 3 out of fuel). Exit 0 means that every declaration was
+accepted and that none of the text's own rests on another axiom than Lean's
+three. A theorem proved with `by-sorry`, from an axiom of the text's own, or
+from a library theorem that rests on such an axiom is accepted but reported
+NOT PROVED, and the exit is 6. An axiom that the library holds and the text does
+not use, as `sorryAx` in most exports, changes the exit only with `--strict-axioms`; a
+note says so. A text of only `#check` lines checks nothing, exit 0.
 Natural-form files need both `--env` (or `--snapshot`) and `--elab-data`.
 
 ```console
@@ -4751,6 +4757,9 @@ $ bin/leanforth check --env tests/front/s2-slice.ndjson \
     --elab-data tests/front/s2-slice.elab.ndjson tests/front/01-zero-add-rw.lf
 ...
 zero_add'': accepted; axioms: none
+...
+note: the status does not count what is NOT PROVED in the library; with
+note: --strict-axioms it does
 ```
 
 (From [ELABORATION.md](ELABORATION.md), run by `tests/front/check_elab.py`

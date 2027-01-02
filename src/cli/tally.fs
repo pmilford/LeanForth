@@ -4,8 +4,9 @@
 \ unsupported or unknown, 3 a resource limit (out of fuel or room), 4
 \ malformed input (also a malformed command line, or a file that cannot be
 \ opened or created), 5 an internal fault, 6 every declaration accepted,
-\ but some NOT PROVED: they depend on an axiom, only under
-\ --strict-axioms (cli-strict-axioms!), 7 everything accepted, but the file's
+\ but some NOT PROVED: they depend on an axiom, under --strict-axioms
+\ (cli-strict-axioms!), or for an older LeanForth text when they are its
+\ own (cli/leanforth-text.fs, cli-text-judged), 7 everything accepted, but the file's
 \ constants are not all those of the module file they were compared with
 \ (elab --compare). By default a NOT PROVED
 \ declaration keeps Lean's code, 0 when everything is accepted, and is
@@ -36,7 +37,7 @@ require ../lib/exit-code.fs   \ exit-accepted to exit-fault, outcome>code
 require ../core/axiom-allowlist.fs
 require ../kernel/environment.fs
 
-6 constant exit-not-proved   \ accepted, but some NOT PROVED (--strict-axioms)
+6 constant exit-not-proved   \ accepted, but some NOT PROVED, as above
 7 constant exit-not-leans    \ accepted, but other constants than Lean's (--compare)
 \ Severity, by code 0 to 7: 0 < 7 < 6 < 2 < 3 < 1 < 4 < 5; the table must
 \ end at HERE, otherwise the load stops. The more severe of two codes.
@@ -155,6 +156,8 @@ end-structure
 : cli-tally-proved ( outcome bits -- )
   cli-axioms-join
   not-proved? if 1 cli-not-proved +! cli-not-proved-code then ;
+\ The same of declaration d, as its published slot has it.
+: decl-not-proved? ( d -- flag ) dup decl-outcome swap decl-axioms not-proved? ;
 \ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
 : cli-not-proved-note ( -- )
   ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"

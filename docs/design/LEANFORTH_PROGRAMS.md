@@ -761,9 +761,11 @@ The values are in `src/text/quoted.fs`, written by `term-words.fs`; the commands
 2. Each constant is matched exactly once; where two could be the one, both are `different`.
 3. All else is exactly equal under that renaming, the statements included.
 4. The entries of the attribute `init` (`Lean.regularInitAttr`: a constant and the program that fills it) are equal under it too. Without this it is not for `initialize`.
-5. Never for a constant whose name a person wrote.
+5. Never for a constant whose name a person wrote, that is, one that has not Lean's made-up form.
 
-*Recommended:* yes to this one. Until it is built such a text has status 7: a cost, not a wrong claim. Without it `register_...` and `compile_inductive%` could stay Lean text, which costs about 85 commands of branch A (73 of `register_...`, 12 of `compile_inductive%`).
+*Approved by the owner on 2026-12-31* ([decision](../project/OWNER_DECISIONS.md#six-new-spellings-of-leanforth-text-and-a-class-of---compare-for-made-up-numbers-in-names-2026-12-31)); built on `tr-texts-9` in `src/bridge/renamed.fs` (which number goes with which), `inits.fs` (what `initialize` leaves) and `paired.fs` (the five conditions), for constants kept as Lean's objects and as lines. The six texts named above that had status 7 for such names alone have status 0 with it (`elab --all --compare-all`, 2026-12-31).
+*After its trust review (2026-12-31):* inside one command Lean makes up further numbers for bound variables (a `match`, a `for`, a nested `←`); they too are paired one with one for the whole file, but in names of variables alone, so a number in a name that is data still has to be the same or a command's. And the list of condition 4 is compared for every LeanForth text: `@[init p]` and `@[init q]` exchanged are not Lean's, with or without a constant of this class.
+What it cannot see: `implemented_by` and other attributes on a renamed constant, as for any constant; and the list of condition 4 is read from the environment by the process that ran the file's code, as the rest of that process's word (ADR 0025).
 
 *Left as Lean text without a do block, a quotation or a match in it*, each seen in the texts: `termination_by structural x => x`, alternatives of an `inductive` with a comment of their own, `matches`, `include_str` with a joined name, `eval_prio default`, `#guard_msgs` in front of a command with a term, `simp? says`, `let f (x : T) := v`, patterns `{ a := b }` behind `let` and `fun`.
 

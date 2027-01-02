@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|after|learned|within|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|after|learned|within|texts|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
 ways: with and without machine code the answers are the same but for their times (gforth-fast; ADR 0034),
@@ -12,6 +12,8 @@ stated: the statement that the kernel judged is in the answer, and another one u
 after: an attempt that goes on from an earlier one has the answer that it has alone, whatever was changed or left behind.
 learned: fifty attempts, hostile ones among them, each with the answer and the statements that its text has in a new warm.
 within: a declaration in a command within a command, a macro or `mutual`, that is not proved is never accepted, alone or going on.
+texts: every LeanForth text of tests/elab/text, and every one that the tests of its reader (tests/text) have refused, behind
+  a start file .lf: the status of elab, as a later attempt, or asked to go on from the one before; each file both ways.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
 import hashlib
@@ -691,6 +693,81 @@ def within(expect, tree):
     expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
+# A LeanForth text in a test of its reader, and the beginning of the message that refuses it.
+REFUSED = re.compile(r"""s" ((?:def|theorem|example|instance|structure|inductive|variable|open|protected|lean\[|@\[|\w)[^"\n]*)"\s+s" [^"\n]+"\s+(?:refuses|refused-with)\b""")
+SLOW = ("renewal-ring.lf",)   # (minutes each time)
+# Lean reads the first command, and no LeanForth text has it; the others are comments in both.
+AS_LEAN = "theorem a1 : True := trivial\n/-! one -/\n/-! two -/\n/-! three -/\n/-! four -/\n"
+WORDED = "theorem b\n  Nat explicit: n   n n =\n:= rfl\nend b\n"
+
+
+# What Lean's parser takes for the header: a start file has the same words at the same places.
+HEADER = re.compile(r"\A(?:/-.*?-/\s*)?(?:module\b\s*)?(?:prelude\b\s*)?(?:(?:public )?import [\w.]+\s*)*", re.S)
+
+
+def header_of(text):
+    return HEADER.match(text)[0] if re.match(r"(?:/-.*?-/\s*)?(?:module|prelude|public|import)\b", text, re.S) else ""
+
+
+def refused_texts():
+    """Of a name each. (What the tests' doubles refuse Lean may take: elab says what each is worth.)"""
+    found = [text for path in sorted((ROOT / "tests" / "text").glob("*.fs")) for text in REFUSED.findall(path.read_text())]
+    return {f"unit{number}.lf": text + "\n" for number, text in enumerate(dict.fromkeys(found))}
+
+
+def texts(expect, tree):
+    units = refused_texts()
+    files = {path.name: path.read_bytes().decode() for path in sorted((ROOT / "tests" / "elab" / "text").glob("*.lf")) if path.name not in SLOW}
+    expect(f"{len(units)} refused texts of the reader's tests, {len(files)} files", len(units) >= 180 and len(files) >= 41)
+    wanted, headers = {}, {}
+    for name, text in (units | files).items():
+        tree.write(name, text)
+        headers.setdefault(header_of(text), []).append(name)
+    for header, names in headers.items():
+        (tree.folder / "LIST").write_text("".join(f"{name}\n" for name in names))
+        lines = [json.loads(line) for line in tree.run("--json", "--all", "LIST").stdout.splitlines() if line.startswith("{")]
+        wanted |= {line["file"]: line["status"] for line in lines if line.get("format") == "leanforth-elab-file"}
+        expect(f"{header!r}: elab has a status for each of {len(names)}", set(names) <= set(wanted))
+        tree.write("Start.lf", header)
+        # (The proofs that code over `import Lean` needs take minutes the first time.)
+        warm = Warm(tree, "Start.lf", "--max-seconds", "900")
+        ready = warm.line() or {}
+        if "module" in header.split():   # (docs/user/WARM.md, "Not yet")
+            expect(f"{header!r}: no start file yet {str(ready)[:300]}", ready.get("status") == "start-failed" and ready["code"] == 2)
+            warm.shut()
+            continue
+        # (A file goes both ways, a text of the reader's tests one of them: each costs more than a second.)
+        plain = [name for number, name in enumerate(names) if name in files or number % 2 == 0]
+        kept = [name for number, name in enumerate(names) if name in files or number % 2][::-1]
+        for way, order, asked in (("one after the other", plain, {}), ("the other way round, each after the one before", kept, {"keep": True})):
+            wrong, before = [], {}
+            for number, name in enumerate(order):
+                answer = warm.ask({"id": f"{way[:3]}{number}", "file": name, **asked, **(before if asked else {})}, 900)
+                before = {"after": f"{way[:3]}{number}"}
+                if answer.get("code") != wanted.get(name) or "after" in answer or answer.get("kept") or ("notAfter" in answer) != (bool(asked) and number > 0):
+                    wrong.append((name, wanted.get(name), answer.get("status"), answer.get("code"), answer.get("after"), answer.get("messages", [])[:1]))
+            expect(f"{header!r}, {way}: {len(order)} texts have elab's status {wrong[:5]}", not wrong)
+        expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+    refused = sum(wanted[name] != 0 for name in units)
+    expect(f"elab refuses {refused} of the {len(units)}", refused >= len(units) * 3 // 4)
+    # A kept Lean text with the same beginning: Lean would go on with what it had read there, and read it as LeanForth nowhere.
+    tree.write("base.lean", AS_LEAN)
+    tree.write("mixed.lf", AS_LEAN + WORDED)
+    tree.write("right.lf", WORDED)
+    for start in ("Start.lean", "Start.lf"):
+        tree.write(start, "")
+        warm = Warm(tree, start)
+        warm.line()
+        kept = warm.ask({"id": "a", "file": "base.lean", "keep": True})
+        mixed = warm.ask({"id": "b", "file": "mixed.lf", "after": "a", "quick": True, "keep": False})
+        right = warm.ask({"id": "c", "file": "right.lf", "after": "a", "quick": True, "keep": False})
+        again = warm.ask({"id": "d", "file": "base.lean", "after": "a", "quick": True})
+        expect(f"{start}: a LeanForth text after a Lean text {mixed.get('status')}, {right.get('status')}, and the Lean text after itself {again.get('status')}",
+               kept.get("kept") is True and mixed.get("status") == "rejected" and right.get("status") == "accepted"
+               and "after" not in mixed and "after" not in right and "notAfter" in mixed and "notAfter" not in again and again.get("status") == "accepted-after")
+        expect(f"none stays {warm.wrong[:2]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+
+
 def ends(expect, tree):
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
     looping = {"text": "import M\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"}
@@ -745,7 +822,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "learned": learned, "beside": beside, "within": within, "ends": ends}
+    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "learned": learned, "beside": beside, "within": within, "texts": texts, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

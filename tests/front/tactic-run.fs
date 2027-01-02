@@ -15,7 +15,7 @@
 \    checks the depth) and the public words directly: focus, done,
 \    blocks, saved states; 4. through the command line (cli-check, the
 \    path of every text): tests/front/05-unsolved.lf exits 4 with error
-\    89, tests/front/06-sorry.lf exits 0 with its own statement (the
+\    89, tests/front/06-sorry.lf exits 6 with its own statement (the
 \    library's constants in view, S1 merge B) and with the stand-in
 \    p : Prop, the kernel accepting it NOT PROVED; 5. resources: fuel at every step, the heap refusing each
 \    allocation of a run, 1,000 nested blocks (heap frames); 6. state:
@@ -639,17 +639,17 @@ T{ s" tests/front/06-sorry.lf" check lf-author-code -> 2 71 }T
 ' zero-add stating
 T{ s" tests/front/05-unsolved.lf" check err -> 4 89 14 4 }T
 T{ detail lean-goals compare -> 0 }T
-T{ s" tests/front/06-sorry.lf" check outcome-ok tally cli-not-proved @ lf-open-parts -> 0 49 2 1 }T
+T{ s" tests/front/06-sorry.lf" check outcome-ok tally cli-not-proved @ lf-open-parts -> 6 49 2 1 }T
 \ The stand-in p : Prop: the kernel accepts the term, NOT PROVED, sorryAx
 \ named; the open part outlives the stores the run emptied.
 \ The slice's 48 declarations and the text's are accepted; NOT PROVED are
 \ the axiom sorryAx itself and zero_add_sorry, which depends on it.
 ' prop-p stating
-T{ s" tests/front/06-sorry.lf" check outcome-ok tally cli-not-proved @ -> 0 49 2 }T
+T{ s" tests/front/06-sorry.lf" check outcome-ok tally cli-not-proved @ -> 6 49 2 }T
 T{ lf-open-parts 0 part-name s" zero_add_sorry" compare 0 part top-at @ lfa-pos> -> 1 0 17 3 }T
 \ The same again in the same process: the same verdicts.
 T{ s" tests/front/06-sorry.lf" check outcome-ok tally cli-not-proved @ lf-open-parts
-   -> 0 49 2 1 }T
+   -> 6 49 2 1 }T
 \ The step log (check --steps -, front/step-log.fs): the accepted
 \ declaration's header and its one step; none with a test that accepts
 \ nothing.
@@ -663,7 +663,7 @@ variable lines#
 : check-steps ( c-addr u -- code )
   cli-options library cli-state opt-env 2! s" -" cli-state opt-steps 2! cli-check ;
 : all-found ( c-addr u -- d true ) 2drop 0 true ;
-T{ s" tests/front/06-sorry.lf" check-steps lf-steps-decls -> 0 1 }T
+T{ s" tests/front/06-sorry.lf" check-steps lf-steps-decls -> 6 1 }T
 T{ ' all-found logged ' none-found logged -> 2 outcome-ok 0 outcome-ok }T
 \ The header says what is not proved (review M2): the declaration's open
 \ parts, and its axioms as the command line gives them (sorryAx); an
@@ -679,11 +679,11 @@ T{ ' all-found ' axioms-full logged-with -> 1 outcome-full }T
 : sorry-cut ( -- code n cut decls )
   s" tests/front/06-sorry.lf" check-steps ['] all-found logged drop lf-steps-cut?
   lf-steps-decls ;
-T{ 0 /tlg trun-log most sorry-cut logged0 tld-cut @ -> 0 1 true 1 true }T
+T{ 0 /tlg trun-log most sorry-cut logged0 tld-cut @ -> 6 1 true 1 true }T
 T{ outcome-ok tally cli-not-proved @ -> 49 2 }T
 T{ max-n /tlg / /tlg trun-log most 0 /tld trun-log-decls most sorry-cut
-   -> 0 0 true 0 }T
-T{ max-n /tld / /tld trun-log-decls most sorry-cut -> 0 2 false 1 }T
+   -> 6 0 true 0 }T
+T{ max-n /tld / /tld trun-log-decls most sorry-cut -> 6 2 false 1 }T
 \ A declaration cut after some of its steps were logged: the header alone.
 T{ true logged0 tld-cut ! ' all-found logged false logged0 tld-cut ! -> 1 outcome-ok }T
 [defined] >string-execute [if]
@@ -731,7 +731,7 @@ T{ full-said s" ; it may end inside a line" search nip nip -> true }T
 [then]
 
 \ Without --steps nothing is kept.
-T{ s" tests/front/06-sorry.lf" check lf-steps-decls -> 0 0 }T
+T{ s" tests/front/06-sorry.lf" check lf-steps-decls -> 6 0 }T
 \ A front-end fault that closes the goal with a wrong term (Bool.false,
 \ not a proof of p) reaches the kernel, which rejects it (exit 1); the
 \ step log leaves the rejected declaration out.

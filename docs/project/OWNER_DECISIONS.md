@@ -2765,6 +2765,23 @@ Written down by the agent that joins the branches; the coordinating agent passed
 - Gforth 0.7.3 stays as it is.
 - Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
 
+## Six new spellings of LeanForth text, and a class of `--compare` for made-up numbers in names (2026-12-31)
+
+Written down by the agent of branch `tr-texts-9`; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-31): "May I (1) use the six new spellings for LeanForth texts, and (2) let `--compare` count names that differ only in a number Lean made up as equal, listed separately?" Shown with it:
+
+1. `e if:[ p ] a b then-else`; `try[ s catch: e t ]try`; `x match-dependent | .. end match`; `v unsafe_`; `termination-by-structural n`; `initialize _ e do-run end initialize`. The last changes the form of 2026-12-30, which had no `_`.
+2. The narrow class of [LEANFORTH_PROGRAMS.md](../design/LEANFORTH_PROGRAMS.md#11-what-branch-a-built-2026-12-30), section 11.
+
+**Answered** (2026-12-31, about 12:21): "approve the spelling and compare."
+
+- Read by the coordinating agent as a yes to both, as shown.
+- *The spellings* are those of [LEANFORTH_TEXTS_9.md](../design/LEANFORTH_TEXTS_9.md), section 2, with the forms in brackets there (`termination-by-structural[ x ] x`).
+- *The class* holds for a LeanForth text only, with all five conditions of that section: one renaming for the whole file, one to one; each constant matched once; all else exactly equal under it; the entries of the attribute `init` equal under it too; never for a name that a person wrote.
+  Such constants are counted and named apart, in the report and in the manual.
+- The class changes what a comparison calls equal, so it gets a review of its own, with the two `initialize` programs whose numbers are exchanged as a test. It is no rule of the checker: which declarations are accepted does not change.
+
 ## Batch seven: loading with four threads, all of `Init`, the check of the texts, Gforth 1.0.0 out (2026-12-31)
 
 Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
@@ -2819,6 +2836,21 @@ Shown with it: the table of the words that the page of 2026-12-30 had not shown,
 - The memory for the threads: [ADR 0041](../adr/0041-loading-with-workers.md), point 11.
 - Not covered: which seeds LeanForth starts from. It stays with those that Lean's files gave; `leanforth seeds` only makes the same ones again.
 
+## A theorem that never reached the checker: Lean's status, and 6 with a flag (2026-12-31)
+
+Written down by the agent that joins the branches, from the coordinating agent's messages and the owner's answer. Their words were compared with the record of the session.
+
+**Background.** In a Lean file a proof can interrupt itself. Lean then shows the theorem as if it were there, but it was never checked ([issue 17691](https://github.com/leanprover/lean4/issues/17691)). Lean ends with status 0, and so did `elab`, also with `--final`. No false theorem was accepted.
+
+**What was asked** (2026-12-31, 13:16, again 13:23): "May I have LeanForth name every stated theorem that never reached our checker and end with status 6 (NOT PROVED) instead of 0, in every mode?" The recommendation was yes.
+
+**Answered** (2026-12-31, 13:26): "for leanforth status 6 - what does lean do? we should do the same, with a flag for different behaviour. (does leaan 4.38 behave the same way?)"
+
+- So not in every mode: without a switch the status is Lean's, 0.
+- They were told at 13:29: Lean 4.35.0 and 4.38.0-rc2 both give 0; the flag is `--strict-axioms`, which gives 6; `--final` turns that flag on already, so a final run gives 6, "Tell me if you'd rather have `--final` give Lean's 0 in this case." No other answer of theirs to this is known.
+- Not covered: that the report lists what *is* proved in place of what is missing, the definitions printed with it and the notation it is printed in, and what `warm` answers. What they were told at 13:29 was one more line that names the missing theorems; a review then showed that such a line can be avoided, so it is only a help.
+- **Not built in batch ten**, with which this entry was written: it belongs to batch eleven (branch `tr-attacks`). Until that is on `main`, `elab` ends with 0 for such a file in every mode, `--final` and `--strict-axioms` included, and its report does not name the theorem.
+
 ## Batches nine and ten; a margin on the limit of work (2027-01-01)
 
 The owner, 2027-01-01, about 12:30, after the points of both batches had been put to them that morning: "for the batch 9 time limit: I don't understand how we can have same time limit as we compute at different speed and/or complexity - I'd like to ensure we pass everything that lean does, so allow a little extra time probabably.  ok to the points 1-3 and 4-6 and to merge and push - I did say to be more indedpendent on merge and push."
@@ -2827,4 +2859,4 @@ The owner, 2027-01-01, about 12:30, after the points of both batches had been pu
 - **Batch ten, points 4 to 6, approved; the merge follows when its tests are clean, without another question.** (4) The forms of LeanForth texts, a text refused if Lean understood a name differently, the order of `initialize` compared. (5) `check FILE.lf` is strict without a switch: the text's own declarations count, with everything they rest on, also an axiom of its own that nothing uses; what the library contains but the text does not use is only noted; a library theorem that the kernel rejects gives 1. Old texts need `--old-text`. (6) Parentheses in `print`, `check` and goals as Lean prints them.
 - **A margin on the limit:** whatever Lean passes has to pass here, so the limit gets a little extra. Not in batch nine; plan row 9.4.9zzzzm.
 - **Merge and push without asking**, said a second time (first 2026-12-31). A question about a review gate is asked early, and by itself.
-- Not answered: four processors by default for one file.
+- Four processors by default for one file: answered the same day, about 12:45, "yes to 4 processors". They were told later that this is for `--final`, `--kept` and `check`; plain `elab` stays in one process, as it would cost up to twice the processor time there. Comes with batch eleven.

@@ -15,6 +15,7 @@
 require ../lib/lib.fs
 require ../lib/decimal.fs
 require ../lib/outcome.fs
+require ../lib/find.fs     \ count-index
 require ./tally.fs
 require ./check-run.fs
 require ../front/simp-data.fs
@@ -93,10 +94,32 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 : cli-data-refused? ( -- flag ) \ the elaboration data or the --simp-hide file, reported
   lfc-elab-failed? if cli-elab-error true exit then
   lfc-hide-failed? dup if cli-hide-error then ;
+\ The status goes by the text's own declarations, each by the axioms that its check
+\ recorded: one that rests on another than Lean's three, also through a theorem of the
+\ library, gives code 6. What else the library holds (an export of Init has sorryAx) is
+\ told of and not counted, unless --strict-axioms asks for it (tally.fs).
+: own-unproved? ( x d -- x flag )
+  dup lfc-texts? if decl-not-proved? else drop false then ;
+: own-unproved# ( -- n )   \ none, when the run has no environment to read them from
+  0 cli-made? if cli-stepped else 0 then ['] own-unproved? count-index ;
+: cli-library-note ( own# -- )
+  cli-not-proved @ = cli-strict-axioms? or if exit then
+  ." note: the status does not count what is NOT PROVED in the library; with" cr
+  ." note: --strict-axioms it does" cr ;
+: cli-text-judged ( -- )
+  own-unproved# dup if exit-not-proved cli-code! then  cli-fed-report cli-library-note ;
 : cli-text-report ( -- )
   cli-data-refused? if exit then cli-checks-only? if cli-checks-only exit then
   lfc-failed? if cli-text-error exit then lfc-refused? if cli-records-error exit then
-  cli-fed-tally cli-fed-report cli-open-parts cli-steps-write ;
+  cli-fed-tally cli-text-judged cli-open-parts cli-steps-write ;
+: .unless-whole ( outcome -- )
+  dup ok? if drop else ."  (not printed whole: " outcome-text type ." )" then ;
+\ Below the verdict of each declaration that the text makes, what it says; a library's
+\ are not the text's. (Its variables have the printer's names: the input keeps none.)
+: cli-statement ( d -- )
+  dup lfc-texts? 0= if drop exit then  ."   " dup cli-name. ."  : "
+  lf-input-decl lf-idecl-type @ ['] type true lf-print-to  .unless-whole cr ;
+' cli-statement is cli-statement.
 : cli-text-load ( -- outcome )
   cli-library-file lfc-env! cli-elab-file lfc-elab-file! cli-simp-hide-file lfc-hide-file!
   0 cli-file cli-checked? ck-lf-load ;
@@ -107,8 +130,11 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 : cli-elab-fuel-set ( -- )
   cli-state opt-elab-fuel-given @ if cli-state opt-elab-fuel @ else lf-meta-default-budget
   then lf-elab-fuel! ;
+: cli-old-text-note ( -- )   \ first of all, which reader it is
+  c" an older text, read by the older reader; below each verdict, what it says" cli-note
+  cli-library-file nip if cli-unchecked-note then ;
 :noname ( -- )
-  cli-steps? lf-steps-record! cli-elab-fuel-set
+  cli-old-text-note  cli-steps? lf-steps-record! cli-elab-fuel-set
   lfc-fresh cli-text-loaded ok? if cli-elab-note cli-text-lines ck-check
   then cli-text-report ;
 is cli-text-run

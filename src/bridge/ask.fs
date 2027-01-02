@@ -69,7 +69,6 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 
 bridge-open
-import: local-decl-find Lean.LocalContext.find? ( lctx fvar-id -- option )
 lf-bridge-private set-current
 begin-structure /aq
   field: aq-ask             \ which question: asked-check, asked-whnf or asked-def-eq
@@ -130,15 +129,13 @@ lf-bridge-private set-current
   dec s" Lean.Kernel.check refuses the term" no-answer ;
 
 \ ---- The locals the term reaches, each after those its type and value use.
-: ldecl-type ( ldecl -- e ) 3 ctor-get ;
-: ldecl-value ( ldecl -- e | 0 ) dup obj-tag if 4 ctor-get else drop 0 then ;
 defer reach-locals ( e -- )
 : reach-inner ( e -- )   \ of a local's type or value, which Lean's check never looks at
   aq aq-lost @ {: e was :}  e reach-locals
   aq aq-lost @ was <> if true aq aq-astray ! then  was aq aq-lost ! ;
 : local-new ( fvar ldecl -- ) {: x d :}
   d ldecl-type reach-inner  d ldecl-value ?dup if reach-inner then
-  d 2 ctor-get d ldecl-type
+  d ldecl-name d ldecl-type
   d ldecl-value ?dup if x known-let+ else 0 x known-local+ then ;
 \ (The declaration is borrowed: aq-lctx holds it.)
 : met-new ( fvar -- )

@@ -47,6 +47,7 @@ T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymou
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
 T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" x :)" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
+T{ s" prioLow[ 'low ]" s" low" term  s" prioDefault[ 'default ]" s" default" term -> true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
@@ -70,6 +71,15 @@ T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" ter
    s" choice[ k_1[ x ] k_2[ x ] ]" s" lean[ x x ]lean" term
    s" choice[ OtherName[ '? x ] termIfThenElse[ 'if x 'then y 'else x ] ]" s" x y x if_then_else_" term
    s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true true }T
+\ x ⟦ y ⟧ of another kind than the row of _⟦_⟧ names: with the word where Lean here does not have
+\ that one, which the reader would take, and as Lean text where it has it.
+action-of levels-of constant levels-before   variable both-there
+:noname ( c-addr u -- level true | false ) {: a u :}
+  a u s" term__⟦_⟧" is= both-there @ and  a u s" term_⟦_⟧" is= or  a u s" _⟦_⟧" is= or
+  if levels-none 0 level+ s" ⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true else a u levels-before execute then ; is levels-of
+T{ both-there off  s" term_⟦_⟧[ x '⟦ y '⟧ ]" s" x y _⟦_⟧" term
+   both-there on  s" term_⟦_⟧[ x '⟦ y '⟧ ]" s" lean[ x ⟦ y ⟧ ]lean" term  s" term__⟦_⟧[ x '⟦ y '⟧ ]" s" x y _⟦_⟧" term -> true true true }T
+levels-before is levels-of
 \ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
 T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
@@ -193,10 +203,13 @@ T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\"
    rd rd-openings slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
    s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
-\ The names of the first are not the second's; a string of two words is no word.
+\ The names of `variable .. in` are the second's: one takes nothing there. A string of two words is no word.
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
-   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
+   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
+\ Those of another first command are its own: behind it, one is the library's.
+T{ s" in[ lemma[ declModifiers[ ] group[ 'lemma declId[ s null[ ] ] declSig[ null[ explicitBinder[ '( null[ one ] null[ ': B ] null[ ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
+   s\" lemma s\n  B explicit: one\n  B\n:= one\nend s in\nlemma t\n  B\n:= ' one\nend t" becomes -> true }T
 \ The arguments of one have blanks where the file has them.
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
@@ -244,9 +257,21 @@ T{ s" app[ fun null[ x ] ]" s" ' fun x $" term -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] ] typeSpec[ ': B ] ] declValSimple[ ': byTactic[ 'by #a x ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A implicit: x\n  B\n:= lean[\nby\n--a\n x\n  ]lean\nend t" becomes -> true }T
 T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false }T
-\ Another THROW than the writer's own goes on to the caller, out of a term and a command.
+\ Another THROW than the writer's own goes out of a term, and the command has no words: the
+\ caller asks which it was, once. Ctrl-C goes on to the caller,
+\ and so does a lack of memory.
 : fails ( c-addr u -- ) 77 throw ;
-T{ ' fails is takes-of  s" x" example-of ' written catch nip nip  ' takes-double is takes-of -> 77 }T
+: interrupts ( c-addr u -- ) user-interrupt throw ;
+T{ ' fails is takes-of  s" x" example-of wordless fault-taken fault-taken  s" k[ 'x ]" wordless fault-taken
+   ' interrupts is takes-of  s" x" example-of ' written catch nip nip fault-taken
+   ' takes-double is takes-of -> true 77 0 true 0 user-interrupt 0 }T
+T{ user-interrupt ends-run?  text-full ends-run?  rt-internal-panic ends-run?  -59 ends-run?  -524 ends-run?  -9 ends-run?  rt-bad-tag ends-run?  -5 ends-run?
+   -> true true true true true false false false }T
+\ ALLOCATE's own code is among them, on this host too.
+T{ -1 1 rshift allocate nip ends-run? -> true }T
+\ A node or nothing at all where a form has a leaf: no words, and no read outside the tree.
+T{ s" k[ x ]" tree-of ' leaf-text catch nip  0 box ' leaf-text catch nip  s" x" tree-of leaf-text s" x" is=
+   -> no-words no-words true }T
 
 \ ---- Parentheses: those that the reader puts in itself are left out; the others stand, once
 \ the comparison of the two trees has missed them (here their places in the file are given,
@@ -310,6 +335,10 @@ T{ s" k[ x 'a ]" 2dup alike  s" k[ x ]" s" j[ x ]" alike  s" k[ x ]" s" k[ y ]" 
 T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
    s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
    -> false 1 false 2 false false }T
+\ { a } and { a := a } are two: behind fun the first is no pattern.
+T{ s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ]" s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" alike
+   s" k[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ]" 2dup alike -> false false true }T
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
 T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip
@@ -343,6 +372,8 @@ T{ s" k[ a null[ ] ]" s" k[ a ]" alike  s" null[ a null[ b ] ]" s" null[ a ]" al
 \ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
 T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
    s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
+T{ s" quot[ k[ '=> ] ]" s" quot[ k[ '↦ ] ]" alike  s" quotSeq[ '; ]" s" quotSeq[ null[ ] ]" alike  s" dynamicQuot[ k[ '=> ] ]" s" dynamicQuot[ k[ '↦ ] ]" alike
+   -> false false false }T
 T{ s" binderTactic[ '; ]" 2dup alike other-signs?  s" k[ '=> binderTactic[ '; ] ]" s" k[ '↦ binderTactic[ '; ] ]" alike other-signs?
    s" k[ binderTactic[ '; ] '=> ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T

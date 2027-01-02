@@ -66,16 +66,21 @@ require ../front/meta-env.fs
 require ../front/mvars.fs
 require ./check-run.fs
 
-begin-structure /lfc
-  2 cells +field lfc-env         \ the library export's file name, or 0 0
+begin-structure /lfc-marks       \ of one text's run: none set at its start
   field: lfc-failed              \ true: the text stopped with an error
   field: lfc-refused             \ true: its records did not reach the stage whole
+  field: lfc-elab-failed         \ true: the elaboration data was refused
+  field: lfc-hide-failed         \ true: the file of --simp-hide was refused
+  field: lfc-library#            \ the stage's declarations before the text's
+  field: lfc-first               \ the first input declaration that is the text's
+end-structure
+begin-structure /lfc
+  /lfc-marks +field lfc-marks    \ first, so that its names serve here
+  2 cells +field lfc-env         \ the library export's file name, or 0 0
   field: lfc-sharing             \ the term store's sharing before the run
   field: lfc-names               \ the name store's capacity setting before it
   2 cells +field lfc-elab-file   \ the elaboration data's file name, or 0 0
-  field: lfc-elab-failed         \ true: the elaboration data was refused
   2 cells +field lfc-hide-file   \ the lemmas simp leaves out (--simp-hide), or 0 0
-  field: lfc-hide-failed         \ true: that file was refused
 end-structure
 /lfc context-record: lfc
 
@@ -84,10 +89,12 @@ end-structure
 : lfc-library? ( -- flag ) lfc lfc-env @ 0<> ck-importing? or ;
 : lfc-failed? ( -- flag ) lfc lfc-failed @ ;
 : lfc-refused? ( -- flag ) lfc lfc-refused @ ;
-\ No flag set: at the start of each text's run (review N3).
-: lfc-fresh ( -- )
-  false lfc lfc-failed ! false lfc lfc-refused ! false lfc lfc-elab-failed !
-  false lfc lfc-hide-failed ! ;
+\ At the start of each text's run (review N3).
+: lfc-fresh ( -- ) lfc lfc-marks /lfc-marks erase ;
+\ Which input declarations are the text's own: lfc-texts? tells, once they are fed.
+: lfc-fed ( d before after -- )
+  drop swap lfc lfc-library# @ = if lfc lfc-first ! else drop then ;
+: lfc-texts? ( d -- flag ) lfc lfc-first @ < 0= ;
 
 \ ---- The stores' room while the words run: the name store's setting and
 \ those of check-run.fs's table (ck-rooms: terms, levels, references and
@@ -241,7 +248,7 @@ end-structure
   ['] ck-stage-line lfc-reached? if lf-author-export-reached else lf-author-export then ;
 : lfc-extended ( -- outcome ) lfc-library? if ck-stage stage-extend else outcome-ok then ;
 : lfc-produce ( -- outcome )
-  lfc-extended dup ok? 0= if exit then drop
+  lfc-extended dup ok? 0= if exit then drop  ck-stage stage-decls lfc lfc-library# !
   true ck-stage stage-any-version! ['] lfc-write ck-stage stage-produce
   ck-any-version? ck-stage stage-any-version! ;
 \ The text and its records; the stores the words filled are emptied (the
@@ -288,7 +295,8 @@ end-structure
 : lfc-stage-phase ( c-addr u checked? -- outcome )
   ck-phase-begin lfc-staging ck-staging ck-phase-end ck-staging ck-fail ;
 : ck-lf-load ( c-addr u checked? -- outcome )
-  ck-export! lfc-stage-phase dup ok? if drop ck-stage-facts ck-feed-phase then
+  0 ['] lfc-fed ck-hooks!  ck-export!
+  lfc-stage-phase dup ok? if drop ck-stage-facts ck-feed-phase then
   dup ok? if ck-input-facts then dup ck-state ck-loaded ! ;
 
 base !   \ the BASE this file was loaded with

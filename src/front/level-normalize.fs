@@ -82,10 +82,9 @@ end-structure
 \ then where they stopped decides (an end, or a number against a
 \ string), else the kept comparison.
 : ln-str? ( id -- flag ) lf-name-tag@ lf-name-tag-str = ;
-: ln-both? ( a b -- flag ) 0<> swap 0<> and ;
 : ln-going? ( a b -- flag )
   2dup = if 2drop false exit then
-  2dup ln-both? if ln-str? swap ln-str? = else 2drop false then ;
+  2dup both-there? if ln-str? swap ln-str? = else 2drop false then ;
 : ln-ucmp ( u1 u2 -- -1|0|1 ) 2dup = if 2drop 0 exit then u< if -1 else 1 then ;
 : ln-part ( a b -- n )
   over ln-str? if lf-name-text rot lf-name-text 2swap compare exit then
@@ -93,7 +92,7 @@ end-structure
 : ln-keep ( n a b -- n' a b ) 2dup ln-part ?dup if >r rot drop r> -rot then ;
 : ln-up ( a b -- a' b' ) lf-name-prefix@ swap lf-name-prefix@ swap ;
 : ln-ends ( a b -- n )
-  2dup = if 2drop 0 exit then 2dup ln-both? if drop ln-str? 1 and 2* 1- exit then
+  2dup = if 2drop 0 exit then 2dup both-there? if drop ln-str? 1 and 2* 1- exit then
   0= swap 0= swap - ;
 : lf-meta-name-cmp ( a b -- n )
   0 -rot begin 2dup ln-going? while ln-keep ln-up repeat ln-ends ?dup if nip then ;

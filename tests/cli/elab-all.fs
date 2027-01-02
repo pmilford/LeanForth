@@ -348,7 +348,7 @@ fresh  new-lf el el-out 2!
 T{ true told-end s" LeanForth file written, " string-prefix?  false told-end s" no LeanForth file was written: " string-prefix?
    -> 0 true 2 true }T
 \ Signs of the same meaning are told.
-T{ true 3 wt wt-alike ! told-end s" 3 of the translated and mixed commands have other signs of the same meaning" holds nip
+T{ true 3 wt wt-alike ! told-end s" 3 of the commands in words have other signs of the same meaning" holds nip
    0 wt wt-alike !  true told-end s" other signs" holds nip -> true false }T
 \ What #exit cuts off is told.
 T{ true wt wt-cut !  true told-end s" the Lean file ends at #exit" holds nip
@@ -361,18 +361,18 @@ T{ ' line-told >string-execute nip  s" M" el el-mark 2!  ' line-told >string-exe
 \ lines and the status; and the process of --separate gets the name.
 : line-of ( c-addr u -- ) 0 item printed-kept ;
 : finished ( k -- ) >r s" " 0 s" fine" r> item item-done ;
-: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"mixed\":4,\"stillLean\":3,\"comments\":1}}\n" ;
+: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"withPicture\":0,\"mixed\":4,\"stillLean\":3,\"comments\":1}}\n" ;
 s\" A/b.lean\nc.lean\nd.lf" names-code drop  json-tools-made  said-one line-of  0 finished 1 finished 2 finished
 T{ 0 item it-printed @ string-text s\" hello" compare -> 0 }T
-T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"mixed\":4,\"stillLean\":3,\"comments\":1}," holds
+T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"withPicture\":0,\"mixed\":4,\"stillLean\":3,\"comments\":1}," holds
    1 record s\" \"text\":null," holds 2 record s\" \"text\":null," holds -> true true true }T
 T{ texts-written  wt wt-translated texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum -> 1 2 4 3 }T
 : texts-said ( -- c-addr u ) ['] .texts >string-execute ;
-T{ texts-said s\" b.lf: 9 commands: 2 translated, 4 mixed, 3 still Lean; and 1 comments on the module\n" holds
+T{ texts-said s\" b.lf: 9 commands: 2 translated, 0 with a picture, 4 mixed, 3 still Lean; and 1 comments on the module\n" holds
    texts-said s\" no LeanForth file was written: the file's process did not say that it was\n" holds
-   texts-said s\" LeanForth files written: 1, translated in full: 0; of their commands 2 translated, 4 mixed, 3 still Lean\nmixed: " holds -> true true true }T
+   texts-said s\" LeanForth files written: 1, translated in full: 0; of their commands 2 translated, 0 with a picture, 4 mixed, 3 still Lean\nwith a picture: " holds -> true true true }T
 : json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
-T{ json-counts s\" \"textsWritten\":1,\"filesTranslatedInFull\":0,\"translated\":2,\"mixed\":4,\"stillLean\":3," holds -> true }T
+T{ json-counts s\" \"textsWritten\":1,\"filesTranslatedInFull\":0,\"translated\":2,\"withPicture\":0,\"mixed\":4,\"stillLean\":3," holds -> true }T
 T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
 T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over ! command-of s" --write-over" holds
    el el-over off -> true false true }T
@@ -381,8 +381,8 @@ s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
 T{ cli-worst off worst-coded cli-worst @  in-full# -> 0 0 }T
 \ One translated in full: counted, and the other names need no telling.
 s\" A/b.lean" names-code drop  json-tools-made
-s\" {\"text\":{\"file\":\"f\",\"written\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0,\"comments\":0}}\n" line-of  0 finished
-T{ in-full#  texts-said s\" LeanForth files written: 1, translated in full: 1; of their commands 2 translated, 0 mixed, 0 still Lean\n" holds
+s\" {\"text\":{\"file\":\"f\",\"written\":true,\"commands\":2,\"translated\":2,\"withPicture\":0,\"mixed\":0,\"stillLean\":0,\"comments\":0}}\n" line-of  0 finished
+T{ in-full#  texts-said s\" LeanForth files written: 1, translated in full: 1; of their commands 2 translated, 0 with a picture, 0 mixed, 0 still Lean\n" holds
    texts-said s" mixed: " holds -> 1 true false }T
 s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
 T{ 0 record s\" \"text\":null," holds texts-written wt wt-translated texts-sum -> true 0 0 }T

@@ -59,6 +59,44 @@ T{ Setup 1 num 2 num eq 3 num 4 num eq 5 num 6 num eq and. and. s" 1 = 2 ∧ 3 =
 T{ Setup 1 num 2 num eq not. s" ¬1 = 2" shows -> }T
 T{ Setup s" LE.le" 1 num 2 num rel s" 1 ≤ 2" shows -> }T
 T{ Setup s" Dvd.dvd" 2 num 4 num rel s" 2 ∣ 4" shows -> }T
+\ What follows ¬p goes into its operand when it binds tighter than ¬ (40): then the ¬ is
+\ in parentheses, wherever that text stands. Each is as #check of pinned Lean 4.35.0
+\ writes it; two statements never have one text.
+: p. ( -- t ) s" p" t-const ;   : q. ( -- t ) s" q" t-const ;   : r. ( -- t ) s" r" t-const ;
+: f2 ( a b -- t ) 2>r s" f" t-const 2r> >r t-app r> t-app ;
+T{ Setup p. not. q. eq s" (¬p) = q" shows -> }T
+T{ Setup p. q. eq not. s" ¬p = q" shows -> }T
+T{ Setup p. not. not. q. eq s" (¬¬p) = q" shows -> }T
+T{ Setup p. not. q. eq r. eq s" ((¬p) = q) = r" shows -> }T
+T{ Setup p. q. eq not. r. eq s" (¬p = q) = r" shows -> }T
+T{ Setup q. p. not. eq s" q = ¬p" shows -> }T
+T{ Setup p. not. q. and. s" ¬p ∧ q" shows -> }T
+T{ Setup p. not. p. not. or. s" ¬p ∨ ¬p" shows -> }T
+T{ Setup q. p. not. eq r. and. s" q = ¬p ∧ r" shows -> }T
+T{ Setup q. p. not. eq not. r. and. s" ¬q = ¬p ∧ r" shows -> }T
+T{ Setup q. p. not. eq not. r. eq s" (¬q = ¬p) = r" shows -> }T
+T{ Setup p. not. q. f2 s" f (¬p) q" shows -> }T
+T{ Setup q. p. not. f2 r. and. s" f q ¬p ∧ r" shows -> }T
+\ (Lean: (f q ¬p) = r, which says the same.)
+T{ Setup q. p. not. f2 r. eq s" f q (¬p) = r" shows -> }T
+\ ∈ takes another ∈ into its right operand too; = (51 on its right) does not.
+: mem. ( a A -- t ) 2>r s" Membership.mem" t-const nat t-app nat t-app s" inst" t-const
+  t-app r> t-app r> t-app ;
+T{ Setup p. q. mem. r. mem. s" (p ∈ q) ∈ r" shows -> }T
+T{ Setup p. q. r. mem. mem. s" p ∈ q ∈ r" shows -> }T
+T{ Setup p. q. mem. r. mem. p. mem. s" ((p ∈ q) ∈ r) ∈ p" shows -> }T
+T{ Setup p. q. mem. r. mem. not. s" ¬(p ∈ q) ∈ r" shows -> }T
+T{ Setup p. q. mem. not. r. mem. s" (¬p ∈ q) ∈ r" shows -> }T
+T{ Setup p. q. mem. not. r. mem. not. s" ¬(¬p ∈ q) ∈ r" shows -> }T
+T{ Setup p. q. eq r. mem. s" p = q ∈ r" shows -> }T
+T{ Setup p. q. r. mem. eq s" p = (q ∈ r)" shows -> }T
+T{ Setup p. q. mem. r. and. s" p ∈ q ∧ r" shows -> }T
+\ - (75) is open to what binds tighter still, which only a power does.
+: neg. ( a -- t ) >r s" Neg.neg" t-const nat t-app s" inst" t-const t-app r> t-app ;
+T{ Setup p. neg. q. mul s" -p * q" shows -> }T
+T{ Setup p. neg. q. pow s" (-p) ^ q" shows -> }T
+T{ Setup p. q. pow neg. s" -p ^ q" shows -> }T
+T{ Setup r. p. neg. mul q. add s" r * -p + q" shows -> }T
 \ Nat.succ has no Lean spelling (Lean prints n.succ).
 T{ Setup s" Nat.succ" t-const 2 num t-app s" Nat.succ 2" shows -> }T
 T{ Setup nat s" Nat" shows -> }T
@@ -81,6 +119,8 @@ T{ Setup 2 num 3 num pow s" 2^{3}" shows -> }T
 T{ Setup 2 num 3 num add 4 num pow s" (2 + 3)^{4}" shows -> }T
 T{ Setup 1 num 2 num eq not. s" \neg (1 = 2)" shows -> }T
 T{ Setup 1 num 2 num eq 3 num 4 num eq and. s" 1 = 2 \wedge 3 = 4" shows -> }T
+T{ Setup p. not. q. eq s" (\neg \mathsf{p}) = \mathsf{q}" shows -> }T
+T{ Setup p. q. eq not. s" \neg (\mathsf{p} = \mathsf{q})" shows -> }T
 T{ Setup nat s" \mathbb{N}" shows -> }T
 T{ Setup nat 0 v 5 num eq t-lam s" y" ex. s" Exists" t-const nat t-app swap t-app
    s" \exists y,\ y = 5" shows -> }T
@@ -91,6 +131,8 @@ T{ Setup 2 num 30 num pow s" 2^30" shows -> }T
 T{ Setup 2 num 3 num add 2 num pow s" (2 + 3)²" shows -> }T
 T{ Setup 2 num 3 num 4 num add pow s" 2^(3 + 4)" shows -> }T
 T{ Setup 1 num 2 num eq not. s" ¬(1 = 2)" shows -> }T
+T{ Setup p. not. q. eq s" (¬p) = q" shows -> }T
+T{ Setup p. q. mem. r. mem. s" (p ∈ q) ∈ r" shows -> }T
 T{ Setup nat 0 v 0 num add 0 v eq t-pi s" n" ex. s" ∀ (n : ℕ), n + 0 = n" states -> }T
 T{ Setup s" Nat.succ" t-const 2 num t-app s" 2 + 1" shows -> }T
 T{ Setup s" Nat.succ" t-const 2 num 3 num add t-app s" 2 + 3 + 1" shows -> }T

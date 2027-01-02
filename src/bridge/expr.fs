@@ -153,6 +153,7 @@ macro: name-last ( n -- x ) 1 ctor-get ;macro
 \ Lists and pairs (List's cons and Prod's mk): head or first, tail or second.
 macro: hd ( list -- x ) 0 ctor-get ;macro
 : tl ( list -- list' ) 1 ctor-get ;
+: pair-parts ( x -- first second ) dup hd swap tl ;
 : both-cons? ( l1 l2 -- l1 l2 flag ) over scalar? over scalar? or 0= ;
 \ Two Lists of one length whose elements are pairwise equal as xt ( x1 x2 -- flag ) says:
 \ Lean's List BEq (both borrowed).

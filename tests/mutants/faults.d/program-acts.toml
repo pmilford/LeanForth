@@ -78,8 +78,8 @@ reason = "what an action gives is read as the action"
 [[fault]]
 id = "act-type-lost"
 file = "src/text/actions.fs"
-old = '''2r> let-begins target rot typed ;'''
-new = '''2r> let-begins target rot drop ;'''
+old = '''2r> let-begins untyped-target rot typed ;'''
+new = '''2r> let-begins untyped-target rot drop ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the type of a let is dropped"
 
@@ -112,7 +112,7 @@ reason = "a value before the pattern of a let is lost"
 [[fault]]
 id = "act-no-else-names"
 file = "src/text/actions.fs"
-old = '''newest op-names @  dup newest op-locals +! ;'''
+old = '''newest op-names @  dup names-stay ;'''
 new = '''newest op-names @ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the h of if h : c takes values in the else part"
@@ -160,8 +160,8 @@ reason = "for h : x in xs does not know h"
 [[fault]]
 id = "act-catch-again"
 file = "src/text/actions.fs"
-old = '''?open trying? ?closes  part-done {: first :}  locals#'''
-new = '''?open part-done {: first :}  locals#'''
+old = '''?open trying? ?closes  part-done >r  locals# catch-line'''
+new = '''?open part-done >r  locals# catch-line'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "catch: stands in any block"
 
@@ -176,8 +176,8 @@ reason = "do-1 is read as an action"
 [[fault]]
 id = "act-match-values"
 file = "src/text/actions.fs"
-old = '''?acts match-head 0 match-acts-signs compound-begun  newest op-only on ;'''
-new = '''?acts match-head 0 match-acts-signs compound-begun ;'''
+old = '''0 match-acts-signs compound-begun  newest op-only on ;'''
+new = '''0 match-acts-signs compound-begun ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "an action stands between match-with and its first alternative"
 
@@ -326,7 +326,7 @@ reason = "the h of a condition hides a function behind then"
 [[fault]]
 id = "act-out-catch-type"
 file = "src/text/action-words.fs"
-old = '''0= ?words  c 2 child-of children# ?words'''
+old = '''0= ?words  over 2 child-of children# ?words'''
 new = '''0= ?words'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "catch e : T is written without T"
@@ -352,9 +352,9 @@ reason = "let x : T ← if .. loses T"
 [[fault]]
 id = "act-out-match-settings"
 file = "src/text/action-words.fs"
-old = '''1 2 ?both-empty  dup 3 child-of leaves# ?words
-  dup 4'''
-new = '''dup 4'''
+old = '''  dup 2 child-of leaves# ?words  dup 3 child-of leaves# ?words
+  dup 4 child-of ['] named'''
+new = '''  dup 4 child-of ['] named'''
 test = "$GFORTH tests/text/action-words.fs"
 reason = "match (motive := T) loses its setting"
 
@@ -417,9 +417,8 @@ reason = "s!\"x{y}\" stays Lean text, and is refused in a text that has it in wo
 [[fault]]
 id = "itself-without-a-form"
 file = "src/text/own-kinds.fs"
-old = '''forms: Lean.Parser.Term unreachable
-'''
-new = ''''''
+old = '''termTry unreachable unsafe'''
+new = '''termTry unsafe'''
 test = "python3 tests/text/kinds_known.py"
 reason = "unreachable! stays Lean text, for its form is not in the list"
 
@@ -523,7 +522,7 @@ reason = "behind => every function is taken for a variable"
 [[fault]]
 id = "pattern-case-names"
 file = "src/text/arms.fs"
-old = '''locals# newest op-locals @ -  locals# newest op-locals !'''
+old = '''locals# newest op-locals @ -  dup names-stay'''
 new = '''0'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the names of an alternative of steps are gone behind its =>"
@@ -563,16 +562,16 @@ reason = "a name in if-let[ ] that a function has too takes values"
 [[fault]]
 id = "lean-act-names-lost"
 file = "src/text/actions.fs"
-old = '''p wrapped step+  p piece-text lean-names-bound ;'''
-new = '''p wrapped step+ ;'''
+old = '''dup wrapped step+  piece-text lean-names-bound ;'''
+new = '''wrapped step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "do-lean[ let f := .. ]lean 5 f reads as the function f of the library"
 
 [[fault]]
 id = "lean-act-names-any"
 file = "src/text/open.fs"
-old = '''  if false a u ['] ?text-local names-in drop then ;'''
-new = '''  drop false a u ['] ?text-local names-in drop ;'''
+old = '''2dup gives-names? if 2dup + 0'''
+new = '''true if 2dup + 0'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind any Lean text the names in it are no functions"
 
@@ -611,8 +610,8 @@ reason = "behind do-lean[ let mut succ := .. ]lean, 3 succ reads as Nat.succ"
 [[fault]]
 id = "lean-act-first-name"
 file = "src/text/open.fs"
-old = '''  if false a u ['] ?text-local names-in drop then ;'''
-new = '''  if true a u ['] ?text-local names-in drop then ;'''
+old = '''if 2dup + 0 2swap'''
+new = '''if 2dup + dup 2swap'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "the first name of a Lean text among actions counts as a variable, a constructor too"
 
@@ -627,8 +626,8 @@ reason = "lean[ do return x ]lean do-run leaves the whole function"
 [[fault]]
 id = "lean-act-sort"
 file = "src/text/actions.fs"
-old = '''?bare-act  p as-step  p wrapped'''
-new = '''?bare-act  p wrapped'''
+old = '''dup as-step  dup wrapped step+'''
+new = '''dup wrapped step+'''
 test = "$GFORTH tests/text/round.fs"
 reason = "what is read as a value has the shape of an action"
 
@@ -716,8 +715,8 @@ reason = "rfl in a pattern is a variable"
 id = "pattern-hidden-constructor"
 file = "src/text/ask.fs"
 old = '''  2dup variable? if 2drop true exit then
-  meanings false over ['] pattern-meaning'''
-new = '''  meanings false over ['] pattern-meaning'''
+  text-name own-space name-meant'''
+new = '''  text-name own-space name-meant'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a variable of the text with the name of a constructor is one in a pattern"
 
@@ -774,8 +773,8 @@ reason = "inside ~q( ) of a pattern a word of the library is written as a variab
 [[fault]]
 id = "lean-let-constructor"
 file = "src/text/open.fs"
-old = '''  a u behind? if local+ else ?pattern-local then  false ;'''
-new = '''  a u ?pattern-local  false ;'''
+old = '''  3dup drop named-behind? name-bound drop 0 ;'''
+new = '''  2dup ?pattern-local 2drop drop 0 ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "behind do-lean[ let succ := .. ]lean, 3 succ reads as Nat.succ"
 

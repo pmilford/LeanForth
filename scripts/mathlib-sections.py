@@ -64,7 +64,7 @@ NO_RESULT = NONE + "the run ended before this file"
 ENDED = (3, 5)                  # a limit, a fault: a file whose check stopped so has no result
 TRIES = 2                       # of a file whose run ends before its result
 EMPTY = 3                       # blocks in a row without any result: something else is wrong
-COUNTS = ("commands", "translated", "mixed", "stillLean")
+COUNTS = ("commands", "translated", "withPicture", "mixed", "stillLean")
 
 
 # ---- What a run said of a file.
@@ -373,7 +373,7 @@ def short(line):
         return "none" if found["status"] is None else str(found["status"])
     module = line["module"]
     bytes_ = "not written" if not module["written"] else "other" if module["other"] else "same"
-    words = "translated" if line["translatedInFull"] else f"{line['translated']}/{line['mixed']}/{line['stillLean']}"
+    words = "translated" if line["translatedInFull"] else "/".join(str(line.get(k, 0)) for k in COUNTS[1:])
     causes = "; ".join(f"{w}: {line[w]['cause']}" for w in ("lean", "text") if line[w].get("cause"))
     seconds = sum(line[w].get("cpu", 0) for w in ("lean", "text"))
     return f"{line['file']}: lean {way(line['lean'])}, text {way(line['text'])}, module {bytes_}; {words}; {seconds:.0f} s" + (
@@ -427,7 +427,7 @@ def time_said(blocks):
 
 def summary(lines, blocks, total):
     """The text of OUT/summary.txt."""
-    sums = {k: sum(line[k] for line in lines) for k in COUNTS}
+    sums = {k: sum(line.get(k, 0) for line in lines) for k in COUNTS}
     full = sum(line["translatedInFull"] for line in lines)
     good = sum(all(line[w]["status"] == 0 and not line[w]["cause"] for w in ("lean", "text")) and line["module"]["written"]
                and not line["module"]["other"] for line in lines)
@@ -435,7 +435,7 @@ def summary(lines, blocks, total):
     none = [line for line in lines if without_result(line)]
     without = f", {len(none)} without a result" if none else ""
     said = [f"files done: {len(lines) - len(none)} of {total}{without}; all three ways as Lean's: {good}",
-            f"translated: {percent(sums['translated'], sums['commands'])} commands; mixed {sums['mixed']:,}, still Lean {sums['stillLean']:,}",
+            f"translated: {percent(sums['translated'], sums['commands'])} commands; with a picture {sums['withPicture']:,}, mixed {sums['mixed']:,}, still Lean {sums['stillLean']:,}",
             f"translated in full: {percent(full, len(lines))} files",
             "LeanForth: " + ", ".join(f"{c} ({n} files)" for c, n in commits.items()),
             *(f"without a result: {line['file']}: {reasons(line)}" for line in none), ""]

@@ -25,6 +25,9 @@
 \       local or not: _private.M.0._aux_M___macroRules__private_M_0_term_≼__1, and
 \       A._aux_M___macroRules_A_term_≼__1
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
+\   expr-named-by ( a b names variables -- u8 )  as expr-equal, but a name, of a constant
+\       or written out, compares by names ( n1 n2 -- flag ), and a bound variable's by
+\       variables, the same
 \
 \ State: none.
 
@@ -60,9 +63,11 @@ lf-bridge set-current
   dup s" Lean.Name.anonymous" const-of? if drop 0 box exit then
   dup last-quoted {: e x xt :}  x 0= if 0 exit then
   e app-fn app-arg quoted-name dup if x counted xt execute then ;
-: of-both ( x1 x2 xt -- flag ) {: x1 x2 xt :}
-  x1 0<> x2 0<> and if x1 x2 xt execute else false then
-  x1 ?dup if dec then  x2 ?dup if dec then ;
+: let-gone ( x | 0 -- ) ?dup if dec then ;
+: both-asked ( x1 x2 xt -- flag true | false )   \ of-both; false where one is missing
+  >r 2dup both-there? if 2dup r> execute true 2swap else rdrop false -rot then
+  let-gone let-gone ;
+: of-both ( x1 x2 xt -- flag ) both-asked dup if drop then ;
 : quoted-alike? ( a b -- flag )   \ (the cheap question first: it is asked of every pair)
   over 2 s" Lean.Name.mkNum" called? 0= if 2drop false exit then
   ['] quoted-name 2each ['] like-name? of-both ;
@@ -77,5 +82,15 @@ lf-bridge-private set-current
 : quoted-decide ( a b eq -- true true | false ) drop quoted-alike? dup if true then ;
 lf-bridge set-current
 : expr-quoted ( a b -- u8 ) false ['] quoted-decide expr-renumbered-or ;
+lf-bridge-private set-current
+: name-written? ( e -- flag )   \ the cheap question, as in quoted-alike?
+  dup 2 s" Lean.Name.mkNum" called? swap 2 s" Lean.Name.mkStr" called? or ;
+\ Two names written out compare as names, by what the comparison has for them.
+: names-decide ( a b eq -- flag true | false )
+  eq-constants @ >r
+  2dup ['] name-written? 2each and 0= if rdrop 2drop false exit then
+  ['] quoted-name 2each r> both-asked ;
+lf-bridge set-current
+: expr-named-by ( a b names variables -- u8 ) ['] names-decide expr-by-names ;
 bridge-close
 base !

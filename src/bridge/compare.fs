@@ -37,8 +37,10 @@
 \   expr-noted, and such numbers) or cmp-quoted (equal but for such numbers, some of them
 \   in a name that Lean's helper of a sign holds as data, quoted.fs) or
 \   cmp-placed (equal but for the place of a panic, placed.fs, and such numbers in the
-\   names of bound variables, and in a proof the noted places), 0 .. #cmp-1; the last two
-\   only when the file and the module import Init; apart for unsafe and partial constants
+\   names of bound variables, and in a proof the noted places), 0 .. #cmp-1; these two
+\   only when the file and the module import Init; or cmp-renamed, of paired.fs, which a
+\   caller asks for (Lean's, but for the number in its own made-up name); apart for
+\   unsafe and partial constants
 \   (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
@@ -46,7 +48,11 @@
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal, and
 \       the imports are the same: over others a name can mean another thing
 \   compared-alike? ( -- flag )  so, but each is cmp-equal, cmp-renumbered, cmp-noted,
-\       cmp-quoted or cmp-placed: a LeanForth text has all of Lean's (owner, 2026-12-29)
+\       cmp-quoted, cmp-placed or cmp-renamed, and what `initialize` leaves is the same: a
+\       LeanForth text has all of Lean's (owner, 2026-12-29 and 2026-12-31)
+\   compared-inits ( -- how )  what @[init] and `initialize` leave: inits-one, inits-other
+\       or inits-unread, where one of the two lists could not be had. paired.fs asks it,
+\       of a text; else it is inits-one
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -77,6 +83,8 @@ require ../lib/find.fs
 require ./module-parts.fs
 require ./quoted.fs
 require ./placed.fs
+require ./renamed.fs
+require ./inits.fs
 
 bridge-open
 lf-bridge set-current
@@ -85,8 +93,9 @@ lf-bridge set-current
 0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
 3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
 6 constant cmp-renumbered   7 constant cmp-noted   8 constant cmp-quoted
-9 constant cmp-placed   10 constant #cmp
+9 constant cmp-placed   10 constant cmp-renamed   11 constant #cmp
 5 constant names-most
+0 constant inits-one   1 constant inits-other   2 constant inits-unread
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
   field: tally-n  field: tally-names   \ read together by compared
@@ -97,28 +106,44 @@ begin-structure /cp
   /memo +field cp-lean      \ the module file's
   field: cp-find  field: cp-told   \ unlike-each's hooks
   field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
+  field: cp-names           \ how two names of constants compare, or 0: name-eq
+  2 cells +field cp-alone   \ those only the file has, and only the module: two Arrays of
+                            \ lone-new's (paired.fs asks)
+  field: cp-inits           \ what the module's constants of `init` are filled by
+  field: cp-inits-how       \ compared-inits
   field: cp-init            \ true: file and module import Init (leans-own?)
   2 cells +field cp-imports \ compared-imports's two Arrays
   field: cp-relisted        \ true: the two lists are not one, import by import
+  field: cp-unit            \ units-compare.fs's: the unit that is compared, how many
+  field: cp-own#            \ constants the stage has of it, and whether its lines were
+  field: cp-read            \ read beside Lean's
 end-structure
 /cp context-record: cp
+: nth-tally ( n -- a-addr ) /tally * cp cp-tallies + ;
+: tallied-each ( xt -- )   \ xt ( a-addr -- ) on each tally's names
+  #cmp 2* 0 ?do i nth-tally tally-names over execute loop drop ;
+: tallied-free ( -- )
+  ['] held-go tallied-each  cp cp-imports 2 cells bounds held-all-go
+  cp cp-alone 2 cells bounds held-all-go  cp cp-inits held-go ;
 lf-bridge set-current
 : compare-free ( -- )
-  #cmp 2* 0 ?do i /tally * cp cp-tallies + tally-names held-go loop
-  cp cp-imports 2 cells bounds held-all-go
-  cp cp-own nmap-free  cp cp-lean nmap-free  cp /cp erase ;
+  tallied-free  renaming-free  cp cp-own nmap-free  cp cp-lean nmap-free  cp /cp erase ;
 ' compare-free context-teardown
 : compare-why ( -- s ) cl-reason ;
 lf-bridge-private set-current
-: tally ( how loose? -- a-addr ) if #cmp + then /tally * cp cp-tallies + ;
+: tally ( how loose? -- a-addr ) if #cmp + then nth-tally ;
+: tallied-new ( -- )
+  [: mk-empty-array swap ! ;] tallied-each  cp cp-imports 2 cells bounds held-all-new
+  cp cp-alone 2 cells bounds held-all-new ;
 : tallies-new ( -- )
-  compare-free #cmp 2* 0 ?do mk-empty-array i /tally * cp cp-tallies + tally-names ! loop
-  mk-empty-array mk-empty-array cp cp-imports 2!
+  compare-free tallied-new renaming-new
   1 1 cp cp-own memo-init ?room  1 1 cp cp-lean memo-init ?room ;
 : tally-name+ ( name loose? how -- )
   swap tally {: name t :}
   1 t tally-n +!  t tally-n @ names-most > if exit then
   name counted t tally-names held+ ;
+: tally-emptied ( how loose? -- )
+  tally dup tally-names held-go  mk-empty-array over tally-names !  0 swap tally-n ! ;
 : tally+ ( cinfo how -- )
   {: cinfo how :}  cinfo info-name  cinfo left-out?  how tally-name+ ;
 
@@ -127,8 +152,11 @@ lf-bridge-private set-current
 : exactly? ( -- flag ) cp cp-same @ ['] expr-eqv <> ;
 : same-nat? ( x1 x2 -- flag )
   2dup ['] nat-shaped? 2each and if nat-eq 0<> else 2drop false then ;
+: names-by ( -- xt ) cp cp-names @ ?dup 0= if ['] name-eq then ;
 : equal-name? ( x1 x2 -- flag )
-  2dup ['] name-shaped? 2each and if name-eq 0<> else 2drop false then ;
+  2dup ['] name-shaped? 2each and if names-by execute 0<> else 2drop false then ;
+: equal-names? ( list1 list2 -- flag )
+  2dup ['] names? 2each and if names-by lists= else 2drop false then ;
 : hints= ( hints1 hints2 -- flag ) hints-code rot hints-code d= ;
 : same-hints? ( hints1 hints2 -- flag )
   2dup ['] hints-shaped? 2each and 0= if 2drop false exit then
@@ -144,13 +172,13 @@ lf-bridge-private set-current
 6 constant #val-fields
 create val-fields
   0 , 0 , 0 , 0 , 0 , 0 ,                                               \ axiom
-  ' same-e? , ' same-hints? , ' name-lists= , 0 , 0 , 0 ,               \ definition
-  ' same-e? , ' name-lists= , 0 , 0 , 0 , 0 ,                           \ theorem
-  ' same-e? , ' name-lists= , 0 , 0 , 0 , 0 ,                           \ opaque
+  ' same-e? , ' same-hints? , ' equal-names? , 0 , 0 , 0 ,              \ definition
+  ' same-e? , ' equal-names? , 0 , 0 , 0 , 0 ,                          \ theorem
+  ' same-e? , ' equal-names? , 0 , 0 , 0 , 0 ,                          \ opaque
   0 , 0 , 0 , 0 , 0 , 0 ,                                               \ quotient
-  ' same-nat? , ' same-nat? , ' name-lists= , ' name-lists= , ' same-nat? , 0 ,   \ type
+  ' same-nat? , ' same-nat? , ' equal-names? , ' equal-names? , ' same-nat? , 0 , \ type
   ' equal-name? , ' same-nat? , ' same-nat? , ' same-nat? , 0 , 0 ,      \ constructor
-  ' name-lists= , ' same-nat? , ' same-nat? , ' same-nat? , ' same-nat? ,
+  ' equal-names? , ' same-nat? , ' same-nat? , ' same-nat? , ' same-nat? ,
     ' same-rules? ,                                                     \ recursor
 : val-field ( kind i -- xt | 0 ) swap #val-fields * + cells val-fields + @ ;
 : field-same? ( val1 val2 xt|0 i -- flag )
@@ -252,10 +280,28 @@ lf-bridge-private set-current
   2dup ['] expr-equal same? if 2drop cmp-equal else unequal-how then ;
 \ (One of the two unsafe or partial, the other not: counted with those that are neither.)
 : pair+ ( own lean -- ) 2dup how >r  dup left-out? if drop else nip then r> tally+ ;
+\ (A number in a name that both have goes with itself: with no other, in a renaming.)
+: number-kept ( name -- ) command-number ?dup if dup goes+ drop then ;
+\ A constant that only one of the two has: its name, whether it is unsafe or partial, and
+\ what it is: a ConstantInfo, or boxed, where the constant stands among the lines that
+\ another process handed over (units-compare.fs), 0 for one that is compared with none.
+: lone-new ( x name loose? -- lone ) box 0 3 0 ctor-n ;
+: lone-what ( lone -- x ) 0 ctor-get ;
+: lone-name ( lone -- name ) 1 ctor-get ;
+: lone-loose? ( lone -- flag ) 2 ctor-get unbox 0<> ;
+: lone-told ( lone -- name loose? ) dup lone-name swap lone-loose? ;
+: lone-tally ( lone how -- ) swap lone-told rot tally-name+ ;
+: lone+ ( lone leans? -- )   \ taken
+  2dup cp cp-alone swap 1 and cells + held+
+  if cmp-lean else cmp-here then lone-tally ;
+: cinfo-lone ( cinfo -- lone )
+  counted dup info-name counted over left-out? lone-new ;
+: cinfo-lone+ ( cinfo leans? -- ) swap cinfo-lone swap lone+ ;
 : own-one ( cinfo -- )
-  dup info-name cp cp-lean nmap@ if pair+ else cmp-here tally+ then ;
+  dup info-name cp cp-lean nmap@
+  if over info-name number-kept pair+ else false cinfo-lone+ then ;
 : lean-one ( cinfo -- )
-  dup info-name cp cp-own nmap@ if 2drop else cmp-lean tally+ then ;
+  dup info-name cp cp-own nmap@ if 2drop else true cinfo-lone+ then ;
 
 \ ---- The two sets.
 : by-name! ( cinfo memo -- ) >r dup counted swap info-name r> nmap! ;
@@ -267,10 +313,9 @@ lf-bridge-private set-current
   dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
 \ The imports. (The file's are Lean's own reading of the header, the module's any object.)
 : import-marks ( import -- u ) 0 3 0 do 2* over i import-mark? - loop nip ;
-: unshaped-import? ( x -- flag )
-  dup import-of 0<> swap 0 1 3 shaped? and 0= ;
+: shaped-import? ( x -- flag ) dup import-of 0<> swap 0 1 3 shaped? and ;
 : imports-shaped? ( x -- flag )
-  dup array-shaped? if ['] unshaped-import? array-first 0= else drop false then ;
+  dup array-shaped? if ['] shaped-import? array-every? else drop false then ;
 : marks-alike? ( import1 import2 -- flag ) ['] import-marks 2each = ;
 : same-import? ( import1 import2 -- flag )
   2dup marks-alike? if ['] import-of 2each name= else 2drop false then ;
@@ -284,11 +329,7 @@ lf-bridge-private set-current
   {: im :}  over im swap import-in? 0= if im import-spelled array-push then ;
 : imports-beyond ( imports1 imports2 -- texts )   \ those of 1 that 2 lacks
   swap mk-empty-array swap ['] beyond+ array-each nip ;
-: nth-same? ( imports1 imports2 i -- imports1 imports2 flag )
-  {: a b i :}  a b  a i array-uget-borrowed b i array-uget-borrowed same-import? ;
-: in-one-order? ( imports1 imports2 -- flag )   \ (Mathlib.lean has thousands)
-  2dup ['] array-size 2each <> if 2drop false exit then
-  dup array-size ['] nth-same? all? nip nip ;
+: in-one-order? ( imports1 imports2 -- flag ) ['] same-import? arrays-alike? ;
 : imports-taken ( imports leans -- )
   2dup ['] imports-init? 2each and cp cp-init !
   2dup in-one-order? dup 0= cp cp-relisted ! if 2drop exit then
@@ -296,6 +337,7 @@ lf-bridge-private set-current
 \ What the module file has: its constants by name, its imports beside the file's.
 : module-taken? ( imports md -- flag )
   dup ['] lean-known md-each  cl-ok? 0= if 2drop false exit then
+  dup init-entries cp cp-inits held!
   md-imports dup imports-shaped? if imports-taken true exit then
   2drop s" malformed imports of the module file" msg-new invalid false ;
 : lean-of ( x name -- x cinfo | x 0 ) cp cp-lean nmap-of ;
@@ -318,8 +360,11 @@ lf-bridge set-current
   false compared-imports array-size true compared-imports array-size or 0= ;
 : imports-relisted? ( -- flag ) imports-same? cp cp-relisted @ and ;
 : compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
+\ The kinds that the class of renamed constants takes: no type or what comes with one.
+: renamable-kind? ( kind -- flag ) kind-opaque 1+ u< ;
+: compared-inits ( -- how ) cp cp-inits-how @ ;
 : compared-alike? ( -- flag )   \ (the classes from cmp-renumbered on count as Lean's)
-  imports-same? cmp-renumbered none-below? and ;
+  imports-same? cmp-renumbered none-below? and  compared-inits inits-one = and ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

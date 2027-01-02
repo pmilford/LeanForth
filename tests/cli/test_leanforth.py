@@ -33,8 +33,8 @@
      inside a check, or with the publisher made to throw mid-run);
    7 accepted but not all as in Lean's module file, only with elab
      --compare: tests/cli/elab.fs and tests/elab/elab_compare.py;
-   6 all accepted but some NOT PROVED, only with --strict-axioms (by
-     default NOT PROVED keeps Lean's 0): an export's own axiom
+   6 all accepted but some NOT PROVED, here with --strict-axioms (an
+     export's NOT PROVED keeps Lean's 0 without it): an export's own axiom
      (composition-postulate.ndjson); tests/cli/leanforth.fs also plants
      an axiom in a slot, and the schema is tested here with planted
      reports too.
@@ -202,10 +202,14 @@ MANIFEST_HINT = [
 ]
 # What capabilities says of a LeanForth text (plan 8.2.1c's notes), under "supported".
 TEXT_CAPABILITY = (
-    "  check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its\n"
-    "    declarations built by LeanForth's words and checked as an export's\n"
-    "    (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not\n"
+    "  check FILE.lf: a LeanForth text as the final run of elab; it needs the\n"
+    "    seeds and Lean's module files (docs/user/LF_TEXT.md)\n"
+    "  check --old-text FILE.lf, or with --env EXPORT or --snapshot FILE: an older\n"
+    "    text (kernel-form): its declarations built by LeanForth's words and\n"
+    "    checked as an export's, one at a time (--jobs does not apply yet); not\n"
     "    with --json, --record or --save-snapshot\n")
+# The first line of a report by the older reader.
+OLD_TEXT_NOTE = "note: an older text, read by the older reader; below each verdict, what it says"
 # check --jobs N (N above 1) with a LeanForth text, before its verdicts.
 TEXT_JOBS_NOTE = ("note: --jobs does not apply to LeanForth text yet; checking one "
                   "declaration at a time")
@@ -841,7 +845,7 @@ class ForthFaults(unittest.TestCase):
             path = Path(folder) / "overflow.lf"
             path.write_text("kernel-form\ntheorem t\n" + ("1 " * 400 + "\n") * 200,
                             encoding="utf-8")
-            status, out, _ = run("check", str(path))
+            status, out, _ = run("check", "--old-text", str(path))
         self.assertEqual(status, 3, out)
         self.assertIn("error: full: the LeanForth text was not checked: error 300", out)
         self.assertIn("with its THROW code -3", out)
@@ -2734,6 +2738,198 @@ class Jobs(unittest.TestCase):
                          (4, "error: --jobs does not go with --record"))
 
 
+class TextRoutes(unittest.TestCase):
+    """Which reader check gives a LeanForth text to (scripts/leanforth-run.sh). The newer one,
+    the final run of elab, needs seeds: here it is known by its mistakes on the command line,
+    or by the word that this Gforth cannot run it (0.7.3)."""
+
+    TEXT = "tests/elab/text/box.lf"
+    LIBRARY = ("--env", "tests/front/s2-slice.ndjson")
+
+    def newer(self, *args):
+        status, out, err = run("check", *args)
+        self.assertEqual(status in (4, 5), True, out + err)
+        said = out + err
+        return "which cannot run check" in said or "is not given with --final" in said or "usage: check [--lean-path" in said
+
+    def test_a_text_is_elabs(self):
+        self.assertTrue(self.newer("--kept", self.TEXT))
+        self.assertTrue(self.newer(self.TEXT, "tests/elab/text/same.lean"))
+        self.assertTrue(self.newer("--rested-on", "no-such/x.lf", "tests/elab/text/same.lean"))
+
+    OLD = "tests/author/01-identity.lf"
+
+    def test_an_older_text_is_not_chosen_by_the_file(self):
+        """Its report shows less: only the command line sends a text to the older reader."""
+        self.assertTrue(self.newer("--kept", self.OLD))
+        status, out, _ = run("check", "--old-text", self.OLD)
+        self.assertEqual(status, 0)
+        self.assertEqual(out.split("\n")[:3], [OLD_TEXT_NOTE, "identity: accepted; axioms: none", "  identity : ∀ {P : Prop}, P → P"])
+
+    def test_the_older_report_says_what_is_proved(self):
+        """A text's own axiom gives 6, as in the newer way; its own False is shown as its own."""
+        cheat = "kernel-form\naxiom cheat\n  Prop explicit: P\n  P\nend cheat\n"
+        false = "kernel-form\ndef False\n  Prop\n:=\n  Prop implicit: P  P P ->  forall\nend False\ntheorem t\n  False\n:=\n  Prop implicit: P  P explicit: h  h fun fun\nend t\n"
+        for text, code, lines in [(cheat, 6, ["  cheat : ∀ (P : Prop), P"]), (false, 0, ["  False : Prop", "  t : False"])]:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "old.lf"
+                path.write_text(text, encoding="utf-8")
+                status, out, _ = run("check", "--old-text", str(path))
+            self.assertEqual((status, [line for line in out.split("\n") if line.startswith("  ")]), (code, lines), out)
+
+    def test_a_librarys_declarations_are_not_the_texts(self):
+        status, out, _ = run("check", "--env", "tests/author/init-slice.ndjson", "tests/author/19-add-zero.lf")
+        self.assertEqual((status, out.split("\n")[0]), (0, OLD_TEXT_NOTE))
+        self.assertEqual(len([line for line in out.split("\n") if line.startswith("  ")]), 1, out)
+
+    LIBRARY_NOTE = ("note: the status does not count what is NOT PROVED in the library; with\n"
+                    "note: --strict-axioms it does\n")
+    OWN_AXIOM = "axiom cheat\n  Prop explicit: P\n  P\nend cheat\n"
+
+    @staticmethod
+    def library_with_an_axiom(folder, axiom="hole"):
+        """An export: an axiom that proves everything, a theorem from it and one from that theorem,
+        a definition, a class with an instance (in an export a definition too), and one theorem
+        that rests on nothing."""
+        names = [axiom, "via", "chain", "held", "Solved", "instSolved", "plain", "P"]
+        text = [(ROOT / CASES / "composition-postulate.ndjson").read_text(encoding="utf-8").split("\n")[0]]
+        text += [json.dumps({"in": n, "str": {"pre": 0, "str": name}}) for n, name in enumerate(names, 1)]
+
+        def bound(kind, number, of, body):
+            return {kind: {"binderInfo": "default", "body": body, "name": 8, "type": of}, "ie": number}
+        text += map(json.dumps, [
+            {"ie": 0, "sort": 0}, {"bvar": 0, "ie": 1}, bound("forallE", 2, 0, 1),
+            *({"const": {"name": n, "us": []}, "ie": 2 + n} for n in (1, 2, 3, 4, 5)),
+            {"bvar": 1, "ie": 8}, bound("forallE", 9, 1, 8), bound("forallE", 10, 0, 9),
+            bound("lam", 11, 1, 1), bound("lam", 12, 0, 11)])
+
+        def theorem(name, of, value):
+            return {"thm": {"all": [name], "levelParams": [], "name": name, "type": of, "value": value}}
+
+        def definition(name, of, value):
+            return {"def": {"all": [name], "hints": {"regular": 1}, "levelParams": [], "name": name,
+                            "safety": "safe", "type": of, "value": value}}
+        text += map(json.dumps, [
+            {"axiom": {"isUnsafe": False, "levelParams": [], "name": 1, "type": 2}}, theorem(2, 2, 3),
+            theorem(3, 2, 4), definition(4, 2, 3), definition(5, 0, 2), definition(6, 7, 4), theorem(7, 10, 12)])
+        path = Path(folder) / "library.ndjson"
+        path.write_text("\n".join(text) + "\n", encoding="utf-8")
+        return str(path)
+
+    def own_theorem(self, proof):
+        return f"theorem uses\n  Prop explicit: Q\n  Q explicit: q\n  Q\n:=\n  {proof}\nend uses\n"
+
+    def test_the_status_goes_by_the_texts_own(self):
+        """An own declaration counts with everything it rests on, also through the library; what the
+        library holds and the text does not use counts only with --strict-axioms."""
+        plain = self.own_theorem("plain Q $ q $")
+        texts = {"unused": (plain, 0), "axiom": (self.OWN_AXIOM + plain, 6),
+                 "definition": ("def mine\n  Prop explicit: Q\n  Q\n:=\n  via Q $\nend mine\n", 6)}
+        for name in ("hole", "via", "chain", "held", "instSolved"):
+            texts[name] = (self.own_theorem(f"{name} Q $"), 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            library, saved = self.library_with_an_axiom(tmp), str(Path(tmp) / "library.lfsnap")
+            status, out, _ = run("check", "--no-manifest", "--save-snapshot", saved, library)
+            self.assertEqual((status, "7 declarations: 7 accepted\n" in out), (0, True), out)
+            self.assertIn("axioms: 5 NOT PROVED (they depend on an axiom)\n", out)
+            for name, (text, code) in texts.items():
+                path = Path(tmp) / f"{name}.lf"
+                path.write_text("kernel-form\n" + text, encoding="utf-8")
+                ways = [["--no-manifest", "--env", library], ["--snapshot", saved]]
+                if name in ("unused", "via"):
+                    ways += [ways[0] + ["--jobs", "2"], ways[0] + ["--steps", "-"]]
+                for given in ways:
+                    status, out, _ = run("check", *given, str(path))
+                    self.assertEqual((status, out.count(self.LIBRARY_NOTE)), (code, 1), (name, given, out))
+                    self.assertIn(f"axioms: {5 + (code == 6)} NOT PROVED (they depend on an axiom)\n", out)
+                    self.assertNotIn("keep Lean's exit status", out)
+                status, out, _ = run("check", "--strict-axioms", *ways[0], str(path))
+                self.assertEqual((status, "--strict-axioms" in out), (6, False), (name, out))
+
+    def test_the_name_of_the_axiom_says_nothing(self):
+        """Another axiom with the name of one of Lean's three counts as any other."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "named.lf"
+            for name in ("sorryAx", "propext"):
+                library = self.library_with_an_axiom(tmp, name)
+                for proof, code in [("plain Q $ q $", 0), ("via Q $", 6)]:
+                    path.write_text("kernel-form\n" + self.own_theorem(proof), encoding="utf-8")
+                    status, out, _ = run("check", "--no-manifest", "--env", library, str(path))
+                    self.assertEqual(status, code, (name, proof, out))
+
+    def test_the_axiom_of_the_text_alone(self):
+        """Nothing of a library to tell of: no note about one; the switch changes nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "own.lf"
+            path.write_text("kernel-form\naxiom cheat\n  Prop explicit: P\n  P\nend cheat\n", encoding="utf-8")
+            status, out, _ = run("check", "--old-text", str(path))
+            self.assertEqual((status, "note: " in out.split("\n", 1)[1]), (6, False), out)
+            self.assertEqual(run("check", "--old-text", "--strict-axioms", str(path))[:2], (6, out))
+
+    def test_by_sorry_over_a_library_with_sorry(self):
+        """tests/front's library has sorryAx: a text without by-sorry ends 0, one with it 6."""
+        data = (*self.LIBRARY, "--elab-data", "tests/front/s2-slice.elab.ndjson")
+        for path, code in [("tests/front/01-zero-add-rw.lf", 0), ("tests/front/06-sorry.lf", 6)]:
+            status, out, _ = run("check", *data, path)
+            self.assertEqual((status, out.count(self.LIBRARY_NOTE)), (code, 1), out)
+            self.assertEqual(run("check", "--strict-axioms", *data, path)[0], 6)
+
+    def test_a_worse_end_stays(self):
+        """Beside an axiom of the text's own, which alone gives 6: a wrong proof (1), a library with
+        something undecided (2), too little fuel (3), a library that cannot be read and a text that
+        stops (4: nothing is judged). 5 needs a fault in the checker itself (tests/cli/leanforth.fs)."""
+        wrong = self.OWN_AXIOM + "theorem t\n  Prop explicit: P\n  P\n:=\n  cheat\nend t\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            broken = Path(tmp) / "broken.ndjson"
+            broken.write_text("no export\n", encoding="utf-8")
+            for text, more, code in [
+                    (self.OWN_AXIOM, ["--old-text"], 6), (wrong, ["--old-text"], 1),
+                    (self.OWN_AXIOM, ["--no-manifest", "--env", UNKNOWN], 2),
+                    (self.OWN_AXIOM + self.own_theorem("cheat Q $"), ["--old-text", "--fuel", "3"], 3),
+                    (self.OWN_AXIOM, ["--no-manifest", "--env", str(broken)], 4),
+                    (self.OWN_AXIOM + "theorem t\n  no-such-word\n", ["--old-text"], 4)]:
+                path = Path(tmp) / "text.lf"
+                path.write_text("kernel-form\n" + text, encoding="utf-8")
+                for strict in ([], ["--strict-axioms"]):
+                    status, out, _ = run("check", *more, *strict, str(path))
+                    self.assertEqual(status, code, (more, out))
+
+    def test_one_text_and_no_record(self):
+        """Several texts in one call and --record are refused, so no status can hide another."""
+        for more, said in [([self.OLD], "error: a wrong number of file names"),
+                           (["--record", "no-such/r.json"], "error: --record, --save-snapshot, --json and "
+                            "--env with --snapshot: not with a text")]:
+            status, out, _ = run("check", "--old-text", *more, self.OLD)
+            self.assertEqual((status, out.split("\n")[0]), (4, said))
+
+    def test_a_text_without_declarations(self):
+        """Nothing of the text's own to judge: an error (4), or with #check lines alone 0 and a line that
+        says that the kernel checked nothing; the library's sorryAx changes neither."""
+        data = ("--env", "tests/front/s2-slice.ndjson", "--elab-data", "tests/front/s2-slice.elab.ndjson")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "none.lf"
+            path.write_text("kernel-form\n\\ nothing\n", encoding="utf-8")
+            for given in (["--old-text"], data):
+                status, out, _ = run("check", *given, str(path))
+                self.assertEqual(status, 4, out)
+                self.assertIn("nothing to check: the text declares no theorem, definition or axiom", out)
+            path.write_text("0 0 + 0 = #check\n", encoding="utf-8")
+            status, out, _ = run("check", *data, str(path))
+            self.assertEqual((status, out.split("\n")[-2], "accepted" in out),
+                             (0, "nothing checked by the kernel", False), out)
+
+    def test_the_switch_needs_a_text(self):
+        status, out, err = run("check", "--old-text", COMPOSITION)
+        self.assertEqual(status, 4)
+        self.assertIn("--old-text goes only with a LeanForth text (FILE.lf)", out + err)
+        self.assertEqual(run("print", "--old-text", COMPOSITION)[0], 4)
+
+    def test_with_a_library_it_is_not(self):
+        self.assertFalse(self.newer(*self.LIBRARY, "--kept", self.TEXT))
+        self.assertFalse(self.newer("--elab-data", "none", "--kept", self.TEXT))
+        self.assertFalse(self.newer("--snapshot", "none", "--kept", self.TEXT))
+
+
 class TextJobs(unittest.TestCase):
     """check --jobs N with a LeanForth text (plan 8.2.1c's notes): no worker
     can share the input a text's run leaves, so the text is checked one
@@ -2749,10 +2945,11 @@ class TextJobs(unittest.TestCase):
 
     def noted(self, *args):
         """The run with --jobs 2: its status, and its text without the note,
-        which must be its first line."""
+        which must be its second line, behind the older reader's."""
         status, out, err = run("check", "--jobs", "2", *args)
-        self.assertEqual((out.split("\n")[0], err), (TEXT_JOBS_NOTE, ""), args)
-        return status, out.split("\n", 1)[1]
+        lines = out.split("\n")
+        self.assertEqual((lines[:2], err), ([OLD_TEXT_NOTE, TEXT_JOBS_NOTE], ""), args)
+        return status, "\n".join(lines[:1] + lines[2:])
 
     def test_note_then_serial_verdicts(self):
         """Accepted, rejected and out of fuel: the same as one at a time."""
@@ -2763,7 +2960,7 @@ class TextJobs(unittest.TestCase):
             self.assertNotIn("--jobs", serial[1], args)
             self.assertEqual(self.noted(*args), serial, args)
             self.assertEqual(run("check", "--jobs", "64", *args)[:2],
-                             (code, TEXT_JOBS_NOTE + "\n" + serial[1]), args)
+                             (code, serial[1].replace(OLD_TEXT_NOTE, OLD_TEXT_NOTE + "\n" + TEXT_JOBS_NOTE)), args)
 
     def test_no_note_without_workers(self):
         for args in [[], ["--jobs", "1"]]:
@@ -2787,7 +2984,7 @@ class TextJobs(unittest.TestCase):
         status, out, _ = run("check", "--no-manifest", "--jobs", "2", "--resources",
                              *self.LIBRARY, self.TEXT)
         self.assertEqual(status, 0)
-        self.assertEqual(out.split("\n")[:2], [NO_MANIFEST, TEXT_JOBS_NOTE])
+        self.assertEqual(out.split("\n")[:3], [OLD_TEXT_NOTE, NO_MANIFEST, TEXT_JOBS_NOTE])
         self.assertIn("\n  workers: none could be made (no heap, or this context's input "
                       "differs\n    from a new one's): checked one at a time\n", out)
 
@@ -2807,11 +3004,11 @@ class TextJobs(unittest.TestCase):
             unsupported = Path(tmp) / "let.lf"
             unsupported.write_text("theorem t\n  Prop explicit: p  p\n:=\n  p let:\nend t\n",
                                    encoding="utf-8")
-            for path, code in [("tests/author/10b-typo.lf", 4), (str(unsupported), 2)]:
-                status, out, _ = run("check", "--jobs", "2", path)
+            for path, code, library in [("tests/author/10b-typo.lf", 4, ["--old-text"]), (str(unsupported), 2, self.LIBRARY)]:
+                status, out, _ = run("check", "--jobs", "2", *library, path)
                 self.assertEqual(status, code, path)
                 self.assertIn("the LeanForth text was not checked", out)
-                self.assertNotIn("note:", out, path)
+                self.assertNotIn(TEXT_JOBS_NOTE, out, path)
 
     def test_4_mistakes(self):
         for value in ["0", "x", "-1", ""]:
@@ -2819,16 +3016,15 @@ class TextJobs(unittest.TestCase):
             self.assertEqual(status, 4, value)
             self.assertIn("error: not a number of jobs", out)
             self.assertNotIn(TEXT_JOBS_NOTE, out)
-        status, out, _ = run("check", "--jobs", "2", "--json", self.TEXT)
+        status, out, _ = run("check", "--old-text", "--jobs", "2", "--json", self.TEXT)
         self.assertEqual(status, 4)
         self.assertNotIn(TEXT_JOBS_NOTE, out)
 
     def test_named_by_capabilities_and_help(self):
         capabilities, helped = run("capabilities")[1], run("help")[1]
         self.assertIn(TEXT_CAPABILITY, capabilities.split("not yet supported")[0])
-        self.assertEqual(capabilities.count("FILE.lf"), 1)
-        self.assertIn("  check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] "
-                      "[--jobs N]\n", helped)
+        self.assertEqual(capabilities.count("FILE.lf"), 2)
+        self.assertIn("  check --old-text | --env EXPORT | --snapshot FILE\n", helped)
 
 
 class MemoryPerCheck(unittest.TestCase):

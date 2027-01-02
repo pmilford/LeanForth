@@ -125,6 +125,9 @@ T{ s" /x" char / before-char nip s" x/" char / after-char nip s" " char / before
 T{ s" a b c" bl before-last-char s" a b" compare -> 0 }T
 T{ s" abc" bl before-last-char nip s"  x" bl before-last-char nip s" " bl before-last-char nip -> 0 0 0 }T
 T{ s" a " bl before-last-char nip s" x.y" bl before-last-char nip -> 1 0 }T
+\ dotted?: a dot first, last, in the middle, alone; none; the empty text.
+T{ s" .b" dotted? s" a." dotted? s" a.b" dotted? s" ." dotted? -> true true true true }T
+T{ s" ab" dotted? s" " dotted? -> false false }T
 \ dotted-parent: up to the last dot, none without one or at the start.
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T

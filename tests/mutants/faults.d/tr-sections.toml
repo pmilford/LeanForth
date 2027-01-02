@@ -103,8 +103,8 @@ reason = "two other names written out in a constant count as made-up numbers"
 [[fault]]
 id = "quoted-one-side"
 file = "src/bridge/quoted.fs"
-old = '''x1 0<> x2 0<> and if'''
-new = '''x1 0<> if'''
+old = '''2dup both-there? if'''
+new = '''dup if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "what is no name on one side is taken for one"
 
@@ -607,7 +607,7 @@ reason = "any constant is taken for the one asked about"
 [[fault]]
 id = "imports-unshaped"
 file = "src/bridge/compare.fs"
-old = '''['] unshaped-import? array-first 0= else drop false'''
+old = '''['] shaped-import? array-every? else drop false'''
 new = '''drop true else drop false'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "an import that is no Import is read as one"
@@ -615,16 +615,16 @@ reason = "an import that is no Import is read as one"
 [[fault]]
 id = "imports-no-array"
 file = "src/bridge/compare.fs"
-old = '''dup array-shaped? if ['] unshaped-import?'''
-new = '''true if ['] unshaped-import?'''
+old = '''dup array-shaped? if ['] shaped-import?'''
+new = '''true if ['] shaped-import?'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a module file whose imports are no Array ends the comparison in a fault"
 
 [[fault]]
 id = "import-short"
 file = "src/bridge/compare.fs"
-old = '''swap 0 1 3 shaped? and 0= ;'''
-new = '''swap 0 1 0 shaped? and 0= ;'''
+old = '''dup import-of 0<> swap 0 1 3 shaped? and ;'''
+new = '''dup import-of 0<> swap 0 1 0 shaped? and ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "an Import without room for its marks is read beyond its end"
 
@@ -686,9 +686,11 @@ reason = "an import that only Lean's module has is not told"
 
 [[fault]]
 id = "imports-lengths-unasked"
-file = "src/bridge/compare.fs"
-old = '''['] array-size 2each <> if 2drop false exit then'''
-new = '''['] array-size 2each 2drop'''
+file = "src/rt/array.fs"
+old = '''2dup ['] array-size 2each =
+    if'''
+new = '''true
+    if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a list that goes on behind the end of the other counts as the same"
 
@@ -703,16 +705,16 @@ reason = "all Lean's over other imports, for a Lean file"
 [[fault]]
 id = "imports-alike-unasked"
 file = "src/bridge/compare.fs"
-old = '''  imports-same? cmp-renumbered none-below? and ;'''
-new = '''  cmp-renumbered none-below? ;'''
+old = '''  imports-same? cmp-renumbered none-below? and  compared-inits'''
+new = '''  cmp-renumbered none-below?  compared-inits'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "all Lean's over other imports, for a LeanForth text"
 
 [[fault]]
 id = "imports-line-lost"
 file = "src/cli/elab.fs"
-old = '''  cr  .imports  ."   " false .hows'''
-new = '''  cr  ."   " false .hows'''
+old = '''  cr  .imports  .inits  ."   " false .hows'''
+new = '''  cr  .inits  ."   " false .hows'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "status 7 and no word of the imports"
 
@@ -727,9 +729,10 @@ reason = "the JSON report does not name the imports"
 [[fault]]
 id = "imports-freed-not"
 file = "src/bridge/compare.fs"
-old = '''  cp cp-imports 2 cells bounds held-all-go
-'''
-new = ''''''
+old = '''tallied-each  cp cp-imports 2 cells bounds held-all-go
+  cp cp-alone'''
+new = '''tallied-each
+  cp cp-alone'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "the lists of the imports are kept for good, once for each comparison"
 
@@ -777,15 +780,15 @@ reason = "a file whose header has an error ends its messages with a panic of Lea
 [[fault]]
 id = "alike-classes-refused"
 file = "src/bridge/compare.fs"
-old = '''imports-same? cmp-renumbered none-below? and ;'''
-new = '''imports-same? #cmp none-below? and ;'''
+old = '''imports-same? cmp-renumbered none-below? and  compared'''
+new = '''imports-same? #cmp none-below? and  compared'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a text whose panics stand on other lines has status 7, against the owner's answer of 2026-12-29"
 
 [[fault]]
 id = "alike-different-passes"
 file = "src/bridge/compare.fs"
-old = '''imports-same? cmp-renumbered none-below? and ;'''
-new = '''imports-same? cmp-different none-below? and ;'''
+old = '''imports-same? cmp-renumbered none-below? and  compared'''
+new = '''imports-same? cmp-different none-below? and  compared'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a text with a different constant has all of Lean's"

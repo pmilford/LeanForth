@@ -534,7 +534,7 @@
   "tokens": 17
  },
  "465b1376b48b": {
-  "copies": 6,
+  "copies": 7,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-left",
@@ -542,7 +542,8 @@
    "src/front/infer.fs:if-induct-data",
    "src/front/tactic-run.fs:lfr-any-end",
    "src/kernel/defeq.fs:lf-lz-unknown",
-   "src/present/log-check.fs:lf-lc-declaration?"
+   "src/present/log-check.fs:lf-lc-declaration?",
+   "src/text/recorded.fs:name-syntax"
   ],
   "reason": "false positive: a two-way choice on a test of the top item (dup X if Y else Z then), each with its own test and words; a word taking three xts would be no shorter",
   "tokens": 7
@@ -1563,10 +1564,11 @@
   "tokens": 7
  },
  "bf88a9b691e8": {
-  "copies": 5,
+  "copies": 6,
   "kind": "shape",
   "members": [
    "src/author/build.fs:lfa-ref-match?",
+   "src/bridge/paired.fs:commands-alike?",
    "src/cli/leanforth.fs:cli-clash?",
    "src/core/name-equal.fs:lf-name-equal?",
    "src/kernel/env-snapshot.fs:slot-fine?",
@@ -2204,6 +2206,16 @@
   ],
   "reason": "planned: 9.4.12, one word for the head of a JSON answer, with the format's name",
   "tokens": 10
+ },
+ "laa1bd0c6cbe": {
+  "copies": 2,
+  "kind": "loose",
+  "members": [
+   "src/cli/leanforth.fs:cli-snapshot-usage.",
+   "src/cli/leanforth.fs:cli-old-text-usage."
+  ],
+  "reason": "false positive: two paragraphs of the help, each a run of lines; nothing but the printing of lines is common",
+  "tokens": 24
  },
  "lb61d0603a0b": {
   "copies": 2,

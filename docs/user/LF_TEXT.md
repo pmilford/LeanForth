@@ -1,7 +1,7 @@
 # LeanForth text: theorems written as Forth words
 
 `bin/leanforth elab FILE.lf` reads a file of LeanForth text, hands each command to Lean 4.35.0's own front end (compiled to Forth words) and lets
-LeanForth's kernel check what comes out. `bin/leanforth convert FILE.lean -o FILE.lf` [makes such a text](#from-lean-to-leanforth) of a Lean file. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
+LeanForth's kernel check what comes out. `bin/leanforth check FILE.lf` does the same as [the final run](ELAB.md#the-final-run): use it for a text that is finished, or that somebody else wrote. A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report. `bin/leanforth convert FILE.lean -o FILE.lf` [makes such a text](#from-lean-to-leanforth) of a Lean file. To try a text again and again, give it to [`bin/leanforth warm`](WARM.md#leanforth-texts), which loads the imports once. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
 the report and the exit status are those of [ELAB.md](ELAB.md). This page describes what the reader takes today, slices T1a and T1b up to its third step, of the
 [design](../design/LEANFORTH_TEXT.md), which also shows where it is going.
 
@@ -135,9 +135,9 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | --- | --- | --- |
 | a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; one with a default does not count, nor does one behind it (they are given with `$`). A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
-| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
+| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command itself (one of an earlier `variable` may have the name) nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
-| `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
+| `@NAME`, `@NAME.{u}` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
 | `NAME.{u, v}` | as NAME | the name at these universes: `α Small.{u}`. All up to the `}` is one word, blanks too, in one line. `theorem NAME.{u, v}` declares NAME with universes of its own, and ends with `end NAME` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $`. A name behind the values that it takes is a whole value. So where f takes x and has a second argument with a default, `1 f` is f 1 with that default, and `1 f 2 $` applies the result to 2: Lean's `(f 1) 2`. To give the second argument itself, name it, `1 f 2 named: k $`, or give all with `$`: `' f 1 $ 2 $` is Lean's `f 1 2` |
@@ -180,7 +180,8 @@ below its opener. `f x $` with long arguments begins with `f` and has a line for
 
 **Open variables.** From `Nat explicit: n` on, n can be named, until a word closes it; those that are still open at `:=` are the declaration's own. What stands on the stack
 below an open variable or bracket cannot be taken before it is closed. Words that close stand together: `var: x  var: y  x y =  ∀ ∀` is `∀ x y, x = y`. A variable hides a library
-name while it is open.
+name while it is open. So does a name of `variable`, up to the end of its section or namespace, and one of `variable .. in` for the one command behind it: behind
+`variable Nat Nat → explicit: dbl end variable` the text `5 dbl` is refused, whatever else is called dbl, and `dbl 5 $` applies the variable.
 
 Inside its own declaration a name takes as many values as its header has explicit variables. `import`, `module` and `prelude` stand before
 everything else and are Lean's; before them only `/- -/` comments may stand.
@@ -220,7 +221,7 @@ end t2
 | `<;>` | the step behind it for every goal that the one before it leaves. A step that ends with steps of its own (`by-if`, `by-try ... by-end`, `{ ... }`, a value `by ... by-end`) needs `by-parens ... by-end` around it, since Lean would give `<;>` to the last of them; so it does before `at[ ]`, `with[ ]` and the other words that stand behind a step |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in; `tuple[ x y ]` is `(x, y)`, for `intro` (`introv` names the hypotheses only) |
-| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; `a b by-rcases[ << p q >> ]` takes several apart, and `a b by-induction using: P` or `a b by-cases-with` too |
+| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; one name alone for a variable, `h by-obtain[ x ]`, is refused, since Lean then gives no new name (write `h by-have:= x`); `a b by-rcases[ << p q >> ]` takes several apart, and `a b by-induction using: P` or `a b by-cases-with` too |
 | `@<< a b >>` in a pattern | Lean's `@⟨a, b⟩`: a name for every part, the hidden ones too |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T, also behind `var:` and `let:`: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
@@ -304,10 +305,33 @@ end first_or
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
 | `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
 | `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; `var: tuple[ ]` is `fun ()`; closed by `fun` |
+| `var: struct[ field a field b := p .. ]` | `( -- )` | the parts of a structure by their names, Lean's `fun { a, b := p, .. }`: `field a` alone gives the part a the name a, `:=` gives it another name or a pattern p, and `..` leaves the other fields unnamed. The same stands wherever a pattern does, behind `let:=`, `do-let:=`, `for:` and `\|`. One field alone, without `..`, is written in full behind `var:` and `let:=`, `struct[ field a := a ]`: Lean's `fun { a } =>` is a function of a variable a that is not written, and no pattern |
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
+| `termination-by-structural n`, `termination-by-structural[ x ] x` | `( v -- )` | the same, where Lean is to see it by the structure of n: Lean's `termination_by structural n` |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
-A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives, or in a `~q( )` in it, count too: behind `| y List Nat $ : some =>` stands `List Nat $`, and `Nat List` is refused. (In the pattern itself it is `List Nat $` too: Lean refuses `| y Nat List : some =>`.)
+A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean, also behind a field's `:=`: with `open[ Mode ]` and a constructor `Mode.fast`, `| fast =>` and `| struct[ field speed := fast .. ] =>` take the fast ones only. Behind `var:`, `let:=`, `for:` and their like such a name alone is a variable; one inside a pair or a structure Lean refuses there, as the other cases are missing. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives are none of them, and of a `~q( )` only what `$` takes in is one: behind `| y List Nat $ : some =>` stands `Nat List` as elsewhere. (In the pattern itself no name but a constructor takes a value.)
+
+#### Every name that a text gives is asked of Lean
+
+A word that gives a name promises that the name stands for what the word took. Lean can read it otherwise: in the pattern of an alternative `field fast` is the constructor `Mode.fast` where `Mode` is open, and `u by-obtain[ << fast >> ]` with a u that has no parts gives no name at all, silently. What stands behind would then mean another thing than the text says, and could prove another theorem.
+So for each command that Lean accepts, its own record of the names is read, the one that an editor shows when the mouse is on a name, and the file is refused in two cases:
+
+| Lean | Message, at the name |
+| --- | --- |
+| has a constant where the text gives a name or uses a given one | `field gives the name 'fast' here, and Lean reads the constant Mode.fast` |
+| has a variable of that name that was there before the word of the text | `'h' is a variable by the words of the text, which by-obtain[ gives at 23:58, and Lean reads another one` |
+
+Lean has a number of its own for each variable, and its record says which ones each goal knew before a step; so the second case needs no guess. Lean reads some places several times, for several goals (behind `<;>` and in `by-all-goals`) or for several patterns (`| p | q =>`). Each reading is asked about, and one that is otherwise is enough: `u by-rcases[ << << fast >> >> | fast ] <;> fast by-exact` is refused where the first goal has no part for the name. A name of one alternative only, the h of `[ h | h' ]`, is for that goal; in the other one an older h is meant, and right. Behind `by-clear[ h ]`, `by-subst[ h ]` and `by-revert[ h ]`, or `h by-clear`, the name is free for an older one, and behind a step that takes h apart too (`h by-rcases[ << a b >> ]`, `h by-obtain[ .. ]`, `h by-cases`).
+
+A name that Lean has nowhere in its record is not refused: an alternative behind `by-first` that was not tried, a step for which no goal was left and the inside of a quotation are never looked at by Lean, and prove nothing. Some steps give names and do not tell Lean (`by-injection with[ h ]`, `by-wlog: h`, `by-split-ifs with[ h ]`); what stands behind them is asked all the same, and if such a step drops a name, an older one of that name is refused. Of a name without a type (`_ explicit: x`, which can be the x that is there already) only the first line of the table is asked. Of the names in a Lean text, which no word of the text gives, nothing is asked. A name alone in an alternative, `| fast =>`, or behind a field's `:=`, is what Lean makes of it, as said above, and is no such promise; nor is the label of a case, `| refl =>`, whatever hypothesis has that name too.
+
+**Two cases are not found.** Both need a pattern with a name too many behind a step, and an older variable of the same name and a fitting type. So they can be in a proof, or in the value of a definition that is made by steps, and never in a statement:
+
+- `p by-rcases[ << i >> ] h by-subst i.val by-exact`, where p has no part for the name i, and where a step then changes the type of the older i (here `a b = explicit: h` puts a for the b in `b Fin explicit: i`). Lean then makes the older i anew and does not say that it is the same one. `rfl` in the pattern does this too, and so does taking apart a value that the type of the older one names (`u by-rcases[ << m >> ]` with an older m whose type depends on u). The text reads as if p had given i.
+- `by-constructor <;> by-rintro[ << << m >> >> | k ] <;> m by-exact`, one step for two goals, where the name stands in one alternative only: the value of one goal has a part m, that of the other (a Unit, say) has none, and there the older m is taken.
+
+What you see: the text says that the pattern gives the name, and Lean uses the older variable. A theorem still says what its statement says, and its proof is checked. The value of a definition is another one than the text reads as; `lean[ #print f ]lean` behind it shows Lean's term and so which variable it takes. To be safe give a name in a pattern that nothing else has.
 
 ```text
 def halvings
@@ -580,7 +604,7 @@ $ bin/leanforth convert small.lean -o small.lf
 accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
 imported constants: 1457 reached and checked in this run; the other 64515 were not reached and not checked
 LeanForth file written, translated in full: small.lf
-small.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 1 comments on the module
+small.lf: 2 commands: 2 translated, 0 with a picture, 0 mixed, 0 still Lean; and 1 comments on the module
 $ cat small.lf
 import Init.Data.Nat.Basic
 /-! Twice a number. -/
@@ -605,11 +629,16 @@ end double_pos
 ```
 
 **What has no words yet stays Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command. Such text is not translated,
-and the last lines of the report say how much there is, with three names:
+and the last lines of the report say how much there is, with four names:
 
 - **translated**: every part of the command stands in Forth words, with nothing between `lean[` and `]lean` and no term or step of Lean's in the two places below;
+- **with a picture**: the command stands in Forth words, but a quotation in it, a piece of syntax that is data for a program, stands in Lean's order: `` `[[ tactic| abel ! ]] `` ([LF_PROGRAMS.md](LF_PROGRAMS.md#quotations));
 - **mixed**: the command stands in Forth words with a Lean part inside;
 - **still Lean**: the whole command stands as Lean text.
+
+If `convert` itself fails at a command, that command too stays Lean text or gets a picture, and the other commands are written as ever. A line on the error output names the place:
+`leanforth convert: 12:0: an internal fault (THROW -9) while the words of this command were written; it may stand as Lean text`. The text is right all the same, for what was written
+was read back and compared; please report such a line. The report of a single file says how many there were; with `--json` the error output alone does, and with `--all` the line stands in what the file printed. (Without enough memory the run still ends with no text.)
 
 A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
 is no command.)
@@ -660,7 +689,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there, once every name of the list was found good; the report ends with these lines for each file, how many files are translated in full, and the sums. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
-With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
+With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `withPicture`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
 
 ## Changes that an older text must be checked for
 

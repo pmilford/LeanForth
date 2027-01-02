@@ -55,7 +55,7 @@ bracket: unfit-signs | ]              \ what is done when a pattern does not fit
 : ?act-value ( | v -- v ) ?one-act-value 1 ?values ;
 : acts-opened ( head names style -- ) block-opened newest op-acts on ;
 : part-of ( head names style first -- ) >r acts-opened r> newest op-first ! ;
-: compound-begun ( head names style -- ) 2 pick part-of ;
+: compound-begun ( head names style -- ) acts-opened  newest op-head @ newest op-first ! ;
 : ?some-acts ( -- )
   last-step 0= s" an action is missing before this word" ?refuse ;
 : part-done ( -- first )
@@ -95,7 +95,7 @@ act-words these-names while repeat dbg_trace assert! debug_assert! break continu
   if parenthesized else alone then ;
 : run ( v -- ) ?act-value in-act step+ ;   \ do-run
 : lean-act ( p -- )   \ do-lean[ ... ]lean
-  {: p :}  ?bare-act  p as-step  p wrapped step+  p piece-text lean-names-bound ;
+  >r ?bare-act r>  dup as-step  dup wrapped step+  piece-text lean-names-bound ;
 : plain-act ( -- ) ?bare-act the-token stands-for step+ ;   \ break, continue
 \ Lean's return wants its value in its own line, a Lean text too.
 : beside ( v -- v ) dup leftmost piece piece-inline on ;
@@ -119,21 +119,38 @@ is step-token
   2dup s" mut" lfa-token= if 2drop s" let" stands-for wrapped s" mut" +sign exit then
   stands-for wrapped ;
 \ (_ is Lean's _ here; have: _ has no name in Lean.)
-: target ( p "x" -- p )
-  next-token 2dup anonymous? if 2drop here-token part+ else names-or-pattern then ;
+: aim ( "x" -- p )
+  next-token 2dup anonymous? if 2drop here-token else name-or-pattern then ;
+: target ( p "x" -- p )   \ behind an arrow or for: with its type, x of[ T ]
+  aim  s" of[" ahead? if typed-pattern then part+ ;
+\ (Lean reads let (x : T) := v as a function of x, without a name.)
+: untyped-target ( p "x" -- p )
+  aim part+  s" of[" ahead?
+  s" the type of x stands before its value: T v do-let: x" ?refuse ;
 : arrow+value ( p v -- p ) >r s" ←" +sign r> in-act part+ ;
+: let-of-value ( | v c-addr u -- v p ) 2>r ?act-value 2r> let-begins ;
 : valued-binding ( v c-addr u "x" -- )   \ do-let:= do-mut:=
-  2>r ?act-value 2r> let-begins target swap is-value step+ ;
+  let-of-value untyped-target swap is-value step+ ;
 : valued-result ( v c-addr u "x" -- )   \ do-let← do-mut←
-  2>r ?act-value 2r> let-begins target swap arrow+value step+ ;
+  let-of-value target swap arrow+value step+ ;
 : typed-target ( T v c-addr u "x" -- v p )
-  2>r ?typed-act-value 2r> let-begins target rot typed ;
+  2>r ?typed-act-value 2r> let-begins untyped-target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;
 : typed-result ( T v c-addr u "x" -- ) typed-target swap arrow+value step+ ;
+\ x do-to:= changes the x that is there: the name is that variable's, and what stands
+\ behind it is asked about as the variable of do-mut:= (recorded.fs), which Lean says too.
+: local-from ( k -- from ) local-at 2@ drop text-offset ;
+: home-set ( from k -- )   \ name k's variable was given at from
+  local-from binding-at ?dup if binding-home ! else drop then ;
+: same-variable ( j k -- )   \ name k is the variable of name j
+  over local-from over home-set  swap local-at swap local-at 2 cells move ;
+: changes-since ( n -- )   \ the names since there were n
+  locals# over ?do  i local-text 2 pick named-below if i same-variable then  loop drop ;
+: changed-target ( p "x" -- p ) locals# swap untyped-target swap changes-since ;
 : changed-to ( v "x" -- )   \ do-to:=
-  ?act-value level-max closed whole target swap is-value step+ ;
+  ?act-value level-max closed whole changed-target swap is-value step+ ;
 : changed-by ( v "x" -- )   \ do-to←
-  ?act-value level-max closed whole target swap arrow+value step+ ;
+  ?act-value level-max closed whole changed-target swap arrow+value step+ ;
 : had ( v c-addr u "h" -- )   \ do-have:=
   2>r ?act-value 2r> let-named valued+ ;
 : had-of-type ( T v c-addr u "h" -- )   \ do-have:
@@ -191,11 +208,11 @@ bracket: fits-signs matches[ ]
   2>r ?act-value if-head 2r> fit-signs fitted
   locals# swap pattern-bound  locals# swap - then-opened ;
 : names-kept ( -- n )   \ those of the conditions; the branch's own end with it
-  newest op-names @  dup newest op-locals +! ;
+  newest op-names @  dup names-stay ;
 : otherwise ( -- )   \ else
-  ?open choice-signs ?its-own  names-kept >r part-done r> {: first names :}
-  s" else" stands-for wrapped names otherwise-signs first part-of
-  names newest op-names ! ;
+  ?open choice-signs ?its-own  names-kept >r  part-done
+  s" else" stands-for wrapped  swap r> swap otherwise-signs swap part-of
+  locals# newest op-locals @ - newest op-names ! ;
 : ?further ( | c -- c )   \ else-if goes on where else began
   ?act-value  otherwise-signs newest-is? last-step 0= and 0=
   s" 'else' and one condition stand before this word" ?refuse ;
@@ -246,19 +263,23 @@ bracket: fits-signs matches[ ]
   ?open begin-signs ?its-own  newest op-head @ s" repeat" +sign drop compound-done ;
 
 \ ---- try s catch: e t finally u end try
+: catch-line ( "e" -- p ) s" catch" stands-for wrapped target s" =>" +sign ;
+: names-since ( n -- n' ) locals# swap - ;
 : try-begun ( -- ) ?bare-act s" try" stands-for wrapped 0 try-signs compound-begun ;
 : trying? ( -- flag ) try-signs newest-is? catch-signs newest-is? or ;
 : catching ( "e" -- )   \ catch:
-  ?open trying? ?closes  part-done {: first :}  locals#
-  s" catch" stands-for wrapped target s" =>" +sign
-  locals# rot - catch-signs first part-of ;
+  ?open trying? ?closes  part-done >r  locals# catch-line swap names-since catch-signs
+  r> part-of ;
 : at-last ( -- )   \ finally
-  ?open trying? ?closes  part-done {: first :}
-  s" finally" stands-for wrapped 0 finally-signs first part-of ;
+  ?open trying? ?closes  part-done >r
+  s" finally" stands-for wrapped 0 finally-signs r> part-of ;
 
 \ ---- match x with | p => s end match
-: match-acts-begun ( v1 .. vn -- )   \ match-with
-  ?acts match-head 0 match-acts-signs compound-begun  newest op-only on ;
+: match-acts-opened ( p -- ) 0 match-acts-signs compound-begun  newest op-only on ;
+: match-acts-begun ( v1 .. vn -- ) ?acts match-head match-acts-opened ;   \ match-with
+: match-dependent ( v1 .. vn -- )   \ Lean's setting for a type that depends on x
+  ?acts discriminants  s" match" stands-for wrapped s" (" +sign s" dependent" +sign
+  s" :=" +sign s" true" +sign s" )" +sign  swap matched-with match-acts-opened ;
 : match-acts-ended ( "word" -- )
   match-acts-signs among? ?closes  ?no-values ?alternative-done named-end ;
 ' match-acts-ended at-end case-signs closes
@@ -311,8 +332,9 @@ step-row fitting-further ← else-if-let<-[
 ' member-named spelled membership:
 ' loop-begun spelled begin             ' again-ended spelled again
 ' while-begun spelled while        ' while-ended spelled repeat
-' try-begun spelled try            ' catching spelled catch:
+' try-begun spelled try
 ' at-last spelled finally
 ' match-acts-begun spelled match-with
+' match-dependent spelled match-dependent
 text-close
 base !   \ the BASE this file was loaded with

@@ -44,7 +44,7 @@ export records through the importer stage ([checking text](#checking-text-the-ex
 | `src/front/dag-walk.fs`, `src/front/mvars.fs`, `src/core/mvar-leaves.fs` | the metavariable context and its walks (FE1b); metavariable leaves | `mctx`, `mv-exprs`, `mv-levels`, `mv-fvars` |
 | `src/author/export.fs` | a run's declarations as export records, to a sink (8.2.1c) | `lfx` |
 | `src/author/runner.fs` | running text and files; the look-ahead for a library; the public interface | `lfa-run` |
-| `src/cli/check-lf.fs` | `leanforth check FILE.lf`: the library, the text and its records into the stage | `lfc` (and check-run.fs's) |
+| `src/cli/check-lf.fs` | `leanforth check --old-text FILE.lf`: the library, the text and its records into the stage | `lfc` (and check-run.fs's) |
 | `src/present/note-table.fs` | labels and notes per term | `lf-notes` |
 | `src/present/print-forth.fs` | the term printer's Forth mode | `lf-pforth` (and the printer's) |
 

@@ -20,6 +20,9 @@ require ./actions.fs
 require ./holes.fs
 require ./notation.fs
 require ./signs.fs
+require ./quotations.fs
+require ./action-values.fs
+require ./grammar.fs
 
 text-open
 lf-text-private set-current
@@ -38,9 +41,12 @@ lf-text-private set-current
 ' variables spelled omit
 ' any-ended spelled end
 ' any-assigned spelled :=
-: doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
+: body-over? ( -- flag ) rd rd-phase @ in-body = ;   \ what stands behind is documented
+: doc-here ( -- )
+  fields-open? if field-doc exit then  body-over? if where-doc else doc-comment then ;
 : attributes-here ( "attributes ]" -- )
-  fields-open? if field-attributes else attributes then ;
+  fields-open? if field-attributes exit then
+  body-over? if where-attributes else attributes then ;
 : mark-here ( -- )
   value-awaited? if field-private exit then
   fields-open? if field-marked else marked then ;
@@ -49,8 +55,11 @@ lf-text-private set-current
 ' structure-named spelled class
 ' inductive-named spelled inductive
 ' derived spelled deriving[
+' where-def spelled where-def
 ' measured spelled termination-by
 ' measured-with spelled termination-by[
+' measured-by-structure spelled termination-by-structural
+' measured-with-structure spelled termination-by-structural[
 ' decreasing spelled decreasing-by
 ' parents-begun spelled extends[
 ' module-comment spelled /-!
@@ -255,9 +264,13 @@ bracket: tuple-signs ( )
 \ ( "names ]" -- ): names that are there.
 ' names-given spelled by-unfold[
 ' names-given spelled by-delta[
-' names-given spelled by-subst[
-' names-given spelled by-clear[
-' names-given spelled by-revert[
+\ The same, and the step takes them away; and ( v -- ), for one.
+' names-gone spelled by-subst[
+' names-gone spelled by-clear[
+' names-gone spelled by-revert[
+' value-gone spelled by-subst
+' value-gone spelled by-clear
+' value-gone spelled by-revert
 \ ( v "pattern ]" -- )
 ' taken-apart spelled by-rcases[
 ' equation spelled equation:
@@ -450,6 +463,9 @@ opener export[  opener universe  opener universe[  opener alias  opener alias[
 opener attribute[
 opener structure  opener class  opener inductive
 opener opaque  opener register_option  opener syntax
+opener macro  opener elab  opener macro_rules  opener elab_rules
+opener simproc_decl  opener dsimproc_decl  opener simproc  opener dsimproc
+opener initialize  opener builtin_initialize
 opener @[  opener /--  opener /-!
 opener notation  opener notation3  opener infix  opener infixl  opener infixr
 opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections

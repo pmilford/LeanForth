@@ -116,6 +116,10 @@ T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
 T{ s" do[ do-lean[ return x ]lean ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doReturn[ 'return null[ x ] ] null[ ] ] ] ] ]" round -> -1 }T
 \ A value that stood as Lean text is one again, though it is all of the action.
 T{ s" do[ lean[ f x ]lean do-run y do-run ]do" s" do[ 'do doSeqIndent[ null[ doSeqItem[ doExpr[ app[ f null[ x ] ] ] null[ ] ] doSeqItem[ doExpr[ y ] null[ ] ] ] ] ]" round -> -1 }T
+\ A quotation stands in Lean's order or in words as the text has it, and is no other thing that begins as one.
+T{ s" `[[ x + y ]]" s" quot[ '`( term_+_[ x '+ y ] ') ]" round  s" `( x y + )" s" quot[ '`( term_+_[ x '+ y ] ') ]" round
+   s" `( x y + z = )" s" quot[ '`( term_+_[ x '+ term_=_[ y '= z ] ] ') ]" round -1 =  s" `[[ x ) + `( y ]]" s" term_+_[ quot[ '`( x ') ] '+ quot[ '`( y ') ] ]" round -1 =
+   -> -1 -1 false false }T
 \ In parentheses, too.
 T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
 \ Parentheses that Lean's reading makes a function of a · by: a word of the text must have made
@@ -166,6 +170,22 @@ T{ s" x y two" s" app[ two null[ x y ] ]" s" other[ two args[ x more[ null[ ] y 
 : grouped-as? ( tree1-addr tree1-u tree2-addr tree2-u -- flag )
   ['] noop is gap+  tree-of >r tree-of r> grouped-alike?  ['] blanks-as-made is gap+ ;
 T{ s" k[ xy z ]" s" k[ x yz ]" grouped-as?  s" k[ x j[ yz e[ ] ] ]" s" k[ i[ x ] yz ]" grouped-as? -> false true }T
+\ A pattern { a , b } that Lean read as a set's and as a structure's: the same groups, or not.
+: with-pattern ( stx new -- stx' )   \ as with-type, for the pattern of a fun that is the type
+  {: s new :}  s said-type dup 1 child-of dup 0 child-of {: f b n :}
+  s  f 1  b 0  n 0 new with-child with-child with-child with-type ;
+: said-pattern ( stx -- stx' ) said-type 1 child-of 0 child-of 0 child-of ;
+: fun-tree ( pattern-addr pattern-u -- stx )
+  s" fun[ 'fun basicFun[ null[ " 2swap s+ s"  ] null[ ] '=> x ] ]" s+ example-tree tree-of ;
+: record$ ( -- c-addr u ) s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ b null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]" ;
+: pattern-round ( tree-addr tree-u -- place | -1 )   \ of the other reading
+  s" var: struct[ field a field b ] x fun" example-text 0 command-read text-command <> throw
+  fun-tree >r record$ fun-tree
+  dup said-pattern r> said-pattern swap both-read with-pattern  dup tree-told comes-round ;
+T{ s" term{_}[ '{ null[ a ', b ] '} ]" pattern-round  words-again s\" example\n  var: struct[ field a field b ] x fun\n:= x\nend example" is=
+   s" k[ '{ j[ a ', ] b '} ]" pattern-round  words-again s" lean[ fun { a , b } => x ]lean" search nip nip -> -1 true 2 true }T
+\ A name alone in such a pattern is a variable by the words of a text, also one that the library has.
+T{ s" match[ x | struct[ field one ] => one ]" s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ one null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] ] '=> one ] ] ] ]" round -> -1 }T
 \ A node that has no words: its Lean text stands there.
 T{ s" x y two" s" other[ two x y ]" round  words-again s" lean[ two x y ]lean" search nip nip -> 2 true }T
 T{ s" f x $ y $" s" app[ f null[ comma[ x y ] ] ]" round -1 = -> false }T
@@ -199,4 +219,10 @@ T{ true operands-closed  s" x y + z ="
   s" x y +" example-text 0 command-read drop  s" term_+_[ x '+ y ]" told-tree {: stx :}
   ['] throws-on is takes-of  stx ['] comes-round catch nip  ['] takes-double is takes-of ;
 T{ broken-round  text-made s" abc" is= -> 9 true }T
+\ One of the second writer alone too: the text is not refused for it, and it is not told of twice.
+: no-sign-out ( stx -- ) drop 11 throw ;
+: unwritten-round ( -- code )
+  s" x y +" example-text 0 command-read drop  s" term_+_[ x '+ y ]" told-tree {: stx :}
+  action-of sign-out  ['] no-sign-out is sign-out  stx ['] comes-round catch nip  swap is sign-out ;
+T{ unwritten-round fault-taken  text-made s" abc" is= -> 11 0 true }T
 .( tests/text/round.fs: all tests passed) cr bye

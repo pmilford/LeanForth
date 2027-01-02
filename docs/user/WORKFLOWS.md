@@ -21,7 +21,7 @@ partly built; both are meant to end at the same checker:
   approved by the owner). The authoring words (`src/author/`, plan task
   8.1.2) run a file line by line through Forth's own interpreter, build
   the terms, report mistakes with line and column, and print a declaration
-  back as words. They are untrusted: `check FILE.lf` loads them in its own process,
+  back as words. They are untrusted: `check --old-text FILE.lf` loads them in its own process,
   and the kernel checks the terms they build, so a wrong proof is rejected.
   In natural LeanForth, the default, an untrusted elaborator fills in
   implicit arguments, instances, numerals and `+`, and the tactics

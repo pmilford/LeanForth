@@ -76,6 +76,14 @@ hp : p
 x : Nat
 y : Nat := x + 1
 ⊢ y = x + 1
+=== n1
+p q : Prop
+h : (¬p) = q
+h' : ¬p = q
+r : q = ¬p
+l : List Prop
+m : (p ∈ l) ∈ l
+⊢ (¬q) = p
 === g1
 n : Nat
 ⊢ ∀ (m : Nat), m = m

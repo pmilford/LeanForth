@@ -24,6 +24,7 @@
 
 base @ decimal
 require ../lib/memo.fs
+require ../bridge/snapshots.fs
 require ./elab.fs
 
 bridge-open
@@ -61,7 +62,6 @@ order- order-
 
 \ ---- The commands of a text (Lean/Language/Lean/Types.lean; the fields by their order,
 \ the Syntax is the one at 1).
-: task-result ( snapshot-task -- x ) 3 ctor-get task-get ;
 : first-command ( snap -- command )   \ (there is one, where the header came)
   4 ctor-get 0 ctor-get 1 ctor-get task-result
   2 ctor-get 0 ctor-get 1 ctor-get task-result ;

@@ -42,6 +42,7 @@ variable action-category   other$ action-category !   \ those of one more, by it
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
 : scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
 : attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
+variable space-asked   0 box space-asked !   \ the namespace in which the last name was asked for, a Name
 variable spaces-open   \ how many namespaces were open for names when the last was asked for
 get-current lean-code set-current
 : Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
@@ -52,7 +53,8 @@ get-current lean-code set-current
 : Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
 : String.toName ( s -- name ) dup string-text dotted swap dec ;
 : Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
-  dec 0 over [: drop 1+ ;] list-each spaces-open !  dec dec drop dec  meanings' @ counted ;
+  dec 0 over [: drop 1+ ;] list-each spaces-open !  dec
+  space-asked @ dec space-asked !  drop dec  meanings' @ counted ;
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
@@ -181,6 +183,14 @@ T{ s" some" meant 1 varies  s" rfl" meant 1 varies  s" one" meant 1 varies  0 va
 T{ s" one" meant s" some" meant 2 varies  s" some" meant s" one" meant 2 varies  s" some" meant-field 1 varies -> false false true }T
 :noname context [: s" n" pattern-variable? drop ;] asking ; constant asks-pattern
 T{ asks-pattern leaked-by -> 0 }T
+\ The namespace is asked for and given back.
+: space-held ( -- n ) context [: 2 asked rc@ ;] asking ;
+T{ space-held asks-pattern execute asks-pattern execute space-held = -> true }T
+\ Of `def A.f` the constructors of A are meant; what n takes is asked as before.
+: space-for ( c-addr u -- c-addr' u' )   \ of a declaration of that name
+  rd rd-name 2!  asks-pattern execute  0 0 rd rd-name 2!  s" " mk-string space-asked @ msg-name+ string-text ;
+T{ s" A.f" space-for s" N.A" compare  s" f" space-for s" N" compare -> 0 0 }T
+T{ :noname s" A.f" rd rd-name 2!  asks-pattern execute  0 0 rd rd-name 2!  0 box space-asked @ dec space-asked ! ; leaked-by -> 0 }T
 s" rfl" meant 1 list-of meanings' !
 T{ asks-pattern leaked-by -> 0 }T
 
@@ -469,6 +479,11 @@ T{ s" Matrix.vecNotation" form-here?  s" Mine.vecNotation" form-here?  s" vecNot
 T{ s" null" form-here?  s" Mine.null" form-here?  s" Function.term_On_" form-here? -> true false false }T
 T{ s" ident.antiquot" form-here?  s" Mine.group.antiquot" form-here?  s" Mine.vecNotation" own-here? -> true false true }T
 T{ s" Mine.null" form? -> true }T   \ nothing to ask
+\ The kinds of $xs* and $xs,* are of no module, and Lean's, if the file has none of that name.
+T{ s" many.antiquot_suffix_splice" own-here?  s" sepBy.antiquot_suffix_splice" own-here? -> true true }T
+constants' @  s" many.antiquot_suffix_splice" nat constant-new constants' @ dup inc list-cons constants' !
+T{ s" many.antiquot_suffix_splice" own-here?  s" sepBy.antiquot_suffix_splice" own-here? -> false true }T
+constants' @ dec  constants' !
 \ A module Mathlib.A that stands in no folder of Mathlib's is none of Mathlib's: asked once for all.
 T{ s" Makefile-not" olean-folder 2!  s" Matrix.vecNotation" own-here?  fo /folders erase  s" Matrix.vecNotation" own-here?
    -> true false }T
@@ -519,6 +534,12 @@ s" Mine.termIfThenElse" nat constant-new constants' @ list-cons constants' !
   s" Mine.bigsum" s" _foo_" row-worded? ;
 : sign-worded ( -- flag ) s" Mine.bigsum" s" ∑" row-worded? ;
 T{ context ' rows-worded asking  context ' sign-worded asking -> true false true true }T
+\ A row holds for another kind with that word only where Lean has the row's: ω is one, ωω none.
+get-current lf-text-private set-current   kind-row _here_ ω   kind-row _absent_ ωω   set-current
+: elsewhere-worded ( -- flag flag )
+  s" Mine.bigsum" s" _here_" row-worded?  s" Mine.bigsum" s" _absent_" row-worded? ;
+999 symbol leading s" ω" known
+T{ context ' elsewhere-worded asking -> false true }T
 \ The sign of a variable with a bound, 0 <: x: a library's own form alone.
 0 s" Lean.binderPred<_" moduled  1 s" Mine.binderPred<_" moduled
 : bound-worded? ( kind-addr kind-u -- flag )   \ is anything written for it
@@ -786,10 +807,14 @@ variable plain   \ how often it was given a text that is not made here
   repeat drop node ;
 : doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
   -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.moduleDoc" name ctor-set else drop then ;
+: quote-noted ( c-addr u stx -- )   \ and that of a text with this word first
+  -rot lfa-trim s" QUOTES" string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Term.quot" name ctor-set else drop then ;
 : end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
   -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" Lean.Parser.Command.end" name ctor-set else drop then ;
+: token-is? ( stx c-addr u -- flag )   \ a leaf of that text
+  2>r dup node? if drop 2r> 2drop false else leaf-text 2r> str= then ;
 : in-at ( stx -- k | -1 )   \ which of its tokens is `in`
-  dup children# 0 ?do dup i child-of leaf-text s" in" str= if drop i unloop exit then loop drop -1 ;
+  dup children# 0 ?do dup i child-of s" in" token-is? if drop i unloop exit then loop drop -1 ;
 : children-of ( stx to from -- stx' )   \ a node of these
   {: stx to from :}  to from ?do stx i child-of counted loop  to from - node ;
 defer in-noted ( stx -- stx' )
@@ -798,7 +823,7 @@ defer in-noted ( stx -- stx' )
   3 node dup 1 ctor-release dup 1 s" Lean.Parser.Command.in" name ctor-set  stx dec ;
 :noname ( stx -- stx' )
   dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
-: leaf-is? ( stx k c-addr u -- flag ) 2>r child-of leaf-text 2r> str= ;
+: leaf-is? ( stx k c-addr u -- flag ) 2>r child-of 2r> token-is? ;
 : sign-kind ( stx -- stx' )   \ Lean's node of a row of these
   dup children# 0 ?do dup i s" ▸" leaf-is? if dup 1 ctor-release dup 1 s" Lean.Parser.Term.subst" name ctor-set leave then loop ;
 : value-of ( stx k -- .. node k' )   \ to the ) or the end
@@ -819,7 +844,7 @@ defer in-noted ( stx -- stx' )
   a u s" →" found-at if drop true else a u s" ▸" found-at dup if nip then then
   if stx grouped else stx then ;
 : tree-of ( c-addr u -- stx )
-  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" Lean.Parser.Command.exit" name ctor-set then ;
+  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup quote-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" Lean.Parser.Command.exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -986,6 +1011,13 @@ T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: a character" str
 T{ s" d.lf" closed-text 0 command drop  s" d.lf" closed-text 0 next-command dup eoi? swap r-errors
    -> true 0 }T
 
+\ A process that gets another text forgets the one before, a refused one too; and then there
+\ is nothing to forget.
+: another-text ( text-addr text-u -- r ) 2>r text-forgotten s" d.lf" 2r> 0 next-command ;
+T{ s" d.lf" closed-text 0 command drop  s" def f := 1 end f" another-text dup outcome 3 roll drop -> false 0 16 }T
+T{ tx tx-order @ array-size  s\" def g := 1 end g \\ \x07" another-text r-errors -> 1 1 }T
+T{ text-forgotten text-forgotten  tx /tx 1 cells / cells-zero? -> true }T
+
 \ ---- What is kept of each theorem and def, and each of them there at the end.
 : read-all ( text-addr text-u -- r )   \ one command after the other, as Lean's loop asks
   {: a u :} s" d.lf" a u 0 command
@@ -998,6 +1030,9 @@ s" g" meant constant means-g
 means-f means-g 2 list-of meanings' !
 T{ two-texts read-all dup eoi? swap r-errors -> true 0 }T
 T{ tx tx-order @ array-size tx tx-ended @ tx tx-lean @ -> 2 true 0 }T
+\ Lean elaborates the end too, as a command: nobody read that one, and its state is not asked for.
+:noname ( stx cmds ctx ref w -- r ) 2drop 2drop drop 7 ; is lean-elaborates
+T{ 0 box dup dup dup dup elaborates -> 7 }T
 T{ s" g" name text-declared record-place s" f" name text-declared -> 21 0 }T
 means-g 1 list-of meanings' !
 T{ two-texts end-says s" in the text, but not declared:" string-prefix? -> 1 4 true }T
@@ -1009,6 +1044,39 @@ T{ two-texts end-says 2drop -> 1 21 }T
 means-f 1 list-of meanings' !
 T{ s" def f := 1 end f def f := 2 end f" end-says s" the text declares this name a second time" str=
    -> 1 21 true }T
+0 box meanings' !
+\ The state behind a command that was read is kept: its InfoState, its messages and its tasks.
+: state-of ( log infos tasks -- state ) {: log infos tasks :}
+  0 box log 6 0 do 0 box loop  infos  0 box tasks 0 11 0 ctor-n ;
+variable behind'   s" log" mk-string s" infos" mk-string s" tasks" mk-string state-of st-mk-ref behind' !
+: kept-field ( k -- c-addr u ) rc rc-commands @ 0 array-get-core swap ctor-get string-text ;
+T{ s" d.lf" s" def f := 1 end f" 0 command r-errors  0 box 0 box 0 box behind' @ 0 box elaborates
+   0 kept-field s" infos" str=  1 kept-field s" log" str=  2 kept-field s" tasks" str= -> 0 7 true true true }T
+\ Where the seeds have that function, Lean calls it through elaborates, which goes on to it.
+s" Lean.Elab.Command.elabCommandTopLevel" info-make constant elaborator
+:noname ( stx cmds ctx ref w -- r ) 2drop 2drop drop 8 ; elaborator info-xt !
+T{ command-hooked  elaborator info-xt @ ' elaborates =  0 box dup dup dup dup lean-elaborates -> true 8 }T
+\ A name that Lean has otherwise than the words say, told at the text's end, at its place. What
+\ recorded.fs found (its own tests) is written into its record here: a constant, or 0, another one.
+: otherwise ( text-addr text-u from name|0 -- errors column c-addr u )
+  {: a u at c :}  s" d.lf" a u 0 command r-errors abort" the text is not read"
+  at seen-of  c if c swap seen-constant ! else seen-older on then
+  s" d.lf" a u u next-command dup r-errors swap dup r-first swap 0 r-says ;
+s" A.x" name constant A.x   means-f 1 list-of meanings' !
+\ At the name that a word binds, before it or behind it; and where the name stands further on.
+T{ s" def f := var: x x fun end f" 14 A.x otherwise
+   s" var: gives the name 'x' here, and Lean reads the constant A.x" str= -> 1 14 true }T
+T{ s" def f := match[ x | y => y ] end f" 20 A.x otherwise
+   s" the pattern before => gives the name 'y' here, and Lean reads the constant A.x" str= -> 1 20 true }T
+T{ s" def f := var: x x fun end f" 16 A.x otherwise
+   s" 'x' is a variable by the words of the text, which var: gives at 1:14, and Lean reads the constant A.x" str= -> 1 16 true }T
+T{ s" def f := match[ x | y => y ] end f" 25 0 otherwise
+   s" 'y' is a variable by the words of the text, which the pattern before => gives at 1:20, and Lean reads another one" str= -> 1 25 true }T
+\ No word gave it: by-clear took the h that the text bound.
+T{ s" def f := by u by-have:= h by-clear[ h ] h by-exact by-end end f" 40 0 otherwise
+   s" 'h' is a variable by the words of the text, and Lean reads another one" str= -> 1 40 true }T
+\ Lean has every name as the words say: nothing is told.
+T{ s" d.lf" s" def f := var: x x fun end f" 0 command drop  s" d.lf" s" def f := var: x x fun end f" 27 next-command r-errors -> 0 }T
 0 box meanings' !
 \ A command that declares nothing is not kept; before any text no name is.
 T{ s" d.lf" s" lean[ a ]lean" 0 command r-errors tx tx-order @ array-size -> 0 0 }T
@@ -1078,7 +1146,7 @@ T{ another-run ' command-once leaked-by 8 < -> true }T
   a u from passed-over {: at :}  at u = if eoi u log r-new exit then
   a u at /string s" BAD" string-prefix? if ictx dup log swap at said-bad to log drop then
   a u at words-from {: tree to :}
-  a u at /string tree doc-noted
+  a u at /string tree doc-noted  a u at /string tree quote-noted
   a u at /string s" EXIT" string-prefix? if tree 1 s" Lean.Parser.Command.exit" name ctor-set then
   a u at /string s" DIFFERS" string-prefix? if tree 1 s" other" name ctor-set then  tree to log r-new ;
 : either-parser ( ictx context mps log -- r )
@@ -1099,6 +1167,32 @@ s" out.lf" el el-out 2!  writing-begun
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 \ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
 T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+\ A fault of the writer itself costs its command the words, and not the file its text; it is
+\ told of with its place and the THROW.
+:noname ( stx -- ) drop -9 throw ; action-of general-out swap is general-out
+T{ s" aa bb . cc ." 0 s\" lean[ aa bb . ]lean \nlean[ cc . ]lean" written= tallies wt wt-why @ fault-taken -> true 0 2 true 0 0 }T
+T{ -9 3 fault-text dup string-text s" leanforth convert: 1:3: an internal fault (THROW -9) while the words of this command were written; it may stand as Lean text" str= swap dec
+   77 3 fault-text dup string-text s" (THROW 77)" search nip nip swap dec -> true true }T
+\ Such a command counts as still Lean and never as translated, and the report says it.
+[defined] >string-execute [if]
+T{ s" aa bb ." 0 file-read tallies  ' t-text-notes >string-execute s" internal faults of convert at its commands: 1;" search nip nip -> 0 1 true true }T
+[then]
+is general-out
+variable thrown   \ how often a writer still fails
+\ One that fails at a quotation in words and not in Lean's order: the command has words, and is told of.
+variable writes   action-of general-out writes !
+:noname ( stx -- ) thrown @ if -1 thrown +! -9 throw then  writes @ execute ; is general-out
+1 thrown !
+T{ s" QUOTES bb ." 0 s" QUOTES[[ bb . ]]" written= thrown @ fault-taken wt wt-faults @ -> true 0 0 1 }T
+writes @ is general-out
+\ The second writer: its command is Lean text, and told of too.
+:noname ( stx -- place | -1 ) drop thrown @ if -1 thrown +! -9 throw then -1 ;
+action-of held-against swap is held-against
+1 thrown !
+T{ s" aa bb . cc ." 0 s\" lean[ aa bb . ]lean\ncc[[ . ]]" written= tallies wt wt-why @ fault-taken -> true 1 1 true 0 0 }T
+2 thrown !
+T{ s" aa bb ." 0 s" aa[[ bb . ]]" written= wt wt-why @ 0<> fault-taken -> false true 0 }T
+is held-against
 \ What `elab` would refuse, for Lean's tree of it has other words, is not written so.
 :noname ( stx -- place | -1 ) drop text-made s" [[" search nip nip 0= ;
 action-of held-against swap is held-against
@@ -1119,6 +1213,11 @@ T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" wri
   context [: dup worded-count swap dec ;] asking  dup wt wt-translated = swap wt wt-mixed = ;
 : counts-as ( c-addr u -- worded? mixed? ) 0 command-read drop  s" a" tree-of tree-counts ;
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
+\ A quotation in Lean's order counts by itself, one with a program in it as Lean text.
+: counted-in ( c-addr u -- addr )
+  0 command-read drop  s" a" tree-of context [: dup worded-count swap dec ;] asking ;
+T{ s" example := `[[ a ]] end example" counted-in wt wt-pictured =  s" example := `[[ a $(f x) ]] end example" counted-in wt wt-mixed =
+   s" example := `[[ a ]] lean[ b ]lean $ end example" counted-in wt wt-mixed = -> true true true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
 \ none, nor is what is no term or step; what stands outside of attributes is not asked, but
@@ -1199,12 +1298,15 @@ T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
 : numbers ( -- put worded lean comments ) wt wt-put @ wt wt-translated @ wt wt-lean @ wt wt-comments @ ;
 s" a . b ." 0 file-read
 T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
-T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 mixed, 2 still Lean; and 2 comments on the module\nmixed: " string-prefix? -> true }T
+T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 with a picture, 0 mixed, 2 still Lean; and 2 comments on the module\nwith a picture: " string-prefix? -> true }T
 \ Translated in full: no command keeps a Lean part, and none is still Lean.
 : ending ( translated mixed lean -- c-addr u )
   wt wt-lean ! wt wt-mixed ! wt wt-translated !  ['] .text-end >string-execute ;
-T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
-   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 with a picture, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
+   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"withPicture\":0,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+\ A command with a quotation in Lean's order is counted by itself, and no file with one is translated in full.
+T{ 1 wt wt-pictured !  2 0 0 ending s\" LeanForth file written, not fully translated: out.lf\nout.lf: 3 commands: 2 translated, 1 with a picture, 0 mixed, 0 still Lean; " string-prefix?
+   said-text s\" \"translatedInFull\":false,\"commands\":3,\"translated\":2,\"withPicture\":1,\"mixed\":0,\"stillLean\":0," search nip nip  wt wt-pictured off -> true true }T
 T{ 2 1 0 ending s" LeanForth file written, not fully translated: " string-prefix?
    2 0 1 ending s" LeanForth file written, not fully translated: " string-prefix?
    said-text s\" \"translatedInFull\":false," search nip nip -> true true true }T

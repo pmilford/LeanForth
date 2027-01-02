@@ -14,6 +14,18 @@ Seconds by the clock, quiet, 2026-12-31, four loaders, before branch `tr-speed-9
 
 A run is a line of steps, nearly all of one thread: LeanForth's own start (1.0 s), Lean's functions made ready (0.85 s; `--final` 2.5 to 3), the module files (several threads), then the *elaborating* process (Lean's code on the file) with the first process's index of the modules beside it, then the *judging* process (our checker, which ran none of the file's code), then the end.
 
+**After steps 1 to 4 (2027-01-01).** Before is 9816b0ec9 (batch 8, `tr-speed-9` in it), after is ddb23bd8d; in turns, six pairs of `--final` and five of `warm`; median and spread, seconds by the clock. Nothing of ours ran beside it, another project's tests used one or two processors; load 2.8 to 6.5 with these runs in it.
+
+| | before | after |
+|---|---|---|
+| `--final`, `import Lean`, one theorem by `omega` | 6.7 (6.4 to 6.8) | 4.9 (4.8 to 5.1) |
+| `--final`, `CategoryTheory/Core` | 8.9 (8.7 to 9.6) | 7.2 (7.0 to 7.8) |
+| `--final`, `import Mathlib`, one theorem by `ring` | 12.7 (12.7 to 13.4) | 10.1 (9.9 to 10.4) |
+| `warm`, `omega`, each attempt from the third on | 0.68 (0.64 to 0.79) | 0.38 (0.34 to 0.43) |
+| `warm`, `ring`, each attempt from the third on | 1.08 (1.00 to 1.15) | 0.84 (0.75 to 0.88) |
+
+The attempts of `warm` were the same text six times; the first is as slow as before (0.7 and 1.1 s), as nothing has been learned yet.
+
 ## The steps, by what they give
 
 | # | Step | For | Gives | Risk | Changes what is read or rested on? |
@@ -25,7 +37,7 @@ A run is a line of steps, nearly all of one thread: LeanForth's own start (1.0 s
 | 5 | **`warm`: a checker that stays loaded** (below) | each accepted attempt | at most 0.05 s (`omega`, `import Lean`) and 0.28 s (`ring`, Mathlib), busy | middle | **OWNER**: yes, if it saves 0.3 s. **Left out**: it does not |
 | 6 | **The files named in the header are read while Lean's functions are made ready.** The header is looked at by a small reader of our own, as a guess; what is needed is decided by Lean's parser as today. In place of the list of the last run ([LOADING_LIST.md](LOADING_LIST.md)): nothing on the disk is believed or kept, and `--final` can have it too | every run | 0.3 to 0.5 s for a small file and `Core` (trial of 2026-12-31, quiet) | middle to high: the loader asks Lean's own search path, which comes out of the seeds, and leads its threads itself | no; **not built**: it is under the bar of 1 s that [LOADING_LIST.md](LOADING_LIST.md) set for such a change. Reading and hashing the seeds beside our own start would give less, about 0.17 s: four fifths of that step are Lean's initialisers |
 | 7 | **One waiting LeanForth for all files** (`leanforth try FILE`, slice 6 of [ADR 0035](../adr/0035-warm.md)): start, seeds and imports are paid once | `--kept` runs, by hand or by a tool | all but the attempt itself: 9.8 to about 2 s over Mathlib (estimate from `warm`) | middle: a socket that the file's code can use too | **OWNER**, later |
-| 8 | **The judge's checks of library facts shared by several processors by default**, as `--jobs N` does today | files with many of them | to be measured; the checks took 1.2 s over Mathlib (busy) | low: built and accepted, only the default changes; it is slice 4 of ADR 0031, which says that the owner decides it | **OWNER**, when measured |
+| 8 | **The judge's checks of library facts shared by several processors by default**, as `--jobs N` does today | files with many of them | `--jobs 4`, `--final`: 29.3 to 20.0 s for two theorems that need 13,644 library facts (three pairs, load 5 to 6, reports equal, about 20 % more processor time); nothing or up to 0.2 s for the small files of the table above, nothing with `--kept` | low: built and accepted, only the default changes; no more memory that could be measured, a helper has at most 44 MB of its own (ADR 0031); it is slice 4 of ADR 0031, which says that the owner decides it | **OWNER**: measured 2027-01-01; recommended for one file, 4 processors or as many as there are; lists of files stay as they are |
 | 9 | The checker's own steps made cheaper | all | about 0.1 s, see "The checker" | kernel | not proposed |
 
 **Not proposed: a saved image of the started program.** It would give 1.3 s of each run (trial of 2026-12-30), but our checker's own code would come out of a file in a folder that any program of the user can write. Step 7 gives more and reads nothing.
@@ -69,7 +81,7 @@ A run is a line of steps, nearly all of one thread: LeanForth's own start (1.0 s
 
 The verdicts were the same in all of them. Counted on the `simp` slice: 3.0 million nodes met while putting terms in, at about 1,400 instructions each, and 2.0 million nodes made, at about 960.
 
-The judge's whole time in the four files is 1.2 to 2.8 s (busy), so a real version of the first trial would give about 0.1 s. **Not built.** What does help here is to share the judge's work among processors, which `--jobs` already does ([ADR 0031](../adr/0031-import-checks-in-parallel.md)): whether it becomes the default for one file is step 8, to be measured.
+The judge's whole time in the four files is 1.2 to 2.8 s (busy), so a real version of the first trial would give about 0.1 s. **Not built.** What does help here is to share the judge's work among processors, which `--jobs` already does ([ADR 0031](../adr/0031-import-checks-in-parallel.md)): whether it becomes the default for one file is step 8, measured and with the owner.
 
 ## Order
 1 to 4 are built. 5 is measured and left out. 8 when it is measured and the owner has said yes; 7 as a design of its own. 6 and 9 are left.

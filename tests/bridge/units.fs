@@ -4,10 +4,10 @@
 \ let go, the text read, and the check over it. Then what only this way has: a text that is
 \ cut, longer or of another form is no text; and each lie of the other process, with its
 \ true twin beside it.
-include ../support/scratch.fs
+include ../support/scratch.fs  own-scratch
 : by-hand-over ( -- ) ;   \ recheck-cases.fs then checks through handed-way.fs
 include recheck-cases.fs
-require ../../src/bridge/units-compare.fs
+require ../../src/bridge/paired.fs
 
 \ ---- What this way does otherwise. A module that cannot be read refuses the whole file (a
 \ plain check refuses the declarations that need an import).
@@ -389,6 +389,79 @@ T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 1 0 0 f
 \ One that is not final is none of the file's.
 lie{ meant-A meant-hidT s" hidT" old-t
 T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 0 0 1 false }T
+\ The program of a command, a constant whose name holds the command's number: one but for
+\ the number (paired.fs), in lines as in objects (tests/bridge/paired.fs).
+: part-line ( n pre c-addr u -- )   \ name n: the text behind name pre
+  2swap swap in-line s\" ,\"str\":{\"pre\":" +t u>decimal +t s\" ,\"str\":\"" +t +t s\" \"}}" +l ;
+: number-line ( n pre i -- )
+  -rot swap in-line s\" ,\"num\":{\"i\":" +t swap u>decimal +t s\" ,\"pre\":" +t u>decimal +t s" }}" +l ;
+: name-lines ( N -- )   \ initFn._@.M.N._hygCtx._hyg.2 is name 10
+  >r 4 0 s" initFn" part-line  5 4 s" _@" part-line  6 5 s" M" part-line  7 6 r> number-line
+  8 7 s" _hygCtx" part-line  9 8 s" _hyg" part-line  10 9 2 number-line ;
+\ theorem ... : A := value
+: program-lines ( N value-a value-u -- )
+  meta  2 in-line s" A" name-in  2 0 const-line  3 in-line name-in  3 1 const-line
+  name-lines  10 1 thm-line ;
+: program-unit ( N value-a value-u -- ) s" u 0 1 0" +l program-lines ;
+: told-names ( N -- )   \ the same name, 13 in the text's own table
+  s" s 0 initFn" +l s" s 7 _@" +l s" s 8 M" +l s" n 9 " +t u>decimal +l
+  s" s 10 _hygCtx" +l s" s 11 _hyg" +l s" n 12 2" +l ;
+: init-text ( N value-a value-u -- outcome )
+  lie{ meant-A meant-hidT 2 pick told-names s" b" +l s" t 0 5 13" +l program-unit }lie ;
+: program ( N -- name )
+  s" initFn" nm s" _@" nm. s" M" nm. swap nm# s" _hygCtx" nm. s" _hyg" nm. 2 nm# ;
+\ Lean's module: that program : A := value, which fills u; and the file's answer beside it.
+: program-of ( value N -- cinfo ) program own {: v n all :}  n none A cval v all thm-val 2 decl ci ;
+: filled-by ( name name -- a )   \ initialize NAME1 with NAME2
+  0 ctor-2 1 exprs  s" Lean.regularInitAttr" dotted swap 0 ctor-2 1 exprs ;
+: init-import ( -- imports ) s" Init" nm import-of 1 exprs ;
+: fills-by ( value N -- md )
+  dup >r program-of 1 exprs {: cs :}
+  init-import cs names-of cs mk-empty-array s" u" nm r> program filled-by 0 5 1 alloc-ctor
+  4 field! 3 field! 2 field! 1 field! 0 field! ;
+: fills-u ( N c-addr u -- md ) cst swap fills-by ;
+: beside-renamed ( md -- renamed different here lean )
+  init-import swap units-compare 0= abort" not compared"  handed-inits compare-renamed
+  cmp-renamed compared# cmp-different compared# cmp-here compared# cmp-lean compared# ;
+T{ 5 s" hidT" init-text  9 s" hidT" fills-u beside-renamed  compared-alike? -> outcome-ok 1 0 0 0 true }T
+T{ 9 s" hidT" fills-u beside-renamed -> 1 0 0 0 }T
+T{ 9 s" A" fills-u beside-renamed  compared-alike? -> 0 0 1 1 false }T
+\ Lines that were not read beside Lean's have no place, and nobody looks there for a partner.
+: changed-init ( N value-a value-u -- outcome )
+  lie{ meant-A meant-hidT 2 pick told-names s" b" +l s" t 0 5 13" +l  s" u 0 1 1" +l program-lines }lie ;
+T{ 5 s" hidT" changed-init  9 s" hidT" fills-u beside-renamed -> outcome-ok 0 0 1 1 }T
+\ One of Lean's that cannot be written as lines (a free variable in it) is no partner.
+T{ 5 s" hidT" init-text  s" x" fv 9 fills-by beside-renamed  compared-alike? -> outcome-ok 0 0 1 1 false }T
+\ A place is unit and declaration in one number, and 0 for a declaration that has no room there.
+T{ 0 5 line-place placed-at  3 0 line-place placed-at  7 1 line-bits lshift 1- line-place placed-at 1+ line-bits rshift -> 0 5 3 0 7 1 }T
+T{ 0 1 line-bits lshift line-place  3 -1 line-place -> 0 0 }T
+\ What `initialize` leaves goes over as it is: each entry of its attribute, in order; and
+\ that nothing was said is another thing than that there is nothing.
+: entry-of ( name c-addr u -- entry ) nm swap 0 ctor-2 ;   \ the text is filled by the name
+: two-lists ( -- entries )
+  s" a" nm s" b" entry-of 5 program s" c" entry-of 2 exprs
+  s" d" nm s" e" entry-of 1 exprs  2 exprs ;
+: name-type. ( name -- ) s" " msg-new swap msg-name+ string-text type space ;
+: entry-type ( entry -- ) pair-parts swap name-type. name-type. ;
+: list-type ( a -- ) ['] entry-type array-each ." / " ;
+: handed-types ( -- ) handed-inits ?dup if ['] list-type array-each else ." none" then ;
+[defined] >string-execute [if]   \ (printed-text aborts on a host without it)
+: went-over ( entries|0 -- c-addr u )
+  inits-told  fine-world written  out$ text? 0= abort" no text"
+  ['] handed-types printed-text ;
+T{ two-lists went-over s" b a c initFn._@.M.5._hygCtx._hyg.2 / e d / " compare -> 0 }T
+T{ mk-empty-array mk-empty-array 2 exprs went-over s" / / " compare -> 0 }T
+T{ 0 went-over s" none" compare -> 0 }T
+[else] .( bridge/units: left out, as this Forth cannot keep what a word prints: the 3 tests of went-over, what `initialize` leaves) cr [then]
+\ A line of them that is none: before it is said that they come; that said twice; of a third
+\ attribute; with a name less or more.
+T{ s" t 0 1 1" lines?  s\" b\nt 0 1 1" lines?  s\" b\nb" lines?
+   s\" b\nt 2 1 1" lines?  s\" b\nt 0 1" lines?  s\" b\nt 0 1 1 1" lines?
+   -> false true false false false false }T
+\ A line whose end is wrong has counted up none of its names: they would stay for ever.
+: name-count ( c-addr u -- n )   \ of the first name, after a text that is none
+  lines? abort" a text"  un un-list @ 0 array-uget-borrowed rc@ ;
+T{ s\" b\nb" name-count  s\" b\nt 0 1 1 1" name-count = -> true }T
 \ A unit of other lines than one declaration's; one that cannot be read; a wrong proof.
 lie{ meant-A meant-hidT t-unit s" t" s" hidT" proof-lines   T{ }lie -> outcome-invalid }T
 lie{ meant-A meant-hidT s" u 0 1 0" +l meta          T{ }lie -> outcome-invalid }T

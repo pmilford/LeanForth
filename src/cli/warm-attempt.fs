@@ -129,8 +129,11 @@ end-structure
 \ (A header that Lean's parser refuses is the attempt's own fault: Lean reports it.)
 : goes-on? ( -- flag )
   file-text {: s :}  s ['] same-header? catch if drop true then ;
+\ (The one place where a waiting process, or a copy of it, gets another text.)
+: text-given ( -- )
+  text-forgotten  wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text ! ;
 : text-run ( slab -- )
-  {: slab :}  wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text !
+  {: slab :}  text-given
   goes-on? if slab elab-first-goes-on else other-header slab slab-append ?room then ;
 : attempt ( item slab -- )
   nip  false wa wa-keeps !  learning-begun  dup text-run learned-told ;
@@ -230,9 +233,10 @@ end-structure
 : ms-left ( -- n )   \ of the attempt's time
   wa wa-seconds @ 1000 *  steady-us wa wa-since @ - 1000 /  - 0 max ;
 : seconds-left ( -- n ) ms-left 999 + 1000 / ;
+\ (Nor from a LeanForth text: its records are of all the commands that were read.)
 : goable? ( -- flag )
   refusals wa wa-refusals @ =  ks-broken? 0= and  lesser wa wa-lesser @ = and
-  text-known? and ;
+  text-known? and  lf-file? 0= and ;
 : own-answer ( -- )
   ms-left 0= if over-limit exit-limit spent-here reason-told exit then
   seconds-left copy-limits  ['] attempt-ended copy-waited

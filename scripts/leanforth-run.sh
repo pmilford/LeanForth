@@ -180,9 +180,19 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # convert FILE.lean -o FILE.lf (slice T1b; docs/user/LF_TEXT.md) is elab, and the file
 # written as LeanForth text; with an option of the older convert (docs/user/CONVERT.md),
 # whose answers need the syntax data and a library, it is that one, below.
+# check FILE.lf (docs/user/COMMAND_LINE.md) is the final run of elab on that text. The older
+# reader, whose report shows less, takes it only when the command line says so: by --old-text,
+# or by a library or its data (--env, --snapshot, --elab-data). Never by what the file says.
 lf_route=
 case ${1:-} in
   run | elab) lf_route=$1 ;;
+  check)
+    for lf_arg in "$@"; do
+      case $lf_arg in *.lf) lf_route=elab ;; esac
+    done
+    for lf_arg in "$@"; do
+      case $lf_arg in --old-text | --env | --snapshot | --elab-data) lf_route= ;; esac
+    done ;;
   warm | build | seeds) lf_route=elab ;;
   convert)
     lf_route=elab
@@ -190,12 +200,18 @@ case ${1:-} in
       case $lf_arg in --syntax | --env | --snapshot | --elab-data | --decl) lf_route= ;; esac
     done ;;
 esac
+# bin/leanforth-checker has no front end: it refuses a text, and each of these commands,
+# itself, with exit 4.
+[ "$lf_entry" = "$root/src/main.fs" ] || lf_route=
 case $lf_route:$version in
   elab:'gforth 0.'*) no_engine "$GFORTH is ${version%%$'\n'*}, which cannot run $1" ;;
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  case $lf_command in elab | convert | warm | build | seeds) lf_entry_word="caller-shut $lf_command-run" ;; esac
+  case $lf_command in
+    elab | convert | warm | build | seeds) lf_entry_word="caller-shut $lf_command-run" ;;
+    check) lf_entry_word="caller-shut text-check-run" ;;
+  esac
   shift
   # elab, convert, warm, build and seeds run LeanForth's own words as machine code, made when they have loaded
   # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for, but not

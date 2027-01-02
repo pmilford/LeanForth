@@ -1,0 +1,43 @@
+\ What `initialize` leaves in a module beside its constants: which program fills which
+\ constant. Lean keeps it as the entries of two attributes, init and builtin_init, in
+\ the order of the file (Lean/Compiler/InitAttr.lean). `initialize f : T ← a` gives the
+\ pair f and the program's name; `initialize a` the program's name and none. Untrusted.
+\
+\ Words (lf-bridge):
+\   init-entries ( md -- entries | 0 )  of a module's data (borrowed): an Array (owned)
+\       of two Arrays of pairs of names, for init and for builtin_init; an attribute that
+\       md does not have is an empty one. 0 where md is not of the shape of Lean's writer
+\       An entry is what is filled, and by which program: expr.fs's pair-parts
+\
+\ State: none.
+
+base @ decimal
+require ./closure.fs
+require ./module-parts.fs
+
+bridge-open
+lf-bridge-private set-current
+: two-fields? ( x -- flag ) 0 2 0 shaped? ;
+: all-so? ( x xt -- flag )   \ an Array, xt ( elem -- flag ) true of all of it
+  over array-shaped? if array-every? else 2drop false then ;
+: named-pair? ( x -- flag )
+  dup two-fields? if pair-parts ['] name-shaped? 2each and else drop false then ;
+: named-pairs? ( x -- flag ) ['] named-pair? all-so? ;
+: extension? ( x -- flag )   \ (name, Array)
+  dup two-fields? 0= if drop false exit then
+  pair-parts array-shaped? swap name-shaped? and ;
+: named-as? ( name x -- name x flag ) 2dup hd name-eq 0<> ;
+: extension-named ( name x -- name entries | name 0 )
+  named-as? if tl else drop 0 then ;
+: extension-entries ( a name -- entries )   \ owned, the name taken
+  tuck swap ['] extension-named array-first nip swap dec
+  ?dup if counted else mk-empty-array then ;
+: both-inits ( a -- entries )
+  dup s" Lean.regularInitAttr" dotted extension-entries array-of-one
+  swap s" Lean.builtinInitAttr" dotted extension-entries array-push ;
+lf-bridge set-current
+: init-entries ( md -- entries | 0 )
+  md-entries dup ['] extension? all-so? 0= if drop 0 exit then
+  both-inits dup ['] named-pairs? array-every? 0= if dec 0 then ;
+bridge-close
+base !

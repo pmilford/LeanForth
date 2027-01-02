@@ -437,7 +437,6 @@ lf-lib-private set-current
 : file-placed ( z-addr z-addr2 -- errno | 0 )
   {: z z2 :}  working-folder z working-folder z2 replace-nothing nr-renameat2
   system-call negate ;
-: both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
 : z-asked ( c-addr u x xt -- errno | 0 )   \ xt ( z-addr x -- errno | 0 )
   {: x xt :}  z-new {: z :}
   z if z x xt execute else errno-no-room then  z free drop ;

@@ -257,12 +257,29 @@ theorem chain
   ]
 end chain
 
+\ a sign directly behind a value, by its pattern
+def shifted
+  Nat explicit: X
+  Int explicit: n
+  Nat
+:= X n.natAbs +
+end shifted
+notation X "⟦" n "⟧" := X n shifted end notation
+notation f "⟦" n "⟧'" := f n 1 + shifted end notation
+theorem shifts
+  Nat explicit: K
+  Int explicit: n
+  K 1 + n _⟦_⟧ K 1 Int : _⟦_⟧' +
+  K 1 + n _⟦_⟧ K 1 Int : _⟦_⟧' + =
+:= rfl
+end shifts
+
 \ still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
-lean[ macro "done_by " t:term : tactic => `(tactic| exact $t) ]lean
+macro "done_by " t:term : tactic := `(tactic| $t by-exact ) end macro
 lean[
 mutual
 theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 208c9e0b536ccc5e290efd4e49775fdacb78aedf0b4bbef06ab5186e84d6415d
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 2651babef40e4e9af4403c0480cbf0f69a4e63e90494647b52cf5b4472b2abd6

@@ -64,7 +64,30 @@ T{ s" by-rintro[ of[ a ] ]" s" this is not one name" refused-with -> 11 true }T
 T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> true }T
 T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
    s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
-T{ s" a h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a , e : h x with ⟨ b , c ⟩" steps -> true }T
+T{ s" a.1 h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a.1 , e : h x with ⟨ b , c ⟩" steps -> true }T
+\ The place of a word of Lean's is the word it was made from, not the end of the pattern.
+2variable sought
+: this-token ( from place -- from' ) dup place-text sought 2@ is= if nip place-from @ else drop then ;
+: from-of ( c-addr u token-a token-u -- from )   \ counted from the first step
+  sought 2!  proved-by 0 command-read drop command-text 2drop  -1 ['] this-token places-each 22 - ;
+T{ s" h by-rcases[ << y z >> ]" 2dup s" rcases" from-of -rot 2dup s" with" from-of -rot s" ⟩" from-of -> 2 2 20 }T
+T{ s" h by-obtain[ << y z >> ]" s" obtain" from-of  s" h by-rcases[ y | z ]" s" rcases" from-of -> 2 2 }T
+\ One name for what may be a variable: Lean's rcases gives it none, and the name would be
+\ whatever was called so before.
+: no-new? ( c-addr u -- flag ) s" Lean gives a variable no new name here" refused-with nip ;
+T{ s" p by-obtain[ x ]" no-new?  s" Nat p by-obtain[ x ]" no-new?  s" p by-rcases[ x ]" no-new?
+   s" p by-obtain[ x of[ Nat ] ]" no-new?  s" p parens by-obtain[ x ]" no-new?  s" lean[ p ]lean by-obtain[ x ]" no-new?
+   s" lean[ (p) ]lean by-rcases[ x ]" no-new?  s" p by-obtain[ ( x ) ]" no-new?
+   s" p q by-rcases[ << x y >> ]" no-new?  s" p h q $ by-rcases[ << x _ >> ]" no-new?
+   s" by p by-exact by-end by-obtain[ x ]" no-new?  s" var: y y fun p $ by-obtain[ x ]" no-new?
+   -> true true true true true true true true true true true true }T
+T{ s" h p $ by-obtain[ x ]" s" ~ obtain x := h p" steps  s" h.1 by-rcases[ x ]" s" ~ rcases h.1 with x" steps
+   s" h.1 p $ q $ by-obtain[ x ]" s" ~ obtain x := h.1 p q" steps  s" p equation: e by-rcases[ x ]" s" ~ rcases e : p with x" steps
+   s" p by-obtain[ rfl ]" s" ~ obtain rfl := p" steps  s" p by-rcases[ _ ]" s" ~ rcases p with _" steps
+   s" p by-obtain[ - ]" s" ~ obtain - := p" steps  s" p by-obtain[ x | y ]" s" ~ obtain x | y := p" steps
+   s" p by-obtain[ << x y >> ]" s" ~ obtain ⟨ x , y ⟩ := p" steps
+   s" p q by-rcases[ << _ << x y >> >> ]" s" ~ rcases p , q with ⟨ _ , ⟨ x , y ⟩ ⟩" steps
+   -> true true true true true true true true true true }T
 T{ s" equation: e by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
 T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T
@@ -144,7 +167,7 @@ T{ s" a by-simp[ +b b ]" s" this value is left over: no word" refused-with -> 0 
 \ A pair that by-intro takes apart.
 T{ s" by-intro[ tuple[ x y ] z ] x by-exact" s" ~ intro ( x , y ) z~ exact x" steps
    s" by-intro[ tuple[ << x _ >> y z ] ]" s" ~ intro ( ⟨ x , _ ⟩ , y , z )" steps -> true true }T
-T{ s" by-intro[ tuple[ x" s" a name must stand here" refused-with nip -> true }T
+T{ s" by-intro[ tuple[ x" s" the text ends inside this pattern" refused-with nip -> true }T
 \ (Behind the block that brought it, h1 is the library's again.)
 T{ s" { by-intro: h1 h1 by-exact } a h1 by-exact"
    s" ~ ·~  intro h1~  exact h1~ exact h1 a" steps -> true }T

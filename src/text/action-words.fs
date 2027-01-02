@@ -80,11 +80,13 @@ term-forms ' nested-out has-words nestedAction
 term-forms ' value-returned-out has-words termReturn
 
 \ ---- let, let mut, and a variable that is changed.
-: aim-out ( stx -- )   \ x, _ , << a b >>, tuple[ a b ]
+: with-parts? ( stx -- flag )   \ or a type
+  record-reading  dup named-parts? if drop true else ascribed-part? then ;
+: aim-out ( stx -- )   \ x, _ , << a b >>, tuple[ a b ], x of[ T ]
   dup s" letId" kind-is? if 0 child-of then
   dup s" hole" kind-is? if stx-text word-out exit then
   dup ident? if variable-out exit then
-  dup odd-part? ?words  dup ctor-pair? over tuple-pair? or 0= ?words  untyped-part ;
+  dup odd-part? ?words  dup with-parts? 0= ?words  untyped-part ;
 : base-word ( mut? -- c-addr u ) if s" do-mut" else s" do-let" then ;
 : optional-type-out ( null -- flag )   \ of `: T`
   dup children# 0<> swap type-if-given-out ;
@@ -205,11 +207,11 @@ act-forms ' unless-out has-words doUnless
 : list-walked ( doForDecl -- )   \ xs, or xs membership: h
   dup 3 child-of above-out  0 child-of dup children# if
     ['] member-named say  0 child-of leaf-out else drop then ;
-: member-noted ( doForDecl -- )
+: name-noted ( stx -- )   \ of [ x : ] and more
   0 child-of dup children# if 0 child-of leaf-text local+ else drop then ;
 : walkers-out ( decls -- )   \ x, or x y ] of for:[
-  dup children# 1 = if ['] loop-over say  0 child-of dup member-noted 1 child-of aim-out
-  else ['] loops-over say  [: dup member-noted 1 child-of aim-out ;] items-each
+  dup children# 1 = if ['] loop-over say  0 child-of dup name-noted 1 child-of aim-out
+  else ['] loops-over say  [: dup name-noted 1 child-of aim-out ;] items-each
     ['] list-closed say then ;
 : for-words ( stx -- )
   2 3 ?both-empty  1 child-of dup ['] list-walked items-each  walkers-out ;
@@ -228,8 +230,8 @@ act-forms ' repeat-out has-words doRepeat
 
 \ ---- try, match.
 : catch-words ( doCatch short? -- )
-  {: c s? :}  c s" doCatch" kind-is? 0= ?words  c 2 child-of children# ?words
-  ['] catching say  c 1 child-of aim-out  c 4 child-of s? part-out ;
+  over s" doCatch" kind-is? 0= ?words  over 2 child-of children# ?words
+  ['] any-catching say  over 1 child-of aim-out  swap 4 child-of swap part-out ;
 : catch-out ( doCatch short? -- ) locals# >r catch-words r> names-back ;
 : at-last-out ( null short? -- )
   over children# 0= if 2drop exit then
@@ -245,11 +247,35 @@ act-forms ' try-out has-words doTry
 : act-arm-out ( matchAlt n -- ) ['] act-arm scoped-out ;
 : act-arms-out ( matchAlts n -- )
   {: n :}  0 child-of dup children# 0 ?do dup i child-of n act-arm-out loop drop ;
+: match-word-out ( null -- )   \ (dependent := true), or none
+  dup leaves# 0= if drop ['] match-acts-begun say exit then
+  0 child-of 3 child-of stx-text s" true" compare ?words  ['] match-dependent say ;
 : match-act-out ( stx -- )
-  1 2 ?both-empty  dup 3 child-of leaves# ?words
-  dup 4 child-of ['] named-value-out items-each  ['] match-acts-begun say
+  dup 2 child-of leaves# ?words  dup 3 child-of leaves# ?words
+  dup 4 child-of ['] named-value-out items-each  dup 1 child-of match-word-out
   6 child-of indent tuck 2 + act-arms-out  fresh-line  match-acts-signs closer-named ;
 act-forms ' match-act-out has-words doMatch
+
+\ ---- Values: if let p := e then a else b, try s catch e => t, unsafe v.
+: if-pattern-out ( stx -- )   \ e if:[ p ]
+  dup 4 child-of above-out  s" if:[" word-out
+  2 child-of dup ['] term-out as-pattern  pattern-known  ['] list-closed say ;
+: if-fitting-words ( stx -- )   \ (the names stand to the end, as the reader has them)
+  dup if-pattern-out  dup 6 child-of inner-out  8 child-of inner-out
+  ['] if-ended closing-say ;
+: if-fitting-out ( stx -- ) ['] if-fitting-words scoped-out ;
+term-forms ' if-fitting-out has-words termIfLet
+: one-catch ( null -- doCatch )
+  dup children# 1 <> ?words  0 child-of
+  dup s" doCatch" kind-is? 0= ?words  dup 2 child-of children# ?words ;
+: caught-out ( doCatch -- )
+  ['] any-catching say  dup 1 child-of aim-out  4 child-of acts-out ;
+: tried-out ( stx -- )
+  dup 3 child-of leaves# ?words  ['] trying-value say  dup 1 child-of acts-out
+  2 child-of one-catch ['] caught-out scoped-out  ['] tried-ended say ;
+term-forms ' tried-out has-words termTry
+: made-unsafe-out ( stx -- ) 1 child-of operand-out  ['] made-unsafe sign-say ;
+term-forms ' made-unsafe-out has-words unsafe
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

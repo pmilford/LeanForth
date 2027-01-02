@@ -94,6 +94,21 @@ theorem composition {A B C : Prop} (f : A → B) (g : B → C) : A → C :=
 
 ## Checking LeanForth text
 
+`bin/leanforth check --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" FILE.lf` checks a [LeanForth text](LF_TEXT.md), the kind that `convert` writes
+(built on branch `tr-texts-9`, 2026-12-31). It is [the final run](ELAB.md#the-final-run) of `elab` on that file: the same report and exit status, the
+checking done in a process that ran none of the file's code, and the axioms counted as with `--strict-axioms`. It takes the options of `elab --final`.
+A proof that interrupts itself is still not seen: the status is 0 and the theorem is missing from the report (Lean issue 17691). So look for your theorem's name in the report.
+
+The command line alone chooses the reader, never the file: `check` of somebody else's text is always the final run, unless you say otherwise. A text for the older reader is refused by
+it (status 1) with a message that names the switch. It gets that far only with the seeds and Lean's module files: without seeds `check` ends before it reads the text (status 4,
+`no seeds`), and without `--lean-path` with status 1 and `unknown module prefix 'Init'`; neither message names the switch.
+
+**Older texts** still go through the older reader, which needs neither seeds nor anything of Lean's, with **`--old-text`**, or when a library or its data is given, by `--env`, `--snapshot`
+or `--elab-data`. Its report begins with a line that says so, and gives below the verdict of each declaration of the text what it says: look there whether the text proves what you think, or
+defines a `False` of its own. The status goes by the text's own declarations, as in the final run: 6 when one of them rests on `sorryAx` or on an axiom of the text's own, also through a
+theorem of the library. What else the library holds does not count, and a note says so if something in it is NOT PROVED (most exports hold `sorryAx` itself); with `--strict-axioms` it
+counts too. The rest of this section is about these texts.
+
 **Status, 2026-11-12: integrated, review gates pending** (plan tasks 8.2.1c and
 8.2.1d; [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12)).
 `check` also takes a file of [LeanForth text](LEANFORTH_SYNTAX.md), whose
@@ -130,13 +145,16 @@ ends:
 
 ```console
 $ bin/leanforth check --env tests/front/s2-slice.ndjson tests/front/01-zero-add-rw.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: unsupported: the LeanForth text was not checked: error 139 at line:col 17:1 (token `end`): not supported yet: an elaboration step (plans FE2-FE5, S2)
 exit status 2
 ```
 
 ```console
-$ bin/leanforth check tests/author/02-composition.lf
+$ bin/leanforth check --old-text tests/author/02-composition.lf
+note: an older text, read by the older reader; below each verdict, what it says
 composition: accepted; axioms: none
+  composition : ∀ {A B C : Prop}, (A → B) → (B → C) → A → C
 1 declaration: 1 accepted
 accepted: 1; axioms: none
 ```
@@ -146,8 +164,10 @@ the checker rejects it. Here `g` gets `value`, a proof of `A`, where it
 needs one of `B` (pinned Lean refuses the same theorem):
 
 ```console
-$ bin/leanforth check tests/author/wrong/02-composition.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/wrong/02-composition.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 composition: rejected
+  composition : ∀ {A B C : Prop}, (A → B) → (B → C) → A → C
   rejected: argument type mismatch (D1-D5); diagnostic 59 at mixed-infer lf-mixed-infer: 0 0
 1 declaration: 1 rejected
 exit status 1
@@ -166,8 +186,9 @@ proof of $n + 0 = n$ below is `Eq.refl n`: the checker must see that
 `n + 0` reduces to `n`:
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -3
+$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -4
 add_zero': accepted; axioms: none
+  add_zero' : (n : Nat) → n + 0 = n
 60 declarations: 60 accepted
 accepted: 60; axioms: none
 ```
@@ -177,8 +198,9 @@ while `n` is a variable, and Lean and LeanForth both refuse that proof
 (`tests/author/20-zero-add.lf` proves it by induction instead):
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/wrong/19-add-zero.lf | tail -4
+$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/wrong/19-add-zero.lf | tail -5
 zero_add_refl: rejected
+  zero_add_refl : (n : Nat) → 0 + n = n
   rejected: declared type mismatch (D1-D5); diagnostic 60 at check-declaration lf-check-declaration: 0 0
 60 declarations: 59 accepted, 1 rejected
 accepted: 59; axioms: none
@@ -257,7 +279,8 @@ kernel-form text, such as this one, does not use it, and its verdicts are
 those of the same run without the data:
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -1
+$ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/init-slice.elab.ndjson tests/author/19-add-zero.lf | head -2
+note: an older text, read by the older reader; below each verdict, what it says
 elaboration data: 3 instances, 2 default instances, 18 reducibility statuses, 0 eliminators, 54 instances left out, 3 classes, 10 tags, 4 matchers, 3 projections, 1 smart-unfolding bodies
 ```
 
@@ -269,6 +292,7 @@ test file `tests/front/cut-off.elab.ndjson` lacks its last record:
 
 ```console
 $ bin/leanforth check --env tests/author/init-slice.ndjson --elab-data tests/front/cut-off.elab.ndjson tests/author/19-add-zero.lf
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the elaboration data was refused at line 102 (error 20): records differ in number from the header; the LeanForth text was not checked
 ```
 
@@ -284,10 +308,12 @@ checked, not even the declarations before it; the exit status is the
 error's: 4 for a mistake, 2 for a form not supported yet, 3 for no room:
 
 ```console
-$ bin/leanforth check tests/author/10b-typo.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/10b-typo.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the LeanForth text was not checked: error 1 at line:col 8:27 (token `valeu`): unknown name: no syntax word, bound variable, universe parameter or constant has it
 exit status 4
-$ bin/leanforth check tests/author/07-add-comm.lf; echo "exit status $?"
+$ bin/leanforth check --old-text tests/author/07-add-comm.lf; echo "exit status $?"
+note: an older text, read by the older reader; below each verdict, what it says
 error: invalid: the LeanForth text was not checked: error 1 at line:col 7:3 (token `Nat`): unknown name: no syntax word, bound variable, universe parameter or constant has it
 exit status 4
 ```
@@ -314,7 +340,8 @@ none could be made"); the verdicts and the exit status are those of
 `--jobs 1`, and a text that stops before its check gets no such note:
 
 ```console
-$ bin/leanforth check --jobs 2 --env tests/author/init-slice.ndjson tests/author/07-add-comm.lf | head -2
+$ bin/leanforth check --jobs 2 --env tests/author/init-slice.ndjson tests/author/07-add-comm.lf | head -3
+note: an older text, read by the older reader; below each verdict, what it says
 note: --jobs does not apply to LeanForth text yet; checking one declaration at a time
 Nat: accepted; axioms: none
 ```
@@ -441,7 +468,7 @@ wrong word builds a different term, which the checker checks as it is.
 | `build [--seeds DIR \| --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N] [--max-seconds N] [--max-memory MB] [--free MB] [--final] [--as-stage0] [--strict-axioms] [--json] [--no-machine-code] (--source DIR \| --packages FILE) -o DIR MODULE..` | The module files of each MODULE and of all that it imports, elaborated from the sources below DIR alone (or, for several packages, below the folders that a list names), every constant checked before a file is written; the same command goes on from what is there; tried on all 653 files of Lean's `Init` and all 494 of `Std`, whose bytes are Lean's. `bin/leanforth` only. The manual is [BUILD.md](BUILD.md). |
 | `seeds [--seeds DIR \| --own-seeds DIR] [--json] [--no-machine-code] --from DIR --out NEW-DIR` | The three files with Lean's code from which `elab` and `build` start, and their index, made anew from the module files of Init, Std and Lean below DIR; each is told as known or other, with its SHA-256. `bin/leanforth` only. The manual is [BUILD.md](BUILD.md#the-seeds-made-anew). |
 | `parse FILE.lean --syntax SYNTAX.ndjson [--all]` | Print Lean's syntax tree of each theorem command of a Lean source file (every command with `--all`), node for node as pinned Lean parses it, from the [syntax data](../programming/SYNTAX_DATA.md) SYNTAX; errors with Lean's line and column, exit 4; forms not parsed yet exit 2. `bin/leanforth` only. The manual is [PARSE.md](PARSE.md) |
-| `convert [option of elab]... FILE.lean -o FILE.lf`, `convert --all LIST -o FOLDER` | `elab`, and the Lean file written as a [LeanForth file](LF_TEXT.md#from-lean-to-leanforth), which `elab` reads. What has no words yet stays Lean text between `lean[` and `]lean`; the last lines say whether the file is translated in full, and how many commands are translated, mixed or still Lean. Not with `--final`, and with `--kept` only for a list. `bin/leanforth` only |
+| `convert [option of elab]... FILE.lean -o FILE.lf`, `convert --all LIST -o FOLDER` | `elab`, and the Lean file written as a [LeanForth file](LF_TEXT.md#from-lean-to-leanforth), which `elab` reads. What has no words yet stays Lean text between `lean[` and `]lean`; the last lines say whether the file is translated in full, and how many commands are translated, have a picture, are mixed or still Lean. Not with `--final`, and with `--kept` only for a list. `bin/leanforth` only |
 | `convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT \| --snapshot SNAP) [--elab-data ELAB] [-o FILE.lf] [--decl NAME]` | Write each theorem of a Lean source file as LeanForth text for `check`, from the syntax data and the library; a theorem it cannot write is a comment line and a line on standard error naming why, the form and where (exit 2), never a guess. `bin/leanforth` only. The manual is [CONVERT.md](CONVERT.md) |
 | `count [--no-manifest] EXPORT` | Count the export's records by kind ([the reader's counter](../development/NDJSON_READER.md#using-it)), for exports of any size |
 | `reexport [--no-manifest] EXPORT COPY` | Write the export again into COPY, byte for byte as Lean's exporter writes it ([re-export](../development/NDJSON_READER.md#re-export)); after an error COPY is incomplete and must be discarded |
@@ -472,7 +499,9 @@ Options:
   `--record` (status 4).
 - `--strict-axioms` (`check` and [`elab`](ELAB.md)) makes a run whose declarations are all
   accepted, some of them NOT PROVED, exit with status 6 instead of Lean's
-  0 ([axioms and NOT PROVED](#what-check-prints)).
+  0 ([axioms and NOT PROVED](#what-check-prints)). `elab --final` and `check FILE.lf` do so without it; for an older text only its own
+  declarations count so, and the switch adds those of its library. A library theorem that the
+  kernel rejects gives 1 in any case, whether the text uses it or not.
 - `--any-lean-version` (`check` and `print`, not with `--record`) reads an
   export whose metadata names another exporter or Lean version, as long as
   its format version is 3.1.0, the format LeanForth reads; by default only
@@ -1946,7 +1975,7 @@ identical terms (checked node for node for the pinned examples, for
 The text is in the kernel form, so its first line is the word
 `kernel-form` (since 2026-11-12, when natural LeanForth became the
 default; [two forms](LEANFORTH_SYNTAX.md#two-forms-kernel-form-and-natural-leanforth)),
-and `leanforth check` reads it back as written.
+and `leanforth check --old-text` reads it back as written.
 The export is not checked and the text is no evidence of anything: it is
 untrusted presentation. `--lf` takes `--no-manifest`, `--fuel` and `--fast`,
 not `--detail`, `--name`, `--latex` or `--statement` (exit 4).
@@ -2026,6 +2055,11 @@ error: no declaration named noSuch
 exit status 4
 ```
 
+A statement that ends with `?` could not be printed to its end: what stands
+before the `?` is only its first part, not what was checked. `print` does this
+where a statement has a `let` (plan 9.4.9zzzzh); the verdict does not depend
+on it.
+
 Exit status of `print`: the status `check` gives, from the
 [verdicts](#exit-status) of the declarations printed — 0 when every one is
 accepted, whether or not its outline could be printed (an accepted
@@ -2052,14 +2086,14 @@ both reads check it.
 
 | Status | Meaning | Comes from |
 | --- | --- | --- |
-| 0 | Every declaration accepted or skipped (or, for the other commands, done); NOT PROVED ones too, as Lean, unless `--strict-axioms` | every verdict *ok* or *skipped* |
+| 0 | Every declaration accepted or skipped (or, for the other commands, done); NOT PROVED ones too, as Lean, unless status 6 is for them | every verdict *ok* or *skipped* |
 | 1 | Something rejected: Lean's kernel rejects it too | *rejected* |
 | 2 | Unsupported or unknown: LeanForth cannot decide it yet | *unsupported*, *unknown* |
 | 3 | A resource limit: out of fuel or out of room, also a Forth stack, the dictionary or the heap running out inside a LeanForth text's run (error 300) | *exhausted*, *full* |
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
 | 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way; also no Gforth 1.0.2: none found, or Gforth 1.0.0, which is no longer supported, or Gforth 0.7.3 for `elab`, `warm`, `build` and `convert`, which it cannot run (the message says how to install 1.0.2) | — |
-| 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
-| 7 | Only with `elab --compare`: accepted, but the constants are not all those of Lean's module file | — |
+| 6 | With `--strict-axioms`, with `--final`, and always for a LeanForth text with `check` (of either reader): every declaration accepted, but some NOT PROVED (they depend on an axiom); for a text only its own declarations count, those of its library with `--strict-axioms` and the older reader alone; or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
+| 7 | Only with `--compare` (`elab`, and `check FILE.lf`): accepted, but the constants are not all those of Lean's module file | — |
 
 ### Files written are never files read
 
@@ -2204,9 +2238,11 @@ supported:
     declarations skipped, as Lean's replay skips them (5.2.7); several of
     these are merged but their review gates are open
     (docs/project/PROJECT_PROGRESS.md)
-  check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its
-    declarations built by LeanForth's words and checked as an export's
-    (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not
+  check FILE.lf: a LeanForth text as the final run of elab; it needs the
+    seeds and Lean's module files (docs/user/LF_TEXT.md)
+  check --old-text FILE.lf, or with --env EXPORT or --snapshot FILE: an older
+    text (kernel-form): its declarations built by LeanForth's words and
+    checked as an export's, one at a time (--jobs does not apply yet); not
     with --json, --record or --save-snapshot
   elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to
     Forth, each declaration checked by this checker's rules with the imported

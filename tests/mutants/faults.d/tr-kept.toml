@@ -35,9 +35,9 @@ reason = "--final --trust-imports runs, with the imports believed"
 
 [[fault]]
 id = "final-sorry-is-0"
-file = "src/cli/elab-all.fs"
-old = '''true cli-strict-axioms! true ks-text! then'''
-new = '''true ks-text! then'''
+file = "src/cli/elab.fs"
+old = '''true cli-strict-axioms!  true ks-text! ;'''
+new = '''true ks-text! ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run with a sorry left ends with status 0"
 
@@ -343,8 +343,8 @@ reason = "a declaration of the text with a helper's name is only counted in a fi
 [[fault]]
 id = "texts-told-dropped"
 file = "src/bridge/units.fs"
-old = '''  texts-lines  units-written'''
-new = '''  units-written'''
+old = '''  texts-lines  inits-lines  units-written'''
+new = '''  inits-lines  units-written'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "the statements of a LeanForth text do not reach a final run's report"
 

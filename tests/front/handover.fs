@@ -429,7 +429,7 @@ T{ ' assigned elaborating s" tests/front/mixed.lf" check outcome-ok tally -> 0 a
 \ L1), each through the hand-over: someNat : Nat (a hole made and left
 \ unused), two : Nat := 2 (a raw literal; it finds the axiom's hole stale,
 \ its context emptied at its own start), and add_zero' with a note on its
-\ type (its notes end set, L2). All accepted; the axiom NOT PROVED.
+\ type (its notes end set, L2). All accepted; the axiom NOT PROVED, so that the status is 6.
 variable ax-hole  variable stale-seen
 : noted ( type value -- type value ) over >r s" a note" lf-note-person r> lf-note-add 2drop ;
 : per-kind ( -- type value )
@@ -438,7 +438,7 @@ variable ax-hole  variable stale-seen
     lf-decl-def of ax-hole @ lf-mvar-live? 0= stale-seen ! nat 2 raw-lit endof
     >r direct noted r> endcase ;
 : three ( -- c-addr u ) s" tests/front/three.lf" ;
-T{ false stale-seen ! ' per-kind elaborating three check stale-seen @ -> 0 true }T
+T{ false stale-seen ! ' per-kind elaborating three check stale-seen @ -> 6 true }T
 T{ outcome-ok tally cli-not-proved @ -> accepted 2 + 1 }T
 \ The same process after all of that: the same verdicts.
 T{ ' direct elaborating add-zero-natural check outcome-ok tally -> 0 accepted }T

@@ -41,10 +41,12 @@ begin-structure /written
   field: wt-ended        \ true: to its end
   field: wt-why          \ why nothing more is written, a String, or 0
   field: wt-translated   \ the commands with every part in words,
+  field: wt-pictured     \ those in words but for a quotation in Lean's order,
   field: wt-mixed        \ those in words with a Lean part inside,
   field: wt-lean         \ those that are still Lean, the whole command,
   field: wt-comments     \ and the comments on the module
   field: wt-alike        \ how many of them differ from Lean's in what means the same
+  field: wt-faults       \ how often the writer itself failed: fault-told
   field: wt-put          \ true: FILE.lf is written
   field: wt-cut          \ true: the Lean file ends at #exit, and something is behind it
 end-structure
@@ -60,7 +62,7 @@ end-structure
 : offset-of ( option -- offset ) option-take unbox ;
 : command-from ( stx -- offset ) counted 0 command-begin offset-of ;
 : command-to ( stx -- offset ) counted 0 command-end offset-of ;
-: input-between ( from to -- c-addr u ) over - input-text drop rot + swap ;
+: input-between ( from to -- c-addr u ) over - swap input-text drop + swap ;
 \ What the text says from the place k on: Lean's tree of it, in its answer r, or 0.
 : read-back ( k -- r | 0 )
   text-made rot command-read text-command <> if 0 exit then
@@ -68,8 +70,10 @@ end-structure
 : each-met? ( stx -- flag )
   dup ends-reading? if drop false exit then  all-read? ;
 \ (Lean's tree of the text goes into words again: what `elab` asks of a text, round.fs.)
+: said-the-same? ( stx -- flag )   \ a fault of the second writer: no, and it is told of
+  ['] held-against catch ?dup if fault-noted drop false else 0< then ;
 : tree-kept? ( stx stx' -- flag )
-  tuck same-tree? if held-against 0< else drop false then ;
+  tuck same-tree? if said-the-same? else drop false then ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r read-whole? 0= if false exit then
   r hd each-met? if stx r hd tree-kept? else false then ;
@@ -86,10 +90,16 @@ end-structure
   dup if exit then  stx more-pairs-kept? if drop  k text-back  stx k recurse then ;
 \ (Words begin their line, whatever blanks the Lean file has before the command: the text
 \ is measured without them.)
+\ With quotations in words, and once more with all of them in Lean's order: what Lean
+\ keeps as data must come back sign by sign.
+: words-or-pictures ( stx k -- flag )
+  pairs-forgotten  2dup words-from if 2drop true exit then
+  over holds-quote? 0= if 2drop false exit then
+  dup text-back  pairs-forgotten  ['] words-from in-pictures ;
 : words-tried ( stx -- flag )
-  blanks-cut text-made nip {: stx n k :}  pairs-forgotten
-  stx k words-from  dup if other-signs? if 1 wt wt-alike +! then exit then
-  n k blanks-again ;
+  blanks-cut text-made nip  rot over words-or-pictures
+  if 2drop  other-signs? if 1 wt wt-alike +! then  true exit then
+  blanks-again false ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
@@ -139,12 +149,24 @@ end-structure
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
-  lean-argument? lean-parts or if wt wt-mixed else wt wt-translated then ;
+  lean-argument? lean-parts or if wt wt-mixed exit then
+  picture-parts if wt wt-pictured else wt wt-translated then ;
 : counted-as ( addr -- ) 1 swap +! ;
+: still-lean+ ( -- ) wt wt-lean counted-as ;
+\ A fault of the writer itself costs this command its words, not the file its text: what
+\ is written instead was read back as well. It is told of: somebody has to repair it.
+: fault-text ( n from -- s )
+  s" leanforth convert: " msg-new swap file-place+ s" : an internal fault (THROW " msg+
+  swap n>decimal msg+  s" ) while the words of this command were written;" msg+
+  s"  it may stand as Lean text" msg+ ;
+: fault-told ( from -- )
+  fault-taken dup 0= if 2drop exit then
+  1 wt wt-faults +!  swap fault-text dup string-text stderr write-line throw  dec ;
+: file-column ( offset -- n ) input-text drop column-in ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
-  stx words-tried if stx worded-count counted-as exit then
-  stx a u from input-text drop column-in lean-tried if wt wt-lean counted-as exit then
+  stx words-tried  from fault-told  if stx worded-count counted-as exit then
+  stx a u from file-column lean-tried  from fault-told  if still-lean+ exit then
   s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.
@@ -156,10 +178,12 @@ end-structure
 : exit-out ( stx -- )
   command-from gap-out  s\" \n\\ The Lean file ends here, by #exit:" out+
   s\"  what is behind it is left out.\n" out+  true wt wt-ended !  true wt wt-cut ! ;
+: tree-command-out ( stx -- )
+  dup command-from dup gap-out  over command-to command-out ;
 : tree-out ( stx -- )
   dup s" eoi" kind-is? if drop end-out exit then
   dup s" exit" kind-is? if exit-out exit then
-  dup command-from dup gap-out over command-to command-out ;
+  dup tree-command-out  scope-noted ;
 : writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
 : ?shown-all ( -- )   \ before the first command
   wt wt-at @ if exit then  imports-noted
@@ -230,21 +254,36 @@ end-structure
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
-: with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
-: commands# ( -- n ) wt wt-translated @ with-lean# + ;
-: in-full? ( -- flag ) with-lean# 0= ;
-: .shares ( translated mixed lean -- )
-  rot .decimal ."  translated, " swap .decimal ."  mixed, " .decimal ."  still Lean" ;
-: .names-said ( -- )   \ what two of the three names say
+\ The shares of the commands: four fields of wt side by side, with a key and a text each.
+4 constant #shares
+: share ( k -- a-addr ) cells wt wt-translated + ;
+texts-begin texts+ translated withPicture mixed stillLean
+texts-end constant share-keys
+texts-begin
+s" translated" text, s" with a picture" text, s" mixed" text, s" still Lean" text,
+texts-end constant share-texts
+: shares-from ( k -- n ) 0 swap #shares swap ?do i share @ + loop ;
+: commands# ( -- n ) 0 shares-from ;
+: in-full? ( -- flag ) 1 shares-from 0= ;
+\ xt ( addr -- n ) gives what such a field of wt has: here, or in all texts.
+: .shares ( xt -- )
+  #shares 0 do i if ." , " then
+    i share over execute .decimal space  i share-texts texts-at type loop drop ;
+: .names-said ( -- )   \ what three of the four names say
+  ." with a picture: Forth words, but a quotation in Lean's order, `[[ ]]; "
   ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
   ."  [[ ]] of an attribute or of grind_pattern, or in a notation's pattern; "
   ." still Lean: the whole command stands as Lean text" cr ;
 : t-other-signs ( n -- )
-  .decimal ."  of the translated and mixed commands have other signs of the same"
+  .decimal ."  of the commands in words have other signs of the same"
   ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
   ."  a new line for ; or , inferInstanceAs <| T for (T), show T from by for show T by,"
   ."  and a pattern's parentheses" cr ;
+: t-faults ( n -- )
+  ." internal faults of convert at its commands: " .decimal
+  ." ; the error output names each place" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
+  wt wt-faults @ ?dup if t-faults then
   wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
   then ;
@@ -252,7 +291,7 @@ end-structure
   in-full? if ." translated in full" else ." not fully translated" then ;
 : .counts ( -- )
   commands# .decimal ."  commands: "
-  wt wt-translated @ wt wt-mixed @ wt wt-lean @ .shares
+  ['] @ .shares
   ." ; and " wt wt-comments @ .decimal ."  comments on the module" cr ;
 : t-text-written ( -- )
   ." LeanForth file written, " .how-far ." : " text-file .text cr
@@ -264,11 +303,12 @@ end-structure
   s" the file was not read to its end" ;
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
+: j-counts-of ( xt -- )   \ as .shares
+  #shares 0 do i share over execute  i share-keys texts-at j-n loop drop ;
 \ Its fields, but for the first two.
 : j-shares ( -- )
   s" translatedInFull" jw jw-key in-full? jw jw-bool
-  commands# s" commands" j-n  wt wt-translated @ s" translated" j-n
-  wt wt-mixed @ s" mixed" j-n  wt wt-lean @ s" stillLean" j-n ;
+  commands# s" commands" j-n  ['] @ j-counts-of ;
 : j-put ( -- )
   j-shares
   wt wt-comments @ s" comments" j-n  wt wt-alike @ s" otherSigns" j-n
@@ -300,15 +340,15 @@ is lean-file-parse
   2dup last-line {: a u l m :}
   l m s\" {\"text\":" string-prefix? if a l a - 1- 0 max l m else a u s" " then ;
 \ That line read: wt says again what it said in that process.
-: said-n ( c-addr object view -- n )
-  dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
+: said-n ( object view c-addr -- object view n )
+  >r 2dup r> -rot json-find if over json-u if exit then then 0 ;
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
+: shares-read ( object view -- )   \ (a text of a table lies there counted)
+  #shares 0 do i share-keys texts-at drop 1- said-n i share ! loop 2drop ;
 : counts-read ( object view -- )
-  {: o v :}
-  c" translated" o v said-n wt wt-translated !  c" mixed" o v said-n wt wt-mixed !
-  c" stillLean" o v said-n wt wt-lean !
-  c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
+  2dup shares-read  c" comments" said-n wt wt-comments !
+  c" otherSigns" said-n wt wt-alike !  2drop ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
   c" cutAtExit" o v said-true? wt wt-cut !

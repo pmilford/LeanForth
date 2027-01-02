@@ -375,12 +375,11 @@ T{ cli-olean-run -> 4 }T
 : jobs-note ( n -- c-addr u ) cli-jobs! ['] cli-text-jobs-note >string-execute ;
 : note-text ( -- c-addr u )
   s\" note: --jobs does not apply to LeanForth text yet; checking one declaration at a time\n" ;
-: names-text? ( -- flag )
-  ['] capabilities-command >string-execute rot drop s" FILE.lf: a LeanForth text" search
-  nip nip ;
+: names? ( c-addr u -- flag )   \ capabilities does
+  2>r ['] capabilities-command >string-execute rot drop 2r> search nip nip ;
 T{ 0 jobs-note nip 1 jobs-note nip -> 0 0 }T
 T{ 2 jobs-note note-text compare 64 jobs-note note-text compare -> 0 0 }T
-T{ names-text? -> true }T
+T{ s" FILE.lf: a LeanForth text" names? s" check --old-text FILE.lf" names? -> true true }T
 
 \ How the checker ran (code-mode.fs): check's note when an entry that makes machine code
 \ ran, or --machine-code asked for it; a line of the resources, a member of the JSON.
@@ -584,6 +583,20 @@ T{ fault-text ' fault-said said room-text ' room-said said -> 5 true 3 true }T
 [then]
 cli-options
 
+\ What only a LeanForth text takes, beside an export: a misuse (4), and the message names
+\ the option that was given, the first of them where there are two. Alone it reads the text.
+: old-asked ( -- ) cli-options 0 0 cli-old-text-option ;
+: fuel-asked ( -- ) cli-options true cli-state opt-elab-fuel-given ! ;
+T{ old-asked composition cli-check  fuel-asked composition cli-check  old-asked identity-text cli-check
+   cli-options composition cli-check -> 4 4 0 0 }T
+[defined] >string-execute [if]
+: old-said ( -- c-addr u ) s" --old-text goes only with a LeanForth text (FILE.lf)" ;
+: fuel-said ( -- c-addr u ) s" --elab-fuel goes only with a LeanForth text (FILE.lf)" ;
+T{ old-asked composition ' old-said said  fuel-asked composition ' fuel-said said
+   fuel-asked 0 0 cli-old-text-option composition ' old-said said -> 4 true 4 true 4 true }T
+[then]
+cli-options
+
 \ A text's report and run (cli/leanforth-text.fs): elaboration data that
 \ is refused (exit 4; the text not checked), a text of only #check lines
 \ (nothing for the kernel, exit 0), --elab-fuel given, a step log that
@@ -647,7 +660,28 @@ cli-options
   context-main context-use r> context-free throw ;
 ' throw-at-1 is lf-env-before-final
 T{ stopped -> 5 outcome-invalid 1 1 1 }T
+\ A text with an axiom of its own, which alone gives 6, keeps that fault's 5.
+s" leanforth-cli-own-axiom.lf" scratch-file 2constant own-axiom
+:noname ( -- ) own-axiom w/o create-file throw >r
+  s\" kernel-form\naxiom cheat\n  Prop\nend cheat\ndef d\n  Prop\n:=\n  cheat\nend d\n"
+  r@ write-file throw r> close-file throw ; execute
+: text-code ( -- code not-proved# )
+  context-new throw >r r@ context-use cli-options own-axiom cli-check cli-not-proved @
+  context-main context-use r> context-free throw ;
+T{ text-code -> 5 1 }T
 ' lf-env-no-fault is lf-env-before-final
+T{ text-code -> 6 2 }T
+\ A run that loses its environment after the first check judges nothing and tells nothing of
+\ a library.
+: lost-id ( -- ) lf-env-limit 1 = if 0 ck-state ck-env-id ! then ;
+' lost-id is lf-env-before-final
+[defined] >string-execute [if]
+T{ ' text-code >string-execute s" in the library" search nip nip -> 5 0 false }T
+[then]
+' lf-env-no-fault is lf-env-before-final
+\ Every more severe code of a text stays when the text's own axioms are counted.
+: outranked? ( -- flag ) true 6 1 do i exit-not-proved worse-code i = and loop ;
+T{ outranked? -> true }T
 
 \ NOT PROVED from a slot: composition checked as check --record checks
 \ it, then its accepted slot given the unlisted axiom bit before the

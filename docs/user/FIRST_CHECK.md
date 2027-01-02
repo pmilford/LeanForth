@@ -5,7 +5,7 @@ not yet passed its review gate (`AGENTS.md`). Every result it accepts is
 printed *accepted*, with the axioms the result depends on. Until the
 owner has approved the checker, Lean's own kernel is the referee. What it
 checks is a proof that Lean produced and exported; LeanForth text is checked by
-`leanforth check FILE.lf` since 2026-11-12 ([checking a file](LEANFORTH_SYNTAX.md#checking-a-file)),
+`leanforth check FILE.lf` since 2026-11-12, now with `--old-text` ([checking a file](LEANFORTH_SYNTAX.md#checking-a-file)),
 but nothing on this page is LeanForth input.
 
 This page shows one real check from start to end: the `composition`

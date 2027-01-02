@@ -29,8 +29,8 @@
 \
 \ Untrusted: the words build terms, which only the checker can accept.
 \ Since plan task 8.2.1c the command line loads this module in the
-\ checker's Gforth (cli/check-lf.fs: leanforth check FILE.lf), which
-\ hands the declarations a run made to the kernel through export.fs; the
+\ checker's Gforth (cli/check-lf.fs: leanforth check --old-text FILE.lf),
+\ which hands the declarations a run made to the kernel through export.fs; the
 \ kernel itself never loads it (tests/author/check_author.py checks that
 \ src/core and src/kernel never require src/author). With a library
 \ (library.fs) each line is looked ahead before it runs (see below).

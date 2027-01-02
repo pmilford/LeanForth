@@ -700,7 +700,7 @@ each other).
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text-1` to `-4`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,
-  `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-learned`, `-beside`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
+  `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-learned`, `-beside`, `-texts`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says

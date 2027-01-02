@@ -53,9 +53,9 @@
 \ fuel or room), 4 malformed input (also a malformed command line, or a
 \ file that cannot be opened or created), 5 an internal fault (a Forth
 \ exception, a check that threw, a publisher fault), 6 all accepted but
-\ some NOT PROVED, only with --strict-axioms: by default NOT PROVED keeps
-\ Lean's code (owner, 2026-11-04), 7 accepted, but other constants than
-\ those of Lean's module file (elab --compare). When codes
+\ some NOT PROVED, with --strict-axioms or --final, or a LeanForth text's own in check:
+\ else NOT PROVED keeps Lean's code (owner, 2026-11-04), 7 accepted, but other
+\ constants than those of Lean's module file (--compare). When codes
 \ differ, the most severe wins, in the order 5, 4, 1, 3, 2, 6, 7, 0. cli-main
 \ leaves the host with status 100 + code, so that bin/leanforth tells
 \ LeanForth's codes from the host's own failures (Gforth ends with 0 or 1
@@ -198,6 +198,7 @@ begin-structure /cli-run
   2 cells +field opt-elab       \ the library's elaboration data (--elab-data), or 0 0
   field: opt-elab-fuel          \ elaboration steps of a declaration (--elab-fuel)
   field: opt-elab-fuel-given    \ true: --elab-fuel was given
+  field: opt-old-text           \ true: --old-text, which the launcher has followed
   2 cells +field opt-simp-hide  \ --simp-hide's file of lemmas left out, or 0 0
   2 cells +field opt-steps      \ the step log's file, or - (--steps), or 0 0
   field: run-steps-fid          \ the step log's file while it is written
@@ -255,6 +256,7 @@ manifest: cli-manifest
 16777216 constant takes-convert
 33554432 constant takes-olean
 67108864 constant takes-machine
+134217728 constant takes-old-text
 
 \ Options. cli-options also forgets the file names, any mistake and an
 \ earlier command's memory limit per check (cli-fed-run sets this one's).
@@ -418,8 +420,7 @@ end-structure
   ['] cli-axiom-named cli-each-axiom
   cli-axioms-named @ 0= if ." an axiom" then  cli-unnamed. ;
 : cli-not-proved. ( d -- )
-  dup decl-outcome over decl-axioms not-proved?
-  if ." ; NOT PROVED: " cli-depends. else drop then ;
+  dup decl-not-proved? if ." ; NOT PROVED: " cli-depends. else drop then ;
 \ Declaration d's line: its name and the verdict its slot holds.
 \ In a run of a snapshot (ADR 0020 D4, OQ-3) a verdict says where it comes
 \ from: taken from the snapshot, not re-checked; or checked in this run
@@ -465,8 +466,11 @@ end-structure
   dup decl-outcome lf-check-failed. ;
 : cli-verdict. ( d -- )
   dup cli-labelled? if dup lf-env-origin cli-labelled. else cli-plain. then ;
+defer cli-statement. ( d -- )   \ a line of what it says, of a text's own
+' drop is cli-statement.
 : cli-verdict ( d -- )
   dup cli-name. ." : " dup cli-verdict. dup cli-not-proved. cr
+  cli-text-file? if dup cli-statement. then
   dup decl-accepted? if drop else cli-why. then ;
 \ A declaration the stopped run never reached: verdict not checked, said
 \ so that it cannot be read as skipped, the verdict of an unsafe or
@@ -572,7 +576,7 @@ end-structure
   outcome-full cli-count-of @ if cli-ops ops-room. @ execute then
   cli-over-memory? if cli-per-check-note then
   outcome-exhausted cli-count-of @ if cli-fuel-note then
-  cli-not-proved-noted ;
+  cli-text-file? 0= if cli-not-proved-noted then ;   \ (a text's: cli-library-note)
 
 \ After the run, counted: the verdicts, the summary and the notes; or why
 \ there was no run, when no environment could be made or used.
@@ -1322,15 +1326,19 @@ is cli-text-run
   cli-hide-alone? if cli-hide-alone exit then
   cli-elab-alone? if cli-elab-alone exit then
   cli-elab-layered? if cli-elab-layers exit then 0 ;
-: cli-steps-misplaced? ( -- code true | false )
-  cli-steps? 0= if false exit then
-  s" --steps goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-: cli-elab-fuel-misplaced? ( -- code true | false )
-  cli-state opt-elab-fuel-given @ 0= if cli-steps-misplaced? exit then
-  s" --elab-fuel goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-: cli-elab-misplaced? ( -- code true | false )
-  cli-state opt-elab @ 0= if cli-elab-fuel-misplaced? exit then
-  s" --elab-data goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
+\ The options that only a LeanForth text takes, and what each says beside another file.
+texts-begin
+s" --elab-data goes only with a LeanForth text (FILE.lf)" text,
+s" --old-text goes only with a LeanForth text (FILE.lf)" text,
+s" --elab-fuel goes only with a LeanForth text (FILE.lf)" text,
+s" --steps goes only with a LeanForth text (FILE.lf)" text,
+texts-end constant cli-text-only
+: cli-text-only? ( x k -- x flag ) case   \ whether the k-th of them is given
+    0 of cli-state opt-elab @ endof  1 of cli-state opt-old-text @ endof
+    2 of cli-state opt-elab-fuel-given @ endof  cli-steps? swap endcase ;
+: cli-text-misplaced? ( -- code true | false )
+  0 4 ['] cli-text-only? find-index dup 0= if exit then
+  drop cli-text-only texts-at cli-misuse-snap true ;
 : cli-text-refused ( -- code | 0 )
   cli-text-misused? if cli-text-misuse exit then
   cli-elab-misuse ?dup if exit then cli-snap-misuse ;
@@ -1338,10 +1346,10 @@ is cli-text-run
   cli-text-refused ?dup if exit then
   cli-opens? 0= if ." error: cannot open the LeanForth text" cr exit-malformed exit then
   cli-env-opens? 0= if cli-unopened exit then
-  cli-library-file nip if cli-unchecked-note then ['] cli-text-run cli-fed-run ;
+  ['] cli-text-run cli-fed-run ;
 : cli-text? ( -- code true | false )
   cli-text-file? if cli-text-command true exit then
-  cli-elab-misplaced? if true exit then
+  cli-text-misplaced? if true exit then
   cli-state opt-env @ 0= if false exit then
   s" --env goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
 \ With an export (it must open), the export checked against the snapshot. How the checker
@@ -1484,7 +1492,8 @@ end-structure
   cli-paths cli-clash if cli-clash. exit-malformed else 0 then ;
 : check-command ( -- code )
   cli-start false cli-clashing ?dup if exit then
-  cli-strict? cli-strict-axioms! cli-misused? if cli-misuse-record exit then
+  cli-strict? cli-strict-axioms!
+  cli-misused? if cli-misuse-record exit then
   cli-text? if exit then cli-any-misused? if cli-misuse-any exit then
   cli-jobs-misused? if cli-misuse-jobs exit then
   cli-per-check-misused? if cli-misuse-per-check exit then
@@ -1677,10 +1686,13 @@ defer cli-convert-run ( -- code )
   ."     declarations skipped, as Lean's replay skips them (5.2.7); several of" cr
   ."     these are merged but their review gates are open" cr
   ."     (docs/project/PROJECT_PROGRESS.md)" cr ;
+: cli-text-final. ( -- )
+  ."   check FILE.lf: a LeanForth text as the final run of elab; it needs the" cr
+  ."     seeds and Lean's module files (docs/user/LF_TEXT.md)" cr ;
 : cli-text-check. ( -- )
-  ."   check [--env EXPORT | --snapshot FILE] FILE.lf: a LeanForth text, its" cr
-  ."     declarations built by LeanForth's words and checked as an export's" cr
-  ."     (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not" cr
+  ."   check --old-text FILE.lf, or with --env EXPORT or --snapshot FILE: an older" cr
+  ."     text (kernel-form): its declarations built by LeanForth's words and" cr
+  ."     checked as an export's, one at a time (--jobs does not apply yet); not" cr
   ."     with --json, --record or --save-snapshot" cr ;
 : cli-warm-what. ( -- )
   ."   warm: the same for one attempt after the other, the imports loaded once" cr
@@ -1708,12 +1720,11 @@ defer cli-convert-run ( -- code )
 \ Python 3 and the pinned Lean (the owner's V1 decision of 2026-11-13).
 : cli-verify-what. ( -- )
   ."   verify: one Forth word against its contract (plan 8.4.1, V1): pinned Lean" cr
-  ."     writes the proofs, this checker re-checks them, a receipt records it;" cr ;
-: cli-verify-needs. ( -- )
+  ."     writes the proofs, this checker re-checks them, a receipt records it;" cr
   ."     needs Python 3 and the pinned Lean 4.35.0 (owner, 2026-11-13: V1 only)" cr ;
 : cli-checks. ( -- )
-  ." supported:" cr cli-check-input. cli-check-rules. cli-text-check.
-  cli-elab-what. cli-other-commands. cli-verify-what. cli-verify-needs. ;
+  ." supported:" cr cli-check-input. cli-check-rules. cli-text-final. cli-text-check.
+  cli-elab-what. cli-other-commands. cli-verify-what. ;
 : cli-lacks. ( -- )
   ." not yet supported (check answers unsupported or unknown, exit 2):" cr
   ."   a block with both safe and unsafe members (5.2.7 part b)," cr
@@ -1753,6 +1764,9 @@ defer cli-convert-run ( -- code )
 
 \ ---------------------------------------------------------------------------
 \ help, one part per kind of command.
+: cli-text-usage. ( -- )
+  ."   check [--lean-path DIR] [--seeds DIR] [OPTIONS OF elab] FILE.lf" cr
+  ."       check a LeanForth text: elab --final of it" cr ;
 : cli-check-usage. ( -- )
   ."   check [--no-manifest] [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--strict-axioms] [--any-lean-version] [--jobs N] [--progress[=SECONDS]]" cr
@@ -1770,7 +1784,8 @@ defer cli-convert-run ( -- code )
   ."       exporter version in format 3.1.0, its verdicts still Lean 4.35.0's;" cr
   ."       --machine-code asks that the checker run as machine code (the report" cr
   ."       says whether it did); --no-machine-code runs it as Forth;" cr
-  ."       --save-snapshot FILE writes the checked environment to FILE" cr
+  ."       --save-snapshot FILE writes the checked environment to FILE" cr ;
+: cli-olean-usage. ( -- )
   ."   check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources]" cr
   ."         [--save-snapshot FILE] [...]" cr
   ."       the same for the constants of MODULE's module files (.olean) and those" cr
@@ -1778,7 +1793,8 @@ defer cli-convert-run ( -- code )
   ."       unsafe and partial constants are left out and counted" cr
   ."   check --olean MODULE --lean-path DIR --session [--constants N]" cr
   ."       the same constants (the first N) one after another in one session of" cr
-  ."       the kernel, with the time and memory at every 10,000" cr
+  ."       the kernel, with the time and memory at every 10,000" cr ;
+: cli-snapshot-usage. ( -- )
   ."   check --snapshot FILE [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--no-manifest] [--jobs N] [--snapshot LAYER]... [--snapshot-stale-ok]" cr
   ."         [EXPORT]" cr
@@ -1790,16 +1806,20 @@ defer cli-convert-run ( -- code )
   ."       of one of the two verdict versions before this build's, what this" cr
   ."       build's changes can reach is checked again, the rest carried;" cr
   ."       --snapshot-stale-ok shows instead what is not carried, or every" cr
-  ."       result of an older one, labelled stale, never this build's verdict" cr
+  ."       result of an older one, labelled stale, never this build's verdict" cr ;
+: cli-record-usage. ( -- )
   ."   check [--no-manifest] [--fuel N] [--fast] [--strict-axioms]" cr
   ."         --record RECORD EXPORT" cr
-  ."       the same for a small export, and write its run record to RECORD" cr
-  ."   check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] [--jobs N]" cr
+  ."       the same for a small export, and write its run record to RECORD" cr ;
+: cli-old-text-usage. ( -- )
+  ."   check --old-text | --env EXPORT | --snapshot FILE" cr
+  ."         [--fuel N] [--resources] [--jobs N]" cr
   ."         [--strict-axioms] [--no-manifest] [--memory-per-check MB]" cr
   ."         [--elab-data DATA [--simp-hide NAMES]] [--elab-fuel N] [--steps FILE|-]" cr
   ."         FILE.lf" cr
-  ."       check a LeanForth text, against Lean's library EXPORT or a snapshot" cr
-  ."       FILE of one: its declarations built by the words, checked as an export's;" cr
+  ."       check an older text (kernel-form), alone or with EXPORT or a snapshot" cr
+  ."       FILE of one: its declarations built by the words, checked as an" cr
+  ."       export's, each shown with its statement; an axiom of its own: exit 6;" cr
   ."       DATA: the library's elaboration data (scripts/export-elab.sh); N: the" cr
   ."       elaborator's steps per declaration (default 100000000; out of them:" cr
   ."       exit 3); NAMES: lemmas of the default simp set to leave out, one" cr
@@ -1892,15 +1912,18 @@ defer cli-convert-run ( -- code )
   ."   help           this text" cr ;
 : cli-usage. ( -- )
   ." usage: leanforth COMMAND [OPTION]... [FILE]..." cr
-  cli-check-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.
+  cli-text-usage. cli-check-usage.
+  cli-olean-usage. cli-snapshot-usage. cli-record-usage.
+  cli-old-text-usage. cli-elab-usage. cli-other-usage.
+  cli-verify-usage. cli-verify-meaning.
   cli-info-usage. cli-engine-usage. ;
 : cli-codes. ( -- )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
   ."   2 unsupported or unknown, 3 a resource limit, 4 malformed input or" cr
   ."   command line, 5 an internal fault, 6 all accepted but some NOT PROVED" cr
-  ."   (with --strict-axioms or --final; else 0) or accepted on trust alone" cr
-  ."   (elab --trust-imports), 7 accepted but not all as in" cr
-  ."   Lean's module file (elab --compare); the most severe of" cr
+  ."   (with --strict-axioms, --final or check FILE.lf; else 0) or accepted on" cr
+  ."   trust alone (elab --trust-imports), 7 accepted but not all as in" cr
+  ."   Lean's module file (--compare); the most severe of" cr
   ."   5, 4, 1, 3, 2, 6, 7 wins" cr ;
 : help-command ( -- code ) cli-usage. cli-codes. exit-accepted ;
 
@@ -1993,6 +2016,7 @@ end-structure
   dup cli-fuel-most > if drop c" an elaboration fuel above 9007199254740991" cli-wrong
     exit then
   cli-state opt-elab-fuel ! 2drop true cli-state opt-elab-fuel-given ! ;
+: cli-old-text-option ( c-addr u -- ) 2drop true cli-state opt-old-text ! ;
 : cli-steps-option ( c-addr u -- ) cli-state opt-steps cli-text! ;
 : cli-simp-hide-option ( c-addr u -- ) cli-state opt-simp-hide cli-text! ;
 : cli-elab-fuel-option ( c-addr u -- )
@@ -2093,6 +2117,7 @@ name-table: cli-option-table
 ' cli-env-option takes-env cli-option, --env
 ' cli-elab-option takes-elab cli-option, --elab-data
 ' cli-elab-fuel-option takes-elab cli-option, --elab-fuel
+' cli-old-text-option takes-old-text cli-option, --old-text
 ' cli-steps-option takes-elab cli-option, --steps
 ' cli-simp-hide-option takes-elab cli-option, --simp-hide
 ' cli-syntax-option takes-syntax cli-option, --syntax
@@ -2126,6 +2151,7 @@ takes-no-manifest takes-fuel or takes-fast or takes-checked or constant checking
 checking-set takes-record or takes-resources or takes-json or takes-strict or
 takes-any-lean or takes-jobs or takes-save or takes-snapshot or takes-progress or takes-stale or
 takes-memory or takes-env or takes-elab or takes-olean or takes-machine or
+takes-old-text or
 constant check-set
 checking-set constant replay-set
 checking-set takes-detail or takes-name or takes-latex or takes-statement or

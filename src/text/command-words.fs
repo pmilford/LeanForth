@@ -6,6 +6,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./hole-words.fs
+require ./scope-tree.fs
 
 bridge-open
 text-open
@@ -85,10 +86,13 @@ command-forms ' variables-command has-words variable
   dup 1 child-of ['] node? any-child?
   if variables-command else 1 s" omit[" names-at-out then ;
 command-forms ' omit-out has-words omit
-\ c in d: c stands before d, whose names are its own.
+\ c in d: c stands before d, whose names are its own, but for those that c gives.
+: names-before-in ( stx -- )   \ by `variable .. in`
+  none-taken  dup s" variable" kind-is? if ['] local+ swap variables-told else drop then
+  locals-outer ;
 : in-command ( stx -- )
-  dup 0 child-of ['] command-form in-words-or-lean  s" in" word-out  none-taken
-  2 child-of dup 0 line-for command-form ;
+  dup 0 child-of ['] command-form in-words-or-lean  s" in" word-out
+  dup 0 child-of names-before-in  2 child-of dup 0 line-for command-form ;
 command-forms ' in-command has-words in
 : comment-command ( stx -- ) stx-text in-words 0= ?words ;
 command-forms ' comment-command has-words moduleDoc

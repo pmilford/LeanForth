@@ -9,7 +9,8 @@ the owner approved as the design, exist in `src/author/` (plan task
 run them, get your mistakes back with line and column, and print the
 result back as words or in Lean's notation. Since 2026-11-12 (plan tasks
 8.2.1c and 8.2.1d, [ADR 0017 Amendment 2](../adr/0017-leanforth-syntax.md#amendment-2-leanforth-text-checked-by-the-kernel-2026-11-12))
-**`leanforth check FILE.lf` checks such a file with LeanForth's checker**,
+**`leanforth check --old-text FILE.lf` checks such a file with LeanForth's checker**, and so does `check` with a library
+(without either, a text [goes to the newer reader](COMMAND_LINE.md#checking-leanforth-text)),
 and with `--env EXPORT` the file uses the constants of Lean's library
 (such as `Nat`, `Eq.refl` and `Nat.add_comm` from `Init`) by their Lean
 names: see [checking a file](#checking-a-file). The words have still to
@@ -23,7 +24,7 @@ reach the checker from Lean exports ([workflows](WORKFLOWS.md#checking-a-theorem
 
 **Trust.** The words decide nothing. They only build terms; only the
 checker can accept a theorem, and the checked statement can always be
-printed back for you to read. `leanforth check FILE.lf` runs the text in
+printed back for you to read. `leanforth check --old-text FILE.lf` runs the text in
 the checker's own Gforth, with only LeanForth's words visible to it (ADR
 0017 Amendment 1, A5), and hands the declarations to the kernel as export
 records; the kernel's modules themselves never load `src/author/` (a test
@@ -355,14 +356,16 @@ create text 8192 allot  variable text#
 
 ## Checking a file
 
-`leanforth check FILE.lf` runs a file of LeanForth text and checks every
+`leanforth check --old-text FILE.lf`, or `check` with a library (`--env`, `--snapshot`), runs a file of LeanForth text of this kind and checks every
 theorem, definition and axiom it declares with LeanForth's checker, the
 one that checks Lean's exports; the report is the same as for an export
 ([the command line](COMMAND_LINE.md#checking-leanforth-text)):
 
 ```console
-$ bin/leanforth check tests/author/01-identity.lf
+$ bin/leanforth check --old-text tests/author/01-identity.lf
+note: an older text, read by the older reader; below each verdict, what it says
 identity: accepted; axioms: none
+  identity : ∀ {P : Prop}, P → P
 1 declaration: 1 accepted
 accepted: 1; axioms: none
 ```
@@ -389,8 +392,9 @@ end add_zero'
 ```
 
 ```console
-$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -3
+$ bin/leanforth check --env tests/author/init-slice.ndjson tests/author/19-add-zero.lf | tail -4
 add_zero': accepted; axioms: none
+  add_zero' : (n : Nat) → n + 0 = n
 60 declarations: 60 accepted
 accepted: 60; axioms: none
 ```
@@ -403,7 +407,7 @@ theorem add_zero' (n : Nat) : n + 0 = n := Eq.refl n
 ```
 
 The export `tests/author/init-slice.ndjson` holds the 59 declarations of
-`Init` these examples need; the first 59 lines of the report are theirs,
+`Init` these examples need; behind the first line of the report 59 are theirs,
 checked before the file's. With all of `Init`'s export, or a snapshot of
 it (`--snapshot FILE`), the file is checked the same way.
 
@@ -844,7 +848,7 @@ own words are unknown names too: `A dup` in a proof stops at `dup`.
   file uses them from a library export (`tests/author/08-monoid.lf` uses a
   class that Lean declared). `n lit#` is the literal n, `i proj# NAME` a
   projection.
-- **Checking.** `leanforth check FILE.lf` checks the whole file when it
+- **Checking.** `leanforth check --old-text FILE.lf` checks the whole file when it
   ends, not each declaration at its `end NAME` (plan 8.2.1g); the prompt
   and Forth programs (`lf-prompt`, `lf[ … ]lf`) are not built (8.2.1e);
   `--json` and run records do not take a text yet.
