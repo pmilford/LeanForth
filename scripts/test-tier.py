@@ -417,9 +417,12 @@ class Inputs:
             changed_tests.named_files(exported), self.tracked, self.cache, self.index)
 
     def normal(self, text):
-        """TEXT without the checkout's path, and without timeout's -k, which changes nothing in a run that passes."""
+        """TEXT without the checkout's path, and without timeout's -k, which changes nothing in a run that passes.
+        The seeds and programs that lie in the main checkout keep their whole path there too, as in a worktree: a pass
+        of one counts in the other (2027-01-01: a push ran 61 targets again for SEED= alone)."""
         text = re.sub(r"\btimeout -k \d+ ", "timeout ", text)
-        return text.replace(self.top + "/", "").replace(self.top, ".")
+        beside = r"(?!\.tools/|\.claude/work/)" if os.path.isdir(os.path.join(self.top, ".git")) else ""
+        return re.sub(re.escape(self.top) + f"(?:/{beside}|(?!/))", lambda m: "" if m[0].endswith("/") else ".", text)
 
     def environment(self):
         """The variables make exports to every recipe (beyond the caller's own), normalized."""
@@ -506,10 +509,14 @@ class Inputs:
             self.uses[key] = changed_tests.closure(start, self.loads)
         return self.uses[key]
 
-    def outside(self, name, opened):
+    def outside(self, name, opened, unchanged=""):
         """Why a run of target NAME that OPENED these files read more than files of the tree: its recipe's reasons
-        and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)"""
+        and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)
+        UNCHANGED is a folder outside the tree that is as it was: the recipe may name it, or a path down from it."""
         text, reached = self.recipe(name) or "", self.might_read(name)
+        if unchanged:
+            text = re.sub(re.escape(unchanged) + r"(?![^\s\"';]*/\.\.)(?=[/\s\"';]|$)", "@UNCHANGED@", text)
+            text = re.sub(r"\bMATHLIB=(?:@UNCHANGED@|DIR\b)", "", text)   # (DIR: the Makefile's message when there is none)
         why = [f"its recipe {w}" for rule, w in changed_tests.UNRESOLVED if rule.search(text)]
         if not changed_tests.named_files(text) & set(self.tracked):
             why.append(NAMES_NOTHING)

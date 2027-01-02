@@ -725,9 +725,12 @@ class Push(Base):
         self.remote = self.repo.path.parent / "remote.git"
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True,
                        capture_output=True)
-        for name in ("push.sh", "tested-tree.py", "test-tier.py", "changed-tests.py", "test-classes.py",
+        for name in ("push.sh", "test-run.py", "mutants.py", "tested-tree.py", "test-tier.py", "changed-tests.py", "test-classes.py",
                      "check-tactic-plugins.py", "core_limit.py", "gforth_pin.py", "reads.py", "start-limit.sh"):
             shutil.copy(ROOT / "scripts" / name, self.repo.path / "scripts" / name)
+        (self.repo.path / "tests/support").mkdir(exist_ok=True)
+        for name in ("bounded_run.py", "parallel_runs.py"):
+            shutil.copy(ROOT / "tests/support" / name, self.repo.path / "tests/support")
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")
         self.repo.stub("scripts/check-forth-quality.py", "import sys\nprint('quality stub', *sys.argv[1:])\n")
@@ -741,6 +744,14 @@ class Push(Base):
 
     def push(self, *args, **env):
         return self.repo.run("bash", "scripts/push.sh", *args, **env)
+
+    def row(self):
+        """The last line of the tracked log of what was run."""
+        return (self.repo.path / "docs/development/ci-results.log").read_text().splitlines()[-1]
+
+    def library_change(self, text=": free-word 7 ;\n"):
+        self.repo.write("src/lib/free.fs", text)
+        self.repo.commit("a library")
 
     def remote_head(self):
         return subprocess.run(["git", "--git-dir", str(self.remote), "rev-parse", "main"], capture_output=True,
@@ -769,9 +780,9 @@ class Push(Base):
         self.repo.commit("docs")
         out = self.assertRan(self.push("--dry-run"))
         self.assertIn("tier docs", out)
-        self.assertIn("targets would run: make check-docs JOBS=2 LEAN_CACHE=1", out)
-        for text in ("coverage-check would run", "check-rest would run", "test073 would run", "LEAN_CACHE=0",
-                     "tier full"):
+        self.assertRegex(out, r"(?m)^unit  check-docs@forth .*: make check-docs JOBS=1 LEAN_CACHE=1 ")
+        self.assertRegex(out, r"1 jobs at .* h of work .* minutes, 2 at a time")
+        for text in ("coverage-check", "check-rest", "gforth073", "LEAN_CACHE=0", "tier full"):
             self.assertNotIn(text, out)
         self.assertIn("warning: no daily run recorded", out)
         self.assertEqual((self.remote_head(), self.records(), self.repo.logged()), (before, [], []))
@@ -780,20 +791,27 @@ class Push(Base):
         self.code_change()
         out = self.assertRan(self.push("--dry-run"))
         self.assertIn("tier full", out)
-        for text in ("test would run: make test JOBS=2 LEAN_CACHE=1",
-                     "testfast would run: make test-unit JOBS=2 LEAN_CACHE=1",
-                     "check-rest would run: make check-rest JOBS=2 LEAN_CACHE=1"):
-            self.assertIn(text, out)
-        for text in ("LEAN_CACHE=0", "test073", "gforth073", "coverage-check would run"):
+        for job in ("test-lib@forth", "test-lib@fast", "test-lib@code", "test-cli@forth", "reference-front@forth"):
+            self.assertRegex(out, f"(?m)^(unit |long ) {job} .* LEAN_CACHE=1 ")
+        for text in ("LEAN_CACHE=0", "test073", "gforth073", "coverage-check"):
             self.assertNotIn(text, out)
-        self.repo.write("src/lib/free.fs", ": free-word 7 ;\n")
-        self.repo.commit("a library")
+        self.library_change()
         out = self.assertRan(self.push("--dry-run"))
-        self.assertNotIn("gforth073", out)
-        self.assertNotIn("073 would run", out)
+        self.assertNotIn("073", out)
         # Owner, 2026-11-19: the branch coverage check, never the whole-suite ratchet, at a push.
-        self.assertIn("cover-changed would run: make cover-changed BASE=", out)
+        self.assertRegex(out, r"(?m)^gate  cover-changed@gate .*: make cover-changed BASE=")
         self.assertNotIn("coverage-focus", out)
+
+    def test_options_reach_the_tests(self):
+        self.repo.write("./docs/A.md", "# docs\n")
+        self.repo.commit("docs")
+        out = self.assertRan(self.push("--dry-run", "--no-cache", "--full"))
+        self.assertIn("tier full", out)
+        self.assertRegex(out, r"(?m)^long  test-cli@forth .* LEAN_CACHE=0 ")
+        self.assertNotIn("LEAN_CACHE=1", out)
+        self.assertRan(self.push("--no-cache", "--full"))
+        self.assertIn("tier full", self.row())
+        self.assertEqual({r["lean_cache"] for r in self.records()}, {"0"})
 
     def test_jobs_follow_the_load(self):
         """Owner, 2026-11-17: 5 jobs when at most two heavy processes run, else 2; CPU mode day 2;
@@ -804,7 +822,7 @@ class Push(Base):
                           ({"LF_HEAVY_COUNT": "3"}, "2"), ({"LF_HEAVY_COUNT": "0", "JOBS": "7"}, "7")):
             out = self.assertRan(self.push("--dry-run", **env))
             self.assertIn(f"push.sh: JOBS={jobs} ", out, env)
-            self.assertIn(f"make check-rest JOBS={jobs} ", out, env)
+            self.assertIn(f", {jobs} at a time", out, env)
         self.repo.write(".claude/work/CPU_MODE", "day\n")
         self.assertIn("push.sh: JOBS=2 (CPU mode day)", self.assertRan(self.push("--dry-run", LF_HEAVY_COUNT="0")))
 
@@ -826,9 +844,9 @@ class Push(Base):
         out = self.assertRan(self.push())
         self.assertEqual(self.remote_head(), self.repo.git("rev-parse", "HEAD"))
         self.assertEqual(self.repo.git("log", "-1", "--format=%s"), f"Record the local CI of {tested_head[:7]}")
-        line = (self.repo.path / "docs/development/ci-results.log").read_text().splitlines()[-1]
+        line = self.row()
         self.assertIn("--base origin/main\n", out)
-        for text in ("progress 0; forth-quality 0; verdict-version 0; suites exit 0", "tier docs", "targets ran: exit 0",
+        for text in ("progress 0; forth-quality 0; verdict-version 0; suites exit 0: ran here: check-docs@forth passed ", "tier docs", "targets reused: ",
                      "not run (tier docs does not reach them): test, testfast, check-rest",
                      "daily run: none recorded", "gforth 1.0.2 stub"):
             self.assertIn(text, line)
@@ -837,24 +855,139 @@ class Push(Base):
         self.code_change()
         tested_head = self.repo.git("rev-parse", "HEAD")
         self.assertRan(self.push())
-        line = (self.repo.path / "docs/development/ci-results.log").read_text().splitlines()[-1]
-        for text in ("tier full", "test ran: exit 0", "testfast ran: exit 0", "check-rest ran: exit 0", "testcode ran: exit 0"):
+        line = self.row()
+        for text in ("tier full", "test reused: ", "testfast reused: ", "check-rest reused: ", "testcode reused: ", "test-lib@forth passed ",
+                     "test-lib@fast passed ", "test-lib@code passed ", "reference-front@forth passed "):
             self.assertIn(text, line)
         self.assertNotIn("LEAN_CACHE=0", line)
-        self.assertNotIn("test073 ran", line)
-        self.assertTrue((self.repo.path / f".claude/work/ci/{tested_head[:7]}-check-rest.log").exists())
+        self.assertNotIn("073", line.partition("not run in a tier")[0])
+        self.assertTrue((self.repo.path / f".claude/work/ci/{tested_head[:7]}-run/logs/reference-front@forth.1.log").exists())
+
+    def ran_on_a_branch(self):
+        """A library changed on a branch, its full run in a worktree of its own, and the branch merged: the runs there."""
+        self.repo.git("checkout", "-q", "-b", "work")
+        self.library_change()
+        self.repo.git("checkout", "-q", "main")
+        tree = self.repo.path.parent / "worktree"
+        self.repo.git("worktree", "add", "-q", str(tree), "work")
+        run = subprocess.run([sys.executable, "scripts/test-run.py", "run", str(self.repo.path.parent / "out"), "--base", "main", "--spare", "1",
+                              "--no-gates"], cwd=tree, env=self.repo.env, capture_output=True, text=True)
+        self.assertRan(run)
+        self.assertIn("gforth10 tests/lib/a.fs", self.repo.logged())
+        self.repo.write("./docs/A.md", "# main has moved\n")
+        self.repo.commit("a page")
+        self.repo.git("merge", "-q", "--no-ff", "-m", "merge", "work")
+        self.repo.log.unlink()
+
+    def test_what_the_branch_passed_is_not_run_again(self):
+        self.ran_on_a_branch()
+        self.assertRan(self.push())
+        # A page came to main between the two: the check of the pages runs, and two checks that say nowhere what they read.
+        self.assertEqual(set(self.repo.logged()), {"check-docs", "check-portable-forth", "check-forth-quality"})
+        self.assertNotIn("test-lib", self.row().partition("; tier library")[0])
+        self.assertIn("cover-changed reused: ", self.row())
+
+    def test_a_source_changed_after_the_full_run_is_tested_again(self):
+        self.ran_on_a_branch()
+        self.library_change(": free-word 8 ;\n")
+        before = self.remote_head()
+        self.assertIn("not pushed", self.assertRan(self.push(STUB_FAIL_ON="tests/lib/a.fs"), 1))
+        self.assertEqual(self.remote_head(), before)
+        self.repo.log.unlink()
+        self.assertRan(self.push())
+        logged = self.repo.logged()
+        for text in ("gforth10 tests/lib/a.fs", "gforthfast tests/lib/a.fs", "gforth10 mutants "):
+            self.assertTrue([e for e in logged if e.startswith(text)], f"{text}: {logged}")
+
+    def test_passes_on_other_inputs_do_not_count(self):
+        """The same commits with another Gforth, and with records that are none: all runs again."""
+        self.ran_on_a_branch()
+        other = {"STUB_GFORTH_VERSION": "gforth 1.0.3 stub"}
+        out = self.assertRan(self.push("--dry-run", **other))
+        self.assertRegex(out, r"(?m)^unit  test-lib@forth ")
+        for path in self.repo.records.glob("*.json"):   # a run that failed, written by another program
+            path.write_text(json.dumps({**json.loads(path.read_text()), "exit": 1}))
+        self.assertRegex(self.assertRan(self.push("--dry-run")), r"(?m)^unit  test-lib@forth ")
 
     def test_failure_is_not_pushed(self):
         before = self.remote_head()
         self.code_change()
         out = self.assertRan(self.push(STUB_FAIL_ON="tests/lib/a.fs"), 1)
-        self.assertIn("test ran: exit 2", out)
+        self.assertRegex(out, r"failed: test-lib@forth: exit 2")
         self.assertIn("quality stub --strict --base origin/main", out, "main is compared with what was pushed, not with itself")
         self.assertIn("not pushed", out)
         self.assertEqual(self.remote_head(), before)
         for stub in ("STUB_PROGRESS", "STUB_VERDICT"):
             self.assertIn("not pushed", self.assertRan(self.push(**{stub: "1"}), 1))
             self.assertEqual(self.remote_head(), before)
+
+    def test_a_failure_keeps_the_passes_of_the_others(self):
+        before = self.remote_head()
+        self.code_change()
+        switch = pathlib.Path(f"{self.repo.log}.fail")
+        switch.write_text("tests/cli/cli.fs")
+        self.assertRan(self.push(), 1)
+        self.assertEqual(self.remote_head(), before)
+        passed = {c for r in self.records() for c in r["covers"]}
+        self.assertTrue({"test-lib", "test-front", "reference-front"} <= passed, passed)
+        self.repo.log.unlink()
+        switch.unlink()
+        self.assertRan(self.push())
+        self.assertEqual({e.split()[-1] for e in self.repo.logged()}, {"tests/cli/cli.fs"}, "only what failed runs again")
+        self.assertEqual(self.remote_head(), self.repo.git("rev-parse", "HEAD"))
+
+    def test_a_run_that_was_stopped_is_not_pushed(self):
+        before = self.remote_head()
+        self.code_change()
+        stop = self.repo.path / f".claude/work/ci/{self.repo.git('rev-parse', '--short', 'HEAD')}-run/STOP"
+        out = self.assertRan(self.push(STUB_HOOK=f"touch '{stop}'"), 1)
+        self.assertIn("stopped: OUT/STOP", out)
+        self.assertNotIn(" failed", out)
+        self.assertIn("suites exit 75: ", out)
+        self.assertIn("not pushed", out)
+        self.assertEqual(self.remote_head(), before)
+
+    def test_what_comes_to_main_during_the_run_is_not_pushed(self):
+        for hook in ("git -C '{0}' commit -q --allow-empty -m later", "echo more >> '{0}/README.md'"):
+            with self.subTest(hook):
+                before = self.remote_head()
+                self.code_change()
+                out = self.assertRan(self.push(STUB_HOOK=hook.format(self.repo.path)), 1)
+                self.assertIn("suites exit 0", out)
+                self.assertIn("HEAD or the files changed while the tests ran: not pushed", out)
+                self.assertEqual(self.remote_head(), before)
+
+    def test_what_comes_in_the_last_moment_is_not_pushed(self):
+        """Between the script's last look and its commit: a file that another stages stays out, a commit stops the push."""
+        script, place = self.repo.path / "scripts/push.sh", "# A tracked record of what was run"
+        text = script.read_text()
+        self.assertIn(place, text)
+        for act, code in (("echo ': late ;' > src/lib/late.fs; git add src/lib/late.fs", 0), ("git commit -q --allow-empty -m late", 1)):
+            with self.subTest(act):
+                script.write_text(text.replace(place, f"{act}\n{place}"))
+                self.repo.git("commit", "-q", "-m", "the script", "--", "scripts/push.sh")
+                before = self.remote_head()
+                out = self.assertRan(self.push(), code)
+                self.repo.git("fetch", "-q", "origin")
+                self.assertNotIn("src/lib/late.fs", self.repo.git("ls-tree", "-r", "--name-only", "origin/main").split())
+                if code:
+                    self.assertIn("a commit came to main at the last moment: not pushed", out)
+                    self.assertEqual(self.remote_head(), before)
+                else:
+                    self.assertEqual(self.remote_head(), self.repo.git("rev-parse", "HEAD"))
+                    self.repo.git("rm", "-q", "--cached", "src/lib/late.fs")
+                    self.repo.remove("src/lib/late.fs")
+
+    def test_the_log_tells_of_this_try_alone(self):
+        """A push that is stopped after one that came to its end at the same HEAD does not show the other's suites."""
+        self.code_change()
+        head = self.repo.git("rev-parse", "--short", "HEAD")
+        folder = self.repo.path / f".claude/work/ci/{head}-run"
+        folder.mkdir(parents=True)
+        (folder / "tier.txt").write_text("of an earlier try")
+        out = self.assertRan(self.push(STUB_HOOK=f"touch '{folder}/STOP'"), 1)
+        self.assertIn("suites exit 75: ", out)
+        self.assertNotIn("of an earlier try", out)
 
 
 if __name__ == "__main__":
