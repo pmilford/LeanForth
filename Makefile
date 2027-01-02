@@ -101,7 +101,7 @@ NO_CORE_DUMPS := $(shell prlimit --core=1:1 --pid $$PPID 2>/dev/null)
 # Every test command is stopped after TEST_TIMEOUT seconds and then fails,
 # so a looping test cannot stall a local run or CI. Uses GNU timeout(1).
 TEST_TIMEOUT ?= 1800
-# With LF_TIMING_LOG set (scripts/coverage.py sets it), each command also appends
+# With LF_TIMING_LOG set (scripts/push.sh sets it), each command also appends
 # "target seconds exit" to that file, so a normal CI run shows the slow tests.
 # timeout -k: a Gforth that was forking when SIGTERM came can hang for ever (2026-12-31), so SIGKILL follows 20 s later.
 RUN = $(if $(LF_TIMING_LOG),scripts/timed.sh $(or $@,unnamed) ,)timeout -k 20 $(TEST_TIMEOUT)
@@ -2024,7 +2024,7 @@ reference-hand-init:
 reference-convert-hand: RUN := timeout -k 20 3600
 reference-convert-hand:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/convert/check_convert_hand.py \
-	$(HAND_SNAPSHOT) $(HAND_ELAB) .claude/work/convert-hand
+	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-hand
 .PHONY: reference-convert-hand
 test-differential: reference-convert-hand
 # The converter on Init's theorems proved by a tactic block of two or more steps (converter
