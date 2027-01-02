@@ -126,7 +126,7 @@ def main():
         if before:
             full = work / "small"
             full.mkdir()
-            status, told, said = run(library, full / "c", shut_in("--size", "20000000", "--tmpfs", str(full)))
+            status, told, said = run(library, full / "c", [*before, "--size", "20000000", "--tmpfs", str(full)])
             want("a disk that is full: status 1, and said", status == 1 and "files" not in told and "space" in told["printed"], said[-600:])
 
         # The whole run.
