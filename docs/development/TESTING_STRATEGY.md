@@ -832,9 +832,13 @@ each other).
 
 **Pushes.** `scripts/push.sh` keeps the progress check, the strict Forth
 review and style check, the verdict-version check and the refusal on any failure. Its suites are the
-tier of `origin/main..HEAD`, run as `make tier` runs them: what a record of
-HEAD's tree, or of an earlier commit for what the change since cannot
-reach, stands for is reused, the rest runs. A push runs only its own tier
+tier of `origin/main..HEAD`. Since 2027-01-01 [the test runner](#the-test-runner-owner-2026-12-31) runs them: each
+target without a pass on the same inputs, one by one, with a memory limit, in worktrees of its own (`push-slot-N`, so
+beside another run too). So the passes of the branch's full run count, also those made in a worktree, and one failed
+target costs the passes of no other. Until then a suite was one `make` command: the push of batch 9 ran 3 h 25 min and
+lost 2 h 33 min of it to one failed test. Nothing is pushed when a target failed, hung or passed only the second time, when
+the run was stopped, or when HEAD or a file of the checkout changed meanwhile. The checks of the whole repository
+(`make pre-tier-cheap`) are the branch's, not the push's. Its logs and times are in `.claude/work/ci/<hash>-run/`. A push runs only its own tier
 (owner, 2026-11-17): a documentation push the documentation and progress
 checks (minutes), a code push its tier once, with the Lean cache and
 per-target reuse; until then the first push of a day ran the whole full tier
@@ -842,17 +846,15 @@ without the cache (about 35 minutes even for a documentation change). Gforth
 0.7.3 runs at no push (owner, 2026-11-17). `JOBS` (owner, 2026-11-17): `JOBS=N`
 in the environment wins; else 2 when `.claude/work/CPU_MODE` says `day`; else
 5 when at most two heavy processes (Gforth, Lean, leanexport) of other runs
-are going, 2 when more; always under `ulimit -u 1200`. A dry run gives each
-suite that would run an estimate: the target time of what it would run, from
-the newest push's timing log (a unit test's time divided by the three suites
-it ran in there), and that divided by `JOBS`, a lower bound of the wall time.
+are going, 2 when more; always under `ulimit -u 1200`. It is the number of targets side by side. A dry run names each
+target that would run with the time of its last run, their sum, and a lower bound of the wall time.
 `--full` forces the full tier, `--no-cache` sets `LEAN_CACHE=0`, `--dry-run`
 prints the tier and what would run or be reused and stops (also on a branch,
 against `origin/main`). The push then reports how old the last daily run is
 (`tested-tree.py daily-status`) and warns, without refusing or running it,
 when none is recorded or it is older than 36 hours. The line it appends to
-`docs/development/ci-results.log` names each suite that ran (exit status,
-seconds, command), each that was reused (the record's commit and date), the
+`docs/development/ci-results.log` names each target that ran (state, seconds), the records that each suite
+rests on (commit, date and command), the
 full tier's suites the tier did not need and the daily run's age. It refuses
 to push from a branch other than `main`, with uncommitted changes, and when
 there is nothing to push.
@@ -926,7 +928,8 @@ run, `daily-status` reports its age and warns past 36 hours); and `scripts/push.
 copy with a bare repository as origin: its dry run, its refusals, a push, a
 failed suite not pushed, and the record of what ran and what was reused; a
 documentation push planning nothing beyond the docs tier, a code push never
-adding `LEAN_CACHE=0`, and the stale daily run's warning. Since 2026-11-17 they also check the engines: a reached unit test on
+adding `LEAN_CACHE=0`, and the stale daily run's warning; a branch's full run in a worktree taken over, a source changed after
+it, another Gforth, a stopped run, and a commit or a change that comes to `main` during the run. Since 2026-11-17 they also check the engines: a reached unit test on
 gforth-fast and 0.7.3, an end-to-end test on neither, an unclassified target
 on both, a plan that drops a unit test from an engine or puts an end-to-end
 test on 0.7.3 refused, gforth-fast's records kept apart from Gforth 1.0's.
@@ -973,7 +976,9 @@ counts when **all** of this holds (`Make.stale`):
 - nothing became a link, was one, or changed its mode;
 - the recipe and the variables that make exports are the same;
 - no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
-  recipe names a file;
+  recipe names a file. The recipe may name the folder of the built Mathlib when no file or folder in it (git's own apart)
+  has changed since the run began, by the time of change that no program can set (`newest_change`, 3 s for 150,000 files;
+  2027-01-01: `test-elab-text-*`, 3.7 hours, ran again at every push);
 - the Makefile changed only elsewhere, and neither the recipe nor an opened program reads it or runs `make`.
 
 Where the opened files are not surely known the record says why (`unknown`) and the target runs again: events lost, a
@@ -981,6 +986,19 @@ file there before that git does not track, a watched folder moved, a watch that 
 of several targets goes by the older rules, but not when a file that it opened changed and none of the targets names it.
 A variable given the Makefile's own value (`SEED=` the default folder) counts as not given, so a focused run counts for
 the full one.
+
+**In a worktree and in the main checkout.** A pass of one counts in the other. The seeds and programs beside the tree lie inside the
+main checkout's folder; their paths stand in a recipe's digest whole, in both (until 2027-01-01 they were cut to
+`.claude/work/...` in the main checkout, so that no pass of a test on the seeds counted at a push: 61 of 65). What this costs: a
+test that behaves otherwise because it lies in the main checkout is seen there only by the daily run, when that runs there.
+`test-elab-make-seeds` was one, and it failed without a fault of the product. A test must not show or walk the whole
+checkout: `.tools`, `.claude/work` and `.claude/worktrees` may lie in it.
+
+A pass of `make cover-changed` counts for another `BASE` whose `src/` is the same (`with_same_base`): the check reads nothing
+else of the base, so pages that came to `main` since do not ask for it again.
+
+**A package after the full run** puts its planted faults into a file of `tests/mutants/faults.d/` that exists. A new file there
+voids nearly all passes, by the rule on new files above; a line in an existing one only those of the targets that read it.
 
 **Outside the tree.** Every record also says on what the run rested beside the tree (`Make.world`): under `outside` size
 and time of change of the seeds, of the exports that recipes name (`EXPORTS`: `HAND_*`, `OMEGA_*`, `INIT_*`), of the programs and
@@ -1020,7 +1038,8 @@ python3 scripts/test-run.py run OUT --only 'test-rt@'    some of its jobs
 python3 scripts/test-run.py limit 8000 -- COMMAND        one trial with a memory limit
 ```
 
-**It has made no full run yet (2026-12-31):** until its first one agrees with the old way's, the full run of a branch is `make tier`.
+Batch 9 made its full run with it, and `scripts/push.sh` runs the tests of a push with it (`--name push-slot`, its own slots;
+`--lean-cache 0` for `--no-cache`).
 
 It runs what `make tier` would, asks for the passes once instead of once a target (that cost 64 to 69 s a target in
 batches 6 and 7), and ends with `make tier`, which finds a pass for everything. The order: the cheap checks
